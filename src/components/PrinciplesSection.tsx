@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { Reveal } from "@/components/Reveal";
 
 interface Principle {
@@ -28,7 +31,79 @@ const principles: Principle[] = [
   },
 ];
 
+type FactorKey = "planning" | "social" | "effective" | "dynamic";
+
+const FACTORS: {
+  key: FactorKey;
+  shortLabel: string;
+  label: string;
+  val: string;
+  width: string;
+  olqs: string;
+  x: number;
+  y: number;
+  labelX: number;
+  labelY: number;
+  anchor: "middle" | "start" | "end";
+}[] = [
+  {
+    key: "planning",
+    shortLabel: "Planning",
+    label: "Planning & Org.",
+    val: "Strong",
+    width: "w-4/5",
+    olqs: "Effective Intelligence · Reasoning · Organising · Expression",
+    x: 90,
+    y: 34,
+    labelX: 90,
+    labelY: 14,
+    anchor: "middle",
+  },
+  {
+    key: "social",
+    shortLabel: "Social",
+    label: "Social Adjustment",
+    val: "Clear",
+    width: "w-3/4",
+    olqs: "Social Adaptability · Cooperation · Sense of Responsibility",
+    x: 146,
+    y: 90,
+    labelX: 164,
+    labelY: 93,
+    anchor: "start",
+  },
+  {
+    key: "effective",
+    shortLabel: "Effective",
+    label: "Social Effectiveness",
+    val: "Steady",
+    width: "w-2/3",
+    olqs: "Initiative · Self-Confidence · Speed of Decision · Liveliness",
+    x: 90,
+    y: 136,
+    labelX: 90,
+    labelY: 172,
+    anchor: "middle",
+  },
+  {
+    key: "dynamic",
+    shortLabel: "Dynamic",
+    label: "Dynamic",
+    val: "Develop",
+    width: "w-3/5",
+    olqs: "Determination · Courage · Stamina",
+    x: 44,
+    y: 90,
+    labelX: 16,
+    labelY: 93,
+    anchor: "end",
+  },
+];
+
 export function PrinciplesSection() {
+  const [activeFactor, setActiveFactor] = useState<FactorKey | null>(null);
+  const selected = FACTORS.find((f) => f.key === activeFactor) || FACTORS[0];
+
   return (
     <section
       id="principles"
@@ -42,7 +117,7 @@ export function PrinciplesSection() {
                 Built for honest self-review, not shortcuts.
               </h2>
 
-              {/* Clean 4-Factor OLQ Profile SVG Diagram */}
+              {/* Interactive 4-Factor OLQ Profile SVG Diagram */}
               <div className="mt-8 border border-hairline bg-subtle p-6">
                 <div className="flex items-center justify-between border-b border-hairline pb-3">
                   <span className="font-mono text-[11px] font-medium text-ink">
@@ -58,7 +133,7 @@ export function PrinciplesSection() {
                     viewBox="0 0 180 180"
                     className="h-44 w-44 shrink-0"
                     role="img"
-                    aria-label="Four factor OLQ radar diagram"
+                    aria-label="Interactive four factor OLQ radar diagram"
                   >
                     {/* Concentric reference rings */}
                     {[24, 46, 68].map((r) => (
@@ -74,64 +149,104 @@ export function PrinciplesSection() {
                     <line x1="90" y1="22" x2="90" y2="158" stroke="#e5e5e5" strokeWidth={1} />
                     <line x1="22" y1="90" x2="158" y2="90" stroke="#e5e5e5" strokeWidth={1} />
 
+                    {/* Highlighted axis line on hover/select */}
+                    {activeFactor && (
+                      <line
+                        x1="90"
+                        y1="90"
+                        x2={selected.x}
+                        y2={selected.y}
+                        stroke="#1f3522"
+                        strokeWidth={2}
+                      />
+                    )}
+
                     {/* Candidate profile polygon */}
                     <polygon
                       points="90,34 146,90 90,136 44,90"
                       fill="#1f3522"
-                      fillOpacity="0.14"
+                      fillOpacity={activeFactor ? 0.2 : 0.14}
                       stroke="#1f3522"
                       strokeWidth={2}
+                      className="transition-all duration-200"
                     />
-                    {[
-                      [90, 34],
-                      [146, 90],
-                      [90, 136],
-                      [44, 90],
-                    ].map(([cx, cy], idx) => (
-                      <circle
-                        key={idx}
-                        cx={cx}
-                        cy={cy}
-                        r={3.5}
-                        fill="#1f3522"
-                      />
-                    ))}
 
-                    <text x="90" y="14" textAnchor="middle" fontSize="9" fontFamily="var(--font-mono)" fill="#171717">
-                      Planning
-                    </text>
-                    <text x="164" y="93" textAnchor="start" fontSize="9" fontFamily="var(--font-mono)" fill="#171717">
-                      Social
-                    </text>
-                    <text x="90" y="172" textAnchor="middle" fontSize="9" fontFamily="var(--font-mono)" fill="#171717">
-                      Effective
-                    </text>
-                    <text x="16" y="93" textAnchor="end" fontSize="9" fontFamily="var(--font-mono)" fill="#171717">
-                      Dynamic
-                    </text>
+                    {FACTORS.map((f) => {
+                      const isActive = activeFactor === f.key;
+                      return (
+                        <g
+                          key={f.key}
+                          onMouseEnter={() => setActiveFactor(f.key)}
+                          onMouseLeave={() => setActiveFactor(null)}
+                          onClick={() =>
+                            setActiveFactor((prev) => (prev === f.key ? null : f.key))
+                          }
+                          className="cursor-pointer"
+                        >
+                          <circle
+                            cx={f.x}
+                            cy={f.y}
+                            r={isActive ? 5.5 : 3.5}
+                            fill={isActive ? "#1f3522" : "#1f3522"}
+                            stroke="#ffffff"
+                            strokeWidth={isActive ? 1.5 : 0}
+                            className="transition-all duration-150"
+                          />
+                          <text
+                            x={f.labelX}
+                            y={f.labelY}
+                            textAnchor={f.anchor}
+                            fontSize="9"
+                            fontFamily="var(--font-mono)"
+                            fontWeight={isActive ? 700 : 500}
+                            fill={isActive ? "#1f3522" : "#171717"}
+                          >
+                            {f.shortLabel}
+                          </text>
+                        </g>
+                      );
+                    })}
                   </svg>
 
-                  <div className="w-full space-y-3 text-xs">
-                    {[
-                      { label: "Planning & Org.", width: "w-4/5", val: "Strong" },
-                      { label: "Social Adjustment", width: "w-3/4", val: "Clear" },
-                      { label: "Social Effectiveness", width: "w-2/3", val: "Steady" },
-                      { label: "Dynamic", width: "w-3/5", val: "Develop" },
-                    ].map((row) => (
-                      <div key={row.label}>
-                        <div className="flex justify-between">
-                          <span className="text-ink">{row.label}</span>
-                          <span className="font-mono text-[11px] text-muted">
-                            {row.val}
-                          </span>
-                        </div>
-                        <div className="mt-1 h-1.5 w-full bg-canvas">
-                          <div className={`h-full bg-accent ${row.width}`} />
-                        </div>
-                      </div>
-                    ))}
+                  <div className="w-full space-y-2.5 text-xs">
+                    {FACTORS.map((row) => {
+                      const isActive = activeFactor === row.key;
+                      return (
+                        <button
+                          key={row.key}
+                          type="button"
+                          onMouseEnter={() => setActiveFactor(row.key)}
+                          onMouseLeave={() => setActiveFactor(null)}
+                          onClick={() =>
+                            setActiveFactor((prev) => (prev === row.key ? null : row.key))
+                          }
+                          className={`block w-full rounded-sm p-1.5 text-left transition-colors ${
+                            isActive ? "bg-canvas" : "hover:bg-canvas/60"
+                          }`}
+                        >
+                          <div className="flex justify-between">
+                            <span className={isActive ? "font-medium text-accent" : "text-ink"}>
+                              {row.label}
+                            </span>
+                            <span className="font-mono text-[11px] text-muted">
+                              {row.val}
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1.5 w-full bg-canvas">
+                            <div
+                              className={`h-full bg-accent transition-all duration-200 ${row.width}`}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
+
+                <p className="mt-4 border-t border-hairline pt-3 text-xs text-muted">
+                  <span className="font-medium text-ink">{selected.label}:</span>{" "}
+                  {selected.olqs}
+                </p>
               </div>
             </div>
 
