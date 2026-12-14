@@ -52,10 +52,10 @@ const sections: SectionInfo[] = [
 ];
 
 const guidelines = [
-  "Complete the assessment in a quiet environment without interruptions (total duration: 2 hrs 30 mins).",
-  "Strictly follow the format and numbering of the sample psychology booklet given below (TAT 1–12, WAT 1–60, SRT 1–60, SDT 1–5) while writing on paper; otherwise, your evaluation results will not be accurate.",
-  "A 3-minute instruction break follows TAT and SRT, with a 7-minute fatigue break after WAT.",
-  "Disclaimer: Uploading your PIQ form in your profile is recommended for better cross-test results, though you can start the evaluation now without it.",
+  "Take the full 2 hr 30 min battery in one quiet, uninterrupted sitting.",
+  "Follow the Sample Booklet numbering (TAT 1–12, WAT 1–60, SRT 1–60, SDT 1–5) on paper for accurate OCR and evaluation.",
+  "Includes 3-minute breaks after TAT and SRT, and a 7-minute break after WAT.",
+  "PIQ form is optional—upload it in your Profile for deeper cross-test analysis.",
 ];
 
 interface BillingEntitlement {
@@ -308,13 +308,13 @@ export default function EvaluationPage() {
           {/* Guidelines, PIQ Requirement & Begin */}
           <div className="space-y-6 lg:col-span-5">
             <div className="rounded-xl border border-hairline bg-canvas p-6">
-              <h2 className="text-sm font-medium text-ink">
+              <h2 className="font-serif text-xl font-normal tracking-tight text-ink">
                 Instructions &amp; Guidelines
               </h2>
-              <ul className="mt-4 space-y-3 text-xs leading-relaxed text-muted">
+              <ul className="mt-4 space-y-2.5 text-[13px] leading-relaxed text-muted">
                 {guidelines.map((g) => (
                   <li key={g} className="flex gap-2.5">
-                    <span className="text-accent">—</span>
+                    <span className="font-medium text-accent">—</span>
                     <span>{g}</span>
                   </li>
                 ))}
@@ -322,18 +322,18 @@ export default function EvaluationPage() {
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
                 <Link
                   href="/sample-booklet"
-                  className="inline-flex items-center gap-2 text-xs font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-accent transition-colors hover:text-accent-hover hover:underline hover:underline-offset-4"
                 >
-                  View / Print Sample Psychology Booklet
+                  Sample Psychology Booklet
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 {!piqReady && (
                   <Link
                     href="/profile"
-                    className="inline-flex items-center gap-1.5 text-xs text-muted underline underline-offset-4 hover:text-ink"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors hover:text-accent hover:underline hover:underline-offset-4"
                   >
                     Upload PIQ (Optional)
-                    <ArrowRight className="h-3 w-3" />
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 )}
               </div>
@@ -403,21 +403,25 @@ export default function EvaluationPage() {
                   </button>
                 </div>
               ) : (
-                <div className="mt-3 space-y-4">
+                <div className="space-y-4">
                   {piqReady && (
                     <div className="flex items-center gap-2 text-xs font-medium text-accent">
                       <CheckCircle2 className="h-4 w-4" />
-                      PIQ profile completed and attached.
+                      PIQ profile attached
                     </div>
                   )}
                   {entitlement && (
-                    <p className="font-mono text-[11px] text-muted">
-                      {entitlement.free_remaining > 0 && entitlement.paid_credits > 0
-                        ? `1 Free + ${entitlement.paid_credits} Paid Credit(s) Available`
-                        : entitlement.free_remaining > 0
-                          ? "1 Free Evaluation Available"
-                          : `${entitlement.paid_credits} Paid Evaluation Credit(s) Available`}
-                    </p>
+                    <div className="flex items-center justify-between border-b border-hairline pb-3">
+                      <span className="text-xs font-medium text-muted">
+                        Available Credits
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-accent">
+                        {entitlement.total_available}{" "}
+                        <span className="font-normal text-muted">
+                          ({entitlement.free_remaining} Free · {entitlement.paid_credits} Paid)
+                        </span>
+                      </span>
+                    </div>
                   )}
                   {payError && (
                     <p className="text-xs text-red-700">{payError}</p>
@@ -434,7 +438,7 @@ export default function EvaluationPage() {
                       type="button"
                       disabled={payLoading}
                       onClick={handleStartPayment}
-                      className="inline-flex w-full items-center justify-center rounded-md border border-hairline bg-canvas px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-ink/30 disabled:opacity-60"
+                      className="inline-flex w-full items-center justify-center rounded-md border border-accent/25 bg-canvas px-4 py-2 text-xs font-medium text-accent transition-colors hover:border-accent hover:bg-accent/5 disabled:opacity-60"
                     >
                       {payLoading
                         ? "Opening Razorpay..."
