@@ -70,10 +70,10 @@ export function ComparisonSection() {
             {columns.map((col) => (
               <div
                 key={col.name}
-                className={`flex flex-col justify-between border p-7 transition-all duration-200 ${
+                className={`flex flex-col justify-between border p-7 transition-all duration-300 hover:-translate-y-1 ${
                   col.highlighted
-                    ? "border-[#1f3522] bg-[#1f3522] text-white shadow-sm"
-                    : "border-hairline bg-canvas/70 hover:border-ink/20 hover:bg-canvas"
+                    ? "border-[#1f3522] bg-[#1f3522] text-white shadow-sm hover:shadow-md"
+                    : "border-hairline bg-canvas/70 hover:border-ink/20 hover:bg-canvas hover:shadow-sm"
                 }`}
               >
               <div>

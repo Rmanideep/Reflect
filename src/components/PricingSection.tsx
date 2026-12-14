@@ -32,7 +32,7 @@ export function PricingSection({
         <Reveal delay={100}>
           <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Free Practice Plan */}
-            <div className="flex flex-col justify-between border border-hairline bg-canvas p-8">
+            <div className="flex flex-col justify-between border border-hairline bg-canvas p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="font-serif text-2xl font-normal text-ink">
@@ -85,7 +85,7 @@ export function PricingSection({
             </div>
 
             {/* Full Evaluation Plan */}
-            <div className="flex flex-col justify-between border border-[#1f3522] bg-[#1f3522] p-8 text-white">
+            <div className="flex flex-col justify-between border border-[#1f3522] bg-[#1f3522] p-8 text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="font-serif text-2xl font-normal text-white">
@@ -155,3 +155,4 @@ export function PricingSection({
     </section>
   );
 }
+

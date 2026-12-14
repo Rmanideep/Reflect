@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
@@ -11,7 +11,6 @@ const navLinks = [
   { label: "Why Reflect", href: "#why-reflect" },
   { label: "Tests", href: "#about" },
   { label: "How it works", href: "#how-it-works" },
-  { label: "Pricing", href: "#pricing" },
 ];
 
 export function Navbar({
@@ -20,10 +19,31 @@ export function Navbar({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const { user } = useAuth();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const doc = document.documentElement;
+      const maxScroll = doc.scrollHeight - window.innerHeight;
+      if (maxScroll <= 0) {
+        setScrollProgress(0);
+        return;
+      }
+      setScrollProgress(Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100)));
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   return (
     <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/95 backdrop-blur-xs">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-accent transition-[width] duration-75"
+        style={{ width: `${scrollProgress}%` }}
+      />
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 sm:px-8">
         <div className="flex items-center gap-10">
           <Link

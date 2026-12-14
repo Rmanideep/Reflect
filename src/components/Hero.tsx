@@ -1,14 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Check } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
+
+type FocusQuality = "initiative" | "cooperation" | "determination" | null;
 
 export function Hero({
   onOpenAuth,
 }: {
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
+  const [hoveredQuality, setHoveredQuality] = useState<FocusQuality>(null);
+
   return (
     <section className="mx-auto max-w-6xl px-6 pt-12 pb-20 sm:px-8 sm:pt-16 sm:pb-24">
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
@@ -61,11 +66,11 @@ export function Hero({
           </div>
         </div>
 
-        {/* Right: Clean Visual Booklet + Checked Answer Composition */}
+        {/* Right: Clean Interactive Visual Booklet + Checked Answer Composition */}
         <div className="animate-fade-up relative lg:col-span-6">
-          <div className="relative rounded-sm border border-hairline bg-subtle p-6 sm:p-8">
+          <div className="relative rounded-sm border border-hairline bg-subtle p-6 transition-shadow duration-300 hover:shadow-sm sm:p-8">
             {/* Subtle TAT Slide Card */}
-            <div className="mb-4 flex items-center gap-3 border border-hairline bg-canvas px-4 py-3">
+            <div className="mb-4 flex items-center gap-3 border border-hairline bg-canvas px-4 py-3 transition-transform duration-300 hover:-translate-y-0.5">
               <div className="flex h-9 w-12 shrink-0 items-center justify-center border border-hairline bg-subtle">
                 <div className="flex items-end gap-1">
                   <span className="h-4 w-1.5 rounded-t-full bg-ink/25" />
@@ -83,61 +88,130 @@ export function Hero({
             </div>
 
             {/* Main Booklet Story Card */}
-            <div className="border border-hairline bg-canvas p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-6">
+            <div className="border border-hairline bg-canvas p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-transform duration-300 hover:-translate-y-0.5 sm:p-6">
               <p className="text-sm leading-relaxed text-ink">
                 Asha noticed her teammate was overwhelmed before the deadline.{" "}
-                <span className="bg-accent/10 px-1 underline decoration-accent/60 underline-offset-4">
+                <span
+                  className={`px-1 underline decoration-accent/60 underline-offset-4 transition-colors duration-200 ${
+                    hoveredQuality === "initiative" || hoveredQuality === "cooperation"
+                      ? "bg-accent/20 text-ink"
+                      : "bg-accent/10"
+                  }`}
+                >
                   She broke the pending work into three sections, took the data
                   charts
                 </span>
                 , and coordinated the final review.{" "}
-                <span className="border-b border-ink/30 text-muted">
+                <span
+                  className={`border-b transition-colors duration-200 ${
+                    hoveredQuality === "determination"
+                      ? "border-ink bg-subtle px-1 text-ink"
+                      : "border-ink/30 text-muted"
+                  }`}
+                >
                   She hoped the panel would like it.
                 </span>
               </p>
 
-              {/* Minimal OLQ Indicators */}
+              {/* Minimal Interactive OLQ Indicators */}
               <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-hairline pt-4 text-xs">
-                <span className="inline-flex items-center gap-1 border border-accent/25 bg-accent/5 px-2.5 py-1 font-medium text-accent">
+                <button
+                  type="button"
+                  onMouseEnter={() => setHoveredQuality("initiative")}
+                  onMouseLeave={() => setHoveredQuality(null)}
+                  className={`inline-flex items-center gap-1 border px-2.5 py-1 font-medium transition-all duration-150 ${
+                    hoveredQuality === "initiative"
+                      ? "border-accent bg-accent text-white"
+                      : "border-accent/25 bg-accent/5 text-accent hover:border-accent"
+                  }`}
+                >
                   <Check className="h-3 w-3" strokeWidth={2.2} />
                   Initiative
-                </span>
-                <span className="inline-flex items-center gap-1 border border-accent/25 bg-accent/5 px-2.5 py-1 font-medium text-accent">
+                </button>
+                <button
+                  type="button"
+                  onMouseEnter={() => setHoveredQuality("cooperation")}
+                  onMouseLeave={() => setHoveredQuality(null)}
+                  className={`inline-flex items-center gap-1 border px-2.5 py-1 font-medium transition-all duration-150 ${
+                    hoveredQuality === "cooperation"
+                      ? "border-accent bg-accent text-white"
+                      : "border-accent/25 bg-accent/5 text-accent hover:border-accent"
+                  }`}
+                >
                   <Check className="h-3 w-3" strokeWidth={2.2} />
                   Cooperation
-                </span>
-                <span className="inline-flex items-center gap-1 border border-hairline bg-subtle px-2.5 py-1 font-medium text-muted">
+                </button>
+                <button
+                  type="button"
+                  onMouseEnter={() => setHoveredQuality("determination")}
+                  onMouseLeave={() => setHoveredQuality(null)}
+                  className={`inline-flex items-center gap-1 border px-2.5 py-1 font-medium transition-all duration-150 ${
+                    hoveredQuality === "determination"
+                      ? "border-ink bg-ink text-white"
+                      : "border-hairline bg-subtle text-muted hover:border-ink/40 hover:text-ink"
+                  }`}
+                >
                   <AlertCircle className="h-3 w-3" strokeWidth={2} />
                   Determination
-                </span>
+                </button>
               </div>
             </div>
 
             {/* Clean Bottom Breakdown Card */}
-            <div className="mt-4 border border-hairline bg-canvas p-5">
+            <div className="mt-4 border border-hairline bg-canvas p-5 transition-transform duration-300 hover:-translate-y-0.5">
               <div className="space-y-3 text-xs">
                 <div className="flex items-center gap-3">
-                  <span className="w-24 text-ink">Initiative</span>
-                  <div className="h-1.5 flex-1 bg-subtle">
-                    <div className="h-full w-4/5 bg-accent" />
+                  <span
+                    className={`w-24 transition-colors ${
+                      hoveredQuality === "initiative" ? "font-medium text-accent" : "text-ink"
+                    }`}
+                  >
+                    Initiative
+                  </span>
+                  <div className="h-1.5 flex-1 overflow-hidden bg-subtle">
+                    <div
+                      className={`h-full bg-accent transition-all duration-300 ${
+                        hoveredQuality === "initiative" ? "w-5/6" : "w-4/5"
+                      }`}
+                    />
                   </div>
                   <span className="w-14 text-right font-mono text-[11px] text-accent">
                     Clear
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="w-24 text-ink">Cooperation</span>
-                  <div className="h-1.5 flex-1 bg-subtle">
-                    <div className="h-full w-3/5 bg-accent" />
+                  <span
+                    className={`w-24 transition-colors ${
+                      hoveredQuality === "cooperation" ? "font-medium text-accent" : "text-ink"
+                    }`}
+                  >
+                    Cooperation
+                  </span>
+                  <div className="h-1.5 flex-1 overflow-hidden bg-subtle">
+                    <div
+                      className={`h-full bg-accent transition-all duration-300 ${
+                        hoveredQuality === "cooperation" ? "w-4/5" : "w-3/5"
+                      }`}
+                    />
                   </div>
                   <span className="w-14 text-right font-mono text-[11px] text-ink">
                     Steady
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="w-24 text-muted">Determination</span>
-                  <div className="h-1.5 flex-1 bg-subtle">
-                    <div className="h-full w-2/5 bg-ink/35" />
+                  <span
+                    className={`w-24 transition-colors ${
+                      hoveredQuality === "determination" ? "font-medium text-ink" : "text-muted"
+                    }`}
+                  >
+                    Determination
+                  </span>
+                  <div className="h-1.5 flex-1 overflow-hidden bg-subtle">
+                    <div
+                      className={`h-full bg-ink/35 transition-all duration-300 ${
+                        hoveredQuality === "determination" ? "w-1/2 bg-ink/60" : "w-2/5"
+                      }`}
+                    />
                   </div>
                   <span className="w-14 text-right font-mono text-[11px] text-muted">
                     Thin
