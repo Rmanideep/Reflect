@@ -1135,11 +1135,36 @@ export default function TestRunnerPage() {
       }
       const form = new FormData();
       form.append("file", file);
-      const res = await fetch(`${API_BASE}/api/v1/ocr/extract-booklet-stream`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: form,
-      });
+      let res: Response | null = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          const candidateRes = await fetch(
+            `${API_BASE}/api/v1/ocr/extract-booklet-stream`,
+            {
+              method: "POST",
+              headers: { Authorization: `Bearer ${token}` },
+              body: form,
+            },
+          );
+          if (candidateRes.status >= 502 && candidateRes.status <= 504 && attempt < 3) {
+            setBookletMeta("Server busy — waiting in queue and retrying automatically...");
+            await new Promise((r) => setTimeout(r, 4000));
+            continue;
+          }
+          res = candidateRes;
+          break;
+        } catch (netErr) {
+          if (attempt < 3) {
+            setBookletMeta("Connection interrupted — retrying OCR automatically...");
+            await new Promise((r) => setTimeout(r, 4000));
+            continue;
+          }
+          throw netErr;
+        }
+      }
+      if (!res) {
+        throw new Error("Booklet OCR request could not reach the server.");
+      }
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.detail || "Booklet OCR extraction failed.");
@@ -1169,12 +1194,19 @@ export default function TestRunnerPage() {
             const trimmed = line.trim();
             if (!trimmed) continue;
             const event = JSON.parse(trimmed) as {
+              status?: string;
               error?: string;
               page?: number;
               total_pages?: number;
               section?: ValidTest;
               items?: Record<string, string>;
             };
+            if (event.status === "queued") {
+              setBookletMeta(
+                "High traffic — you are in the OCR queue. Please keep this page open; your test is safe and will process automatically...",
+              );
+              continue;
+            }
             if (event.error) {
               throw new Error(event.error);
             }

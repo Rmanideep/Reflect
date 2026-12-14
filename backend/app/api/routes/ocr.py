@@ -103,14 +103,18 @@ async def extract_full_booklet_pdf_stream(
         )
 
     def _ndjson_generator():
-        _OCR_SEMAPHORE.acquire()
+        acquired = False
         try:
+            while not _OCR_SEMAPHORE.acquire(timeout=5):
+                yield json.dumps({"status": "queued"}) + "\n"
+            acquired = True
             for event in iter_booklet_pages_from_pdf(raw):
                 yield json.dumps(event) + "\n"
         except OCREngineError as exc:
             yield json.dumps({"error": str(exc)}) + "\n"
         finally:
-            _OCR_SEMAPHORE.release()
+            if acquired:
+                _OCR_SEMAPHORE.release()
             gc.collect()
 
     return StreamingResponse(
