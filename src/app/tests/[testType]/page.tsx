@@ -529,7 +529,7 @@ export default function TestRunnerPage() {
     if (!session || ended || submittedNotice) return;
 
     const handleFullscreenChange = () => {
-      if (mode === "evaluation" && !document.fullscreenElement) {
+      if (!document.fullscreenElement) {
         setShowEscEndPrompt(true);
       } else if (document.fullscreenElement) {
         setShowEscEndPrompt(false);
@@ -586,6 +586,9 @@ export default function TestRunnerPage() {
         setEnded(true);
         setSession(null);
         clearPersistedSession();
+        if (typeof document !== "undefined" && document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => {});
+        }
         router.push("/practice");
         return;
       }
@@ -629,6 +632,9 @@ export default function TestRunnerPage() {
         }
 
         clearPersistedSession();
+        if (typeof document !== "undefined" && document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => {});
+        }
 
         if (mode === "evaluation" && testCode && NEXT_EVAL_TEST[testCode]) {
           const breakCfg = EVAL_BREAK_CONFIG[testCode];
@@ -963,6 +969,13 @@ export default function TestRunnerPage() {
     setTimeExpired(false);
     setWatPageTurnGap(false);
     setError(null);
+    if (
+      typeof document !== "undefined" &&
+      document.documentElement?.requestFullscreen &&
+      !document.fullscreenElement
+    ) {
+      void document.documentElement.requestFullscreen().catch(() => {});
+    }
     try {
       const created = await apiFetch<SessionOut>("/api/v1/test-engine/sessions", {
         method: "POST",
@@ -980,9 +993,6 @@ export default function TestRunnerPage() {
           "reflect_eval_active_route",
           `/tests/${rawSlug}?mode=evaluation&timed=${isTimed}`,
         );
-        if (document.documentElement?.requestFullscreen && !document.fullscreenElement) {
-          void document.documentElement.requestFullscreen().catch(() => {});
-        }
       }
       const now = Date.now();
       setSession(created);
@@ -1007,6 +1017,9 @@ export default function TestRunnerPage() {
         setPhaseDeadlineMs(now + SDT_TOTAL_SECONDS * 1000);
       }
     } catch (err) {
+      if (typeof document !== "undefined" && document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => {});
+      }
       setError(
         err instanceof ApiError ? err.message : "Could not start test session.",
       );
@@ -2006,9 +2019,7 @@ export default function TestRunnerPage() {
               </div>
 
               <p className="mt-4 text-xs text-muted">
-                {mode === "evaluation"
-                  ? "The test opens in fullscreen. Press Esc at any time to exit fullscreen and end the test."
-                  : "Press Esc at any time to end the practice session."}
+                The test opens in fullscreen. Press Esc at any time to exit fullscreen and end the test.
               </p>
 
               {error && (
