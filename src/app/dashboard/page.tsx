@@ -1198,6 +1198,14 @@ export default function DashboardPage() {
                     <input
                       type="date"
                       required
+                      min={(() => {
+                        const d = new Date();
+                        d.setDate(d.getDate() + 1);
+                        const yyyy = d.getFullYear();
+                        const mm = String(d.getMonth() + 1).padStart(2, "0");
+                        const dd = String(d.getDate()).padStart(2, "0");
+                        return `${yyyy}-${mm}-${dd}`;
+                      })()}
                       value={draftDate}
                       onChange={(e) => setDraftDate(e.target.value)}
                       className="mt-1.5 w-full rounded-md border border-hairline bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
