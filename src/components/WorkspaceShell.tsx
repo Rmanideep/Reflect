@@ -13,9 +13,12 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  MessageSquare,
   User,
+  X,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 const WORKSPACE_LINKS = [
@@ -40,6 +43,12 @@ export function WorkspaceShell({
   const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackCategory, setFeedbackCategory] = useState("Suggestion");
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackSending, setFeedbackSending] = useState(false);
+  const [feedbackStatus, setFeedbackStatus] = useState<string | null>(null);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -78,6 +87,31 @@ export function WorkspaceShell({
     setMenuOpen(false);
     logout();
     router.push("/");
+  }
+
+  async function handleSubmitFeedback(e: React.FormEvent) {
+    e.preventDefault();
+    if (feedbackSending || feedbackMessage.trim().length < 5) return;
+    setFeedbackSending(true);
+    setFeedbackError(null);
+    setFeedbackStatus(null);
+    try {
+      const res = await apiFetch<{ message?: string }>("/api/v1/auth/feedback", {
+        method: "POST",
+        body: JSON.stringify({
+          category: feedbackCategory,
+          message: feedbackMessage.trim(),
+        }),
+      });
+      setFeedbackStatus(res.message || "Thank you! Your feedback has been sent.");
+      setFeedbackMessage("");
+    } catch (err) {
+      setFeedbackError(
+        err instanceof ApiError ? err.message : "Could not send feedback.",
+      );
+    } finally {
+      setFeedbackSending(false);
+    }
   }
 
   return (
@@ -165,6 +199,21 @@ export function WorkspaceShell({
           </div>
 
           <div className="flex items-center gap-3">
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFeedbackStatus(null);
+                  setFeedbackError(null);
+                  setFeedbackOpen(true);
+                }}
+                aria-label="Send feedback or suggestion"
+                className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent"
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
+                <span className="hidden sm:inline">Feedback</span>
+              </button>
+            )}
             {user && (
               <div ref={menuRef} className="relative">
                 <button
@@ -258,6 +307,103 @@ export function WorkspaceShell({
           {children}
         </main>
       </div>
+
+      {feedbackOpen && user && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Send feedback or suggestion"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs print:hidden"
+        >
+          <div className="w-full max-w-md rounded-xl border border-hairline bg-canvas p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-2xl font-normal text-ink">
+                  Feedback &amp; Suggestions
+                </h2>
+                <p className="mt-1 text-xs text-muted">
+                  Sending as <span className="font-medium text-ink">{user.full_name || user.email}</span> ({user.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close feedback modal"
+                onClick={() => setFeedbackOpen(false)}
+                className="rounded-md p-1 text-muted hover:bg-subtle hover:text-ink"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitFeedback} className="mt-5 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-ink">
+                  Type
+                </label>
+                <div className="mt-1.5 flex gap-2">
+                  {["Suggestion", "Bug Report", "Feedback"].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setFeedbackCategory(cat)}
+                      className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                        feedbackCategory === cat
+                          ? "border-accent bg-accent text-white"
+                          : "border-hairline bg-canvas text-muted hover:text-ink"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="workspace-feedback-msg"
+                  className="block text-xs font-medium text-ink"
+                >
+                  Message
+                </label>
+                <textarea
+                  id="workspace-feedback-msg"
+                  required
+                  minLength={5}
+                  rows={4}
+                  value={feedbackMessage}
+                  onChange={(e) => setFeedbackMessage(e.target.value)}
+                  placeholder="Share a suggestion, issue, or what would help your SSB prep..."
+                  className="mt-1.5 w-full rounded-md border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink focus:border-accent focus:outline-none"
+                />
+              </div>
+
+              {feedbackError && (
+                <p className="text-xs text-red-700">{feedbackError}</p>
+              )}
+              {feedbackStatus && (
+                <p className="text-xs font-medium text-accent">{feedbackStatus}</p>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setFeedbackOpen(false)}
+                  className="rounded-md border border-hairline px-3.5 py-2 text-xs font-medium text-muted hover:text-ink"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={feedbackSending || feedbackMessage.trim().length < 5}
+                  className="rounded-md bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                >
+                  {feedbackSending ? "Sending..." : "Send Feedback"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

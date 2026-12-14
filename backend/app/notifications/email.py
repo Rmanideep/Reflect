@@ -72,3 +72,46 @@ def send_password_reset_email(recipient_email: str, code: str) -> bool:
     except Exception as exc:  # pragma: no cover
         logger.warning("Failed to send password reset email to %s: %s", recipient_email, exc)
         return False
+
+
+def send_feedback_email(
+    sender_name: str,
+    sender_email: str,
+    category: str,
+    message: str,
+) -> bool:
+    """Send user feedback/suggestions to the admin email configured in SMTP_FROM/SMTP_USER."""
+    settings = get_settings()
+    admin_email = settings.smtp_from or settings.smtp_user
+    if not settings.smtp_host or not admin_email:
+        logger.info(
+            "Feedback from %s (%s) [%s]: %s",
+            sender_name,
+            sender_email,
+            category,
+            message,
+        )
+        return False
+
+    msg = EmailMessage()
+    msg["Subject"] = f"Reflect Feedback ({category}) — {sender_name}"
+    msg["From"] = settings.smtp_from or admin_email
+    msg["To"] = admin_email
+    msg["Reply-To"] = sender_email
+    msg.set_content(
+        f"From: {sender_name} <{sender_email}>\n"
+        f"Category: {category}\n\n"
+        f"{message}\n"
+    )
+
+    try:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
+            server.starttls()
+            if settings.smtp_user and settings.smtp_password:
+                server.login(settings.smtp_user, settings.smtp_password)
+            server.send_message(msg)
+        logger.info("Sent feedback email from %s to %s", sender_email, admin_email)
+        return True
+    except Exception as exc:  # pragma: no cover - external SMTP network dependency
+        logger.warning("Failed to send feedback email from %s: %s", sender_email, exc)
+        return False

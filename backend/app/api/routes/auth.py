@@ -20,7 +20,7 @@ from app.core.security import (
 )
 from app.database.connection import get_db
 from app.database.models.identity import CandidateProfile, User
-from app.notifications.email import send_password_reset_email
+from app.notifications.email import send_feedback_email, send_password_reset_email
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication & Account"])
 
@@ -376,3 +376,31 @@ def reset_password(
     db.commit()
     _RESET_CODES.pop(normalized_email, None)
     return {"message": "Password updated successfully. You can now sign in."}
+
+
+class FeedbackRequest(BaseModel):
+    category: str = Field(default="Suggestion", min_length=2, max_length=40)
+    message: str = Field(..., min_length=5, max_length=2000)
+
+
+@router.post("/feedback")
+def submit_feedback(
+    payload: FeedbackRequest,
+    current_user: User = Depends(get_current_user),
+) -> dict[str, object]:
+    """Send logged-in candidate feedback/suggestions with their name and email."""
+    sender_name = (
+        current_user.profile.full_name.strip()
+        if current_user.profile and current_user.profile.full_name
+        else current_user.email
+    )
+    sent = send_feedback_email(
+        sender_name=sender_name,
+        sender_email=current_user.email,
+        category=payload.category.strip(),
+        message=payload.message.strip(),
+    )
+    return {
+        "email_sent": sent,
+        "message": "Thank you! Your feedback has been sent.",
+    }
