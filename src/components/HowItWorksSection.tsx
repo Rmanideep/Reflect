@@ -15,27 +15,27 @@ const stages: Stage[] = [
   {
     step: "01",
     title: "Complete the battery",
-    description: "Write your responses across TAT, WAT, SRT, and SDT.",
+    description: "Write on paper or type across TAT, WAT, SRT, and SDT.",
     detail:
-      "Take a full Evaluation across all four tests in sequence—or practise individual tests—under realistic SSB timing.",
-    chips: ["TAT · 4m/story", "WAT · 15s/word", "SRT · 30s/situation", "SDT · 5 views"],
+      "Take a full fullscreen Evaluation with authentic SSB bell cues and 15-second page-turn intervals—then upload your handwritten PDF booklet for live page-by-page OCR extraction.",
+    chips: ["TAT · 4m/story", "WAT · 15s/word", "SRT · 30s/situation", "Live Booklet OCR"],
   },
   {
     step: "02",
-    title: "Cross-test synthesis",
+    title: "Cross-test & PIQ synthesis",
     description:
-      "Evidence-based analysis links patterns across every test.",
+      "Evidence-based analysis links patterns across every test and your PIQ.",
     detail:
-      "Instead of judging a single test in isolation, Reflect connects exact sentences across TAT, WAT, SRT, and SDT, separating Observation from Interpretation.",
-    chips: ["Exact sentence quotes", "Observation vs. Interpretation", "Alternative views"],
+      "Instead of judging a single test in isolation, Reflect cross-checks TAT, WAT, SRT, SDT, and your PIQ profile—separating Observation from Interpretation and flagging contradictions.",
+    chips: ["PIQ vs. Psychology", "Exact sentence quotes", "Negation flags"],
   },
   {
     step: "03",
-    title: "Know what you are",
-    description: "See your real thinking patterns without coaching markups.",
+    title: "OLQ report & progress",
+    description: "See your 15-OLQ profile, line-by-line review, and path forward.",
     detail:
-      "Inspect where your responses converge, where evidence is mixed or thin, and what to reflect on next—at a fraction of institute evaluation fees.",
-    chips: ["Cross-test convergence", "Mixed-evidence flags", "Reflection prompts"],
+      "Download a structured PDF report with a 15-OLQ spider graph, 4-factor bar breakdown, Red/Amber/Green response grading, and track every attempt on your Dashboard.",
+    chips: ["15-OLQ Spider Graph", "Red/Amber/Green Review", "PDF Report"],
   },
 ];
 

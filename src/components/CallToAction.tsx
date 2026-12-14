@@ -20,9 +20,8 @@ export function CallToAction({
             Get your psych eval today. Know what you are.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted">
-            Skip isolated single-test quizzes and overpriced coaching reviews.
-            Complete your battery and receive an evidence-backed report anchored in
-            your own words.
+            Practice across TAT, WAT, SRT, and SDT is free forever, and your first
+            Full Psychological Evaluation with PDF report is free.
           </p>
           <div className="mt-8 flex justify-center">
             {onOpenAuth ? (

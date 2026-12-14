@@ -37,11 +37,11 @@ const columns: ComparisonColumn[] = [
     tag: "Cross-battery evidence",
     highlighted: true,
     summary:
-      "Analyses your thought patterns across all four psych tests together—at a fraction of the cost.",
+      "Analyses your handwritten or typed responses across all four tests and your PIQ together.",
     points: [
-      "Cross-references TAT, WAT, SRT, and SDT into one unified profile",
-      "Every insight cites exact sentences you wrote, plus alternatives",
-      "Get a full psych eval today and see what your responses actually reveal",
+      "Live handwritten booklet OCR + timed SSB projector battery",
+      "Cross-references TAT, WAT, SRT, SDT & PIQ into 15 OLQs",
+      "Downloadable PDF report with line-by-line Red/Amber/Green review",
     ],
   },
 ];
@@ -72,38 +72,50 @@ export function ComparisonSection() {
                 key={col.name}
                 className={`flex flex-col justify-between border p-7 transition-all duration-200 ${
                   col.highlighted
-                    ? "border-accent bg-canvas shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                    ? "border-[#1f3522] bg-[#1f3522] text-white shadow-sm"
                     : "border-hairline bg-canvas/70 hover:border-ink/20 hover:bg-canvas"
                 }`}
               >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`text-[11px] font-semibold tracking-[0.12em] uppercase ${
-                      col.highlighted ? "text-accent" : "text-muted"
+                    className={`font-mono text-[11px] font-semibold tracking-[0.12em] uppercase ${
+                      col.highlighted ? "text-white/75" : "text-muted"
                     }`}
                   >
                     {col.tag}
                   </span>
                 </div>
 
-                <h3 className="mt-3 font-serif text-2xl font-normal tracking-tight text-ink">
+                <h3
+                  className={`mt-3 font-serif text-2xl font-normal tracking-tight ${
+                    col.highlighted ? "text-white" : "text-ink"
+                  }`}
+                >
                   {col.name}
                 </h3>
 
-                <p className="mt-2.5 text-sm leading-relaxed text-muted">
+                <p
+                  className={`mt-2.5 text-sm leading-relaxed ${
+                    col.highlighted ? "text-white/80" : "text-muted"
+                  }`}
+                >
                   {col.summary}
                 </p>
 
-                <ul className="mt-6 space-y-3 border-t border-hairline pt-6">
+                <ul
+                  className={`mt-6 space-y-3 border-t pt-6 ${
+                    col.highlighted ? "border-white/15" : "border-hairline"
+                  }`}
+                >
                   {col.points.map((point) => (
                     <li
                       key={point}
-                      className="flex items-start gap-2.5 text-sm leading-relaxed text-ink"
+                      className="flex items-start gap-2.5 text-sm leading-relaxed"
                     >
                       {col.highlighted ? (
                         <Check
-                          className="mt-1 h-4 w-4 shrink-0 text-accent"
+                          className="mt-1 h-4 w-4 shrink-0 text-emerald-300"
                           strokeWidth={2}
                         />
                       ) : (
@@ -112,7 +124,7 @@ export function ComparisonSection() {
                           strokeWidth={1.75}
                         />
                       )}
-                      <span className={col.highlighted ? "text-ink" : "text-muted"}>
+                      <span className={col.highlighted ? "text-white/95" : "text-muted"}>
                         {point}
                       </span>
                     </li>

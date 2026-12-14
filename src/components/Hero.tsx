@@ -157,9 +157,24 @@ export function Hero({
             </a>
           </div>
 
-          <p className="mt-4 text-xs text-muted">
-            Full 4-test battery synthesis · Know what you are, backed by your own words.
-          </p>
+          <div className="mt-8 grid grid-cols-2 gap-5 border-t border-hairline pt-6 sm:grid-cols-4">
+            <div>
+              <p className="font-mono text-lg font-semibold text-ink">52</p>
+              <p className="mt-0.5 text-xs text-muted">TAT visual prompts</p>
+            </div>
+            <div>
+              <p className="font-mono text-lg font-semibold text-ink">300+</p>
+              <p className="mt-0.5 text-xs text-muted">WAT &amp; SRT cues</p>
+            </div>
+            <div>
+              <p className="font-mono text-lg font-semibold text-ink">15 OLQs</p>
+              <p className="mt-0.5 text-xs text-muted">PIQ-linked factors</p>
+            </div>
+            <div>
+              <p className="font-mono text-lg font-semibold text-accent">1st Eval</p>
+              <p className="mt-0.5 text-xs text-muted">Free · Practice free</p>
+            </div>
+          </div>
         </div>
 
         {/* Interactive Cross-Test Evidence Preview */}
