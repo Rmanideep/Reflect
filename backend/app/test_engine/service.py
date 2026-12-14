@@ -84,12 +84,25 @@ def seed_annotated_stimuli_if_empty(db: Session) -> dict[str, int]:
     ]
 
     for code, csv_path, duration in specs:
-        test_type = types_map[code]
-        has_any = db.scalar(
-            select(TestContent.id).where(TestContent.test_type_id == test_type.id).limit(1)
-        )
-        if has_any is not None or not csv_path.is_file():
+        if not csv_path.is_file():
             continue
+        test_type = types_map[code]
+        existing_tat_urls: set[str] = set()
+        if code == "TAT":
+            existing_tat_urls = set(
+                db.scalars(
+                    select(TestContent.media_url).where(
+                        TestContent.test_type_id == test_type.id,
+                        TestContent.media_url.is_not(None),
+                    )
+                ).all()
+            )
+        else:
+            has_any = db.scalar(
+                select(TestContent.id).where(TestContent.test_type_id == test_type.id).limit(1)
+            )
+            if has_any is not None:
+                continue
 
         added = 0
         with csv_path.open("r", encoding="utf-8", newline="") as fh:
@@ -98,8 +111,9 @@ def seed_annotated_stimuli_if_empty(db: Session) -> dict[str, int]:
                 category = (row.get("category") or "").strip()
                 if code == "TAT":
                     media_url = (row.get("media_url") or "").strip()
-                    if not media_url:
+                    if not media_url or media_url in existing_tat_urls:
                         continue
+                    existing_tat_urls.add(media_url)
                     tags: dict[str, str] = {}
                     if category:
                         tags["category"] = category
