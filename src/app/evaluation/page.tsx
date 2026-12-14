@@ -401,10 +401,15 @@ export default function EvaluationPage() {
                   </div>
                   {entitlement && (
                     <p className="font-mono text-[11px] text-muted">
-                      {entitlement.free_remaining > 0
-                        ? "1 Free Evaluation Available"
-                        : `${entitlement.paid_credits} Paid Evaluation Credit(s) Available`}
+                      {entitlement.free_remaining > 0 && entitlement.paid_credits > 0
+                        ? `1 Free + ${entitlement.paid_credits} Paid Credit(s) Available`
+                        : entitlement.free_remaining > 0
+                          ? "1 Free Evaluation Available"
+                          : `${entitlement.paid_credits} Paid Evaluation Credit(s) Available`}
                     </p>
+                  )}
+                  {payError && (
+                    <p className="text-xs text-red-700">{payError}</p>
                   )}
                   <Link
                     href={`/tests/tat?mode=evaluation&timed=${isTimed}`}
@@ -413,6 +418,18 @@ export default function EvaluationPage() {
                     Begin Evaluation
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
+                  {entitlement && (
+                    <button
+                      type="button"
+                      disabled={payLoading}
+                      onClick={handleStartPayment}
+                      className="inline-flex w-full items-center justify-center rounded-md border border-hairline bg-canvas px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-ink/30 disabled:opacity-60"
+                    >
+                      {payLoading
+                        ? "Opening Razorpay..."
+                        : `Buy Additional Evaluation Credit · ₹${entitlement.price_inr}`}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="mt-3 space-y-4">
