@@ -59,10 +59,6 @@ export function Hero({
               Why single tests fall short
             </a>
           </div>
-
-          <p className="mt-4 text-xs text-muted">
-            Full 4-test battery synthesis · Know what you are, backed by your own words.
-          </p>
         </div>
 
         {/* Right: Clean Visual Booklet + Checked Answer Composition */}
