@@ -128,87 +128,7 @@ export function PrinciplesSection() {
                   </span>
                 </div>
 
-                <div className="mt-4 flex flex-col items-center gap-6 sm:flex-row">
-                  <svg
-                    viewBox="0 0 180 180"
-                    className="h-44 w-44 shrink-0"
-                    role="img"
-                    aria-label="Interactive four factor OLQ radar diagram"
-                  >
-                    {/* Concentric reference rings */}
-                    {[24, 46, 68].map((r) => (
-                      <polygon
-                        key={r}
-                        points={`90,${90 - r} ${90 + r},90 90,${90 + r} ${90 - r},90`}
-                        fill="none"
-                        stroke="#e5e5e5"
-                        strokeWidth={1}
-                      />
-                    ))}
-                    {/* Axes */}
-                    <line x1="90" y1="22" x2="90" y2="158" stroke="#e5e5e5" strokeWidth={1} />
-                    <line x1="22" y1="90" x2="158" y2="90" stroke="#e5e5e5" strokeWidth={1} />
-
-                    {/* Highlighted axis line on hover/select */}
-                    {activeFactor && (
-                      <line
-                        x1="90"
-                        y1="90"
-                        x2={selected.x}
-                        y2={selected.y}
-                        stroke="#1f3522"
-                        strokeWidth={2}
-                      />
-                    )}
-
-                    {/* Candidate profile polygon */}
-                    <polygon
-                      points="90,34 146,90 90,136 44,90"
-                      fill="#1f3522"
-                      fillOpacity={activeFactor ? 0.2 : 0.14}
-                      stroke="#1f3522"
-                      strokeWidth={2}
-                      className="transition-all duration-200"
-                    />
-
-                    {FACTORS.map((f) => {
-                      const isActive = activeFactor === f.key;
-                      return (
-                        <g
-                          key={f.key}
-                          onMouseEnter={() => setActiveFactor(f.key)}
-                          onMouseLeave={() => setActiveFactor(null)}
-                          onClick={() =>
-                            setActiveFactor((prev) => (prev === f.key ? null : f.key))
-                          }
-                          className="cursor-pointer"
-                        >
-                          <circle
-                            cx={f.x}
-                            cy={f.y}
-                            r={isActive ? 5.5 : 3.5}
-                            fill={isActive ? "#1f3522" : "#1f3522"}
-                            stroke="#ffffff"
-                            strokeWidth={isActive ? 1.5 : 0}
-                            className="transition-all duration-150"
-                          />
-                          <text
-                            x={f.labelX}
-                            y={f.labelY}
-                            textAnchor={f.anchor}
-                            fontSize="9"
-                            fontFamily="var(--font-mono)"
-                            fontWeight={isActive ? 700 : 500}
-                            fill={isActive ? "#1f3522" : "#171717"}
-                          >
-                            {f.shortLabel}
-                          </text>
-                        </g>
-                      );
-                    })}
-                  </svg>
-
-                  <div className="w-full space-y-2.5 text-xs">
+                <div className="mt-4 space-y-2.5 text-xs">
                     {FACTORS.map((row) => {
                       const isActive = activeFactor === row.key;
                       return (
@@ -220,7 +140,7 @@ export function PrinciplesSection() {
                           onClick={() =>
                             setActiveFactor((prev) => (prev === row.key ? null : row.key))
                           }
-                          className={`block w-full rounded-sm p-1.5 text-left transition-colors ${
+                          className={`block w-full rounded-sm p-2 text-left transition-colors ${
                             isActive ? "bg-canvas" : "hover:bg-canvas/60"
                           }`}
                         >
@@ -232,7 +152,7 @@ export function PrinciplesSection() {
                               {row.val}
                             </span>
                           </div>
-                          <div className="mt-1 h-1.5 w-full bg-canvas">
+                          <div className="mt-1.5 h-1.5 w-full bg-canvas">
                             <div
                               className={`h-full bg-accent transition-all duration-200 ${row.width}`}
                             />
@@ -240,7 +160,6 @@ export function PrinciplesSection() {
                         </button>
                       );
                     })}
-                  </div>
                 </div>
 
                 <p className="mt-4 border-t border-hairline pt-3 text-xs text-muted">
