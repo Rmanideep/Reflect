@@ -87,6 +87,17 @@ class AdminGrantCreditsOut(BaseModel):
     entitlement: EntitlementOut
 
 
+class AdminUserSummaryOut(BaseModel):
+    user_id: uuid.UUID
+    email: str
+    full_name: str
+    created_at: datetime
+    used_evals: int
+    free_remaining: int
+    paid_credits: int
+    total_available: int
+
+
 def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
     """Compute remaining free (1) + paid psychological evaluation credits for a user."""
     settings = get_settings()
@@ -329,3 +340,48 @@ def admin_grant_credits(
         granted=payload.credits,
         entitlement=compute_entitlement(db, target_user.id),
     )
+
+
+@router.get("/admin/users", response_model=list[AdminUserSummaryOut])
+def admin_list_users(
+    x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret"),
+    db: Session = Depends(get_db),
+) -> list[AdminUserSummaryOut]:
+    """List all registered users with their evaluation usage and credit balances."""
+    settings = get_settings()
+    if not settings.admin_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Admin endpoints are not configured (set ADMIN_SECRET).",
+        )
+    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, settings.admin_secret):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid admin secret.",
+        )
+
+    users = db.scalars(select(User).order_by(User.created_at.desc())).all()
+    results: list[AdminUserSummaryOut] = []
+    for u in users:
+        ent = compute_entitlement(db, u.id)
+        used_evals = int(
+            db.scalar(
+                select(func.count(Report.id))
+                .join(Evaluation, Report.evaluation_id == Evaluation.id)
+                .where(Evaluation.user_id == u.id)
+            )
+            or 0
+        )
+        results.append(
+            AdminUserSummaryOut(
+                user_id=u.id,
+                email=u.email,
+                full_name=u.profile.full_name if u.profile else "",
+                created_at=u.created_at,
+                used_evals=used_evals,
+                free_remaining=ent.free_remaining,
+                paid_credits=ent.paid_credits,
+                total_available=ent.total_available,
+            )
+        )
+    return results
