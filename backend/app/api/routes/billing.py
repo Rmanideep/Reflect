@@ -108,6 +108,11 @@ def create_payment_order(
     """Create a Razorpay order (or dev sandbox order if keys are not configured) for 1 evaluation."""
     settings = get_settings()
     amount_paise = settings.evaluation_price_inr * 100
+    if amount_paise < 100:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Minimum order amount is 100 paise.",
+        )
     razorpay_configured = bool(settings.razorpay_key_id and settings.razorpay_key_secret)
 
     if razorpay_configured:

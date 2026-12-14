@@ -158,7 +158,13 @@ export default function EvaluationPage() {
       });
 
       const RazorpayCtor = (window as unknown as {
-        Razorpay: new (opts: Record<string, unknown>) => { open: () => void };
+        Razorpay: new (opts: Record<string, unknown>) => {
+          open: () => void;
+          on: (
+            event: string,
+            cb: (resp: { error?: { description?: string; reason?: string } }) => void,
+          ) => void;
+        };
       }).Razorpay;
 
       const rzp = new RazorpayCtor({
@@ -195,6 +201,14 @@ export default function EvaluationPage() {
         modal: {
           ondismiss: () => setPayLoading(false),
         },
+      });
+      rzp.on("payment.failed", (resp) => {
+        setPayError(
+          resp.error?.description ||
+            resp.error?.reason ||
+            "Payment failed. Please try again.",
+        );
+        setPayLoading(false);
       });
       rzp.open();
     } catch (err) {
