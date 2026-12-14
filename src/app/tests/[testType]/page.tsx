@@ -898,6 +898,8 @@ export default function TestRunnerPage() {
     if (!user || !testCode) return;
     setStarting(true);
     setEnded(false);
+    setTimeExpired(false);
+    setWatPageTurnGap(false);
     setError(null);
     try {
       const created = await apiFetch<SessionOut>("/api/v1/test-engine/sessions", {
