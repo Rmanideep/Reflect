@@ -32,12 +32,19 @@ const SSB_BOARDS = [
   "Bhopal",
   "Allahabad (Prayagraj)",
   "Kapurthala",
-  "Visakhapatnam",
-  "Coimbatore",
-  "Varanasi",
+  "Jalandhar",
+  "Dehradun",
   "Mysore",
   "Gandhinagar",
+  "Varanasi",
+  "Guwahati",
+  "Coimbatore",
+  "Visakhapatnam",
+  "Kolkata",
   "Noida",
+  "Mumbai",
+  "Chennai",
+  "Goa",
 ];
 
 function computeDaysDiff(dateStr: string): number | null {
