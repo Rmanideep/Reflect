@@ -69,55 +69,36 @@ export function Hero({
         <div className="animate-fade-up relative lg:col-span-6">
           <div className="relative rounded-sm border border-hairline bg-subtle p-6 sm:p-8">
             {/* Subtle TAT Slide Card */}
-            <div className="mb-4 flex items-center justify-between border border-hairline bg-canvas px-4 py-2.5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-12 items-center justify-center border border-hairline bg-subtle">
-                  <div className="flex items-end gap-1">
-                    <span className="h-4 w-1.5 rounded-t-full bg-ink/25" />
-                    <span className="h-5 w-1.5 rounded-t-full bg-ink/35" />
-                  </div>
-                </div>
-                <div>
-                  <p className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
-                    TAT · Slide 04
-                  </p>
-                  <p className="text-xs text-ink">
-                    Two teammates reviewing an overdue plan
-                  </p>
+            <div className="mb-4 flex items-center gap-3 border border-hairline bg-canvas px-4 py-3">
+              <div className="flex h-9 w-12 shrink-0 items-center justify-center border border-hairline bg-subtle">
+                <div className="flex items-end gap-1">
+                  <span className="h-4 w-1.5 rounded-t-full bg-ink/25" />
+                  <span className="h-5 w-1.5 rounded-t-full bg-ink/35" />
                 </div>
               </div>
-              <span className="font-mono text-[11px] font-medium text-accent">
-                Checked
-              </span>
+              <div>
+                <p className="font-mono text-[11px] font-medium text-accent">
+                  TAT · Slide 04
+                </p>
+                <p className="text-xs text-muted">
+                  Two teammates reviewing an overdue plan
+                </p>
+              </div>
             </div>
 
             {/* Main Booklet Story Card */}
             <div className="border border-hairline bg-canvas p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-6">
-              <div className="flex items-center justify-between border-b border-hairline pb-3">
-                <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
-                  Your Story · Booklet OCR
+              <p className="text-sm leading-relaxed text-ink">
+                Asha noticed her teammate was overwhelmed before the deadline.{" "}
+                <span className="bg-accent/10 px-1 underline decoration-accent/60 underline-offset-4">
+                  She broke the pending work into three sections, took the data
+                  charts
                 </span>
-                <span className="font-mono text-[10px] text-muted">
-                  4m 00s
+                , and coordinated the final review.{" "}
+                <span className="border-b border-ink/30 text-muted">
+                  She hoped the panel would like it.
                 </span>
-              </div>
-
-              <div className="mt-4 space-y-2 text-sm leading-relaxed text-ink">
-                <p>
-                  Asha noticed her teammate was overwhelmed before the deadline.{" "}
-                  <span className="bg-accent/10 px-1 underline decoration-accent/60 underline-offset-4">
-                    She broke the pending work into three sections, took the
-                    data charts
-                  </span>
-                  , and coordinated the final review.{" "}
-                  <span className="bg-amber-500/10 px-1 underline decoration-amber-600/60 underline-offset-4">
-                    She hoped the panel would like it.
-                  </span>
-                </p>
-                <p className="font-mono text-[11px] text-amber-800">
-                  ↑ End with the action she takes to verify quality, not passive hope.
-                </p>
-              </div>
+              </p>
 
               {/* Minimal OLQ Indicators */}
               <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-hairline pt-4 text-xs">
@@ -129,7 +110,7 @@ export function Hero({
                   <Check className="h-3 w-3" strokeWidth={2.2} />
                   Cooperation
                 </span>
-                <span className="inline-flex items-center gap-1 border border-amber-600/30 bg-amber-500/10 px-2.5 py-1 font-medium text-amber-900">
+                <span className="inline-flex items-center gap-1 border border-hairline bg-subtle px-2.5 py-1 font-medium text-muted">
                   <AlertCircle className="h-3 w-3" strokeWidth={2} />
                   Determination
                 </span>
@@ -137,11 +118,8 @@ export function Hero({
             </div>
 
             {/* Clean Bottom Breakdown Card */}
-            <div className="mt-4 border border-hairline bg-canvas p-4">
-              <p className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
-                This Response
-              </p>
-              <div className="mt-3 space-y-2.5 text-xs">
+            <div className="mt-4 border border-hairline bg-canvas p-5">
+              <div className="space-y-3 text-xs">
                 <div className="flex items-center gap-3">
                   <span className="w-24 text-ink">Initiative</span>
                   <div className="h-1.5 flex-1 bg-subtle">
@@ -161,12 +139,12 @@ export function Hero({
                   </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="w-24 text-amber-900">Determination</span>
+                  <span className="w-24 text-muted">Determination</span>
                   <div className="h-1.5 flex-1 bg-subtle">
-                    <div className="h-full w-2/5 bg-amber-600" />
+                    <div className="h-full w-2/5 bg-ink/35" />
                   </div>
-                  <span className="w-14 text-right font-mono text-[11px] text-amber-800">
-                    Improve
+                  <span className="w-14 text-right font-mono text-[11px] text-muted">
+                    Thin
                   </span>
                 </div>
               </div>

@@ -93,22 +93,15 @@ export function HowItWorksSection() {
             {/* Right: Active stage specification panel */}
             <div
               key={activeStage.step}
-              className="animate-fade-up flex flex-col justify-between border border-hairline bg-canvas p-8 lg:col-span-7"
+              className="animate-fade-up flex flex-col justify-center border border-hairline bg-canvas p-8 lg:col-span-7"
             >
               <div>
-                <span className="font-mono text-xs font-semibold text-accent">
-                  STAGE {activeStage.step}
-                </span>
-                <h3 className="mt-2 font-serif text-2xl font-normal tracking-tight text-ink">
+                <h3 className="font-serif text-2xl font-normal tracking-tight text-ink">
                   {activeStage.title}
                 </h3>
                 <p className="mt-3 text-sm leading-relaxed text-muted">
                   {activeStage.detail}
                 </p>
-              </div>
-
-              <div className="mt-8 border-t border-hairline pt-4 font-mono text-xs text-muted">
-                {activeStage.chips.join("  ·  ")}
               </div>
             </div>
           </div>

@@ -11,7 +11,7 @@ export function CallToAction({
   return (
     <section
       id="get-started"
-      className="border-t border-hairline bg-subtle py-16 sm:py-24"
+      className="border-t border-hairline bg-canvas py-16 sm:py-24"
     >
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <Reveal>

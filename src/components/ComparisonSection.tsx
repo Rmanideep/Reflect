@@ -77,18 +77,8 @@ export function ComparisonSection() {
                 }`}
               >
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`font-mono text-[11px] font-semibold tracking-[0.12em] uppercase ${
-                      col.highlighted ? "text-white/75" : "text-muted"
-                    }`}
-                  >
-                    {col.tag}
-                  </span>
-                </div>
-
                 <h3
-                  className={`mt-3 font-serif text-2xl font-normal tracking-tight ${
+                  className={`font-serif text-2xl font-normal tracking-tight ${
                     col.highlighted ? "text-white" : "text-ink"
                   }`}
                 >

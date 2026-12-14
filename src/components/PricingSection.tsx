@@ -13,7 +13,7 @@ export function PricingSection({
   return (
     <section
       id="pricing"
-      className="border-t border-hairline bg-canvas py-16 sm:py-24"
+      className="border-t border-hairline bg-subtle py-16 sm:py-24"
     >
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <Reveal>
@@ -32,7 +32,7 @@ export function PricingSection({
         <Reveal delay={100}>
           <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Free Practice Plan */}
-            <div className="flex flex-col justify-between border border-hairline bg-subtle p-8">
+            <div className="flex flex-col justify-between border border-hairline bg-canvas p-8">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="font-serif text-2xl font-normal text-ink">

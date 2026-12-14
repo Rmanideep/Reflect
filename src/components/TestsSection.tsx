@@ -152,20 +152,14 @@ export function TestsSection() {
                 </p>
 
                 <div className="mt-5 border-l-2 border-accent/40 bg-canvas px-4 py-3">
-                  <p className="text-[11px] font-medium tracking-[0.1em] text-muted uppercase">
-                    Captured Signal
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-ink">
+                  <p className="text-xs leading-relaxed text-ink">
                     {activeTest.signalExample}
                   </p>
                 </div>
               </div>
 
               <div className="mt-8 border-t border-hairline pt-5">
-                <p className="text-[11px] font-medium tracking-[0.1em] text-muted uppercase">
-                  Cross-links with
-                </p>
-                <div className="mt-2.5 flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2">
                   {activeTest.connectsWith.map((link) => (
                     <button
                       key={link.code}
