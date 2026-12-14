@@ -1,6 +1,8 @@
 from datetime import datetime, timezone
+import gc
 import json
 import logging
+import threading
 import urllib.request
 import uuid
 
@@ -31,6 +33,9 @@ from app.test_engine import service as test_engine_service
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/evaluations", tags=["Evaluation Engine"])
+
+# Cap concurrent background AI evaluations to protect memory and Gemini rate limits under bursts
+_EVAL_SEMAPHORE = threading.Semaphore(2)
 
 
 class BatteryEvaluationRequest(BaseModel):
@@ -206,12 +211,15 @@ def _run_battery_background(
     recipient_email: str,
     fallback_to_deterministic: bool,
 ) -> None:
-    with SessionLocal() as bg_db:
-        try:
-            report = _run_with_optional_fallback(request, bg_db, fallback_to_deterministic)
-            send_report_ready_email(recipient_email, str(report.report_id))
-        except Exception as exc:  # pragma: no cover - background safety net
-            logger.exception("Background battery evaluation failed: %s", exc)
+    with _EVAL_SEMAPHORE:
+        with SessionLocal() as bg_db:
+            try:
+                report = _run_with_optional_fallback(request, bg_db, fallback_to_deterministic)
+                send_report_ready_email(recipient_email, str(report.report_id))
+            except Exception as exc:  # pragma: no cover - background safety net
+                logger.exception("Background battery evaluation failed: %s", exc)
+            finally:
+                gc.collect()
 
 
 @router.post("/battery")
