@@ -319,7 +319,7 @@ export default function EvaluationPage() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-5 border-t border-hairline pt-4">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
                 <Link
                   href="/sample-booklet"
                   className="inline-flex items-center gap-2 text-xs font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
@@ -327,6 +327,15 @@ export default function EvaluationPage() {
                   View / Print Sample Psychology Booklet
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
+                {!piqReady && (
+                  <Link
+                    href="/profile"
+                    className="inline-flex items-center gap-1.5 text-xs text-muted underline underline-offset-4 hover:text-ink"
+                  >
+                    Upload PIQ (Optional)
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -393,12 +402,14 @@ export default function EvaluationPage() {
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </button>
                 </div>
-              ) : piqReady ? (
-                <div className="mt-3 space-y-5">
-                  <div className="flex items-center gap-2 text-xs font-medium text-accent">
-                    <CheckCircle2 className="h-4 w-4" />
-                    PIQ profile completed and attached.
-                  </div>
+              ) : (
+                <div className="mt-3 space-y-4">
+                  {piqReady && (
+                    <div className="flex items-center gap-2 text-xs font-medium text-accent">
+                      <CheckCircle2 className="h-4 w-4" />
+                      PIQ profile completed and attached.
+                    </div>
+                  )}
                   {entitlement && (
                     <p className="font-mono text-[11px] text-muted">
                       {entitlement.free_remaining > 0 && entitlement.paid_credits > 0
@@ -427,33 +438,9 @@ export default function EvaluationPage() {
                     >
                       {payLoading
                         ? "Opening Razorpay..."
-                        : `Buy Additional Evaluation Credit · ₹${entitlement.price_inr}`}
+                        : `Buy Evaluation Credits · ₹${entitlement.price_inr}`}
                     </button>
                   )}
-                </div>
-              ) : (
-                <div className="mt-3 space-y-4">
-                  {entitlement && (
-                    <p className="font-mono text-[11px] font-medium text-accent">
-                      {entitlement.free_remaining > 0
-                        ? "1 Free Evaluation Available"
-                        : `${entitlement.paid_credits} Paid Evaluation Credit(s) Available`}
-                    </p>
-                  )}
-                  <Link
-                    href={`/tests/tat?mode=evaluation&timed=${isTimed}`}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-                  >
-                    Begin Evaluation
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-                  </Link>
-                  <Link
-                    href="/profile"
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-hairline bg-canvas px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
-                  >
-                    Upload PIQ in Profile (Optional)
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
                 </div>
               )}
             </div>
