@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Coins } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -11,6 +11,66 @@ import {
   PaymentOrderOut,
   startRazorpayCheckout,
 } from "@/lib/razorpay";
+
+function StackedGoldCoins({ className = "h-5 w-5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      {/* Bottom coin */}
+      <path
+        d="M4 15.5V18C4 19.6569 7.58172 21 12 21C16.4183 21 20 19.6569 20 18V15.5"
+        fill="#d97706"
+        stroke="#92400e"
+        strokeWidth="1.25"
+      />
+      <ellipse
+        cx="12"
+        cy="15.5"
+        rx="8"
+        ry="2.5"
+        fill="#f59e0b"
+        stroke="#92400e"
+        strokeWidth="1.25"
+      />
+      {/* Middle coin */}
+      <path
+        d="M4 11V13.5C4 15.1569 7.58172 16.5 12 16.5C16.4183 16.5 20 15.1569 20 13.5V11"
+        fill="#eab308"
+        stroke="#92400e"
+        strokeWidth="1.25"
+      />
+      <ellipse
+        cx="12"
+        cy="11"
+        rx="8"
+        ry="2.5"
+        fill="#fbbf24"
+        stroke="#92400e"
+        strokeWidth="1.25"
+      />
+      {/* Top coin */}
+      <path
+        d="M4 6.5V9C4 10.6569 7.58172 12 12 12C16.4183 12 20 10.6569 20 9V6.5"
+        fill="#f59e0b"
+        stroke="#92400e"
+        strokeWidth="1.25"
+      />
+      <ellipse
+        cx="12"
+        cy="6.5"
+        rx="8"
+        ry="2.5"
+        fill="#fde047"
+        stroke="#92400e"
+        strokeWidth="1.25"
+      />
+    </svg>
+  );
+}
 
 export default function PricingPage() {
   const { user, loading: authLoading } = useAuth();
@@ -79,7 +139,7 @@ export default function PricingPage() {
             </h1>
             <p className="mt-2.5 inline-flex flex-wrap items-center gap-2 text-sm text-muted">
               <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                <Coins className="h-4 w-4 text-accent" strokeWidth={1.75} />
+                <StackedGoldCoins className="h-4 w-4" />
                 1 Credit
               </span>
               <span>=</span>
@@ -89,8 +149,8 @@ export default function PricingPage() {
 
           {!loading && entitlement && (
             <div className="flex items-center gap-3 rounded-xl border border-hairline bg-canvas px-4 py-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10 text-accent">
-                <Coins className="h-4 w-4" strokeWidth={1.75} />
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50">
+                <StackedGoldCoins className="h-5 w-5" />
               </span>
               <div>
                 <p className="text-[11px] font-medium text-muted">
@@ -172,7 +232,7 @@ export default function PricingPage() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="inline-flex items-center gap-2 font-serif text-2xl font-normal text-white">
-                    <Coins className="h-5 w-5 text-emerald-300" strokeWidth={1.75} />
+                    <StackedGoldCoins className="h-5 w-5" />
                     1 Credit
                   </h2>
                   <p className="mt-1.5 text-sm text-white/80">
@@ -191,9 +251,9 @@ export default function PricingPage() {
 
               <ul className="mt-6 space-y-3 border-t border-white/15 pt-6 text-sm text-white/95">
                 {[
-                  "Full 2h 30m SSB battery (TAT, WAT, SRT, SDT)",
+                  "Full 2h 30m Psych Test (TAT, WAT, SRT, SDT)",
                   "Live handwritten PDF booklet OCR extraction",
-                  "PIQ cross-check & 15-OLQ spider + factor profile",
+                  "PIQ cross-check & complete profile with strengths and weaknesses",
                   "Line-by-line Red / Amber / Green PDF dossier",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
@@ -214,7 +274,7 @@ export default function PricingPage() {
                 onClick={handleBuyCredit}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-medium text-[#1f3522] transition-colors hover:bg-white/90 disabled:opacity-60"
               >
-                <Coins className="h-4 w-4" strokeWidth={1.75} />
+                <StackedGoldCoins className="h-4 w-4" />
                 {payLoading
                   ? "Opening Razorpay..."
                   : `Buy 1 Credit · ₹${entitlement?.price_inr ?? 199}`}
@@ -243,7 +303,7 @@ export default function PricingPage() {
               Razorpay Test Checkout
             </p>
             <h3 className="mt-1 inline-flex items-center gap-2 font-serif text-2xl font-normal text-ink">
-              <Coins className="h-5 w-5 text-accent" strokeWidth={1.75} />
+              <StackedGoldCoins className="h-5 w-5" />
               Buy 1 Credit · ₹{sandboxOrder.price_inr}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-muted">
