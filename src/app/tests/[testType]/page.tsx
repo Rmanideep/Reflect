@@ -809,13 +809,6 @@ export default function TestRunnerPage() {
           setPhaseDeadlineMs(Date.now() + TAT_WRITE_SECONDS * 1000);
           return;
         }
-        if (currentIndex >= session.items.length - 1) {
-          if (!timeExpired) {
-            playTransitionTone();
-            setTimeExpired(true);
-          }
-          return;
-        }
         void advanceSequentialItem(session, currentIndex);
         return;
       }
@@ -828,17 +821,15 @@ export default function TestRunnerPage() {
           setPhaseDeadlineMs(Date.now() + WAT_WORD_SECONDS * 1000);
           return;
         }
-        if (currentIndex >= session.items.length - 1) {
-          if (!timeExpired) {
-            playTransitionTone();
-            setTimeExpired(true);
-          }
-          return;
-        }
         void advanceSequentialItem(session, currentIndex);
         return;
       }
       if (testCode === "SRT" || testCode === "SDT") {
+        if (mode === "evaluation") {
+          playTransitionTone();
+          void finalizeSession(session);
+          return;
+        }
         if (!timeExpired) {
           playTransitionTone();
           setTimeExpired(true);
