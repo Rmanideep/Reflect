@@ -68,6 +68,78 @@ def _get_test_type(db: Session, code: TestCode) -> TestType:
     return types_map[code]
 
 
+def seed_annotated_stimuli_if_empty(db: Session) -> dict[str, int]:
+    """Seed test_content from backend/data/annotated/ CSVs for any empty test type."""
+    import csv
+
+    types_map = ensure_default_test_types(db)
+    annotated_root = BACKEND_ROOT / "data" / "annotated"
+    seeded_counts: dict[str, int] = {}
+
+    specs: list[tuple[str, Path, int]] = [
+        ("TAT", annotated_root / "tat" / "annotated_tat.csv", 240),
+        ("WAT", annotated_root / "wat" / "annotated_wat.csv", 15),
+        ("SRT", annotated_root / "srt" / "annotated_srt.csv", 30),
+        ("SDT", annotated_root / "sdt" / "annotated_sdt.csv", 180),
+    ]
+
+    for code, csv_path, duration in specs:
+        test_type = types_map[code]
+        has_any = db.scalar(
+            select(TestContent.id).where(TestContent.test_type_id == test_type.id).limit(1)
+        )
+        if has_any is not None or not csv_path.is_file():
+            continue
+
+        added = 0
+        with csv_path.open("r", encoding="utf-8", newline="") as fh:
+            reader = csv.DictReader(fh)
+            for row in reader:
+                category = (row.get("category") or "").strip()
+                if code == "TAT":
+                    media_url = (row.get("media_url") or "").strip()
+                    if not media_url:
+                        continue
+                    tags: dict[str, str] = {}
+                    if category:
+                        tags["category"] = category
+                    gender_focus = (row.get("gender_focus") or "").strip()
+                    if gender_focus:
+                        tags["gender_focus"] = gender_focus
+                    db.add(
+                        TestContent(
+                            test_type_id=test_type.id,
+                            media_url=media_url,
+                            default_duration_seconds=duration,
+                            annotation_tags=tags or None,
+                            is_active=True,
+                        )
+                    )
+                    added += 1
+                else:
+                    field = "word" if code == "WAT" else ("situation" if code == "SRT" else "question")
+                    prompt_text = (row.get(field) or "").strip()
+                    if not prompt_text:
+                        continue
+                    db.add(
+                        TestContent(
+                            test_type_id=test_type.id,
+                            prompt_text=prompt_text,
+                            default_duration_seconds=duration,
+                            annotation_tags={"category": category} if category else None,
+                            is_active=True,
+                        )
+                    )
+                    added += 1
+
+        if added:
+            seeded_counts[code] = added
+
+    if seeded_counts:
+        db.commit()
+    return seeded_counts
+
+
 def list_tat_media_files(db: Session | None = None) -> list[TatMediaFile]:
     """List local TAT image files in backend/data/stimuli/tat/ with annotation status."""
     TAT_MEDIA_DIR.mkdir(parents=True, exist_ok=True)
