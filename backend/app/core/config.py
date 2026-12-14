@@ -61,6 +61,15 @@ def get_settings() -> Settings:
     base_url = os.getenv("OLLAMA_BASE_URL", "").strip() or None
     model = os.getenv("OLLAMA_MODEL", "").strip() or None
 
+    raw_db_url = os.getenv(
+        "DATABASE_URL",
+        "postgresql+psycopg://reflect:reflect@localhost:5432/reflect",
+    ).strip()
+    if raw_db_url.startswith("postgres://"):
+        raw_db_url = "postgresql+psycopg://" + raw_db_url[len("postgres://") :]
+    elif raw_db_url.startswith("postgresql://"):
+        raw_db_url = "postgresql+psycopg://" + raw_db_url[len("postgresql://") :]
+
     return Settings(
         app_name=os.getenv("APP_NAME", "Reflect API"),
         app_description=os.getenv(
@@ -75,10 +84,7 @@ def get_settings() -> Settings:
         secret_key=os.getenv("SECRET_KEY", "dev-only-insecure-secret-change-me"),
         access_token_expire_minutes=int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440")),
         google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip() or None,
-        database_url=os.getenv(
-            "DATABASE_URL",
-            "postgresql+psycopg://reflect:reflect@localhost:5432/reflect",
-        ),
+        database_url=raw_db_url,
         sql_echo=os.getenv("SQL_ECHO", "false").lower() == "true",
         ai_provider=os.getenv("AI_PROVIDER", "ollama"),
         ollama_base_url=base_url,
