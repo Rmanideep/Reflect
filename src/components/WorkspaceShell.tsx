@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
+  CreditCard,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -23,6 +24,7 @@ const WORKSPACE_LINKS = [
   { label: "Evaluation", href: "/evaluation", icon: ClipboardCheck },
   { label: "Reports", href: "/reports", icon: FileText },
   { label: "Sample Booklet", href: "/sample-booklet", icon: BarChart3 },
+  { label: "Pricing", href: "/pricing", icon: CreditCard },
   { label: "My Profile", href: "/profile", icon: User },
 ];
 
