@@ -8,8 +8,8 @@ import urllib.error
 import urllib.request
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -74,6 +74,17 @@ class VerifyPaymentRequest(BaseModel):
     razorpay_order_id: str
     razorpay_payment_id: str | None = None
     razorpay_signature: str | None = None
+
+
+class AdminGrantCreditsRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+    credits: int = Field(default=1, ge=1, le=100)
+
+
+class AdminGrantCreditsOut(BaseModel):
+    email: str
+    granted: int
+    entitlement: EntitlementOut
 
 
 def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
@@ -270,3 +281,51 @@ def verify_payment(
     db.commit()
 
     return compute_entitlement(db, current_user.id)
+
+
+@router.post("/admin/grant-credits", response_model=AdminGrantCreditsOut)
+def admin_grant_credits(
+    payload: AdminGrantCreditsRequest,
+    x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret"),
+    db: Session = Depends(get_db),
+) -> AdminGrantCreditsOut:
+    """Grant evaluation credits to a candidate account (requires X-Admin-Secret header)."""
+    settings = get_settings()
+    if not settings.admin_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Admin credit grants are not configured (set ADMIN_SECRET).",
+        )
+    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, settings.admin_secret):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid admin secret.",
+        )
+
+    normalized_email = payload.email.strip().lower()
+    target_user = db.scalar(select(User).where(User.email == normalized_email))
+    if target_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No user found with email {normalized_email}. Ask them to sign up first.",
+        )
+
+    grant_order = PaymentOrder(
+        user_id=target_user.id,
+        razorpay_order_id=f"admin_grant_{uuid.uuid4().hex[:14]}",
+        razorpay_payment_id=f"admin_{uuid.uuid4().hex[:12]}",
+        amount_paise=0,
+        currency="INR",
+        credits_granted=payload.credits,
+        status="paid",
+        is_sandbox=False,
+        paid_at=datetime.now(timezone.utc),
+    )
+    db.add(grant_order)
+    db.commit()
+
+    return AdminGrantCreditsOut(
+        email=target_user.email,
+        granted=payload.credits,
+        entitlement=compute_entitlement(db, target_user.id),
+    )
