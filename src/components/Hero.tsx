@@ -15,7 +15,27 @@ export function Hero({
   const [hoveredQuality, setHoveredQuality] = useState<FocusQuality>(null);
 
   return (
-    <section className="mx-auto max-w-6xl px-6 pt-12 pb-20 sm:px-8 sm:pt-16 sm:pb-24">
+    <section className="relative overflow-hidden">
+      {/* Subtle defence mountain ridge silhouette */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 220"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute right-0 bottom-0 left-0 h-32 w-full sm:h-44"
+      >
+        <path
+          d="M0,220 L0,165 L180,105 L340,145 L540,75 L730,130 L920,62 L1140,128 L1300,88 L1440,132 L1440,220 Z"
+          fill="#1f3522"
+          fillOpacity="0.045"
+        />
+        <path
+          d="M0,220 L0,185 L220,138 L410,170 L620,118 L840,162 L1060,104 L1260,152 L1440,122 L1440,220 Z"
+          fill="#1f3522"
+          fillOpacity="0.07"
+        />
+      </svg>
+
+      <div className="relative mx-auto max-w-6xl px-6 pt-12 pb-20 sm:px-8 sm:pt-16 sm:pb-24">
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
         {/* Left: Original Content */}
         <div className="animate-fade-up lg:col-span-6">
@@ -77,19 +97,13 @@ export function Hero({
                   <span className="h-5 w-1.5 rounded-t-full bg-ink/35" />
                 </div>
               </div>
-              <div className="flex flex-1 items-center justify-between">
-                <div>
-                  <p className="font-mono text-[11px] font-medium text-accent">
-                    TAT · Slide 04
-                  </p>
-                  <p className="text-xs text-muted">
-                    Two teammates reviewing an overdue plan
-                  </p>
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-accent animate-pulse-soft"
-                />
+              <div>
+                <p className="font-mono text-[11px] font-medium text-accent">
+                  TAT · Slide 04
+                </p>
+                <p className="text-xs text-muted">
+                  Two teammates reviewing an overdue plan
+                </p>
               </div>
             </div>
 
@@ -227,6 +241,7 @@ export function Hero({
             </div>
           </div>
         </div>
+      </div>
       </div>
     </section>
   );
