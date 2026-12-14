@@ -1,136 +1,41 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { AlertCircle, ArrowRight, Check } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
-
-type SampleKey = "SYNTHESIS" | "TAT" | "WAT" | "SRT";
-type LayerKey = "observation" | "interpretation" | "alternative";
-
-const LAYERS: LayerKey[] = ["observation", "interpretation", "alternative"];
-
-interface SampleCase {
-  code: SampleKey;
-  label: string;
-  prompt: string;
-  beforeQuote: string;
-  quote: string;
-  afterQuote: string;
-  secondaryEvidence?: { test: string; snippet: string }[];
-  observation: string;
-  interpretation: string;
-  alternative: string;
-}
-
-const SAMPLES: Record<SampleKey, SampleCase> = {
-  SYNTHESIS: {
-    code: "SYNTHESIS",
-    label: "Cross-Test",
-    prompt: "Pattern linked across TAT #4, WAT #19, and SRT #8",
-    beforeQuote: "TAT: “Asha noticed her teammate was overwhelmed, so she ",
-    quote: "broke the remaining work into clear sections",
-    afterQuote: " and took the data charts.”",
-    secondaryEvidence: [
-      { test: "WAT · RESPONSIBILITY", snippet: "“Taking responsibility early prevents small errors.”" },
-      { test: "SRT · Venue transport", snippet: "“Arranged local autos and informed the coordinator.”" },
-    ],
-    observation:
-      "Across three separate formats—storytelling, 15s word association, and crisis reaction—the candidate repeatedly initiates structured delegation and early communication.",
-    interpretation:
-      "Convergence across unscripted formats provides stronger evidence of practical ownership than any single test could show on its own.",
-    alternative:
-      "Consistent written framing still requires checking against SDT self-reflection and real-world stress behaviour.",
-  },
-  TAT: {
-    code: "TAT",
-    label: "TAT",
-    prompt: "Two teammates reviewing an overdue project plan.",
-    beforeQuote: "Asha noticed her teammate was overwhelmed, so she ",
-    quote: "broke the remaining work into clear sections and took the data charts",
-    afterQuote: " so they submitted on time.",
-    observation:
-      "The candidate describes dividing a stalled task into concrete parts and taking ownership of a deliverable.",
-    interpretation:
-      "Suggests structured problem-solving and collaborative initiative under time pressure.",
-    alternative:
-      "A single hypothetical story does not establish consistent teamwork across contexts.",
-  },
-  WAT: {
-    code: "WAT",
-    label: "WAT",
-    prompt: "Word: RESPONSIBILITY",
-    beforeQuote: "",
-    quote: "Taking responsibility early prevents small team errors from growing.",
-    afterQuote: "",
-    observation:
-      "The candidate frames responsibility as proactive action rather than a passive duty.",
-    interpretation:
-      "May indicate an action-oriented framing of accountability.",
-    alternative:
-      "Short 15-second associations reflect verbal framing and carry narrow context.",
-  },
-  SRT: {
-    code: "SRT",
-    label: "SRT",
-    prompt: "Your group's transport breaks down 15 km from the venue.",
-    beforeQuote: "I ",
-    quote: "arranged local autos for the team and informed the coordinator",
-    afterQuote: " of our revised arrival.",
-    observation:
-      "The candidate states both an immediate workaround and communication with stakeholders.",
-    interpretation:
-      "Points toward practical prioritisation and situational awareness.",
-    alternative:
-      "Hypothetical reactions may differ from behaviour under real logistical stress.",
-  },
-};
 
 export function Hero({
   onOpenAuth,
 }: {
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
-  const [activeSample, setActiveSample] = useState<SampleKey>("SYNTHESIS");
-  const [activeLayer, setActiveLayer] = useState<LayerKey>("observation");
-  const [isPaused, setIsPaused] = useState(false);
-
-  useEffect(() => {
-    if (isPaused) return;
-    const timer = window.setInterval(() => {
-      setActiveLayer((prev) => {
-        const idx = LAYERS.indexOf(prev);
-        return LAYERS[(idx + 1) % LAYERS.length];
-      });
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [isPaused]);
-
-  const sample = SAMPLES[activeSample];
-
   return (
     <section className="mx-auto max-w-6xl px-6 pt-12 pb-20 sm:px-8 sm:pt-16 sm:pb-24">
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-12">
+      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
+        {/* Left: Clean Headline + Primary CTA */}
         <div className="animate-fade-up lg:col-span-6">
           <h1 className="font-serif text-4xl leading-[1.06] font-normal tracking-tight text-ink sm:text-[3.5rem]">
-            You are what you think you are.
+            Practise SSB the way the board{" "}
+            <span className="text-accent underline decoration-[#b45309]/70 decoration-2 underline-offset-8">
+              judges
+            </span>{" "}
+            you.
           </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-            A single test in isolation never tells the full story. Reflect
-            runs evidence-based analysis <span className="font-medium text-ink">across</span>{" "}
-            TAT, WAT, SRT, and SDT together—giving you deep psychological clarity
-            without expensive coaching fees.
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+            Take TAT, WAT, SRT, and SDT in the board&apos;s format and time.
+            Every response is cross-checked against your PIQ and the 15 Officer
+            Like Qualities—showing exactly what to fix first.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
+          <div className="mt-8 flex flex-wrap items-center gap-4">
             {onOpenAuth ? (
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
                 className="group inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                Get your psych eval today
+                Get your first eval free
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                   strokeWidth={1.75}
@@ -141,7 +46,7 @@ export function Hero({
                 href="/signup"
                 className="group inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.985]"
               >
-                Get your psych eval today
+                Get your first eval free
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                   strokeWidth={1.75}
@@ -150,137 +55,134 @@ export function Hero({
             )}
 
             <a
-              href="#why-reflect"
-              className="text-sm font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+              href="#pricing"
+              className="rounded-sm border border-hairline bg-canvas px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/30"
             >
-              Why single tests fall short
+              See pricing
             </a>
           </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-5 border-t border-hairline pt-6 sm:grid-cols-4">
-            <div>
-              <p className="font-mono text-lg font-semibold text-ink">52</p>
-              <p className="mt-0.5 text-xs text-muted">TAT visual prompts</p>
-            </div>
-            <div>
-              <p className="font-mono text-lg font-semibold text-ink">300+</p>
-              <p className="mt-0.5 text-xs text-muted">WAT &amp; SRT cues</p>
-            </div>
-            <div>
-              <p className="font-mono text-lg font-semibold text-ink">15 OLQs</p>
-              <p className="mt-0.5 text-xs text-muted">PIQ-linked factors</p>
-            </div>
-            <div>
-              <p className="font-mono text-lg font-semibold text-accent">1st Eval</p>
-              <p className="mt-0.5 text-xs text-muted">Free · Practice free</p>
-            </div>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
+              Practice free forever
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
+              1st full eval free
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
+              NDA · CDS · AFCAT
+            </span>
           </div>
         </div>
 
-        {/* Interactive Cross-Test Evidence Preview */}
-        <div
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          className="animate-fade-up border border-hairline bg-canvas shadow-[0_1px_2px_rgba(0,0,0,0.03)] lg:col-span-6"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-subtle px-5 py-3">
-            <span className="font-mono text-[11px] font-medium tracking-[0.08em] text-muted uppercase">
-              Evidence Trace
-            </span>
-            <div className="flex flex-wrap gap-1">
-              {(["SYNTHESIS", "TAT", "WAT", "SRT"] as SampleKey[]).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setActiveSample(key);
-                    setIsPaused(true);
-                  }}
-                  className={`rounded-sm px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
-                    activeSample === key
-                      ? "bg-accent text-white"
-                      : "text-muted hover:bg-canvas hover:text-ink"
-                  }`}
-                >
-                  {SAMPLES[key].label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div key={activeSample} className="animate-fade-up p-6">
-            <p className="text-xs text-muted">{sample.prompt}</p>
-
-            <blockquote className="mt-3 border-l-2 border-accent/50 pl-4 text-sm leading-relaxed text-ink">
-              {sample.beforeQuote}
-              <mark className="bg-accent/15 px-1 py-0.5 font-medium text-ink underline decoration-accent/60 underline-offset-4">
-                {sample.quote}
-              </mark>
-              {sample.afterQuote}
-            </blockquote>
-
-            {sample.secondaryEvidence && (
-              <div className="mt-3 space-y-1.5 border-l-2 border-hairline pl-4">
-                {sample.secondaryEvidence.map((item) => (
-                  <p key={item.test} className="text-xs text-muted">
-                    <span className="font-medium text-ink">{item.test}:</span>{" "}
-                    {item.snippet}
+        {/* Right: Clean Visual Booklet + Checked Answer Composition */}
+        <div className="animate-fade-up relative lg:col-span-6">
+          <div className="relative rounded-sm border border-hairline bg-subtle p-6 sm:p-8">
+            {/* Subtle TAT Slide Card in background */}
+            <div className="mb-4 flex items-center justify-between border border-hairline bg-canvas px-4 py-2.5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-12 items-center justify-center border border-hairline bg-subtle">
+                  <div className="flex items-end gap-1">
+                    <span className="h-4 w-1.5 rounded-t-full bg-ink/25" />
+                    <span className="h-5 w-1.5 rounded-t-full bg-ink/35" />
+                  </div>
+                </div>
+                <div>
+                  <p className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+                    TAT · Slide 04
                   </p>
-                ))}
+                  <p className="text-xs text-ink">
+                    Two teammates reviewing an overdue plan
+                  </p>
+                </div>
               </div>
-            )}
-
-            <div className="mt-6 flex border-b border-hairline">
-              {(
-                [
-                  ["observation", "Observation"],
-                  ["interpretation", "Interpretation"],
-                  ["alternative", "Alternative"],
-                ] as [LayerKey, string][]
-              ).map(([layerKey, label]) => (
-                <button
-                  key={layerKey}
-                  type="button"
-                  onClick={() => {
-                    setActiveLayer(layerKey);
-                    setIsPaused(true);
-                  }}
-                  className={`border-b-2 px-3.5 py-2 text-xs font-medium transition-colors ${
-                    activeLayer === layerKey
-                      ? "border-accent text-accent"
-                      : "border-transparent text-muted hover:text-ink"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
+              <span className="font-mono text-[11px] font-medium text-accent">
+                Checked
+              </span>
             </div>
 
-            <p
-              key={`${activeSample}-${activeLayer}`}
-              className="animate-fade-up mt-4 min-h-[60px] text-sm leading-relaxed text-muted"
-            >
-              {sample[activeLayer]}
-            </p>
-
-            <div className="mt-5 flex items-center justify-between border-t border-hairline pt-4 text-[11px] text-muted">
-              <div className="flex items-center gap-1.5">
-                {(["TAT", "WAT", "SRT", "SDT"] as const).map((code, idx) => (
-                  <span key={code} className="inline-flex items-center gap-1.5">
-                    <span
-                      className={`px-1.5 py-0.5 font-medium ${
-                        activeSample === "SYNTHESIS" || activeSample === code
-                          ? "bg-accent/10 text-accent"
-                          : "text-muted"
-                      }`}
-                    >
-                      {code}
-                    </span>
-                    {idx < 3 && <span className="text-hairline">·</span>}
-                  </span>
-                ))}
+            {/* Main Booklet Story Card */}
+            <div className="border border-hairline bg-canvas p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-6">
+              <div className="flex items-center justify-between border-b border-hairline pb-3">
+                <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+                  Your Story · Booklet OCR
+                </span>
+                <span className="font-mono text-[10px] text-muted">
+                  4m 00s
+                </span>
               </div>
-              <span>{activeSample === "SYNTHESIS" ? "4-test convergence" : "Single-test view"}</span>
+
+              <div className="mt-4 space-y-2 text-sm leading-relaxed text-ink">
+                <p>
+                  Asha noticed her teammate was overwhelmed before the deadline.{" "}
+                  <span className="bg-accent/10 px-1 underline decoration-accent/60 underline-offset-4">
+                    She broke the pending work into three sections, took the
+                    data charts
+                  </span>
+                  , and coordinated the final review.{" "}
+                  <span className="bg-amber-500/10 px-1 underline decoration-amber-600/60 underline-offset-4">
+                    She hoped the panel would like it.
+                  </span>
+                </p>
+                <p className="font-mono text-[11px] text-amber-800">
+                  ↑ End with the action she takes to verify quality, not passive hope.
+                </p>
+              </div>
+
+              {/* Minimal OLQ Indicators */}
+              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-hairline pt-4 text-xs">
+                <span className="inline-flex items-center gap-1 border border-accent/25 bg-accent/5 px-2.5 py-1 font-medium text-accent">
+                  <Check className="h-3 w-3" strokeWidth={2.2} />
+                  Initiative
+                </span>
+                <span className="inline-flex items-center gap-1 border border-accent/25 bg-accent/5 px-2.5 py-1 font-medium text-accent">
+                  <Check className="h-3 w-3" strokeWidth={2.2} />
+                  Cooperation
+                </span>
+                <span className="inline-flex items-center gap-1 border border-amber-600/30 bg-amber-500/10 px-2.5 py-1 font-medium text-amber-900">
+                  <AlertCircle className="h-3 w-3" strokeWidth={2} />
+                  Determination
+                </span>
+              </div>
+            </div>
+
+            {/* Clean Bottom Breakdown Card */}
+            <div className="mt-4 border border-hairline bg-canvas p-4">
+              <p className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+                This Response
+              </p>
+              <div className="mt-3 space-y-2.5 text-xs">
+                <div className="flex items-center gap-3">
+                  <span className="w-24 text-ink">Initiative</span>
+                  <div className="h-1.5 flex-1 bg-subtle">
+                    <div className="h-full w-4/5 bg-accent" />
+                  </div>
+                  <span className="w-14 text-right font-mono text-[11px] text-accent">
+                    Clear
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="w-24 text-ink">Cooperation</span>
+                  <div className="h-1.5 flex-1 bg-subtle">
+                    <div className="h-full w-3/5 bg-accent" />
+                  </div>
+                  <span className="w-14 text-right font-mono text-[11px] text-ink">
+                    Steady
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="w-24 text-amber-900">Determination</span>
+                  <div className="h-1.5 flex-1 bg-subtle">
+                    <div className="h-full w-2/5 bg-amber-600" />
+                  </div>
+                  <span className="w-14 text-right font-mono text-[11px] text-amber-800">
+                    Improve
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

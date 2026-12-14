@@ -8,6 +8,7 @@ import { Footer } from "@/components/Footer";
 import { Hero } from "@/components/Hero";
 import { HowItWorksSection } from "@/components/HowItWorksSection";
 import { Navbar } from "@/components/Navbar";
+import { PricingSection } from "@/components/PricingSection";
 import { PrinciplesSection } from "@/components/PrinciplesSection";
 import { TestsSection } from "@/components/TestsSection";
 
@@ -27,6 +28,7 @@ export function LandingShell({
         <TestsSection />
         <HowItWorksSection />
         <PrinciplesSection />
+        <PricingSection onOpenAuth={setAuthMode} />
         <CallToAction onOpenAuth={setAuthMode} />
       </main>
       <Footer onOpenAuth={setAuthMode} />

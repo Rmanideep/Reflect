@@ -11,6 +11,7 @@ const navLinks = [
   { label: "Why Reflect", href: "#why-reflect" },
   { label: "Tests", href: "#about" },
   { label: "How it works", href: "#how-it-works" },
+  { label: "Pricing", href: "#pricing" },
 ];
 
 export function Navbar({
