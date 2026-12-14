@@ -1,0 +1,596 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { X, Eye, EyeOff } from "lucide-react";
+import { ApiError, apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+          }) => void;
+          prompt: () => void;
+        };
+      };
+    };
+  }
+}
+
+export type AuthModalMode = "login" | "signup";
+
+interface AuthModalProps {
+  mode: AuthModalMode | null;
+  onClose: () => void;
+  onSwitchMode: (mode: AuthModalMode) => void;
+}
+
+export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
+  const router = useRouter();
+  const { login, signup, loginWithGoogle } = useAuth();
+
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [gender, setGender] = useState("");
+  const [attemptStatus, setAttemptStatus] = useState("");
+  const [targetEntry, setTargetEntry] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [forgotStep, setForgotStep] = useState<"none" | "request" | "reset">("none");
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+
+  useEffect(() => {
+    setError(null);
+    setForgotStep("none");
+    setResetMessage(null);
+  }, [mode]);
+
+  useEffect(() => {
+    if (!mode) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mode, onClose]);
+
+  useEffect(() => {
+    if (!mode || !GOOGLE_CLIENT_ID) return;
+    if (document.getElementById("google-gsi-script")) return;
+
+    const script = document.createElement("script");
+    script.id = "google-gsi-script";
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  }, [mode]);
+
+  if (!mode) return null;
+
+  function handleGoogleClick() {
+    setError(null);
+    if (!GOOGLE_CLIENT_ID) {
+      setError(
+        "Google Sign-In is not configured yet. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID.",
+      );
+      return;
+    }
+
+    const gsi = window.google?.accounts?.id;
+    if (!gsi) {
+      setError("Google Sign-In is still loading. Please try again in a moment.");
+      return;
+    }
+
+    gsi.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: async (response) => {
+        if (!response.credential) {
+          setError("Google did not return a credential.");
+          return;
+        }
+        setSubmitting(true);
+        try {
+          await loginWithGoogle(response.credential);
+          onClose();
+          router.push("/dashboard");
+        } catch (err) {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : "Google Sign-In failed. Please try again.",
+          );
+        } finally {
+          setSubmitting(false);
+        }
+      },
+    });
+    gsi.prompt();
+  }
+
+  async function handleForgotSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setResetMessage(null);
+    setSubmitting(true);
+    try {
+      if (forgotStep === "request") {
+        const res = await apiFetch<{
+          message: string;
+          email_sent: boolean;
+          dev_code?: string;
+        }>("/api/v1/auth/forgot-password", {
+          method: "POST",
+          body: JSON.stringify({ email }),
+        });
+        setResetMessage(
+          res.dev_code
+            ? `${res.message} (Code: ${res.dev_code})`
+            : res.message,
+        );
+        setForgotStep("reset");
+      } else {
+        const res = await apiFetch<{ message: string }>(
+          "/api/v1/auth/reset-password",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              email,
+              code: resetCode,
+              new_password: newPassword,
+            }),
+          },
+        );
+        setForgotStep("none");
+        setResetCode("");
+        setNewPassword("");
+        setPassword("");
+        setResetMessage(res.message);
+      }
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not complete password reset.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (mode === "signup" && !consentAccepted) {
+      setError("Please accept the consent notice to continue.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (mode === "login") {
+        await login(email, password);
+      } else {
+        await signup({
+          full_name: fullName,
+          email,
+          password,
+          gender: gender || undefined,
+          attempt_status: attemptStatus || undefined,
+          target_entry: targetEntry.trim() || undefined,
+          consent_accepted: consentAccepted,
+        });
+      }
+      onClose();
+      router.push("/dashboard");
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Authentication failed. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={mode === "login" ? "Sign in" : "Create account"}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 px-4 py-8 backdrop-blur-sm"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="animate-fade-up relative max-h-[90vh] w-full max-w-md overflow-y-auto border border-hairline bg-canvas p-8 sm:p-9"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          className="absolute top-5 right-5 p-1 text-muted transition-colors hover:text-ink"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <h2 className="font-serif text-2xl font-normal tracking-tight text-ink sm:text-3xl">
+          {forgotStep !== "none"
+            ? "Recover your account."
+            : mode === "login"
+              ? "Welcome back."
+              : "Create your account."}
+        </h2>
+
+        {resetMessage && (
+          <div className="mt-5 border border-emerald-300 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950">
+            {resetMessage}
+          </div>
+        )}
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-5 border border-hairline bg-subtle p-3 text-xs text-ink"
+          >
+            {error}
+          </div>
+        )}
+
+        {forgotStep !== "none" ? (
+          <form onSubmit={handleForgotSubmit} className="mt-6 space-y-4">
+            <div>
+              <label
+                htmlFor="forgot-email"
+                className="block text-xs font-medium text-ink"
+              >
+                Account email
+              </label>
+              <input
+                id="forgot-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+              />
+            </div>
+
+            {forgotStep === "reset" && (
+              <>
+                <div>
+                  <label
+                    htmlFor="reset-code"
+                    className="block text-xs font-medium text-ink"
+                  >
+                    6-Digit Reset Code
+                  </label>
+                  <input
+                    id="reset-code"
+                    type="text"
+                    required
+                    minLength={6}
+                    maxLength={6}
+                    value={resetCode}
+                    onChange={(e) => setResetCode(e.target.value)}
+                    placeholder="123456"
+                    className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm tracking-[0.2em] text-ink focus:border-accent focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="new-password"
+                    className="block text-xs font-medium text-ink"
+                  >
+                    New Password (min 8 characters)
+                  </label>
+                  <div className="relative mt-1.5">
+                    <input
+                      id="new-password"
+                      type={showNewPassword ? "text" : "password"}
+                      required
+                      minLength={8}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full rounded-sm border border-hairline bg-canvas py-2 pr-10 pl-3 text-sm text-ink focus:border-accent focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPassword(!showNewPassword)}
+                      className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted transition-colors hover:text-ink"
+                      aria-label={showNewPassword ? "Hide password" : "Show password"}
+                    >
+                      {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-sm bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+            >
+              {submitting
+                ? "Please wait..."
+                : forgotStep === "request"
+                  ? "Send Reset Code"
+                  : "Reset Password"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setForgotStep("none");
+                setError(null);
+              }}
+              className="w-full text-center text-xs font-medium text-muted hover:text-ink"
+            >
+              Back to Sign in
+            </button>
+          </form>
+        ) : (
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {mode === "signup" && (
+            <div>
+              <label
+                htmlFor="modal-name"
+                className="block text-xs font-medium text-ink"
+              >
+                Full name
+              </label>
+              <input
+                id="modal-name"
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Aarav Sharma"
+                className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+              />
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor="modal-email"
+              className="block text-xs font-medium text-ink"
+            >
+              Email
+            </label>
+            <input
+              id="modal-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-baseline justify-between gap-3">
+              <label
+                htmlFor="modal-password"
+                className="text-xs font-medium text-ink"
+              >
+                {mode === "signup" ? "Password (min 8 characters)" : "Password"}
+              </label>
+              {mode === "login" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setResetMessage(null);
+                    setForgotStep("request");
+                  }}
+                  className="shrink-0 text-xs leading-none font-medium text-accent hover:underline"
+                >
+                  Forgot password?
+                </button>
+              )}
+            </div>
+            <div className="relative mt-1.5">
+              <input
+                id="modal-password"
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={mode === "signup" ? 8 : 1}
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-sm border border-hairline bg-canvas py-2 pr-10 pl-3 text-sm text-ink focus:border-accent focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted transition-colors hover:text-ink"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+
+          {mode === "signup" && (
+            <>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="modal-gender"
+                    className="block text-xs font-medium text-ink"
+                  >
+                    Gender
+                  </label>
+                  <select
+                    id="modal-gender"
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value)}
+                    className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  >
+                    <option value="">Select</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-attempt"
+                    className="block text-xs font-medium text-ink"
+                  >
+                    Attempt Status
+                  </label>
+                  <select
+                    id="modal-attempt"
+                    value={attemptStatus}
+                    onChange={(e) => setAttemptStatus(e.target.value)}
+                    className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  >
+                    <option value="">Select</option>
+                    <option value="Fresher">Fresher</option>
+                    <option value="Repeater">Repeater</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="modal-entry"
+                  className="block text-xs font-medium text-ink"
+                >
+                  Target entry (optional)
+                </label>
+                <select
+                  id="modal-entry"
+                  value={targetEntry}
+                  onChange={(e) => setTargetEntry(e.target.value)}
+                  className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                >
+                  <option value="">Select entry</option>
+                  <option value="10+2 Entry (NDA, NA, TES)">
+                    10+2 Entry (NDA, NA, TES)
+                  </option>
+                  <option value="Graduate Entry (CDS, AFCAT, SSC Tech)">
+                    Graduate Entry (CDS, AFCAT, SSC Tech)
+                  </option>
+                </select>
+              </div>
+
+              <label className="flex items-start gap-2.5 border border-hairline bg-subtle p-3 text-xs leading-relaxed text-muted">
+                <input
+                  type="checkbox"
+                  checked={consentAccepted}
+                  onChange={(e) => setConsentAccepted(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-accent"
+                />
+                <span>
+                  I consent to storing my responses for practice and reflection.
+                </span>
+              </label>
+            </>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-sm bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+          >
+            {submitting
+              ? mode === "login"
+                ? "Signing in..."
+                : "Creating account..."
+              : mode === "login"
+                ? "Sign in"
+                : "Create account"}
+          </button>
+        </form>
+        )}
+
+        <div className="my-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-hairline" />
+          <span className="text-xs text-muted">or</span>
+          <div className="h-px flex-1 bg-hairline" />
+        </div>
+
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={handleGoogleClick}
+          className="inline-flex w-full items-center justify-center gap-2.5 rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white disabled:opacity-50"
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+            />
+          </svg>
+          Continue with Google
+        </button>
+
+        <p className="mt-5 border-t border-hairline pt-5 text-xs text-muted">
+          {mode === "login" ? (
+            <>
+              New to Reflect?{" "}
+              <button
+                type="button"
+                onClick={() => onSwitchMode("signup")}
+                className="font-medium text-ink hover:underline"
+              >
+                Create an account
+              </button>
+            </>
+          ) : (
+            <>
+              Already have an account?{" "}
+              <button
+                type="button"
+                onClick={() => onSwitchMode("login")}
+                className="font-medium text-ink hover:underline"
+              >
+                Sign in
+              </button>
+            </>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}

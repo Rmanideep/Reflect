@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import { Inter, Newsreader } from "next/font/google";
+import { AuthProvider } from "@/lib/auth";
+import "./globals.css";
+
+const sans = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const serif = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-newsreader",
+  display: "swap",
+  style: ["normal", "italic"],
+});
+
+export const metadata: Metadata = {
+  title: "Reflect — You Are What You Think You Are | Cross-Test SSB Psychology",
+  description:
+    "Evidence-based analysis across TAT, WAT, SRT, and SDT together. Get one psych eval today and discover what your responses reveal—without expensive coaching fees.",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
+      <body className="min-h-screen bg-canvas text-ink antialiased">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
+    </html>
+  );
+}

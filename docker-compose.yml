@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: reflect-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: reflect
+      POSTGRES_PASSWORD: reflect
+      POSTGRES_DB: reflect
+    ports:
+      - "5432:5432"
+    volumes:
+      - reflect_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reflect -d reflect"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  reflect_postgres_data:

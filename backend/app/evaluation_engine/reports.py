@@ -1,0 +1,156 @@
+from datetime import datetime, timezone
+import uuid
+
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database.models.evaluation_engine import Evaluation, Report
+from app.evaluation_engine.critical_review import CriticalReviewResult
+from app.evaluation_engine.cross_test import CrossTestAnalysisResult
+from app.evaluation_engine.schemas import (
+    CommonEvidenceItem,
+    ConfidenceLabel,
+    EvidenceDirection,
+    RunMetadata,
+)
+
+
+class EvidenceHighlight(BaseModel):
+    """Candidate-facing evidence highlight linking exact response text to feedback."""
+
+    evidence_id: uuid.UUID
+    test_type: str
+    response_id: uuid.UUID
+    stimulus_id: str | None = None
+    quoted_text: str
+    evidence_direction: EvidenceDirection
+    observation: str
+    interpretation: str | None = None
+    recommendation: str | None = None
+    potential_dimensions: list[str] = Field(default_factory=list)
+    potential_olqs: list[str] = Field(default_factory=list)
+    confidence_label: ConfidenceLabel
+    alternative_interpretations: list[str] = Field(default_factory=list)
+    is_insufficient_evidence: bool
+
+
+class CandidateReport(BaseModel):
+    """Final candidate-facing reflection report produced from critically reviewed findings."""
+
+    report_id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    user_id: uuid.UUID
+    test_types_covered: list[str]
+    title: str
+    summary: str
+    evidence_highlights: list[EvidenceHighlight] = Field(default_factory=list)
+    cross_test_insights: CrossTestAnalysisResult
+    critical_review: CriticalReviewResult
+    piq_context_used: bool = False
+    limitations: str
+    reflection_prompts: list[str] = Field(default_factory=list)
+    run_metadata: RunMetadata
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class ReportHistoryItem(BaseModel):
+    """Lightweight report history entry for dashboard/report listings."""
+
+    report_id: uuid.UUID | None = None
+    evaluation_id: uuid.UUID
+    session_id: uuid.UUID
+    status: str = "completed"
+    summary: str = ""
+    limitations: str = ""
+    reflection_prompts: list[str] = Field(default_factory=list)
+    model_provider: str | None = None
+    prompt_version: str | None = None
+    created_at: datetime
+
+
+class ReportGenerationEngine:
+    """Produces structured candidate reports strictly from critically reviewed findings."""
+
+    def generate(
+        self,
+        user_id: uuid.UUID,
+        evidence_items: list[CommonEvidenceItem],
+        cross_test: CrossTestAnalysisResult,
+        critical_review: CriticalReviewResult,
+        run_metadata: RunMetadata,
+        piq_context_used: bool = False,
+    ) -> CandidateReport:
+        approved_set = set(critical_review.approved_evidence_ids)
+        approved_items = [i for i in evidence_items if i.evidence_id in approved_set]
+
+        highlights = [
+            EvidenceHighlight(
+                evidence_id=item.evidence_id,
+                test_type=item.test_type.value,
+                response_id=item.response_id,
+                stimulus_id=item.stimulus_id,
+                quoted_text=item.quoted_text,
+                evidence_direction=item.evidence_direction,
+                observation=item.observation,
+                interpretation=item.interpretation,
+                recommendation=item.recommendation,
+                potential_dimensions=item.potential_dimensions,
+                potential_olqs=item.potential_olqs,
+                confidence_label=item.confidence_label,
+                alternative_interpretations=item.alternative_interpretations,
+                is_insufficient_evidence=item.is_insufficient_evidence,
+            )
+            for item in approved_items
+        ]
+
+        tests_label = ", ".join(cross_test.test_types_covered) or "Psychology"
+        sufficient_count = sum(1 for h in highlights if not h.is_insufficient_evidence)
+        summary = (
+            f"Reviewed {len(highlights)} validated finding(s) across {tests_label}; "
+            f"{sufficient_count} contained sufficient written detail for observation."
+        )
+
+        limitations = cross_test.limitations
+        if cross_test.insufficient_data_notes:
+            limitations = f"{limitations} {' '.join(cross_test.insufficient_data_notes)}"
+
+        return CandidateReport(
+            user_id=user_id,
+            test_types_covered=cross_test.test_types_covered,
+            title=f"{tests_label} Reflection Report",
+            summary=summary,
+            evidence_highlights=highlights,
+            cross_test_insights=cross_test,
+            critical_review=critical_review,
+            piq_context_used=piq_context_used,
+            limitations=limitations,
+            reflection_prompts=cross_test.reflection_prompts,
+            run_metadata=run_metadata,
+        )
+
+
+def list_user_reports(user_id: uuid.UUID, db: Session) -> list[ReportHistoryItem]:
+    """Retrieve all evaluations and any generated reports for a candidate (user-isolated)."""
+    stmt = (
+        select(Evaluation, Report)
+        .outerjoin(Report, Report.evaluation_id == Evaluation.id)
+        .where(Evaluation.user_id == user_id)
+        .order_by(Evaluation.created_at.desc())
+    )
+    rows = db.execute(stmt).all()
+
+    return [
+        ReportHistoryItem(
+            report_id=report.id if report is not None else None,
+            evaluation_id=evaluation.id,
+            session_id=evaluation.session_id,
+            status="completed" if report is not None else evaluation.status,
+            summary=report.summary if report is not None else "",
+            limitations=report.limitations if report is not None else "",
+            reflection_prompts=(report.reflection_prompts or []) if report is not None else [],
+            model_provider=evaluation.model_provider,
+            prompt_version=evaluation.prompt_version,
+            created_at=report.created_at if report is not None else evaluation.created_at,
+        )
+        for evaluation, report in rows
+    ]

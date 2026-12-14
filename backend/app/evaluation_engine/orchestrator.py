@@ -1,0 +1,367 @@
+import json
+from pathlib import Path
+from time import perf_counter
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.ai.providers.base import LLMProvider
+from app.ai.providers.registry import get_llm_provider
+from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
+from app.database.models.identity import CandidateProfile
+from app.evaluation_engine.critical_review import CriticalReviewAgent
+from app.evaluation_engine.cross_test import CrossTestAnalysisEngine, normalize_olq
+from app.evaluation_engine.evaluators.base import BaseTestEvaluator
+from app.evaluation_engine.evaluators.sdt import SDTEvaluator
+from app.evaluation_engine.evaluators.srt import SRTEvaluator
+from app.evaluation_engine.evaluators.tat import TATEvaluator
+from app.evaluation_engine.evaluators.wat import WATEvaluator
+from app.evaluation_engine.reports import CandidateReport, ReportGenerationEngine
+from app.evaluation_engine.schemas import (
+    CommonEvidenceItem,
+    EvaluatorOutput,
+    MultiAgentEvaluationRequest,
+    ResponseInput,
+    RunMetadata,
+    TestTypeCode,
+)
+
+
+class EvaluationOrchestrator:
+    """Central orchestrator coordinating the 7-component Multi-Agent Evaluation Engine."""
+
+    def __init__(
+        self,
+        provider: LLMProvider | None = None,
+        cross_test_engine: CrossTestAnalysisEngine | None = None,
+        critical_review_agent: CriticalReviewAgent | None = None,
+        report_engine: ReportGenerationEngine | None = None,
+    ) -> None:
+        self._provider = provider
+        self.cross_test_engine = cross_test_engine or CrossTestAnalysisEngine()
+        self.critical_review_agent = critical_review_agent or CriticalReviewAgent()
+        self.report_engine = report_engine or ReportGenerationEngine()
+
+    def _build_evaluators(self, use_ai: bool) -> dict[TestTypeCode, BaseTestEvaluator]:
+        provider = (self._provider or get_llm_provider()) if use_ai else None
+        return {
+            TestTypeCode.TAT: TATEvaluator(provider=provider),
+            TestTypeCode.WAT: WATEvaluator(provider=provider),
+            TestTypeCode.SRT: SRTEvaluator(provider=provider),
+            TestTypeCode.SDT: SDTEvaluator(provider=provider),
+        }
+
+    def run(
+        self,
+        request: MultiAgentEvaluationRequest,
+        db: Session | None = None,
+    ) -> CandidateReport:
+        """Execute the full evaluation pipeline:
+        1. Validate input & collect completed test sessions.
+        2. Run relevant test-specific evaluators (TAT, WAT, SRT, SDT).
+        3. Collect & validate CommonEvidenceItems.
+        4. Run Cross-Test Analysis Engine.
+        5. Run Critical Review Agent.
+        6. Run Report Generation Engine.
+        7. Optionally persist to PostgreSQL/SQLAlchemy.
+        """
+        started = perf_counter()
+        evaluators = self._build_evaluators(use_ai=request.use_ai)
+
+        evaluator_outputs: list[EvaluatorOutput] = []
+        responses_by_id: dict[uuid.UUID, ResponseInput] = {}
+        prompt_versions: dict[str, str] = {}
+        total_in_tokens = 0
+        total_out_tokens = 0
+        total_retries = 0
+        provider_name = "deterministic"
+        model_name: str | None = "rule_v1"
+
+        for session in request.sessions:
+            for resp in session.responses:
+                responses_by_id[resp.response_id] = resp
+
+            evaluator = evaluators[session.test_type]
+            output = evaluator.evaluate(
+                session_id=session.session_id,
+                responses=session.responses,
+                use_ai=request.use_ai,
+            )
+            evaluator_outputs.append(output)
+            prompt_versions[session.test_type.value] = output.prompt_version
+            provider_name = output.model_provider
+            model_name = output.model_identifier
+            total_in_tokens += output.input_tokens or 0
+            total_out_tokens += output.output_tokens or 0
+            total_retries += output.retry_count
+
+        all_evidence: list[CommonEvidenceItem] = [
+            item for out in evaluator_outputs for item in out.evidence_items
+        ]
+
+        cross_test_result = self.cross_test_engine.analyze(
+            evaluator_outputs=evaluator_outputs,
+            responses_by_id=responses_by_id,
+            piq_context=request.piq_context,
+        )
+
+        personality_narrative: str | None = None
+        active_provider = next(iter(evaluators.values())).provider
+        if request.use_ai and active_provider is not None:
+            cand_name: str | None = None
+            if db is not None:
+                cand_name = db.scalar(
+                    select(CandidateProfile.full_name).where(
+                        CandidateProfile.user_id == request.user_id
+                    )
+                )
+            personality_narrative, ai_contradictions = self._synthesize_piq_and_personality(
+                provider=active_provider,
+                evaluator_outputs=evaluator_outputs,
+                cross_test_result=cross_test_result,
+                piq_context=request.piq_context,
+                candidate_name=cand_name,
+            )
+            for item in ai_contradictions:
+                if item and item not in cross_test_result.divergences:
+                    cross_test_result.divergences.append(item)
+
+        critical_review = self.critical_review_agent.review(
+            evidence_items=all_evidence,
+            responses_by_id=responses_by_id,
+            cross_test=cross_test_result,
+        )
+
+        total_duration_ms = max(1, int((perf_counter() - started) * 1000))
+        cost_note = (
+            "Local inference (Ollama) — no cloud billing cost."
+            if request.use_ai
+            else "Deterministic baseline — no AI inference cost."
+        )
+        run_metadata = RunMetadata(
+            provider=provider_name,
+            model=model_name,
+            prompt_versions=prompt_versions,
+            total_input_tokens=total_in_tokens,
+            total_output_tokens=total_out_tokens,
+            processing_duration_ms=total_duration_ms,
+            retry_count=total_retries,
+            estimated_cost_note=cost_note,
+        )
+
+        report = self.report_engine.generate(
+            user_id=request.user_id,
+            evidence_items=all_evidence,
+            cross_test=cross_test_result,
+            critical_review=critical_review,
+            run_metadata=run_metadata,
+            piq_context_used=request.piq_context is not None,
+        )
+
+        if db is not None:
+            self._persist(
+                request,
+                evaluator_outputs,
+                report,
+                cross_test_result,
+                responses_by_id,
+                db,
+                personality_narrative=personality_narrative,
+            )
+
+        return report
+
+    def _synthesize_piq_and_personality(
+        self,
+        provider: LLMProvider,
+        evaluator_outputs: list[EvaluatorOutput],
+        cross_test_result: object,
+        piq_context: object | None,
+        candidate_name: str | None = None,
+    ) -> tuple[str | None, list[str]]:
+        """Run an AI cross-test + PIQ consistency check to generate personality narrative and contradictions."""
+        try:
+            piq_block = "No PIQ provided."
+            if piq_context is not None:
+                piq_block = json.dumps(
+                    {
+                        "education_summary": getattr(piq_context, "education_summary", None),
+                        "activities_and_sports": getattr(piq_context, "activities_and_sports", None),
+                        "responsibilities_held": getattr(piq_context, "responsibilities_held", None),
+                        "achievements": getattr(piq_context, "achievements", None),
+                    },
+                    indent=2,
+                )
+
+            findings_summary = [
+                {
+                    "test_type": out.test_type.value,
+                    "summary": out.summary,
+                    "attempted_count": sum(1 for i in out.evidence_items if not i.is_insufficient_evidence),
+                    "total_items": len(out.evidence_items),
+                    "items": [
+                        {
+                            "quote": i.quoted_text[:180],
+                            "direction": i.evidence_direction.value,
+                            "olqs": i.potential_olqs,
+                            "observation": i.observation[:180],
+                        }
+                        for i in out.evidence_items[:15]
+                    ],
+                }
+                for out in evaluator_outputs
+            ]
+            name_hint = f"Address the candidate naturally by their name ({candidate_name}). " if candidate_name else ""
+            system_prompt = (
+                "You are a senior Indian Armed Forces SSB Psychologist reviewing a candidate's complete dossier "
+                "(PIQ + TAT + WAT + SRT + SDT). Never invent facts not present in the PIQ or responses. "
+                "Explicitly factor in timed response volume and skipped/fewer answers in WAT and SRT when assessing "
+                "Speed of Decision, Stamina, and composure under pressure. "
+                f"{name_hint}"
+                "Return ONLY JSON: "
+                '{"personality_narrative": "3 elaborate, insightful paragraphs covering (1) core temperament, PIQ alignment & interpersonal strengths, (2) perceptual accuracy in TAT & timed speed/completion in WAT/SRT, and (3) emotional composure under stress and key developmental priorities", '
+                '"piq_contradictions": ["specific contradiction between PIQ claims and test responses, if any"], '
+                '"cross_test_contradictions": ["specific contradiction across TAT/WAT/SRT/SDT, if any"]}.'
+            )
+            user_prompt = (
+                f"## Candidate PIQ\n{piq_block}\n\n"
+                f"## Independent Test Findings\n{json.dumps(findings_summary, indent=2)}"
+            )
+            raw = provider.generate_json(system_prompt, user_prompt)
+            parsed = json.loads(raw.content)
+            if isinstance(parsed, dict):
+                narrative = str(parsed.get("personality_narrative") or "").strip() or None
+                contradictions: list[str] = []
+                for key in ("piq_contradictions", "cross_test_contradictions"):
+                    vals = parsed.get(key)
+                    if isinstance(vals, list):
+                        for v in vals:
+                            s = str(v).strip()
+                            if s:
+                                contradictions.append(s)
+                return narrative, contradictions
+        except Exception:
+            pass
+        return None, []
+
+    def _persist(
+        self,
+        request: MultiAgentEvaluationRequest,
+        evaluator_outputs: list[EvaluatorOutput],
+        report: CandidateReport,
+        cross_test_result: object,
+        responses_by_id: dict[uuid.UUID, ResponseInput],
+        db: Session,
+        personality_narrative: str | None = None,
+    ) -> None:
+        approved_ids = set(report.critical_review.approved_evidence_ids)
+        for out in evaluator_outputs:
+            evaluation = Evaluation(
+                session_id=out.session_id,
+                user_id=request.user_id,
+                status="completed",
+                model_provider=out.model_provider,
+                model_identifier=out.model_identifier,
+                prompt_version=out.prompt_version,
+                schema_version="1.0",
+                input_tokens=out.input_tokens,
+                output_tokens=out.output_tokens,
+                processing_time_ms=out.processing_duration_ms,
+            )
+            db.add(evaluation)
+            db.flush()
+
+            for item in out.evidence_items:
+                if item.evidence_id not in approved_ids:
+                    continue
+                db.add(
+                    EvidenceItem(
+                        id=item.evidence_id,
+                        evaluation_id=evaluation.id,
+                        response_id=item.response_id,
+                        quoted_text=item.quoted_text,
+                        observation=item.observation,
+                        interpretation=item.interpretation,
+                        recommendation=item.recommendation,
+                        potential_dimension=", ".join(item.potential_dimensions) or None,
+                        confidence_label=item.confidence_label.value,
+                        alternative_interpretation=(
+                            item.alternative_interpretations[0]
+                            if item.alternative_interpretations
+                            else None
+                        ),
+                        is_insufficient_evidence=item.is_insufficient_evidence,
+                    )
+                )
+
+            db_report = Report(
+                evaluation_id=evaluation.id,
+                user_id=request.user_id,
+                summary=report.summary,
+                limitations=report.limitations,
+                reflection_prompts=report.reflection_prompts,
+            )
+            db.add(db_report)
+            db.flush()
+            report.report_id = db_report.id
+        db.commit()
+
+        # Persist full color-coded booklet highlights & recurring OLQ breakdown for report rendering
+        reports_dir = Path(__file__).resolve().parents[2] / "data" / "reports"
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        booklet_highlights = []
+        for out in evaluator_outputs:
+            for item in out.evidence_items:
+                if item.evidence_id not in approved_ids:
+                    continue
+                resp = responses_by_id.get(item.response_id)
+                direction = item.evidence_direction.value
+                resp_text_clean = (resp.response_text if resp else item.quoted_text or "").strip()
+                if direction == "constructive":
+                    color = "green"
+                elif direction == "neutral" or (direction == "insufficient_evidence" and resp_text_clean):
+                    color = "yellow"
+                else:
+                    color = "red"
+                norm_olqs: list[str] = []
+                for o in item.potential_olqs:
+                    canon = normalize_olq(o)
+                    if canon and canon not in norm_olqs:
+                        norm_olqs.append(canon)
+                booklet_highlights.append(
+                    {
+                        "test_type": out.test_type.value,
+                        "stimulus_text": resp.stimulus_text if resp else None,
+                        "stimulus_category": resp.stimulus_category if resp else None,
+                        "media_url": resp.media_url if resp else None,
+                        "response_text": resp.response_text if resp else item.quoted_text,
+                        "quoted_text": item.quoted_text,
+                        "color": color,
+                        "observation": item.observation,
+                        "interpretation": item.interpretation,
+                        "recommendation": item.recommendation,
+                        "potential_olqs": norm_olqs,
+                        "confidence_label": item.confidence_label.value,
+                    }
+                )
+
+        sidecar = {
+            "personality_narrative": personality_narrative,
+            "booklet_highlights": booklet_highlights,
+            "recurring_olqs": [
+                o.model_dump(mode="json") for o in cross_test_result.recurring_olqs  # type: ignore[attr-defined]
+            ],
+            "contradictions": cross_test_result.divergences,  # type: ignore[attr-defined]
+            "skipped_flags": [
+                s.model_dump(mode="json") for s in cross_test_result.skipped_flags  # type: ignore[attr-defined]
+            ],
+            "duplicate_word_checks": [
+                d.model_dump(mode="json")
+                for d in cross_test_result.duplicate_word_checks  # type: ignore[attr-defined]
+            ],
+        }
+        (reports_dir / f"{report.report_id}.json").write_text(
+            json.dumps(sidecar, indent=2),
+            encoding="utf-8",
+        )

@@ -1,0 +1,80 @@
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from app.api.routes.auth import router as auth_router
+from app.api.routes.billing import router as billing_router
+from app.api.routes.evaluations import router as evaluations_router
+from app.api.routes.ocr import router as ocr_router
+from app.api.routes.piq import router as piq_router
+from app.api.routes.reports import router as reports_router
+from app.api.routes.test_engine import router as test_engine_router
+from app.core.config import get_settings
+from app.core.logging import configure_logging
+from app.database.base import Base
+from app.database.connection import engine
+import app.database.models  # noqa: F401
+
+
+def create_app() -> FastAPI:
+    """Create and configure the Reflect FastAPI application."""
+    settings = get_settings()
+    logger = configure_logging(settings.log_level)
+    Base.metadata.create_all(bind=engine)
+
+    application = FastAPI(
+        title=settings.app_name,
+        description=settings.app_description,
+        version=settings.app_version,
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    tat_media_dir = Path(__file__).resolve().parents[1] / "data" / "annotated" / "tat"
+    tat_media_dir.mkdir(parents=True, exist_ok=True)
+    application.mount("/media/tat", StaticFiles(directory=str(tat_media_dir)), name="tat-media")
+
+    @application.get("/", tags=["System"])
+    def home() -> dict[str, str]:
+        return {
+            "message": "Welcome to Reflect API",
+            "status": "running",
+            "version": settings.app_version,
+        }
+
+    @application.get("/health", tags=["System"])
+    def health_check() -> dict[str, str]:
+        return {
+            "status": "healthy",
+            "environment": settings.environment,
+        }
+
+    application.include_router(auth_router)
+    application.include_router(billing_router)
+    application.include_router(piq_router)
+    application.include_router(test_engine_router)
+    application.include_router(evaluations_router)
+    application.include_router(ocr_router)
+    application.include_router(reports_router)
+
+    logger.info(
+        "Initialized %s v%s (%s)",
+        settings.app_name,
+        settings.app_version,
+        settings.environment,
+    )
+    return application
+
+
+app = create_app()

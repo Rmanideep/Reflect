@@ -1,0 +1,378 @@
+import json
+import secrets
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.security import (
+    create_access_token,
+    get_current_user,
+    hash_password,
+    verify_password,
+)
+from app.database.connection import get_db
+from app.database.models.identity import CandidateProfile, User
+from app.notifications.email import send_password_reset_email
+
+router = APIRouter(prefix="/api/v1/auth", tags=["Authentication & Account"])
+
+# {normalized_email: (6_digit_code, expires_at_unix)}
+_RESET_CODES: dict[str, tuple[str, float]] = {}
+
+
+class SignupRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+    password: str = Field(..., min_length=8, max_length=128)
+    full_name: str = Field(..., min_length=1, max_length=160)
+    gender: str | None = Field(default=None, max_length=32)
+    attempt_status: str | None = Field(default=None, max_length=32)
+    target_entry: str | None = Field(default=None, max_length=120)
+    consent_accepted: bool
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class GoogleAuthRequest(BaseModel):
+    credential: str = Field(..., min_length=10)
+
+
+class ProfileUpdateRequest(BaseModel):
+    full_name: str = Field(..., min_length=1, max_length=160)
+    gender: str | None = Field(default=None, max_length=32)
+    attempt_status: str | None = Field(default=None, max_length=32)
+    target_entry: str | None = Field(default=None, max_length=120)
+
+
+class UserOut(BaseModel):
+    user_id: uuid.UUID
+    email: str
+    full_name: str
+    gender: str | None = None
+    attempt_status: str | None = None
+    target_entry: str | None = None
+    consent_accepted: bool
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+@router.post("/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    """Register a candidate account after explicit consent."""
+    if not payload.consent_accepted:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Consent must be accepted before creating an account.",
+        )
+
+    normalized_email = payload.email.strip().lower()
+    existing = db.scalar(select(User).where(User.email == normalized_email))
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        )
+
+    user = User(
+        email=normalized_email,
+        hashed_password=hash_password(payload.password),
+        is_active=True,
+        consent_accepted=True,
+    )
+    db.add(user)
+    db.flush()
+
+    profile = CandidateProfile(
+        user_id=user.id,
+        full_name=payload.full_name.strip(),
+        gender=payload.gender,
+        attempt_status=payload.attempt_status,
+        target_entry=payload.target_entry,
+    )
+    db.add(profile)
+    db.commit()
+    db.refresh(user)
+
+    token = create_access_token(user.id, user.email)
+    return AuthResponse(
+        access_token=token,
+        user=UserOut(
+            user_id=user.id,
+            email=user.email,
+            full_name=profile.full_name,
+            gender=profile.gender,
+            attempt_status=profile.attempt_status,
+            target_entry=profile.target_entry,
+            consent_accepted=user.consent_accepted,
+        ),
+    )
+
+
+@router.post("/login", response_model=AuthResponse)
+def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    """Authenticate an existing candidate and issue a bearer token."""
+    normalized_email = payload.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == normalized_email))
+    if user is None or not verify_password(payload.password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password.",
+        )
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is inactive.",
+        )
+
+    profile = user.profile
+    token = create_access_token(user.id, user.email)
+    return AuthResponse(
+        access_token=token,
+        user=UserOut(
+            user_id=user.id,
+            email=user.email,
+            full_name=profile.full_name if profile else "",
+            gender=profile.gender if profile else None,
+            attempt_status=profile.attempt_status if profile else None,
+            target_entry=profile.target_entry if profile else None,
+            consent_accepted=user.consent_accepted,
+        ),
+    )
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+
+
+class ResetPasswordRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+    code: str = Field(..., min_length=6, max_length=6)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+@router.get("/me", response_model=UserOut)
+def get_me(current_user: User = Depends(get_current_user)) -> UserOut:
+    """Return the authenticated candidate's profile summary."""
+    profile = current_user.profile
+    return UserOut(
+        user_id=current_user.id,
+        email=current_user.email,
+        full_name=profile.full_name if profile else "",
+        gender=profile.gender if profile else None,
+        attempt_status=profile.attempt_status if profile else None,
+        target_entry=profile.target_entry if profile else None,
+        consent_accepted=current_user.consent_accepted,
+    )
+
+
+@router.patch("/me", response_model=UserOut)
+def update_me(
+    payload: ProfileUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserOut:
+    """Update the authenticated candidate's profile details."""
+    profile = current_user.profile
+    if profile is None:
+        profile = CandidateProfile(
+            user_id=current_user.id,
+            full_name=payload.full_name.strip(),
+            gender=payload.gender,
+            attempt_status=payload.attempt_status,
+            target_entry=payload.target_entry,
+        )
+        db.add(profile)
+    else:
+        profile.full_name = payload.full_name.strip()
+        profile.gender = payload.gender
+        profile.attempt_status = payload.attempt_status
+        profile.target_entry = payload.target_entry
+
+    db.commit()
+    db.refresh(profile)
+    return UserOut(
+        user_id=current_user.id,
+        email=current_user.email,
+        full_name=profile.full_name,
+        gender=profile.gender,
+        attempt_status=profile.attempt_status,
+        target_entry=profile.target_entry,
+        consent_accepted=current_user.consent_accepted,
+    )
+
+
+@router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Permanently delete the authenticated candidate's account and all associated data."""
+    db.delete(current_user)
+    db.commit()
+
+
+@router.post("/google", response_model=AuthResponse)
+def google_auth(payload: GoogleAuthRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    """Sign in or sign up using a verified Google ID token."""
+    settings = get_settings()
+    if not settings.google_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google Sign-In is not configured. Set GOOGLE_CLIENT_ID in backend/.env.",
+        )
+
+    token_url = (
+        "https://oauth2.googleapis.com/tokeninfo?id_token="
+        + urllib.parse.quote(payload.credential, safe="")
+    )
+    try:
+        with urllib.request.urlopen(token_url, timeout=10) as resp:
+            token_info = json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unable to verify Google credential.",
+        ) from exc
+
+    if token_info.get("aud") != settings.google_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google token audience mismatch.",
+        )
+    if str(token_info.get("email_verified", "")).lower() != "true":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google email is not verified.",
+        )
+
+    email = str(token_info.get("email", "")).strip().lower()
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google token did not include an email address.",
+        )
+
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        full_name = str(token_info.get("name") or email.split("@")[0]).strip()
+        user = User(
+            email=email,
+            hashed_password=None,
+            is_active=True,
+            consent_accepted=True,
+        )
+        db.add(user)
+        db.flush()
+        profile = CandidateProfile(user_id=user.id, full_name=full_name)
+        db.add(profile)
+        db.commit()
+        db.refresh(user)
+    else:
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Account is inactive.",
+            )
+        profile = user.profile
+
+    token = create_access_token(user.id, user.email)
+    return AuthResponse(
+        access_token=token,
+        user=UserOut(
+            user_id=user.id,
+            email=user.email,
+            full_name=profile.full_name if profile else "",
+            gender=profile.gender if profile else None,
+            attempt_status=profile.attempt_status if profile else None,
+            target_entry=profile.target_entry if profile else None,
+            consent_accepted=user.consent_accepted,
+        ),
+    )
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+
+
+class ResetPasswordRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+    code: str = Field(..., min_length=6, max_length=6)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+@router.post("/forgot-password")
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Generate a 15-minute 6-digit reset code and email it if SMTP is configured."""
+    normalized_email = payload.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == normalized_email))
+    if user is None or not user.is_active:
+        return {
+            "message": "If an account exists for that email, a 6-digit reset code has been sent.",
+            "email_sent": False,
+        }
+
+    code = str(secrets.randbelow(900000) + 100000)
+    _RESET_CODES[normalized_email] = (code, time.time() + 900.0)
+    sent = send_password_reset_email(normalized_email, code)
+    settings = get_settings()
+    resp: dict[str, object] = {
+        "message": (
+            "A 6-digit reset code has been sent to your email."
+            if sent
+            else "Reset code generated. Enter the 6-digit code below."
+        ),
+        "email_sent": sent,
+    }
+    if not sent and settings.environment == "development":
+        resp["dev_code"] = code
+    return resp
+
+
+@router.post("/reset-password")
+def reset_password(
+    payload: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Verify the 6-digit reset code and update the user's password."""
+    normalized_email = payload.email.strip().lower()
+    entry = _RESET_CODES.get(normalized_email)
+    if entry is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset code.",
+        )
+    saved_code, expires_at = entry
+    if time.time() > expires_at or payload.code.strip() != saved_code:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset code.",
+        )
+
+    user = db.scalar(select(User).where(User.email == normalized_email))
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Account not found.",
+        )
+
+    user.hashed_password = hash_password(payload.new_password)
+    db.commit()
+    _RESET_CODES.pop(normalized_email, None)
+    return {"message": "Password updated successfully. You can now sign in."}

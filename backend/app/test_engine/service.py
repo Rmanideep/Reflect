@@ -1,0 +1,656 @@
+from datetime import datetime, timezone
+from pathlib import Path
+import random
+import re
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database.models.identity import CandidateProfile
+from app.database.models.test_engine import (
+    CandidateResponse,
+    TestContent,
+    TestSession,
+    TestSessionItem,
+    TestType,
+)
+from app.test_engine.schemas import (
+    ExportedResponseItem,
+    ResponseSubmitOut,
+    ResponseSubmitRequest,
+    SessionCreateRequest,
+    SessionExportOut,
+    SessionItemOut,
+    SessionOut,
+    StimulusCreate,
+    StimulusOut,
+    StimulusUpdate,
+    TatMediaFile,
+    TestCode,
+)
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+TAT_MEDIA_DIR = BACKEND_ROOT / "data" / "annotated" / "tat"
+ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
+DEFAULT_TEST_TYPES: list[tuple[str, str, str]] = [
+    ("TAT", "Thematic Apperception Test", "Write structured stories from visual prompts."),
+    ("WAT", "Word Association Test", "Write immediate associations to timed words."),
+    ("SRT", "Situation Reaction Test", "Record practical reactions to everyday dilemmas."),
+    ("SDT", "Self Description Test", "Write structured reflections across personal perspectives."),
+]
+
+
+class TestEngineError(ValueError):
+    """Domain error raised for invalid Test Engine operations."""
+
+
+def ensure_default_test_types(db: Session) -> dict[str, TestType]:
+    """Ensure TAT, WAT, SRT, SDT rows exist in test_types."""
+    existing = {row.code: row for row in db.scalars(select(TestType)).all()}
+    created = False
+    for code, name, desc in DEFAULT_TEST_TYPES:
+        if code not in existing:
+            row = TestType(code=code, name=name, description=desc, is_active=True)
+            db.add(row)
+            existing[code] = row
+            created = True
+    if created:
+        db.commit()
+        for row in existing.values():
+            db.refresh(row)
+    return existing
+
+
+def _get_test_type(db: Session, code: TestCode) -> TestType:
+    types_map = ensure_default_test_types(db)
+    return types_map[code]
+
+
+def list_tat_media_files(db: Session | None = None) -> list[TatMediaFile]:
+    """List local TAT image files in backend/data/stimuli/tat/ with annotation status."""
+    TAT_MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+    files = sorted(
+        p for p in TAT_MEDIA_DIR.iterdir()
+        if p.is_file() and p.suffix.lower() in ALLOWED_IMAGE_EXTENSIONS
+    )
+
+    annotated_by_url: dict[str, TestContent] = {}
+    if db is not None:
+        tat_type = _get_test_type(db, "TAT")
+        rows = db.scalars(
+            select(TestContent).where(TestContent.test_type_id == tat_type.id)
+        ).all()
+        for row in rows:
+            if row.media_url:
+                annotated_by_url[row.media_url] = row
+
+    result: list[TatMediaFile] = []
+    for f in files:
+        url = f"/media/tat/{f.name}"
+        existing = annotated_by_url.get(url)
+        result.append(
+            TatMediaFile(
+                filename=f.name,
+                url=url,
+                is_annotated=existing is not None,
+                stimulus_id=existing.id if existing else None,
+                annotation_tags=existing.annotation_tags if existing else None,
+            )
+        )
+    return result
+
+
+def _normalize_stimulus_text(text: str) -> str:
+    return " ".join(text.split()).lower()
+
+
+def create_stimulus(db: Session, payload: StimulusCreate) -> StimulusOut:
+    """Create a new stimulus entry in test_content."""
+    test_type = _get_test_type(db, payload.test_type)
+
+    if payload.prompt_text and payload.prompt_text.strip():
+        norm_prompt = _normalize_stimulus_text(payload.prompt_text)
+        existing_prompts = db.scalars(
+            select(TestContent.prompt_text).where(
+                TestContent.test_type_id == test_type.id,
+                TestContent.prompt_text.is_not(None),
+            )
+        ).all()
+        if any(_normalize_stimulus_text(p) == norm_prompt for p in existing_prompts):
+            raise TestEngineError(f"Duplicate {payload.test_type} stimulus '{payload.prompt_text.strip()}' already exists.")
+
+    if payload.media_url and payload.media_url.strip():
+        existing_url = db.scalar(
+            select(TestContent.id).where(
+                TestContent.test_type_id == test_type.id,
+                TestContent.media_url == payload.media_url.strip(),
+            )
+        )
+        if existing_url is not None:
+            raise TestEngineError(f"Duplicate {payload.test_type} media_url '{payload.media_url.strip()}' already exists.")
+
+    item = TestContent(
+        test_type_id=test_type.id,
+        prompt_text=payload.prompt_text.strip() if payload.prompt_text else payload.prompt_text,
+        media_url=payload.media_url.strip() if payload.media_url else payload.media_url,
+        set_label=payload.set_label,
+        default_duration_seconds=payload.default_duration_seconds,
+        annotation_tags=payload.annotation_tags,
+        notes=payload.notes,
+        is_active=payload.is_active,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return _to_stimulus_out(item, payload.test_type)
+
+
+def list_stimuli(
+    db: Session,
+    test_type: TestCode | None = None,
+    set_label: str | None = None,
+) -> list[StimulusOut]:
+    """List stimuli optionally filtered by test_type and set_label."""
+    types_map = ensure_default_test_types(db)
+    id_to_code = {t.id: t.code for t in types_map.values()}
+
+    stmt = select(TestContent).order_by(TestContent.created_at.desc())
+    if test_type is not None:
+        stmt = stmt.where(TestContent.test_type_id == types_map[test_type].id)
+    if set_label is not None:
+        stmt = stmt.where(TestContent.set_label == set_label)
+
+    rows = db.scalars(stmt).all()
+    return [_to_stimulus_out(row, id_to_code[row.test_type_id]) for row in rows]  # type: ignore[arg-type]
+
+
+def update_stimulus(
+    db: Session,
+    stimulus_id: uuid.UUID,
+    payload: StimulusUpdate,
+) -> StimulusOut:
+    """Update an existing stimulus or its annotation tags."""
+    item = db.get(TestContent, stimulus_id)
+    if item is None:
+        raise TestEngineError(f"Stimulus {stimulus_id} not found.")
+
+    updates = payload.model_dump(exclude_unset=True)
+    for field, value in updates.items():
+        setattr(item, field, value)
+
+    db.commit()
+    db.refresh(item)
+    test_type = db.get(TestType, item.test_type_id)
+    code = test_type.code if test_type else "TAT"
+    return _to_stimulus_out(item, code)  # type: ignore[arg-type]
+
+
+def delete_stimulus(db: Session, stimulus_id: uuid.UUID) -> None:
+    """Delete an unused stimulus."""
+    item = db.get(TestContent, stimulus_id)
+    if item is None:
+        raise TestEngineError(f"Stimulus {stimulus_id} not found.")
+    db.delete(item)
+    db.commit()
+
+
+def _select_balanced_stimuli(
+    candidates: list[TestContent],
+    item_count: int,
+    test_type: TestCode | None = None,
+    gender_preference: str | None = None,
+) -> list[TestContent]:
+    """Select balanced, randomized stimuli enforcing SSB category quotas.
+
+    - TAT: 1-2 negative, 1-2 hazy, remaining slots filled evenly with normal & moderate.
+    - WAT: balanced positive / neutral / negative without excessive negative words.
+    - SRT: randomized selection across available situations.
+    - SDT: canonical order preserved.
+    """
+    if not candidates or item_count <= 0:
+        return []
+
+    target_count = min(len(candidates), item_count)
+
+    if test_type == "SDT":
+        return list(candidates[:target_count])
+
+    if test_type == "SRT":
+        pool = list(candidates)
+        random.shuffle(pool)
+        return pool[:target_count]
+
+    buckets: dict[str, list[TestContent]] = {}
+    for item in candidates:
+        category = (
+            str(item.annotation_tags.get("category", "uncategorized")).lower()
+            if isinstance(item.annotation_tags, dict)
+            else "uncategorized"
+        )
+        buckets.setdefault(category, []).append(item)
+
+    for items in buckets.values():
+        random.shuffle(items)
+
+    if test_type == "TAT":
+        def _gender_rank(item: TestContent) -> int:
+            gf = (
+                str(item.annotation_tags.get("gender_focus", "neutral")).lower()
+                if isinstance(item.annotation_tags, dict)
+                else "neutral"
+            )
+            if gender_preference == "female":
+                return 0 if gf == "female" else (1 if gf == "neutral" else 2)
+            if gender_preference == "male":
+                return 0 if gf == "male" else (1 if gf == "neutral" else 2)
+            return 0
+
+        for pool_list in (
+            buckets.get("negative", []),
+            buckets.get("hazy", []),
+            buckets.get("normal", []),
+            buckets.get("moderate", []),
+        ):
+            pool_list.sort(key=_gender_rank)
+
+        selected: list[TestContent] = []
+        neg_pool = buckets.pop("negative", [])
+        hazy_pool = buckets.pop("hazy", [])
+        normal_pool = buckets.pop("normal", [])
+        moderate_pool = buckets.pop("moderate", [])
+
+        # Enforce 1-2 negative and 1-2 hazy (never excessive)
+        max_neg = 2 if target_count >= 6 else 1
+        max_hazy = 2 if target_count >= 6 else 1
+        neg_take = min(len(neg_pool), max_neg, target_count)
+        hazy_take = min(len(hazy_pool), max_hazy, max(0, target_count - neg_take))
+
+        selected.extend(neg_pool[:neg_take])
+        selected.extend(hazy_pool[:hazy_take])
+
+        # Fill remaining slots evenly from normal and moderate, prioritizing gender_preference first
+        remaining_pools = [normal_pool, moderate_pool]
+        for tier in (0, 1, 2):
+            while len(selected) < target_count and any(
+                any(_gender_rank(x) == tier for x in pool) for pool in remaining_pools
+            ):
+                for pool in remaining_pools:
+                    idx = next((i for i, x in enumerate(pool) if _gender_rank(x) == tier), None)
+                    if idx is not None and len(selected) < target_count:
+                        selected.append(pool.pop(idx))
+
+        # Backfill only if normal + moderate were exhausted
+        leftover_pools = [
+            *buckets.values(),
+            hazy_pool[hazy_take:],
+            neg_pool[neg_take:],
+        ]
+        for pool in leftover_pools:
+            while pool and len(selected) < target_count:
+                selected.append(pool.pop(0))
+
+        random.shuffle(selected)
+        return selected
+
+    if test_type == "WAT":
+        pos_pool = buckets.pop("positive", [])
+        neu_pool = buckets.pop("neutral", [])
+        neg_pool = buckets.pop("negative", [])
+
+        # Cap negative words to at most one-third of the test
+        max_neg = max(1, target_count // 3)
+        neg_take = min(len(neg_pool), max_neg)
+        capped_neg = neg_pool[:neg_take]
+        extra_neg = neg_pool[neg_take:]
+
+        selected = []
+        round_pools = [pos_pool, neu_pool, capped_neg]
+        while len(selected) < target_count and any(round_pools):
+            for pool in round_pools:
+                if pool and len(selected) < target_count:
+                    selected.append(pool.pop(0))
+
+        # Backfill from positive/neutral/other before touching extra negative
+        for pool in [pos_pool, neu_pool, *buckets.values(), extra_neg]:
+            while pool and len(selected) < target_count:
+                selected.append(pool.pop(0))
+
+        random.shuffle(selected)
+
+        # Intentionally include 1 duplicate word (placed >= 10 slots apart) to check response consistency
+        if target_count >= 10 and len(selected) >= 2:
+            non_neg_indices = [
+                i for i, item in enumerate(selected[: max(1, target_count // 3)])
+                if (item.annotation_tags or {}).get("category") != "negative"
+            ]
+            anchor_idx = random.choice(non_neg_indices) if non_neg_indices else 0
+            dup_item = selected[anchor_idx]
+            replace_idx = min(len(selected) - 1, anchor_idx + max(10, target_count // 3))
+            # Avoid replacing a slot if it would push negative count over max_neg
+            selected[replace_idx] = dup_item
+
+        return selected
+
+    # Generic balanced round-robin fallback
+    selected = []
+    keys = list(buckets.keys())
+    while len(selected) < target_count and any(buckets[k] for k in keys):
+        for k in keys:
+            if buckets[k] and len(selected) < target_count:
+                selected.append(buckets[k].pop(0))
+    return selected
+
+
+def _ensure_tat_blank_slide(db: Session, tat_type_id: uuid.UUID) -> TestContent:
+    """Return or create the canonical 12th TAT blank slide stimulus."""
+    existing = db.scalar(
+        select(TestContent).where(
+            TestContent.test_type_id == tat_type_id,
+            TestContent.media_url.is_(None),
+            TestContent.prompt_text == "BLANK SLIDE",
+        )
+    )
+    if existing is not None:
+        return existing
+
+    blank = TestContent(
+        test_type_id=tat_type_id,
+        prompt_text="BLANK SLIDE",
+        media_url=None,
+        set_label="set-01",
+        default_duration_seconds=240,
+        annotation_tags={"category": "blank"},
+        notes="Official 12th blank TAT slide — imagine your own story.",
+        is_active=True,
+    )
+    db.add(blank)
+    db.flush()
+    return blank
+
+
+def create_test_session(db: Session, payload: SessionCreateRequest) -> SessionOut:
+    """Create a new test session and assign balanced, ordered stimuli from test_content.
+
+    For TAT, only officially annotated images present in backend/data/annotated/tat/
+    (with annotation_tags set) are eligible.
+    """
+    test_type = _get_test_type(db, payload.test_type)
+    stmt = (
+        select(TestContent)
+        .where(TestContent.test_type_id == test_type.id, TestContent.is_active.is_(True))
+        .order_by(TestContent.created_at.asc())
+    )
+    if payload.set_label:
+        stmt = stmt.where(TestContent.set_label == payload.set_label)
+    if payload.test_type == "TAT":
+        stmt = stmt.where(
+            TestContent.annotation_tags.is_not(None),
+            TestContent.media_url.is_not(None),
+        )
+
+    candidates = db.scalars(stmt).all()
+    if payload.test_type == "TAT":
+        # Restrict TAT sessions strictly to annotated images in annotated/tat/
+        annotated_files = {
+            f"/media/tat/{p.name}"
+            for p in TAT_MEDIA_DIR.iterdir()
+            if p.is_file() and p.suffix.lower() in ALLOWED_IMAGE_EXTENSIONS
+        } if TAT_MEDIA_DIR.is_dir() else set()
+        if annotated_files:
+            candidates = [c for c in candidates if c.media_url in annotated_files]
+
+        raw_gender = db.scalar(
+            select(CandidateProfile.gender).where(CandidateProfile.user_id == payload.user_id)
+        )
+        gender_pref = raw_gender.strip().lower() if raw_gender else None
+        if gender_pref not in ("female", "male"):
+            gender_pref = None
+
+        if payload.item_count >= 2:
+            stimuli = _select_balanced_stimuli(
+                list(candidates),
+                payload.item_count - 1,
+                test_type="TAT",
+                gender_preference=gender_pref,
+            )
+            if stimuli:
+                stimuli.append(_ensure_tat_blank_slide(db, test_type.id))
+        else:
+            stimuli = _select_balanced_stimuli(
+                list(candidates),
+                payload.item_count,
+                test_type="TAT",
+                gender_preference=gender_pref,
+            )
+    else:
+        stimuli = _select_balanced_stimuli(
+            list(candidates),
+            payload.item_count,
+            test_type=payload.test_type,
+        )
+    if not stimuli:
+        raise TestEngineError(
+            f"No active annotated stimuli found for {payload.test_type}. Run the annotation script first."
+        )
+
+    now = datetime.now(timezone.utc)
+    session = TestSession(
+        user_id=payload.user_id,
+        test_type_id=test_type.id,
+        mode=payload.mode,
+        status="in_progress",
+        started_at=now,
+    )
+    db.add(session)
+    db.flush()
+
+    for idx, content in enumerate(stimuli, start=1):
+        db.add(
+            TestSessionItem(
+                session_id=session.id,
+                content_id=content.id,
+                sequence_order=idx,
+                presented_at=now if idx == 1 else None,
+            )
+        )
+
+    db.commit()
+    return get_test_session(db, session.id)
+
+
+_FEMALE_SRT_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\bHimself\b"), "Herself"),
+    (re.compile(r"\bhimself\b"), "herself"),
+    (re.compile(r"\bHe's\b"), "She's"),
+    (re.compile(r"\bhe's\b"), "she's"),
+    (re.compile(r"\bHe'd\b"), "She'd"),
+    (re.compile(r"\bhe'd\b"), "she'd"),
+    (re.compile(r"\bHe'll\b"), "She'll"),
+    (re.compile(r"\bhe'll\b"), "she'll"),
+    (re.compile(r"\bHe\b"), "She"),
+    (re.compile(r"\bhe\b"), "she"),
+    (re.compile(r"\bHis\b"), "Her"),
+    (re.compile(r"\bhis\b"), "her"),
+    (re.compile(r"\bHim\b"), "Her"),
+    (re.compile(r"\bhim\b"), "her"),
+]
+
+
+def _adapt_srt_prompt_for_gender(text: str | None, gender: str | None) -> str | None:
+    """Adapt third-person male pronouns in SRT cues to female pronouns for female candidates."""
+    if not text or gender != "female":
+        return text
+    adapted = text
+    for pattern, replacement in _FEMALE_SRT_PATTERNS:
+        adapted = pattern.sub(replacement, adapted)
+    return adapted
+
+
+def get_test_session(db: Session, session_id: uuid.UUID) -> SessionOut:
+    """Retrieve a test session with its ordered items."""
+    session = db.get(TestSession, session_id)
+    if session is None:
+        raise TestEngineError(f"Test session {session_id} not found.")
+
+    test_type = db.get(TestType, session.test_type_id)
+    code: TestCode = test_type.code if test_type else "TAT"  # type: ignore[assignment]
+
+    raw_gender = (
+        db.scalar(select(CandidateProfile.gender).where(CandidateProfile.user_id == session.user_id))
+        if code == "SRT"
+        else None
+    )
+    gender_norm = raw_gender.strip().lower() if raw_gender else None
+
+    items = db.scalars(
+        select(TestSessionItem)
+        .where(TestSessionItem.session_id == session.id)
+        .order_by(TestSessionItem.sequence_order.asc())
+    ).all()
+
+    out_items: list[SessionItemOut] = []
+    for item in items:
+        content = db.get(TestContent, item.content_id)
+        prompt_text = content.prompt_text if content else None
+        if code == "SRT":
+            prompt_text = _adapt_srt_prompt_for_gender(prompt_text, gender_norm)
+        out_items.append(
+            SessionItemOut(
+                session_item_id=item.id,
+                sequence_order=item.sequence_order,
+                stimulus_id=item.content_id,
+                prompt_text=prompt_text,
+                media_url=content.media_url if content else None,
+                default_duration_seconds=content.default_duration_seconds if content else None,
+                has_response=item.response is not None,
+            )
+        )
+
+    return SessionOut(
+        session_id=session.id,
+        user_id=session.user_id,
+        test_type=code,
+        mode=session.mode,
+        status=session.status,
+        started_at=session.started_at,
+        completed_at=session.completed_at,
+        items=out_items,
+    )
+
+
+def submit_session_response(
+    db: Session,
+    session_id: uuid.UUID,
+    payload: ResponseSubmitRequest,
+) -> ResponseSubmitOut:
+    """Capture or update a candidate's response for a specific session item."""
+    session = db.get(TestSession, session_id)
+    if session is None:
+        raise TestEngineError(f"Test session {session_id} not found.")
+    if session.status == "completed":
+        raise TestEngineError("Cannot submit responses to an already completed session.")
+
+    item = db.get(TestSessionItem, payload.session_item_id)
+    if item is None or item.session_id != session_id:
+        raise TestEngineError("Session item does not belong to this session.")
+
+    now = datetime.now(timezone.utc)
+    existing = db.scalar(
+        select(CandidateResponse).where(CandidateResponse.session_item_id == item.id)
+    )
+    if existing is not None:
+        existing.response_text = payload.response_text
+        existing.response_duration_seconds = payload.response_duration_seconds
+        existing.submitted_at = now
+        resp = existing
+    else:
+        resp = CandidateResponse(
+            session_id=session.id,
+            session_item_id=item.id,
+            user_id=session.user_id,
+            response_text=payload.response_text,
+            response_duration_seconds=payload.response_duration_seconds,
+            submitted_at=now,
+        )
+        db.add(resp)
+
+    db.commit()
+    db.refresh(resp)
+    return ResponseSubmitOut(
+        response_id=resp.id,
+        session_item_id=item.id,
+        submitted_at=now,
+    )
+
+
+def complete_test_session(db: Session, session_id: uuid.UUID) -> SessionOut:
+    """Mark a test session as completed."""
+    session = db.get(TestSession, session_id)
+    if session is None:
+        raise TestEngineError(f"Test session {session_id} not found.")
+    session.status = "completed"
+    session.completed_at = datetime.now(timezone.utc)
+    db.commit()
+    return get_test_session(db, session_id)
+
+
+def export_session_for_evaluation(db: Session, session_id: uuid.UUID) -> SessionExportOut:
+    """Export captured responses in a decoupled format for the Evaluation Engine."""
+    session = db.get(TestSession, session_id)
+    if session is None:
+        raise TestEngineError(f"Test session {session_id} not found.")
+
+    test_type = db.get(TestType, session.test_type_id)
+    code: TestCode = test_type.code if test_type else "TAT"  # type: ignore[assignment]
+
+    items = db.scalars(
+        select(TestSessionItem)
+        .where(TestSessionItem.session_id == session.id)
+        .order_by(TestSessionItem.sequence_order.asc())
+    ).all()
+
+    exported: list[ExportedResponseItem] = []
+    for item in items:
+        if item.response is None:
+            continue
+        content = db.get(TestContent, item.content_id)
+        stim_text = content.prompt_text if content else None
+        if content and content.notes and content.notes.strip():
+            stim_text = (
+                f"{stim_text} — {content.notes.strip()}"
+                if stim_text
+                else content.notes.strip()
+            )
+        exported.append(
+            ExportedResponseItem(
+                response_id=item.response.id,
+                stimulus_id=str(item.content_id),
+                stimulus_text=stim_text,
+                response_text=item.response.response_text,
+                response_duration_seconds=item.response.response_duration_seconds,
+            )
+        )
+
+    return SessionExportOut(
+        user_id=session.user_id,
+        session_id=session.id,
+        test_type=code,
+        responses=exported,
+    )
+
+
+def _to_stimulus_out(item: TestContent, code: TestCode) -> StimulusOut:
+    return StimulusOut(
+        id=item.id,
+        test_type=code,
+        prompt_text=item.prompt_text,
+        media_url=item.media_url,
+        set_label=item.set_label,
+        default_duration_seconds=item.default_duration_seconds,
+        annotation_tags=item.annotation_tags,
+        notes=item.notes,
+        is_active=item.is_active,
+        created_at=item.created_at,
+    )
