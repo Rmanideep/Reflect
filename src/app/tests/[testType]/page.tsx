@@ -718,6 +718,13 @@ export default function TestRunnerPage() {
     [isPracticeDisplayOnly, mode, router, submitting, testCode],
   );
 
+  const goToPreviousSequentialItem = useCallback(() => {
+    if (isTimed || currentIndex <= 0 || submitting) return;
+    playTransitionTone();
+    setTatPhase("picture");
+    setCurrentIndex((prev) => Math.max(0, prev - 1));
+  }, [currentIndex, isTimed, submitting]);
+
   const advanceSequentialItem = useCallback(
     async (activeSession: SessionOut, idx: number) => {
       const item = activeSession.items[idx];
@@ -893,6 +900,61 @@ export default function TestRunnerPage() {
     }
     return pages;
   }, [session, testCode]);
+
+  // Keyboard navigation (Left/Right arrows) for untimed tests
+  useEffect(() => {
+    if (isTimed || !session || ended || submittedNotice || showEscEndPrompt) return;
+
+    const handleNavKeys = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const target = e.target as HTMLElement | null;
+      const isTypingField =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable;
+      if (isTypingField && !e.altKey) return;
+
+      if (testCode === "TAT" || testCode === "WAT") {
+        if (e.key === "ArrowLeft" && currentIndex > 0) {
+          e.preventDefault();
+          goToPreviousSequentialItem();
+        } else if (e.key === "ArrowRight" && currentIndex < session.items.length - 1) {
+          e.preventDefault();
+          void advanceSequentialItem(session, currentIndex);
+        }
+      } else if (testCode === "SRT" && srtPages.length > 1) {
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          setSrtPage((p) => {
+            const next = Math.max(0, p - 1);
+            if (next !== p) window.scrollTo({ top: 0, behavior: "smooth" });
+            return next;
+          });
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          setSrtPage((p) => {
+            const next = Math.min(srtPages.length - 1, p + 1);
+            if (next !== p) window.scrollTo({ top: 0, behavior: "smooth" });
+            return next;
+          });
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleNavKeys);
+    return () => window.removeEventListener("keydown", handleNavKeys);
+  }, [
+    advanceSequentialItem,
+    currentIndex,
+    ended,
+    goToPreviousSequentialItem,
+    isTimed,
+    session,
+    showEscEndPrompt,
+    srtPages.length,
+    submittedNotice,
+    testCode,
+  ]);
 
   async function handleStartSession() {
     if (!user || !testCode) return;
@@ -1554,18 +1616,30 @@ export default function TestRunnerPage() {
                     : "Click Next Picture when you finish writing."}
                 </p>
                 {(!isTimed || (isLastItem && timeExpired)) && (
-                  <button
-                    type="button"
-                    onClick={() => void advanceSequentialItem(session, currentIndex)}
-                    className="mt-8 inline-flex items-center gap-2 rounded-sm border border-white/30 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
-                  >
-                    {isLastItem
-                      ? isPracticeDisplayOnly
-                        ? "Finish Practice"
-                        : "Finish TAT"
-                      : "Next Picture"}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                    {!isTimed && currentIndex > 0 && (
+                      <button
+                        type="button"
+                        onClick={goToPreviousSequentialItem}
+                        className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2.5 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        Previous Picture
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void advanceSequentialItem(session, currentIndex)}
+                      className="inline-flex items-center gap-2 rounded-sm border border-white/30 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                    >
+                      {isLastItem
+                        ? isPracticeDisplayOnly
+                          ? "Finish Practice"
+                          : "Finish TAT"
+                        : "Next Picture"}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 )}
               </div>
             ) : (
@@ -1589,7 +1663,19 @@ export default function TestRunnerPage() {
                   placeholder="Write your story..."
                   className="w-full rounded-sm border border-white/15 bg-[#121212] p-4 text-sm leading-relaxed text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                 />
-                <div className="flex justify-end">
+                <div className="flex items-center justify-between">
+                  {!isTimed && currentIndex > 0 ? (
+                    <button
+                      type="button"
+                      onClick={goToPreviousSequentialItem}
+                      className="inline-flex items-center gap-2 rounded-sm border border-white/20 px-4 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      Previous
+                    </button>
+                  ) : (
+                    <div />
+                  )}
                   <button
                     type="submit"
                     disabled={submitting}
@@ -1624,18 +1710,30 @@ export default function TestRunnerPage() {
                   {currentItem.prompt_text}
                 </p>
                 {(!isTimed || (isLastItem && timeExpired)) && (
-                  <button
-                    type="button"
-                    onClick={() => void advanceSequentialItem(session, currentIndex)}
-                    className="mt-12 inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
-                  >
-                    {isLastItem
-                      ? isPracticeDisplayOnly
-                        ? "Finish Practice"
-                        : "Finish WAT"
-                      : "Next Word"}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+                    {!isTimed && currentIndex > 0 && (
+                      <button
+                        type="button"
+                        onClick={goToPreviousSequentialItem}
+                        className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        Previous Word
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void advanceSequentialItem(session, currentIndex)}
+                      className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                    >
+                      {isLastItem
+                        ? isPracticeDisplayOnly
+                          ? "Finish Practice"
+                          : "Finish WAT"
+                        : "Next Word"}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 )}
               </div>
             ) : (
@@ -1665,18 +1763,30 @@ export default function TestRunnerPage() {
                 />
 
                 {!isTimed && (
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
-                  >
-                    {submitting
-                      ? "Evaluating..."
-                      : isLastItem
-                        ? "Finish & Evaluate"
-                        : "Next Word"}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-3">
+                    {currentIndex > 0 && (
+                      <button
+                        type="button"
+                        onClick={goToPreviousSequentialItem}
+                        className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        Previous Word
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                    >
+                      {submitting
+                        ? "Evaluating..."
+                        : isLastItem
+                          ? "Finish & Evaluate"
+                          : "Next Word"}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 )}
               </form>
             )
