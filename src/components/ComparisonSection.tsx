@@ -52,7 +52,7 @@ export function ComparisonSection() {
       id="why-reflect"
       className="border-t border-hairline bg-subtle py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl px-6 sm:px-8">
+      <div className="mx-auto max-w-7xl px-6 sm:px-10">
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">

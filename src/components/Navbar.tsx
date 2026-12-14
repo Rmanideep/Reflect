@@ -44,7 +44,7 @@ export function Navbar({
         className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-accent transition-[width] duration-75"
         style={{ width: `${scrollProgress}%` }}
       />
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 sm:px-10">
         <div className="flex items-center gap-10">
           <Link
             href={user ? "/dashboard" : "/"}

@@ -34,7 +34,7 @@ export function PrinciplesSection() {
       id="principles"
       className="border-t border-hairline bg-canvas py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl px-6 sm:px-8">
+      <div className="mx-auto max-w-7xl px-6 sm:px-10">
         <Reveal>
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">

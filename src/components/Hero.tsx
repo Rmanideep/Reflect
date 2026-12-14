@@ -35,7 +35,7 @@ export function Hero({
         />
       </svg>
 
-      <div className="relative mx-auto max-w-6xl px-6 pt-12 pb-20 sm:px-8 sm:pt-16 sm:pb-24">
+      <div className="relative mx-auto max-w-7xl px-6 pt-12 pb-20 sm:px-10 sm:pt-16 sm:pb-24">
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
         {/* Left: Original Content */}
         <div className="animate-fade-up lg:col-span-6">

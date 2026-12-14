@@ -13,7 +13,7 @@ export function CallToAction({
       id="get-started"
       className="border-t border-hairline bg-canvas py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl px-6 sm:px-8">
+      <div className="mx-auto max-w-7xl px-6 sm:px-10">
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
           <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
