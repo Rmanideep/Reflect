@@ -16,10 +16,10 @@ export function CallToAction({
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
-          <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-ink sm:text-[2.5rem]">
+          <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
             Get your psych eval today. Know what you are.
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-muted">
+          <p className="mt-4 text-base leading-relaxed text-muted sm:text-[1.0625rem]">
             Practice across TAT, WAT, SRT, and SDT is free forever, and your first
             Full Psychological Evaluation with PDF report is free.
           </p>

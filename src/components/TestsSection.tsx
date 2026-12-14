@@ -86,10 +86,10 @@ export function TestsSection() {
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <Reveal>
           <div className="max-w-2xl">
-            <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-ink sm:text-[2.5rem]">
+            <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
               Four tests, analysed together—never in isolation.
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-muted">
+            <p className="mt-4 text-base leading-relaxed text-muted sm:text-[1.0625rem]">
               Each test captures a different angle of how you think. Reflect connects
               recurring habits across all four so your evaluation reflects the real
               pattern, not a one-off guess.
@@ -159,6 +159,89 @@ export function TestsSection() {
               </div>
 
               <div className="mt-8 border-t border-hairline pt-5">
+                {/* Interactive Cross-Test Convergence Diagram */}
+                <svg
+                  viewBox="0 0 320 92"
+                  className="mb-4 w-full"
+                  role="img"
+                  aria-label="Cross-test convergence diagram"
+                >
+                  {(
+                    [
+                      { code: "TAT", x: 34, y: 18 },
+                      { code: "WAT", x: 34, y: 74 },
+                      { code: "SRT", x: 286, y: 18 },
+                      { code: "SDT", x: 286, y: 74 },
+                    ] as const
+                  ).map((node) => {
+                    const isActive = activeTest.code === node.code;
+                    const isLinked = activeTest.connectsWith.some(
+                      (c) => c.code === node.code
+                    );
+                    const highlighted = isActive || isLinked;
+                    return (
+                      <g key={node.code}>
+                        <line
+                          x1={node.x}
+                          y1={node.y}
+                          x2={160}
+                          y2={46}
+                          stroke={highlighted ? "#1f3522" : "#e5e5e5"}
+                          strokeWidth={isActive ? 2 : isLinked ? 1.5 : 1}
+                          strokeDasharray={isLinked ? "4 3" : undefined}
+                          className="transition-all duration-300"
+                        />
+                        <g
+                          onClick={() => setSelectedCode(node.code)}
+                          className="cursor-pointer"
+                        >
+                          <rect
+                            x={node.x - 24}
+                            y={node.y - 12}
+                            width={48}
+                            height={24}
+                            rx={2}
+                            fill={isActive ? "#1f3522" : "#ffffff"}
+                            stroke={highlighted ? "#1f3522" : "#e5e5e5"}
+                            strokeWidth={1.25}
+                            className="transition-all duration-200"
+                          />
+                          <text
+                            x={node.x}
+                            y={node.y + 4}
+                            textAnchor="middle"
+                            fontSize={10}
+                            fontFamily="var(--font-mono)"
+                            fontWeight={600}
+                            fill={isActive ? "#ffffff" : highlighted ? "#1f3522" : "#666666"}
+                          >
+                            {node.code}
+                          </text>
+                        </g>
+                      </g>
+                    );
+                  })}
+                  <rect
+                    x={116}
+                    y={30}
+                    width={88}
+                    height={32}
+                    rx={2}
+                    fill="#1f3522"
+                  />
+                  <text
+                    x={160}
+                    y={49}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontFamily="var(--font-mono)"
+                    fontWeight={600}
+                    fill="#ffffff"
+                  >
+                    15 OLQs
+                  </text>
+                </svg>
+
                 <div className="flex flex-wrap gap-2">
                   {activeTest.connectsWith.map((link) => (
                     <button

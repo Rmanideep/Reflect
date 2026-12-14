@@ -55,10 +55,10 @@ export function ComparisonSection() {
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <Reveal>
           <div className="max-w-2xl">
-            <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-ink sm:text-[2.5rem]">
+            <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
               One test never tells the whole story. Knowing yourself shouldn’t cost a fortune.
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted">
+            <p className="mt-4 text-base leading-relaxed text-muted sm:text-[1.0625rem]">
               In SSB psychology, assessors never judge you from a single isolated
               story or word. Neither should your preparation.
             </p>

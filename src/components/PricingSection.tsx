@@ -18,10 +18,10 @@ export function PricingSection({
       <div className="mx-auto max-w-6xl px-6 sm:px-8">
         <Reveal>
           <div className="max-w-2xl">
-            <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-ink sm:text-[2.5rem]">
+            <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
               Simple pricing. First evaluation is free.
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-muted">
+            <p className="mt-4 text-base leading-relaxed text-muted sm:text-[1.0625rem]">
               Practise every SSB psychology test free without limits. Pay only when
               you want additional full cross-battery evaluations after your first
               free report.

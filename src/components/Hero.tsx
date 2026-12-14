@@ -19,11 +19,11 @@ export function Hero({
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
         {/* Left: Original Content */}
         <div className="animate-fade-up lg:col-span-6">
-          <h1 className="font-serif text-4xl leading-[1.06] font-normal tracking-tight text-ink sm:text-[3.5rem]">
+          <h1 className="font-serif text-4xl leading-[1.03] font-normal tracking-tight text-ink sm:text-[3.75rem] lg:text-[4.15rem]">
             You are what you think you are.
           </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-[1.125rem]">
             A single test in isolation never tells the full story. Reflect
             runs evidence-based analysis{" "}
             <span className="font-medium text-ink">across</span> TAT, WAT, SRT,
@@ -77,13 +77,19 @@ export function Hero({
                   <span className="h-5 w-1.5 rounded-t-full bg-ink/35" />
                 </div>
               </div>
-              <div>
-                <p className="font-mono text-[11px] font-medium text-accent">
-                  TAT · Slide 04
-                </p>
-                <p className="text-xs text-muted">
-                  Two teammates reviewing an overdue plan
-                </p>
+              <div className="flex flex-1 items-center justify-between">
+                <div>
+                  <p className="font-mono text-[11px] font-medium text-accent">
+                    TAT · Slide 04
+                  </p>
+                  <p className="text-xs text-muted">
+                    Two teammates reviewing an overdue plan
+                  </p>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-accent animate-pulse-soft"
+                />
               </div>
             </div>
 

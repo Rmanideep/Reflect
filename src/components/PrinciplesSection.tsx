@@ -38,7 +38,7 @@ export function PrinciplesSection() {
         <Reveal>
           <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
-            <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-ink sm:text-[2.5rem]">
+            <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
               Built for honest self-review, not shortcuts.
             </h2>
           </div>
