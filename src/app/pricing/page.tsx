@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Coins } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -70,28 +70,39 @@ export default function PricingPage() {
 
   return (
     <WorkspaceShell>
-      <div className="mx-auto max-w-6xl px-6 py-10 sm:px-8 sm:py-12">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
+      <div className="mx-auto max-w-5xl px-6 py-8 sm:px-8 sm:py-10">
+        {/* Header + Credit Balance */}
+        <div className="flex flex-col justify-between gap-5 border-b border-hairline pb-6 sm:flex-row sm:items-end">
           <div>
             <h1 className="font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
               Evaluation Pricing
             </h1>
-            <p className="mt-2 text-sm text-muted">
-              1 Credit = 1 Full Psychological Evaluation (TAT, WAT, SRT, SDT + Booklet OCR + PDF Dossier).
+            <p className="mt-2.5 inline-flex flex-wrap items-center gap-2 text-sm text-muted">
+              <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                <Coins className="h-4 w-4 text-accent" strokeWidth={1.75} />
+                1 Credit
+              </span>
+              <span>=</span>
+              <span>1 Full Psychological Evaluation</span>
             </p>
           </div>
 
           {!loading && entitlement && (
-            <div className="rounded-lg border border-hairline bg-canvas px-4 py-2.5 text-right">
-              <p className="font-mono text-[11px] text-muted uppercase">
-                Available Credits
-              </p>
-              <p className="mt-0.5 font-mono text-lg font-semibold text-ink">
-                {entitlement.total_available}{" "}
-                <span className="text-xs font-normal text-muted">
-                  ({entitlement.free_remaining} free + {entitlement.paid_credits} paid)
-                </span>
-              </p>
+            <div className="flex items-center gap-3 rounded-xl border border-hairline bg-canvas px-4 py-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                <Coins className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              <div>
+                <p className="text-[11px] font-medium text-muted">
+                  Available Credits
+                </p>
+                <p className="font-mono text-sm font-semibold text-ink">
+                  {entitlement.total_available}{" "}
+                  <span className="font-normal text-muted">
+                    ({entitlement.free_remaining} Free · {entitlement.paid_credits} Paid)
+                  </span>
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -107,41 +118,47 @@ export default function PricingPage() {
           </div>
         )}
 
-        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Pricing Cards */}
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
           {/* Free Practice */}
           <div className="flex flex-col justify-between rounded-xl border border-hairline bg-canvas p-7">
             <div>
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="font-serif text-2xl font-normal text-ink">
-                  Practice Workspace
-                </h2>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="font-serif text-2xl font-normal text-ink">
+                    Practice Workspace
+                  </h2>
+                  <p className="mt-1.5 text-sm text-muted">
+                    Unlimited practice across all 4 SSB tests.
+                  </p>
+                </div>
                 <span className="font-mono text-2xl font-semibold text-ink">
                   ₹0
                 </span>
               </div>
-              <p className="mt-2 text-sm text-muted">
-                Unlimited timed and untimed practice across all 4 tests.
-              </p>
 
               <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-muted">
                 {[
                   "91 TAT visual prompts + blank slide",
                   "300+ WAT words & 300+ SRT situations",
-                  "Timed & untimed practice modes",
-                  "Authentic SSB bell chimes & 15s page-turn gaps",
+                  "Timed and untimed practice modes",
+                  "SSB bell cues & 15s page-turn intervals",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
+                    <Check
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                      strokeWidth={2}
+                    />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="mt-8">
+            <div className="mt-8 pt-2">
               <Link
                 href="/practice"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-hairline bg-canvas px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-hairline bg-canvas px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30 hover:bg-subtle"
               >
                 Open Practice
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
@@ -149,25 +166,28 @@ export default function PricingPage() {
             </div>
           </div>
 
-          {/* Evaluation Credit */}
+          {/* 1 Credit = 1 Full Psych Evaluation */}
           <div className="flex flex-col justify-between rounded-xl border border-[#1f3522] bg-[#1f3522] p-7 text-white">
             <div>
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="font-serif text-2xl font-normal text-white">
-                  1 Evaluation Credit
-                </h2>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="inline-flex items-center gap-2 font-serif text-2xl font-normal text-white">
+                    <Coins className="h-5 w-5 text-emerald-300" strokeWidth={1.75} />
+                    1 Credit
+                  </h2>
+                  <p className="mt-1.5 text-sm text-white/80">
+                    1 Full Psychological Evaluation (1st free).
+                  </p>
+                </div>
                 <div className="text-right">
                   <span className="font-mono text-2xl font-semibold text-white">
                     ₹{entitlement?.price_inr ?? 199}
                   </span>
-                  <p className="font-mono text-[11px] text-white/75">
-                    1 credit = 1 evaluation
+                  <p className="font-mono text-[11px] text-white/70">
+                    per credit
                   </p>
                 </div>
               </div>
-              <p className="mt-2 text-sm text-white/80">
-                Your 1st full evaluation is free. Each additional credit unlocks one complete evaluation battery and report.
-              </p>
 
               <ul className="mt-6 space-y-3 border-t border-white/15 pt-6 text-sm text-white/95">
                 {[
@@ -177,30 +197,34 @@ export default function PricingPage() {
                   "Line-by-line Red / Amber / Green PDF dossier",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" strokeWidth={2} />
+                    <Check
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                      strokeWidth={2}
+                    />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="mt-8 space-y-3">
+            <div className="mt-8 space-y-2.5 pt-2">
               <button
                 type="button"
                 disabled={payLoading || !user}
                 onClick={handleBuyCredit}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-medium text-[#1f3522] transition-colors hover:bg-white/90 disabled:opacity-60"
               >
+                <Coins className="h-4 w-4" strokeWidth={1.75} />
                 {payLoading
                   ? "Opening Razorpay..."
                   : `Buy 1 Credit · ₹${entitlement?.price_inr ?? 199}`}
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </button>
               <Link
                 href="/evaluation"
-                className="inline-flex w-full items-center justify-center rounded-md border border-white/25 px-4 py-2 text-xs font-medium text-white/90 transition-colors hover:bg-white/10"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-white/25 px-4 py-2 text-xs font-medium text-white/90 transition-colors hover:bg-white/10"
               >
                 Go to Evaluation
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
             </div>
           </div>
@@ -218,7 +242,8 @@ export default function PricingPage() {
             <p className="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">
               Razorpay Test Checkout
             </p>
-            <h3 className="mt-1 font-serif text-2xl font-normal text-ink">
+            <h3 className="mt-1 inline-flex items-center gap-2 font-serif text-2xl font-normal text-ink">
+              <Coins className="h-5 w-5 text-accent" strokeWidth={1.75} />
               Buy 1 Credit · ₹{sandboxOrder.price_inr}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-muted">
