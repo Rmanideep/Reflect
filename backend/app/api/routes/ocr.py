@@ -1,4 +1,6 @@
+import gc
 import json
+import threading
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
@@ -15,6 +17,9 @@ from app.ocr.service import (
 )
 
 router = APIRouter(prefix="/api/v1/ocr", tags=["OCR Engine"])
+
+# Cap simultaneous heavy PDF/image OCR jobs so low-memory instances queue safely instead of OOM-crashing
+_OCR_SEMAPHORE = threading.Semaphore(2)
 
 ALLOWED_OCR_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
 
@@ -53,12 +58,15 @@ async def extract_full_booklet_pdf(
             detail="Uploaded PDF file is empty.",
         )
     try:
-        result = extract_booklet_from_pdf(raw)
+        with _OCR_SEMAPHORE:
+            result = extract_booklet_from_pdf(raw)
     except OCREngineError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
+    finally:
+        gc.collect()
 
     return OCRBookletResponse(**result)
 
@@ -84,11 +92,15 @@ async def extract_full_booklet_pdf_stream(
         )
 
     def _ndjson_generator():
+        _OCR_SEMAPHORE.acquire()
         try:
             for event in iter_booklet_pages_from_pdf(raw):
                 yield json.dumps(event) + "\n"
         except OCREngineError as exc:
             yield json.dumps({"error": str(exc)}) + "\n"
+        finally:
+            _OCR_SEMAPHORE.release()
+            gc.collect()
 
     return StreamingResponse(
         _ndjson_generator(),
@@ -121,15 +133,18 @@ async def extract_handwritten_sheet(
         )
 
     try:
-        if ext == ".pdf":
-            result = extract_text_from_pdf(raw, test_type=test_type)
-        else:
-            result = extract_text_from_image(raw, filename=filename, test_type=test_type)
+        with _OCR_SEMAPHORE:
+            if ext == ".pdf":
+                result = extract_text_from_pdf(raw, test_type=test_type)
+            else:
+                result = extract_text_from_image(raw, filename=filename, test_type=test_type)
     except OCREngineError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
+    finally:
+        gc.collect()
 
     return OCRExtractResponse(
         extracted_text=result["extracted_text"],
