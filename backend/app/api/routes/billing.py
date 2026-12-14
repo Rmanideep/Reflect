@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
+import threading
 import urllib.error
 import urllib.request
 import uuid
@@ -20,6 +21,31 @@ from app.database.models.evaluation_engine import Evaluation, Report
 from app.database.models.identity import CandidateProfile, User
 
 router = APIRouter(prefix="/api/v1/billing", tags=["Billing"])
+
+_CREDIT_LOCK = threading.Lock()
+_IN_FLIGHT_EVALS: dict[uuid.UUID, int] = {}
+
+
+def reserve_in_flight_credit(db: Session, user_id: uuid.UUID, price_inr: int) -> None:
+    """Atomically verify remaining credit (accounting for in-flight async jobs) and reserve 1 slot."""
+    with _CREDIT_LOCK:
+        ent = compute_entitlement(db, user_id)
+        if not ent.can_start_evaluation:
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=f"Your 1 free psychological evaluation has been used. Unlock another evaluation for ₹{price_inr}.",
+            )
+        _IN_FLIGHT_EVALS[user_id] = _IN_FLIGHT_EVALS.get(user_id, 0) + 1
+
+
+def release_in_flight_credit(user_id: uuid.UUID) -> None:
+    """Release an in-flight evaluation slot after the Report row is committed (or failed)."""
+    with _CREDIT_LOCK:
+        cur = _IN_FLIGHT_EVALS.get(user_id, 0)
+        if cur <= 1:
+            _IN_FLIGHT_EVALS.pop(user_id, None)
+        else:
+            _IN_FLIGHT_EVALS[user_id] = cur - 1
 
 
 class EntitlementOut(BaseModel):
@@ -72,8 +98,10 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
         or 0
     )
 
-    free_remaining = max(0, 1 - used_evals)
-    paid_used = max(0, used_evals - 1)
+    in_flight = _IN_FLIGHT_EVALS.get(user_id, 0)
+    effective_used = used_evals + in_flight
+    free_remaining = max(0, 1 - effective_used)
+    paid_used = max(0, effective_used - 1)
     paid_remaining = max(0, paid_credits_total - paid_used)
     total_available = free_remaining + paid_remaining
 
@@ -152,6 +180,11 @@ def create_payment_order(
         rzp_order_id = str(rzp_order["id"])
         is_sandbox = False
     else:
+        if settings.environment == "production":
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Payment gateway is not configured.",
+            )
         rzp_order_id = f"order_sandbox_{uuid.uuid4().hex[:14]}"
         is_sandbox = True
 
@@ -207,6 +240,11 @@ def verify_payment(
         return compute_entitlement(db, current_user.id)
 
     if order.is_sandbox:
+        if settings.environment == "production":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Sandbox orders cannot be verified in production.",
+            )
         order.razorpay_payment_id = payload.razorpay_payment_id or f"pay_sandbox_{uuid.uuid4().hex[:12]}"
     else:
         if not settings.razorpay_key_secret or not payload.razorpay_payment_id or not payload.razorpay_signature:

@@ -13,7 +13,11 @@ from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProviderError
 from app.ai.providers.registry import get_llm_provider
-from app.api.routes.billing import compute_entitlement
+from app.api.routes.billing import (
+    compute_entitlement,
+    release_in_flight_credit,
+    reserve_in_flight_credit,
+)
 from app.core.config import get_settings
 from app.core.security import get_current_user
 from app.database.connection import SessionLocal, get_db
@@ -124,6 +128,11 @@ def evaluation_engine_status() -> dict[str, object]:
 @router.post("/run", response_model=CandidateReport)
 def run_evaluation(request: MultiAgentEvaluationRequest) -> CandidateReport:
     """Run the Multi-Agent Evaluation Engine on a direct structured payload."""
+    if get_settings().environment == "production":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Direct evaluation endpoint is disabled in production.",
+        )
     try:
         orchestrator = EvaluationOrchestrator()
         return orchestrator.run(request)
@@ -146,11 +155,7 @@ def _lookup_tat_media_url(db: Session, stimulus_id: str | None) -> str | None:
 
 def _require_evaluation_credit(db: Session, user_id: uuid.UUID) -> None:
     ent = compute_entitlement(db, user_id)
-    if not ent.can_start_evaluation:
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail=f"Your 1 free psychological evaluation has been used. Unlock another evaluation for ₹{ent.price_inr}.",
-        )
+    reserve_in_flight_credit(db, user_id, ent.price_inr)
 
 
 @router.post("/sessions/{session_id}/evaluate", response_model=CandidateReport)
@@ -163,47 +168,50 @@ def evaluate_saved_session(
 ) -> CandidateReport:
     """Load a completed test session + candidate PIQ from DB, evaluate, and persist report."""
     _require_evaluation_credit(db, current_user.id)
-    session = db.get(TestSession, session_id)
-    if session is None or session.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Test session not found.",
-        )
-
-    exported = test_engine_service.export_session_for_evaluation(db, session_id)
-    if not exported.responses:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot evaluate a session with no submitted responses.",
-        )
-
-    request = MultiAgentEvaluationRequest(
-        user_id=current_user.id,
-        sessions=[
-            TestSessionSubmission(
-                session_id=exported.session_id,
-                test_type=TestTypeCode(exported.test_type),
-                responses=[
-                    ResponseInput(
-                        response_id=r.response_id,
-                        stimulus_id=r.stimulus_id,
-                        stimulus_text=r.stimulus_text,
-                        media_url=(
-                            _lookup_tat_media_url(db, r.stimulus_id)
-                            if exported.test_type == "TAT"
-                            else None
-                        ),
-                        response_text=r.response_text,
-                        response_duration_seconds=r.response_duration_seconds,
-                    )
-                    for r in exported.responses
-                ],
+    try:
+        session = db.get(TestSession, session_id)
+        if session is None or session.user_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Test session not found.",
             )
-        ],
-        piq_context=_load_piq_context(db, current_user.id),
-        use_ai=use_ai,
-    )
-    return _run_with_optional_fallback(request, db, fallback_to_deterministic)
+
+        exported = test_engine_service.export_session_for_evaluation(db, session_id)
+        if not exported.responses:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot evaluate a session with no submitted responses.",
+            )
+
+        request = MultiAgentEvaluationRequest(
+            user_id=current_user.id,
+            sessions=[
+                TestSessionSubmission(
+                    session_id=exported.session_id,
+                    test_type=TestTypeCode(exported.test_type),
+                    responses=[
+                        ResponseInput(
+                            response_id=r.response_id,
+                            stimulus_id=r.stimulus_id,
+                            stimulus_text=r.stimulus_text,
+                            media_url=(
+                                _lookup_tat_media_url(db, r.stimulus_id)
+                                if exported.test_type == "TAT"
+                                else None
+                            ),
+                            response_text=r.response_text,
+                            response_duration_seconds=r.response_duration_seconds,
+                        )
+                        for r in exported.responses
+                    ],
+                )
+            ],
+            piq_context=_load_piq_context(db, current_user.id),
+            use_ai=use_ai,
+        )
+        return _run_with_optional_fallback(request, db, fallback_to_deterministic)
+    finally:
+        release_in_flight_credit(current_user.id)
 
 
 def _run_battery_background(
@@ -219,6 +227,7 @@ def _run_battery_background(
             except Exception as exc:  # pragma: no cover - background safety net
                 logger.exception("Background battery evaluation failed: %s", exc)
             finally:
+                release_in_flight_credit(request.user_id)
                 gc.collect()
 
 
@@ -231,122 +240,126 @@ def evaluate_test_battery(
 ) -> CandidateReport | dict[str, str]:
     """Evaluate multiple completed test sessions (e.g. TAT+WAT+SRT+SDT) together with cross-test analysis."""
     _require_evaluation_credit(db, current_user.id)
-    submissions: list[TestSessionSubmission] = []
-    seen_ids: set[uuid.UUID] = set()
-    for sid in payload.session_ids:
-        if sid in seen_ids:
-            continue
-        seen_ids.add(sid)
-        session = db.get(TestSession, sid)
-        if session is None or session.user_id != current_user.id:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Test session {sid} not found.",
-            )
-        exported = test_engine_service.export_session_for_evaluation(db, sid)
-        response_inputs = [
-            ResponseInput(
-                response_id=r.response_id,
-                stimulus_id=r.stimulus_id,
-                stimulus_text=r.stimulus_text,
-                media_url=(
-                    _lookup_tat_media_url(db, r.stimulus_id)
-                    if exported.test_type == "TAT"
-                    else None
-                ),
-                response_text=r.response_text,
-                response_duration_seconds=r.response_duration_seconds,
-            )
-            for r in exported.responses
-        ]
-        booklet_map = payload.booklet_responses.get(exported.test_type) or {}
-        if booklet_map:
-            session_detail = test_engine_service.get_test_session(db, sid)
-            already_seq = set()
-            for item in session_detail.items:
-                if item.has_response:
-                    already_seq.add(item.sequence_order)
-                    continue
-                content = db.get(TestContent, item.stimulus_id)
-                cat = (
-                    str((content.annotation_tags or {}).get("category", "")).strip().lower()
-                    if content and isinstance(content.annotation_tags, dict)
-                    else None
-                ) or None
-                notes = content.notes.strip() if content and content.notes else ""
-                base_label = item.prompt_text or f"{exported.test_type} Item {item.sequence_order}"
-                if exported.test_type == "TAT" and item.media_url:
-                    base_label = f"TAT Slide {item.sequence_order} ({item.media_url.rsplit('/', 1)[-1]})"
-                if cat:
-                    base_label = f"{base_label} [category: {cat}]"
-                if notes:
-                    if exported.test_type == "TAT":
-                        base_label = f"{base_label} | PICTURE CONTEXT: {notes}"
-                    else:
-                        base_label = f"{base_label} — {notes}"
-
-                ocr_item_text = (booklet_map.get(item.sequence_order) or "").strip()
-                saved_resp = db.scalar(
-                    select(CandidateResponse).where(
-                        CandidateResponse.session_item_id == item.session_item_id
-                    )
+    try:
+        submissions: list[TestSessionSubmission] = []
+        seen_ids: set[uuid.UUID] = set()
+        for sid in payload.session_ids:
+            if sid in seen_ids:
+                continue
+            seen_ids.add(sid)
+            session = db.get(TestSession, sid)
+            if session is None or session.user_id != current_user.id:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Test session {sid} not found.",
                 )
-                now = datetime.now(timezone.utc)
-                if saved_resp is None:
-                    saved_resp = CandidateResponse(
-                        session_id=session.id,
-                        session_item_id=item.session_item_id,
-                        user_id=current_user.id,
-                        response_text=ocr_item_text,
-                        submitted_at=now,
+            exported = test_engine_service.export_session_for_evaluation(db, sid)
+            response_inputs = [
+                ResponseInput(
+                    response_id=r.response_id,
+                    stimulus_id=r.stimulus_id,
+                    stimulus_text=r.stimulus_text,
+                    media_url=(
+                        _lookup_tat_media_url(db, r.stimulus_id)
+                        if exported.test_type == "TAT"
+                        else None
+                    ),
+                    response_text=r.response_text,
+                    response_duration_seconds=r.response_duration_seconds,
+                )
+                for r in exported.responses
+            ]
+            booklet_map = payload.booklet_responses.get(exported.test_type) or {}
+            if booklet_map:
+                session_detail = test_engine_service.get_test_session(db, sid)
+                already_seq = set()
+                for item in session_detail.items:
+                    if item.has_response:
+                        already_seq.add(item.sequence_order)
+                        continue
+                    content = db.get(TestContent, item.stimulus_id)
+                    cat = (
+                        str((content.annotation_tags or {}).get("category", "")).strip().lower()
+                        if content and isinstance(content.annotation_tags, dict)
+                        else None
+                    ) or None
+                    notes = content.notes.strip() if content and content.notes else ""
+                    base_label = item.prompt_text or f"{exported.test_type} Item {item.sequence_order}"
+                    if exported.test_type == "TAT" and item.media_url:
+                        base_label = f"TAT Slide {item.sequence_order} ({item.media_url.rsplit('/', 1)[-1]})"
+                    if cat:
+                        base_label = f"{base_label} [category: {cat}]"
+                    if notes:
+                        if exported.test_type == "TAT":
+                            base_label = f"{base_label} | PICTURE CONTEXT: {notes}"
+                        else:
+                            base_label = f"{base_label} — {notes}"
+
+                    ocr_item_text = (booklet_map.get(item.sequence_order) or "").strip()
+                    saved_resp = db.scalar(
+                        select(CandidateResponse).where(
+                            CandidateResponse.session_item_id == item.session_item_id
+                        )
                     )
-                    db.add(saved_resp)
-                    db.flush()
-                else:
-                    saved_resp.response_text = ocr_item_text
-                    saved_resp.submitted_at = now
+                    now = datetime.now(timezone.utc)
+                    if saved_resp is None:
+                        saved_resp = CandidateResponse(
+                            session_id=session.id,
+                            session_item_id=item.session_item_id,
+                            user_id=current_user.id,
+                            response_text=ocr_item_text,
+                            submitted_at=now,
+                        )
+                        db.add(saved_resp)
+                        db.flush()
+                    else:
+                        saved_resp.response_text = ocr_item_text
+                        saved_resp.submitted_at = now
+                    response_inputs.append(
+                        ResponseInput(
+                            response_id=saved_resp.id,
+                            stimulus_id=str(item.stimulus_id),
+                            stimulus_text=base_label,
+                            stimulus_category=cat,
+                            media_url=item.media_url,
+                            response_text=ocr_item_text,
+                        )
+                    )
+                db.commit()
+            ocr_text = (payload.ocr_supplements.get(exported.test_type) or "").strip()
+            if ocr_text:
                 response_inputs.append(
                     ResponseInput(
-                        response_id=saved_resp.id,
-                        stimulus_id=str(item.stimulus_id),
-                        stimulus_text=base_label,
-                        stimulus_category=cat,
-                        media_url=item.media_url,
-                        response_text=ocr_item_text,
+                        stimulus_id=f"{exported.test_type}-OCR-SHEET",
+                        stimulus_text=f"Handwritten {exported.test_type} answer sheet (OCR)",
+                        response_text=ocr_text,
                     )
                 )
-            db.commit()
-        ocr_text = (payload.ocr_supplements.get(exported.test_type) or "").strip()
-        if ocr_text:
-            response_inputs.append(
-                ResponseInput(
-                    stimulus_id=f"{exported.test_type}-OCR-SHEET",
-                    stimulus_text=f"Handwritten {exported.test_type} answer sheet (OCR)",
-                    response_text=ocr_text,
+            if not response_inputs:
+                continue
+            submissions.append(
+                TestSessionSubmission(
+                    session_id=exported.session_id,
+                    test_type=TestTypeCode(exported.test_type),
+                    responses=response_inputs,
                 )
             )
-        if not response_inputs:
-            continue
-        submissions.append(
-            TestSessionSubmission(
-                session_id=exported.session_id,
-                test_type=TestTypeCode(exported.test_type),
-                responses=response_inputs,
-            )
-        )
 
-    if not submissions:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="None of the provided sessions have submitted responses to evaluate.",
-        )
+            if not submissions:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="None of the provided sessions have submitted responses to evaluate.",
+                )
 
-    request = MultiAgentEvaluationRequest(
-        user_id=current_user.id,
-        sessions=submissions,
-        piq_context=_load_piq_context(db, current_user.id),
-        use_ai=payload.use_ai,
-    )
+        request = MultiAgentEvaluationRequest(
+            user_id=current_user.id,
+            sessions=submissions,
+            piq_context=_load_piq_context(db, current_user.id),
+            use_ai=payload.use_ai,
+        )
+    except Exception:
+        release_in_flight_credit(current_user.id)
+        raise
     if payload.async_mode:
         background_tasks.add_task(
             _run_battery_background,
@@ -358,4 +371,7 @@ def evaluate_test_battery(
             "status": "submitted",
             "message": f"Responses submitted. We will notify you at {current_user.email} when your report is ready.",
         }
-    return _run_with_optional_fallback(request, db, payload.fallback_to_deterministic)
+    try:
+        return _run_with_optional_fallback(request, db, payload.fallback_to_deterministic)
+    finally:
+        release_in_flight_credit(current_user.id)
