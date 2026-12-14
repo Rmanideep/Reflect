@@ -294,6 +294,23 @@ def _select_balanced_stimuli(
         random.shuffle(pool)
         return pool[:target_count]
 
+    if test_type == "TAT":
+        def _gf(item: TestContent) -> str:
+            return (
+                str(item.annotation_tags.get("gender_focus", "neutral")).lower()
+                if isinstance(item.annotation_tags, dict)
+                else "neutral"
+            )
+
+        if gender_preference == "male":
+            non_female = [c for c in candidates if _gf(c) != "female"]
+            if len(non_female) >= target_count:
+                candidates = non_female
+        elif gender_preference == "female":
+            non_male = [c for c in candidates if _gf(c) != "male"]
+            if len(non_male) >= target_count:
+                candidates = non_male
+
     buckets: dict[str, list[TestContent]] = {}
     for item in candidates:
         category = (
@@ -308,16 +325,12 @@ def _select_balanced_stimuli(
 
     if test_type == "TAT":
         def _gender_rank(item: TestContent) -> int:
-            gf = (
-                str(item.annotation_tags.get("gender_focus", "neutral")).lower()
-                if isinstance(item.annotation_tags, dict)
-                else "neutral"
-            )
+            gf = _gf(item)
             if gender_preference == "female":
                 return 0 if gf == "female" else (1 if gf == "neutral" else 2)
             if gender_preference == "male":
                 return 0 if gf == "male" else (1 if gf == "neutral" else 2)
-            return 0
+            return 0 if gf == "neutral" else 1
 
         for pool_list in (
             buckets.get("negative", []),
