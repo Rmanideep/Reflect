@@ -725,16 +725,29 @@ export default function TestRunnerPage() {
   );
 
   const goToPreviousSequentialItem = useCallback(() => {
-    if (isTimed || currentIndex <= 0 || submitting) return;
+    if (isTimed || submitting) return;
+    if (testCode === "TAT" && tatPhase === "write") {
+      playTransitionTone();
+      setTatPhase("picture");
+      return;
+    }
+    if (currentIndex <= 0) return;
     playTransitionTone();
-    setTatPhase("picture");
+    setTatPhase(testCode === "TAT" ? "write" : "picture");
     setCurrentIndex((prev) => Math.max(0, prev - 1));
-  }, [currentIndex, isTimed, submitting]);
+  }, [currentIndex, isTimed, submitting, tatPhase, testCode]);
 
   const advanceSequentialItem = useCallback(
     async (activeSession: SessionOut, idx: number) => {
       const item = activeSession.items[idx];
       if (!item) return;
+
+      if (!isTimed && testCode === "TAT" && tatPhase === "picture") {
+        playTransitionTone();
+        setTatPhase("write");
+        setPhaseDeadlineMs(Date.now() + TAT_WRITE_SECONDS * 1000);
+        return;
+      }
 
       if (!isPracticeDisplayOnly) {
         const text = (answersRef.current[item.session_item_id] || "").trim();
@@ -793,7 +806,7 @@ export default function TestRunnerPage() {
         await finalizeSession(activeSession);
       }
     },
-    [elapsedSeconds, finalizeSession, isPracticeDisplayOnly, isTimed, mode, testCode, watPageTurnGap],
+    [elapsedSeconds, finalizeSession, isPracticeDisplayOnly, isTimed, mode, tatPhase, testCode, watPageTurnGap],
   );
 
   // Wall-clock timer — keeps running accurately even if user navigated away and returned
@@ -921,10 +934,15 @@ export default function TestRunnerPage() {
       if (isTypingField && !e.altKey) return;
 
       if (testCode === "TAT" || testCode === "WAT") {
-        if (e.key === "ArrowLeft" && currentIndex > 0) {
+        const canGoPrev =
+          currentIndex > 0 || (testCode === "TAT" && tatPhase === "write");
+        const canGoNext =
+          currentIndex < session.items.length - 1 ||
+          (testCode === "TAT" && tatPhase === "picture");
+        if (e.key === "ArrowLeft" && canGoPrev) {
           e.preventDefault();
           goToPreviousSequentialItem();
-        } else if (e.key === "ArrowRight" && currentIndex < session.items.length - 1) {
+        } else if (e.key === "ArrowRight" && canGoNext) {
           e.preventDefault();
           void advanceSequentialItem(session, currentIndex);
         }
@@ -959,6 +977,7 @@ export default function TestRunnerPage() {
     showEscEndPrompt,
     srtPages.length,
     submittedNotice,
+    tatPhase,
     testCode,
   ]);
 
@@ -1601,17 +1620,30 @@ export default function TestRunnerPage() {
               )}
 
               {!isTimed && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playTransitionTone();
-                    setTatPhase("write");
-                    setPhaseDeadlineMs(Date.now() + TAT_WRITE_SECONDS * 1000);
-                  }}
-                  className="mt-8 rounded-sm border border-white/30 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
-                >
-                  Write Story
-                </button>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                  {currentIndex > 0 && (
+                    <button
+                      type="button"
+                      onClick={goToPreviousSequentialItem}
+                      className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Previous
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTransitionTone();
+                      setTatPhase("write");
+                      setPhaseDeadlineMs(Date.now() + TAT_WRITE_SECONDS * 1000);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-sm border border-white/30 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                  >
+                    Write Story
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               )}
             </div>
           )}
@@ -1630,14 +1662,14 @@ export default function TestRunnerPage() {
                 </p>
                 {(!isTimed || (isLastItem && timeExpired)) && (
                   <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                    {!isTimed && currentIndex > 0 && (
+                    {!isTimed && (
                       <button
                         type="button"
                         onClick={goToPreviousSequentialItem}
                         className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2.5 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
-                        Previous Picture
+                        View Picture
                       </button>
                     )}
                     <button
