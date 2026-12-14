@@ -7,7 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
+import { ApiError, apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
 
 export interface AuthUser {
   user_id: string;
@@ -86,9 +86,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const me = await apiFetch<AuthUser>("/api/v1/auth/me");
       const savedAvatar = me.avatar_url || readSavedGoogleAvatar(me.email);
       setUser({ ...me, avatar_url: savedAvatar });
-    } catch {
-      setStoredToken(null);
-      setUser(null);
+    } catch (err) {
+      // Only clear the token when the backend explicitly rejects it (401/403),
+      // never on transient cold-start/5xx/network errors.
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        setStoredToken(null);
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }

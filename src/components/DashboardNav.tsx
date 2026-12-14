@@ -41,7 +41,7 @@ export function DashboardNav() {
   function handleSignOut() {
     setMenuOpen(false);
     logout();
-    router.push("/login");
+    router.push("/");
   }
 
   return (

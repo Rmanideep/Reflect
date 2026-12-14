@@ -35,10 +35,16 @@ export function WorkspaceShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace("/");
+    }
+  }, [loading, router, user]);
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -69,7 +75,7 @@ export function WorkspaceShell({
   function handleSignOut() {
     setMenuOpen(false);
     logout();
-    router.push("/login");
+    router.push("/");
   }
 
   return (
