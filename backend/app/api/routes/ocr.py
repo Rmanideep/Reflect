@@ -22,6 +22,7 @@ router = APIRouter(prefix="/api/v1/ocr", tags=["OCR Engine"])
 _OCR_SEMAPHORE = threading.Semaphore(2)
 
 ALLOWED_OCR_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
+MAX_OCR_UPLOAD_BYTES = 25 * 1024 * 1024
 
 
 class OCRExtractResponse(BaseModel):
@@ -57,6 +58,11 @@ async def extract_full_booklet_pdf(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Uploaded PDF file is empty.",
         )
+    if len(raw) > MAX_OCR_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Uploaded PDF exceeds the 25 MB limit.",
+        )
     try:
         with _OCR_SEMAPHORE:
             result = extract_booklet_from_pdf(raw)
@@ -89,6 +95,11 @@ async def extract_full_booklet_pdf_stream(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Uploaded PDF file is empty.",
+        )
+    if len(raw) > MAX_OCR_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Uploaded PDF exceeds the 25 MB limit.",
         )
 
     def _ndjson_generator():
@@ -130,6 +141,11 @@ async def extract_handwritten_sheet(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Uploaded file is empty.",
+        )
+    if len(raw) > MAX_OCR_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Uploaded file exceeds the 25 MB limit.",
         )
 
     try:
