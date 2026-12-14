@@ -12,30 +12,28 @@ export function Hero({
   return (
     <section className="mx-auto max-w-6xl px-6 pt-12 pb-20 sm:px-8 sm:pt-16 sm:pb-24">
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
-        {/* Left: Clean Headline + Primary CTA */}
+        {/* Left: Original Content */}
         <div className="animate-fade-up lg:col-span-6">
           <h1 className="font-serif text-4xl leading-[1.06] font-normal tracking-tight text-ink sm:text-[3.5rem]">
-            Practise SSB the way the board{" "}
-            <span className="text-accent underline decoration-[#b45309]/70 decoration-2 underline-offset-8">
-              judges
-            </span>{" "}
-            you.
+            You are what you think you are.
           </h1>
 
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-            Take TAT, WAT, SRT, and SDT in the board&apos;s format and time.
-            Every response is cross-checked against your PIQ and the 15 Officer
-            Like Qualities—showing exactly what to fix first.
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+            A single test in isolation never tells the full story. Reflect
+            runs evidence-based analysis{" "}
+            <span className="font-medium text-ink">across</span> TAT, WAT, SRT,
+            and SDT together—giving you deep psychological clarity without
+            expensive coaching fees.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
             {onOpenAuth ? (
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
                 className="group inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                Get your first eval free
+                Get your psych eval today
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                   strokeWidth={1.75}
@@ -46,7 +44,7 @@ export function Hero({
                 href="/signup"
                 className="group inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.985]"
               >
-                Get your first eval free
+                Get your psych eval today
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                   strokeWidth={1.75}
@@ -55,33 +53,22 @@ export function Hero({
             )}
 
             <a
-              href="#pricing"
-              className="rounded-sm border border-hairline bg-canvas px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/30"
+              href="#why-reflect"
+              className="text-sm font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
             >
-              See pricing
+              Why single tests fall short
             </a>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
-              Practice free forever
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
-              1st full eval free
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5 text-accent" strokeWidth={2} />
-              NDA · CDS · AFCAT
-            </span>
-          </div>
+          <p className="mt-4 text-xs text-muted">
+            Full 4-test battery synthesis · Know what you are, backed by your own words.
+          </p>
         </div>
 
         {/* Right: Clean Visual Booklet + Checked Answer Composition */}
         <div className="animate-fade-up relative lg:col-span-6">
           <div className="relative rounded-sm border border-hairline bg-subtle p-6 sm:p-8">
-            {/* Subtle TAT Slide Card in background */}
+            {/* Subtle TAT Slide Card */}
             <div className="mb-4 flex items-center justify-between border border-hairline bg-canvas px-4 py-2.5">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-12 items-center justify-center border border-hairline bg-subtle">
