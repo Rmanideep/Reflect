@@ -159,7 +159,7 @@ def send_password_reset_email(recipient_email: str, code: str) -> bool:
 
     sent = _transmit(
         to=recipient_email,
-        subject=f"{code} is your Reflect code",
+        subject="Your Reflect password reset code",
         text=(
             f"Your one-time code is {code}\n\n"
             "Use it to choose a new password. It expires in 15 minutes.\n\n"
