@@ -244,30 +244,30 @@ section[id] {
 }
 
 @keyframes ridge-walk {
-  0% { left: 0%; bottom: 10%; opacity: 0; }
-  8% { left: 8%; bottom: 14%; opacity: 1; }
-  18% { left: 14%; bottom: 17%; }
-  30% { left: 28%; bottom: 13%; }
-  42% { left: 42%; bottom: 27%; }
-  54% { left: 56%; bottom: 23%; }
-  66% { left: 69%; bottom: 42%; }
-  80% { left: 83%; bottom: 38%; }
-  92% { left: 94%; bottom: 55%; opacity: 1; }
-  100% { left: 100%; bottom: 57%; opacity: 0; }
+  0% { left: 2%; bottom: 1%; opacity: 0; }
+  12% { left: 11%; bottom: 2%; opacity: 1; }
+  22% { left: 22%; bottom: 4%; }
+  33% { left: 33%; bottom: 7%; }
+  44% { left: 44%; bottom: 12%; }
+  56% { left: 56%; bottom: 18%; }
+  66% { left: 66%; bottom: 26%; }
+  80% { left: 80%; bottom: 38%; }
+  92% { left: 92%; bottom: 51%; opacity: 1; }
+  100% { left: 98%; bottom: 60%; opacity: 0; }
 }
 
 .ridge-climber {
-  animation: ridge-walk 42s linear infinite;
+  animation: ridge-walk 40s linear infinite;
 }
 
 .climber-figure {
   transform-origin: 50% 100%;
-  animation: climb-bob 1.4s ease-in-out infinite;
+  animation: climb-bob 1.6s ease-in-out infinite;
 }
 
 @keyframes climb-bob {
-  0%, 100% { transform: rotate(-4deg) translateY(0); }
-  50% { transform: rotate(-4deg) translateY(-1px); }
+  0%, 100% { transform: rotate(-11deg) translateY(0.5px); }
+  45% { transform: rotate(-11deg) translateY(-1.5px); }
 }
 
 @keyframes pulseSoft {
