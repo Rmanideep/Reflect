@@ -468,13 +468,15 @@ class _PdfBuilder:
         draw_color = ACCENT if link else color
         self.page.insert_textbox(rect, safe, fontsize=fontsize, fontname=fontname, color=draw_color, align=0)
         if link:
+            text_w = pymupdf.get_text_length(safe, fontname=fontname, fontsize=fontsize)
+            underline_y = self.y + h + 1.0
             self.page.draw_line(
-                pymupdf.Point(x, self.y + h + 2.0),
-                pymupdf.Point(min(x + width, x + max(40.0, len(safe) * fontsize * 0.45)), self.y + h + 2.0),
+                pymupdf.Point(x, underline_y),
+                pymupdf.Point(x + text_w, underline_y),
                 color=ACCENT,
-                width=0.4,
+                width=0.6,
             )
-            self.pending_links.append((self.page.number, pymupdf.Rect(rect), link))
+            self.pending_links.append((self.page.number, pymupdf.Rect(x, self.y, x + text_w, self.y + h + 4.0), link))
         self.y += h + gap_after
 
     def mark_anchor(self, key: str) -> None:
@@ -970,19 +972,6 @@ def build_report_pdf(
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
-    pdf.draw_text(
-        "Length of your answers",
-        fontsize=10.5,
-        color=ACCENT,
-        fontname="hebo",
-        gap_after=2.0,
-    )
-    pdf.draw_text(
-        "TAT: 100 to 150 words. WAT: more than 4 words. SRT: more than 9 words.",
-        fontsize=9.0,
-        color=INK,
-        gap_after=4.0,
-    )
     length_rows: list[list[str]] = []
     length_index: dict[str, int] = {}
     for item in booklet_highlights:
@@ -994,11 +983,10 @@ def build_report_pdf(
         count = word_count(str(item.get("response_text") or ""))
         if count >= rule[0]:
             continue
-        length_rows.append([test, f"{length_index[test]:02d}", str(count), "Short"])
+        length_rows.append([test, f"{length_index[test]:02d}", "Short"])
     if length_rows:
-        pdf.draw_table(["Test", "No.", "Words", "Note"], length_rows, [80.0, 60.0, 70.0, 301.0])
-    else:
-        pdf.draw_text("Your answers meet these lengths.", fontsize=9.0, color=INK, gap_after=6.0)
+        pdf.draw_text("Length", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=3.0)
+        pdf.draw_table(["Type", "No.", "Status"], length_rows, [90.0, 70.0, 80.0])
 
     pdf.draw_subheading_with_body(
         "Positives & Strengths Observed (Summary):",
@@ -1276,11 +1264,10 @@ def build_report_pdf(
             "In-Detailed Analysis of the Evaluation (Color Graded)",
         )
         pdf.draw_text(
-            "Highlighter Key (applied only to candidate responses):   Green = Shows Qualities   |   Yellow = Neutral   |   Red = Area of Concern",
-            fontsize=8.5,
-            color=MUTED,
-            fontname="hebo",
-            gap_after=10.0,
+            "Green: the sentence shows a clear officer-like action. Yellow: it only sets the scene. Red: it avoids the situation, or nothing was written.",
+            fontsize=9.0,
+            color=INK,
+            gap_after=8.0,
         )
 
         grouped: dict[str, list[dict[str, Any]]] = {k: [] for k in SECTION_ORDER}
@@ -1295,7 +1282,6 @@ def build_report_pdf(
             pdf.draw_text(SECTION_TITLES.get(tt, tt), fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=6.0)
             for idx, bh in enumerate(items, start=1):
                 color_key = str(bh.get("color", "yellow")).lower()
-                ink_bg, badge_col, badge_label = HIGHLIGHT_INK.get(color_key, HIGHLIGHT_INK["yellow"])
                 raw_stim = str(bh.get("stimulus_text") or "").replace("PICTURE CONTEXT:", "").strip()
                 if tt == "TAT":
                     stim = f"Picture {idx:02d}"
@@ -1329,8 +1315,6 @@ def build_report_pdf(
                     fontname="hebo",
                     gap_after=1.0,
                 )
-                pdf.draw_text(badge_label, fontsize=8.0, color=badge_col, fontname="hebo", gap_after=6.0)
-
                 if img_path and img_path.is_file():
                     img_w = 250.0
                     img_h = 168.0
@@ -1346,12 +1330,6 @@ def build_report_pdf(
                 words = word_count(resp_txt if resp_txt != "[Skipped]" else "")
                 sentences = paint_sentences(resp_txt, color_key, quoted_txt)
                 pdf.draw_marked_sentences(sentences)
-                seen_marks: list[str] = []
-                for _sentence, mark in sentences:
-                    if mark not in seen_marks:
-                        seen_marks.append(mark)
-                for mark in seen_marks:
-                    pdf.draw_text(marker_reason(mark), fontsize=8.2, color=MUTED, gap_after=1.5)
 
                 if tt == "TAT":
                     length_line = (
