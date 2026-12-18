@@ -109,8 +109,8 @@ class EvaluationOrchestrator:
         personality_narrative: str | None = None
         active_provider = next(iter(evaluators.values())).provider
         if request.use_ai and active_provider is not None:
-            cand_name: str | None = None
-            if db is not None:
+            cand_name = (request.candidate_name or "").strip() or None
+            if cand_name is None and db is not None:
                 cand_name = db.scalar(
                     select(CandidateProfile.full_name).where(
                         CandidateProfile.user_id == request.user_id
@@ -158,6 +158,7 @@ class EvaluationOrchestrator:
             run_metadata=run_metadata,
             piq_context_used=request.piq_context is not None,
         )
+        report.personality_narrative = personality_narrative
 
         if db is not None:
             self._persist(
@@ -212,17 +213,24 @@ class EvaluationOrchestrator:
                 }
                 for out in evaluator_outputs
             ]
-            name_hint = f"Address the candidate naturally by their name ({candidate_name}). " if candidate_name else ""
+            calling_name = candidate_name.split()[-1] if candidate_name else ""
+            name_hint = (
+                f"The candidate is {candidate_name}. Call him {calling_name} in every paragraph. "
+                "Do not write 'the candidate'. "
+                if candidate_name
+                else ""
+            )
             system_prompt = (
-                "You are a senior Indian Armed Forces SSB Psychologist reviewing a candidate's complete dossier "
-                "(PIQ + TAT + WAT + SRT + SDT). Never invent facts not present in the PIQ or responses. "
-                "Explicitly factor in timed response volume and skipped/fewer answers in WAT and SRT when assessing "
-                "Speed of Decision, Stamina, and composure under pressure. "
+                "You write a short personality review for Reflect from the PIQ and the test findings only. "
+                "Never invent a school, sport, job, family fact, or quality that is not in the PIQ or the findings. "
+                "Do not write 'consistently', 'always', 'frequently', or 'strong personality'. "
+                "Say what the PIQ states, then what the answers actually did. "
+                "If the PIQ and a written answer disagree, say so in one sentence and quote both sides. "
                 f"{name_hint}"
                 "Return ONLY JSON: "
-                '{"personality_narrative": "3 elaborate, insightful paragraphs covering (1) core temperament, PIQ alignment & interpersonal strengths, (2) perceptual accuracy in TAT & timed speed/completion in WAT/SRT, and (3) emotional composure under stress and key developmental priorities", '
-                '"piq_contradictions": ["specific contradiction between PIQ claims and test responses, if any"], '
-                '"cross_test_contradictions": ["specific contradiction across TAT/WAT/SRT/SDT, if any"]}.'
+                '{"personality_narrative": "two short paragraphs. Paragraph 1: who he is from the PIQ and which written answers agree with it. Paragraph 2: where the writing is thin, blank, avoidant, or in conflict, and what to practise.", '
+                '"piq_contradictions": ["one specific clash between a PIQ line and a written answer, or an empty list"], '
+                '"cross_test_contradictions": ["one specific clash between two tests, or an empty list"]}.'
             )
             user_prompt = (
                 f"## Candidate PIQ\n{piq_block}\n\n"

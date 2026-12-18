@@ -47,6 +47,7 @@ class CandidateReport(BaseModel):
     cross_test_insights: CrossTestAnalysisResult
     critical_review: CriticalReviewResult
     piq_context_used: bool = False
+    personality_narrative: str | None = None
     limitations: str
     reflection_prompts: list[str] = Field(default_factory=list)
     run_metadata: RunMetadata
@@ -79,7 +80,7 @@ def readable_candidate_summary(
     named = [
         item.olq
         for item in cross_test.recurring_olqs
-        if item.constructive_count > 0 and item.olq
+        if item.olq and item.constructive_count >= 2 and len(item.test_types) >= 2
     ][:4]
     sentences = [
         f"This report looks at {count} written {response_word} from {tests_label}.",

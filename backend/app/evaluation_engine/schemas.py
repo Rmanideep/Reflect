@@ -128,6 +128,7 @@ class MultiAgentEvaluationRequest(BaseModel):
     """Top-level input contract for the Evaluation Orchestrator."""
 
     user_id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    candidate_name: str | None = None
     sessions: list[TestSessionSubmission] = Field(..., min_length=1)
     piq_context: PIQContextInput | None = None
     use_ai: bool = Field(

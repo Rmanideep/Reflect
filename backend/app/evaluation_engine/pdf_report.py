@@ -81,9 +81,17 @@ def _build_personality_paragraph(
     flagged_count: int,
     skipped_count: int,
     contradictions: list[str],
+    candidate_name: str = "",
 ) -> str:
     total = constructive_count + neutral_count + flagged_count
-    top_olqs = [str(o.get("olq", "")) for o in recurring_olqs[:5] if o.get("olq")]
+    calling = candidate_name.split()[-1] if candidate_name.strip() else "This candidate"
+    top_olqs = [
+        str(o.get("olq", ""))
+        for o in recurring_olqs
+        if o.get("olq")
+        and int(o.get("constructive_count", 0)) >= 2
+        and len(o.get("test_types") or []) >= 2
+    ][:4]
     olq_phrase = (
         f"Recurring qualities observed across tests include {', '.join(top_olqs)}."
         if top_olqs
@@ -105,7 +113,7 @@ def _build_personality_paragraph(
             "Across the attempted items, the candidate's thought pattern remained broadly consistent between "
             "storytelling, word associations, and practical reactions."
         )
-    return f"{balance_phrase} {olq_phrase} {consistency_phrase}"
+    return f"{calling}'s writing is the basis of this review. {balance_phrase} {olq_phrase} {consistency_phrase}"
 
 
 OLQ_HABIT_ROUTINES: dict[str, str] = {
@@ -201,13 +209,9 @@ def _build_positives_paragraph(
         if sample_obs
         else ""
     )
-    first_name = "the candidate" if name == "The candidate" else name.split()[0]
     return (
-        f"{name} delivered {len(constructive_items)} constructive, action-oriented response(s) across {test_scope}, "
-        f"reflecting practical problem-solving, willingness to accept personal responsibility, and supportive engagement with peers."
-        f"{olq_note}{obs_sentence}\n\n"
-        f"From a psychological standpoint, these answers show that {first_name} carries a workable baseline of composure, "
-        "goal-directedness, and team orientation when the cue is clear and grounded (specific item-by-item evidence follows in Section 6)."
+        f"{name} wrote {len(constructive_items)} response(s) in {test_scope} where the words themselves show a clear action."
+        f"{olq_note}{obs_sentence}"
     )
 
 
@@ -237,9 +241,9 @@ def _build_concerns_paragraph(
             f"due to stimulus mismatch, passive/hesitant framing, or incomplete practical follow-through.{issue_note}"
         )
     if contradictions:
+        shown = " ".join(str(c).strip() for c in contradictions[:2] if str(c).strip())
         para1.append(
-            f"Cross-test comparison identified {len(contradictions)} consistency gap(s), showing that traits expressed "
-            "in self-descriptions or routine setups weaken when sudden ambiguity, confrontation, or time pressure is introduced."
+            f"{len(contradictions)} place(s) where one part of the dossier does not match another. {shown}"
         )
 
     para2: list[str] = []
@@ -776,6 +780,7 @@ def build_report_pdf(
         flagged_count=len(flagged_items),
         skipped_count=len(skipped_flags),
         contradictions=contradictions,
+        candidate_name=candidate_name,
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
