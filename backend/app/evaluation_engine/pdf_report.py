@@ -642,7 +642,7 @@ class _PdfBuilder:
         return self.doc.tobytes()
 
 
-def _clip_words(text: str, limit: int = 16) -> str:
+def _clip_words(text: str, limit: int = 12) -> str:
     words = [part for part in (text or "").split() if part.strip()]
     if len(words) <= limit:
         return " ".join(words)
@@ -748,18 +748,19 @@ def build_report_pdf(
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
-    shown = exhibited_list + less_exhibited_list
+    shown = exhibited_list or less_exhibited_list
     if shown:
-        lead = exhibited_list[:3] or shown[:3]
-        quality_word = "quality" if len(shown) == 1 else "qualities"
-        pdf.draw_text("Strengths", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=2.0)
-        pdf.draw_text(
-            f"{len(shown)} {quality_word} showed up in practical answers. Clearest: {', '.join(lead)}.",
-            fontsize=9.2,
-            color=INK,
-            gap_after=3.0,
+        quality_word = "quality" if len(exhibited_list) == 1 else "qualities"
+        count_line = (
+            f"{len(exhibited_list)} {quality_word} showed up more than once."
+            if exhibited_list
+            else "These qualities appeared once."
         )
-        for name in shown[:8]:
+        if less_exhibited_list and exhibited_list:
+            count_line += f" Also seen once: {', '.join(less_exhibited_list[:4])}."
+        pdf.draw_text("Strengths", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=2.0)
+        pdf.draw_text(count_line, fontsize=9.2, color=INK, gap_after=3.0)
+        for name in shown[:6]:
             pdf.draw_text(f"- {_olq_line(name, constructive_items)}", fontsize=9.0, color=INK, gap_after=2.0)
         pdf.y += 4.0
     else:
