@@ -127,7 +127,7 @@ _ACTION_WORDS = (
 
 
 def sentence_mark(sentence: str) -> str:
-    """Judge one sentence on its own: green, yellow, or red."""
+    """Judge one sentence against officer-like action, not against the whole answer."""
     low = f" {(sentence or '').lower()} "
     if not sentence.strip() or sentence.strip() == "[Skipped]":
         return "red"
@@ -138,6 +138,23 @@ def sentence_mark(sentence: str) -> str:
     if any(word in low for word in _ACTION_WORDS):
         return "green"
     return "yellow"
+
+
+def marker_reason(mark: str) -> str:
+    """Why that colour was used, set against the qualities the sentence can show."""
+    if mark == "green":
+        return (
+            "Green: this sentence shows an officer-like action, such as deciding, organising, "
+            "staying with the task, or helping someone. A quality can be read from it."
+        )
+    if mark == "red":
+        return (
+            "Red: this sentence pulls back, avoids the situation, or replaces it with an unrealistic act. "
+            "Initiative, Courage, and Sense of Responsibility are not shown here."
+        )
+    return (
+        "Yellow: this sentence sets the scene or states a fact. It is acceptable, and it does not yet show a quality."
+    )
 
 
 def paint_sentences(text: str, overall: str = "", quoted: str = "") -> list[tuple[str, str]]:
@@ -564,10 +581,31 @@ class _PdfBuilder:
         self.y += box_h + 5.0
 
     def draw_marked_sentences(self, sentences: list[tuple[str, str]]) -> None:
-        """Paint each sentence with the green, yellow, or red marker."""
+        """Keep the answer as one paragraph, with each sentence highlighted in place."""
+        import html
+
+        spans = []
         for sentence, color_key in sentences:
-            ink_bg, _badge, _label = HIGHLIGHT_INK.get(color_key, HIGHLIGHT_INK["yellow"])
-            self.draw_highlighted_content(sentence, ink_bg=ink_bg, fontsize=9.2)
+            kind = {"green": "g", "red": "r"}.get(color_key, "y")
+            spans.append(f'<span class="{kind}">{html.escape(_ascii_safe(sentence))}</span>')
+        body = "<p>" + " ".join(spans) + "</p>"
+        css = (
+            "p{font-family:helvetica;font-size:10.5pt;line-height:1.45;margin:0}"
+            "span.g{background-color:#c8efd4}"
+            "span.y{background-color:#f8e7a0}"
+            "span.r{background-color:#f6c9c9}"
+        )
+        self.ensure_space(28.0)
+        bottom = PAGE_H - MARGIN_BOTTOM
+        rect = pymupdf.Rect(MARGIN_X, self.y, MARGIN_X + CONTENT_W, bottom)
+        try:
+            spare, _scale = self.page.insert_htmlbox(rect, body, css=css)
+            used = max(18.0, (bottom - self.y) - float(spare))
+            self.y += used + 6.0
+        except Exception:
+            for sentence, color_key in sentences:
+                ink_bg, _badge, _label = HIGHLIGHT_INK.get(color_key, HIGHLIGHT_INK["yellow"])
+                self.draw_highlighted_content(sentence, ink_bg=ink_bg, fontsize=9.2)
 
     def draw_response_with_marker(
         self,
@@ -940,38 +978,27 @@ def build_report_pdf(
         gap_after=2.0,
     )
     pdf.draw_text(
-        "A TAT story should be 100 to 150 words. A WAT sentence should be more than 4 words. "
-        "An SRT reaction should be more than 9 words.",
+        "TAT: 100 to 150 words. WAT: more than 4 words. SRT: more than 9 words.",
         fontsize=9.0,
         color=INK,
-        gap_after=3.0,
+        gap_after=4.0,
     )
-    length_seen: dict[str, int] = {}
-    short_count = 0
+    length_rows: list[list[str]] = []
+    length_index: dict[str, int] = {}
     for item in booklet_highlights:
         test = str(item.get("test_type") or "").upper()
         rule = _LENGTH_MINIMUMS.get(test)
         if rule is None:
             continue
-        length_seen[test] = length_seen.get(test, 0) + 1
+        length_index[test] = length_index.get(test, 0) + 1
         count = word_count(str(item.get("response_text") or ""))
         if count >= rule[0]:
             continue
-        short_count += 1
-        cue = str(item.get("stimulus_text") or "").split("[")[0].strip()
-        if test == "TAT" or len(cue) > 48:
-            cue = f"Picture {length_seen[test]}" if test == "TAT" else f"Item {length_seen[test]}"
-        pdf.draw_text(
-            f"{test} {cue}: {count} words. Open the full note.",
-            fontsize=9.0,
-            color=ACCENT,
-            gap_after=2.0,
-            link=f"{test}-{length_seen[test]}",
-        )
-    if short_count == 0:
-        pdf.draw_text("Your answers meet these lengths.", fontsize=9.0, color=INK, gap_after=6.0)
+        length_rows.append([test, f"{length_index[test]:02d}", str(count), "Short"])
+    if length_rows:
+        pdf.draw_table(["Test", "No.", "Words", "Note"], length_rows, [80.0, 60.0, 70.0, 301.0])
     else:
-        pdf.y += 4.0
+        pdf.draw_text("Your answers meet these lengths.", fontsize=9.0, color=INK, gap_after=6.0)
 
     pdf.draw_subheading_with_body(
         "Positives & Strengths Observed (Summary):",
@@ -1176,8 +1203,8 @@ def build_report_pdf(
         per_test_counts[tt_key] = per_test_counts.get(tt_key, 0) + 1
         n_idx = per_test_counts[tt_key]
         noun = noun_map.get(tt_key, "Item")
-        item_num_label[id(bh)] = f"{tt_key} {noun} {n_idx}"
-        item_anchor[id(bh)] = f"{tt_key}-{n_idx}"
+        item_num_label[id(bh)] = f"{tt_key} {n_idx:02d}"
+        item_anchor[id(bh)] = f"{tt_key}-{n_idx:02d}"
 
     has_improvements = False
     for b in flagged_items:
@@ -1192,7 +1219,7 @@ def build_report_pdf(
         if advice:
             pdf.ensure_space(55.0)
             pdf.draw_text(
-                f"- [{item_tag}] Open this answer",
+                item_tag,
                 fontsize=9.2,
                 color=ACCENT,
                 fontname="hebo",
@@ -1294,7 +1321,7 @@ def build_report_pdf(
                         img_path = candidate_path
 
                 pdf.ensure_space(210.0 if img_path else 80.0)
-                pdf.mark_anchor(f"{tt}-{idx}")
+                pdf.mark_anchor(f"{tt}-{idx:02d}")
                 pdf.draw_text(
                     f"{idx:02d}   {stim}",
                     fontsize=11.0,
@@ -1319,6 +1346,12 @@ def build_report_pdf(
                 words = word_count(resp_txt if resp_txt != "[Skipped]" else "")
                 sentences = paint_sentences(resp_txt, color_key, quoted_txt)
                 pdf.draw_marked_sentences(sentences)
+                seen_marks: list[str] = []
+                for _sentence, mark in sentences:
+                    if mark not in seen_marks:
+                        seen_marks.append(mark)
+                for mark in seen_marks:
+                    pdf.draw_text(marker_reason(mark), fontsize=8.2, color=MUTED, gap_after=1.5)
 
                 if tt == "TAT":
                     length_line = (
