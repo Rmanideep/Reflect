@@ -106,7 +106,8 @@ export function Hero({
 
             <p className="type-lede max-w-xl">
               Reflect reads your TAT, WAT, SRT, and SDT together, in your own
-              words.
+              words. The report follows the pattern across those answers. Your
+              first evaluation is free.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
