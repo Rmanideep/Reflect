@@ -76,7 +76,9 @@ export async function apiFetch<T>(
       "detail" in data &&
       typeof (data as { detail: unknown }).detail === "string"
         ? (data as { detail: string }).detail
-        : `Request failed with status ${response.status}`;
+        : response.status === 502 || response.status === 503
+          ? "Reflect is briefly unavailable. Try again in a minute."
+          : `Request failed with status ${response.status}`;
     throw new ApiError(detail, response.status);
   }
 

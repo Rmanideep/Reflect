@@ -53,6 +53,7 @@ class Settings:
     admin_secret: str | None
     frontend_url: str | None
     twofactor_api_key: str | None
+    twofactor_otp_template: str | None
 
 
 @lru_cache(maxsize=1)
@@ -107,4 +108,5 @@ def get_settings() -> Settings:
         admin_secret=os.getenv("ADMIN_SECRET", "").strip() or None,
         frontend_url=os.getenv("FRONTEND_URL", "").strip().rstrip("/") or None,
         twofactor_api_key=os.getenv("TWOFACTOR_API_KEY", "").strip() or None,
+        twofactor_otp_template=os.getenv("TWOFACTOR_OTP_TEMPLATE", "").strip() or None,
     )

@@ -74,6 +74,7 @@ export default function EvaluationPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpMessage, setOtpMessage] = useState<string | null>(null);
   const [otpLoading, setOtpLoading] = useState(false);
+  const [otpAction, setOtpAction] = useState<"send" | "verify" | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -221,6 +222,7 @@ export default function EvaluationPage() {
 
   async function handleSendOtp() {
     setOtpLoading(true);
+    setOtpAction("send");
     setPayError(null);
     try {
       const res = await apiFetch<{
@@ -237,11 +239,13 @@ export default function EvaluationPage() {
       setPayError(err instanceof ApiError ? err.message : "Could not send the OTP.");
     } finally {
       setOtpLoading(false);
+      setOtpAction(null);
     }
   }
 
   async function handleVerifyOtp() {
     setOtpLoading(true);
+    setOtpAction("verify");
     setPayError(null);
     try {
       const updated = await apiFetch<BillingEntitlement>("/api/v1/billing/phone/verify", {
@@ -255,6 +259,7 @@ export default function EvaluationPage() {
       setPayError(err instanceof ApiError ? err.message : "Could not verify that OTP.");
     } finally {
       setOtpLoading(false);
+      setOtpAction(null);
     }
   }
 
@@ -450,17 +455,27 @@ export default function EvaluationPage() {
                       onClick={() => void handleSendOtp()}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
                     >
-                      {otpLoading ? "Sending..." : "Send OTP"}
+                      {otpAction === "send" ? "Sending..." : "Send OTP"}
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      disabled={otpLoading || otp.length !== 6}
-                      onClick={() => void handleVerifyOtp()}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
-                    >
-                      {otpLoading ? "Verifying..." : "Verify and continue"}
-                    </button>
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        disabled={otpLoading || otp.length !== 6}
+                        onClick={() => void handleVerifyOtp()}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                      >
+                        {otpAction === "verify" ? "Verifying..." : "Verify and continue"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={otpLoading}
+                        onClick={() => void handleSendOtp()}
+                        className="inline-flex w-full items-center justify-center rounded-full px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-subtle disabled:opacity-60"
+                      >
+                        {otpAction === "send" ? "Sending..." : "Resend code"}
+                      </button>
+                    </div>
                   )}
                 </div>
               ) : entitlement && !entitlement.can_start_evaluation ? (
