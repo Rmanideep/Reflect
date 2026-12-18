@@ -105,11 +105,8 @@ export function Hero({
             </h1>
 
             <p className="type-lede max-w-xl">
-              A single test in isolation never tells the full story. Reflect
-              runs evidence-based analysis{" "}
-              <span className="font-medium text-ink">across</span> TAT, WAT, SRT,
-              and SDT together—giving you deep psychological clarity without
-              expensive coaching fees.
+              One test never shows the whole pattern. Reflect reads your TAT,
+              WAT, SRT, and SDT together, in your own words.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
@@ -119,7 +116,7 @@ export function Hero({
                   onClick={() => onOpenAuth("signup")}
                   className="btn-primary group"
                 >
-                  Get your psych eval today
+                  Start your free evaluation
                   <ArrowRight
                     className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                     strokeWidth={1.75}
@@ -127,7 +124,7 @@ export function Hero({
                 </button>
               ) : (
                 <Link href="/signup" className="btn-primary group">
-                  Get your psych eval today
+                  Start your free evaluation
                   <ArrowRight
                     className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                     strokeWidth={1.75}
@@ -139,7 +136,7 @@ export function Hero({
                 href="#why-reflect"
                 className="text-sm font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
               >
-                Why single tests fall short
+                See how the tests connect
               </a>
             </div>
           </div>
