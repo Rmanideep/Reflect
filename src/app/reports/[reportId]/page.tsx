@@ -192,7 +192,7 @@ function OlqSpiderChart({ recurringOlqs }: { recurringOlqs: RecurringOLQ[] }) {
     .join(" ");
 
   return (
-    <div className="rounded-xl border border-hairline bg-canvas p-6">
+    <div className="glass rounded-[1.75rem] p-6">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">
           Strong OLQ Exhibitions Spider Profile
@@ -277,7 +277,7 @@ function renderHighlightedResponse(
   const textToShow = responseText.trim() || "[Skipped]";
 
   return (
-    <mark className={`rounded-sm px-1.5 py-0.5 leading-relaxed ${markStyles[color]}`}>
+    <mark className={`rounded-md px-1.5 py-0.5 leading-relaxed ${markStyles[color]}`}>
       {textToShow}
     </mark>
   );
@@ -402,7 +402,7 @@ export default function ReportDetailPage() {
                       type="button"
                       disabled={downloadingPdf}
                       onClick={() => void handleDownloadPdf()}
-                      className="inline-flex items-center gap-2 rounded-sm bg-accent px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                     >
                       <Download className="h-3.5 w-3.5" />
                       {downloadingPdf ? "Generating PDF..." : "Download Report PDF"}
@@ -410,7 +410,7 @@ export default function ReportDetailPage() {
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="inline-flex items-center gap-2 rounded-sm border border-hairline bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-subtle"
                     >
                       <Printer className="h-3.5 w-3.5" />
                       Print
@@ -787,7 +787,7 @@ export default function ReportDetailPage() {
 
                   return (
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                      <div className="rounded-xl border border-hairline bg-canvas p-5 space-y-3">
+                      <div className="glass rounded-[1.75rem] p-5 space-y-3">
                         <div>
                           <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">
                             15 OLQ Expression Profile
@@ -826,7 +826,7 @@ export default function ReportDetailPage() {
                         </div>
                       </div>
 
-                      <div className="rounded-xl border border-hairline bg-canvas p-5 flex flex-col justify-between space-y-4">
+                      <div className="glass rounded-[1.75rem] p-5 flex flex-col justify-between space-y-4">
                         <div className="space-y-4">
                           <div>
                             <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">
@@ -877,7 +877,7 @@ export default function ReportDetailPage() {
 
                 {/* Cross-Test Contradictions & Negating Signals */}
                 {(report.contradictions ?? []).length > 0 && (
-                  <div className="rounded-xl border border-hairline bg-canvas p-5 space-y-2.5">
+                  <div className="glass rounded-[1.75rem] p-5 space-y-2.5">
                     <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-red-800">
                       Negating Signals &amp; Cross-Test Contradictions
                     </h3>
@@ -1017,13 +1017,13 @@ export default function ReportDetailPage() {
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2 text-[11px] font-medium">
-                        <span className="inline-flex items-center gap-1.5 rounded-sm border border-emerald-500 bg-emerald-50 px-2.5 py-1 text-emerald-900">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500 bg-emerald-50 px-2.5 py-1 text-emerald-900">
                           Green · Qualities
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-sm border border-amber-400 bg-amber-50 px-2.5 py-1 text-amber-900">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 px-2.5 py-1 text-amber-900">
                           Yellow · Neutral
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-sm border border-red-500 bg-red-50 px-2.5 py-1 text-red-900">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500 bg-red-50 px-2.5 py-1 text-red-900">
                           Red · Flagged
                         </span>
                       </div>
@@ -1035,7 +1035,7 @@ export default function ReportDetailPage() {
                         <button
                           type="button"
                           onClick={() => setSectionFilter("ALL")}
-                          className={`rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                             sectionFilter === "ALL"
                               ? "bg-ink text-canvas"
                               : "border border-hairline bg-canvas text-muted hover:text-ink"
@@ -1052,7 +1052,7 @@ export default function ReportDetailPage() {
                               key={sec}
                               type="button"
                               onClick={() => setSectionFilter(sec)}
-                              className={`rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
+                              className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                                 sectionFilter === sec
                                   ? "bg-ink text-canvas"
                                   : "border border-hairline bg-canvas text-muted hover:text-ink"
@@ -1070,7 +1070,7 @@ export default function ReportDetailPage() {
                             key={clr}
                             type="button"
                             onClick={() => setColorFilter(clr)}
-                            className={`rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
+                            className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                               colorFilter === clr
                                 ? "bg-accent text-white"
                                 : "border border-hairline bg-canvas text-muted hover:text-ink"
@@ -1113,7 +1113,7 @@ export default function ReportDetailPage() {
                                 <img
                                   src={`${API_BASE}${bh.media_url}`}
                                   alt={bh.stimulus_text || "TAT stimulus"}
-                                  className="h-28 w-40 shrink-0 rounded-sm border border-hairline bg-subtle object-contain"
+                                  className="h-28 w-40 shrink-0 rounded-2xl border border-hairline bg-subtle object-contain"
                                 />
                               )}
                               <div className="min-w-0 flex-1 space-y-2.5">
@@ -1246,7 +1246,7 @@ export default function ReportDetailPage() {
                         ? "Developing / Mixed Signals (Trainable)"
                         : "Needs Foundational Work";
                   return (
-                    <div className="rounded-lg border border-hairline bg-canvas px-4 py-3 text-xs text-ink">
+                    <div className="glass rounded-[1.5rem] px-4 py-3 text-xs text-ink">
                       <span className="font-semibold text-accent">Overall Psychological Standing:</span>{" "}
                       <span className="font-medium">{standing}</span>
                     </div>

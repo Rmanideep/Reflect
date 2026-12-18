@@ -1049,7 +1049,7 @@ export default function TestRunnerPage() {
 
   if (!testCode) {
     return (
-      <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <div className="flex min-h-screen flex-col text-ink">
         <DashboardNav />
         <main className="mx-auto max-w-6xl px-6 py-20 sm:px-8">
           <p className="text-sm text-muted">Unknown test module.</p>
@@ -1306,10 +1306,10 @@ export default function TestRunnerPage() {
 
   if (submittedNotice) {
     return (
-      <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <div className="flex min-h-screen flex-col text-ink">
         <DashboardNav />
         <main className="flex flex-1 items-center justify-center px-6 py-14 sm:px-8">
-          <div className="w-full max-w-xl border border-hairline p-8 sm:p-10">
+          <div className="glass w-full max-w-xl rounded-[1.75rem] p-8 sm:p-10">
             <p className="text-xs font-medium tracking-[0.14em] text-accent uppercase">
               Evaluation Submitted
             </p>
@@ -1322,14 +1322,14 @@ export default function TestRunnerPage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/reports"
-                className="inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
               >
                 View Reports
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+                className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
               >
                 Back to Dashboard
               </Link>
@@ -1342,21 +1342,21 @@ export default function TestRunnerPage() {
 
   if (showOcrStep) {
     return (
-      <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <div className="flex min-h-screen flex-col text-ink">
         <style jsx global>{`
           @page {
             size: A4 portrait;
             margin: 0;
           }
         `}</style>
-        <header className="flex items-center justify-between border-b border-hairline bg-canvas px-6 py-4 print:hidden sm:px-8">
+        <header className="flex items-center justify-between glass-nav border-b border-white/40 px-6 py-4 print:hidden sm:px-8">
           <span className="text-xs font-medium tracking-[0.14em] text-muted uppercase">
             Evaluation · Answer Booklet Review
           </span>
           <button
             type="button"
             onClick={handleEndTest}
-            className="inline-flex items-center gap-1.5 rounded-sm border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
             End Test
@@ -1393,7 +1393,7 @@ export default function TestRunnerPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-sm bg-accent px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover">
                     <Upload className="h-3.5 w-3.5" />
                     {bookletUploading ? "Processing Booklet..." : "Upload Full Booklet PDF"}
                     <input
@@ -1411,7 +1411,7 @@ export default function TestRunnerPage() {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="inline-flex items-center gap-2 rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-xs font-medium text-ink transition-colors hover:bg-subtle"
                   >
                     <Printer className="h-3.5 w-3.5" />
                     Save Edited PDF
@@ -1460,7 +1460,7 @@ export default function TestRunnerPage() {
               type="button"
               disabled={evaluatingBattery}
               onClick={() => void handleRunBatteryEvaluation()}
-              className="inline-flex items-center gap-2 rounded-sm bg-accent px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
             >
               {evaluatingBattery ? "Submitting..." : "Submit Responses"}
               <ArrowRight className="h-4 w-4" />
@@ -1476,22 +1476,22 @@ export default function TestRunnerPage() {
   // ---------------------------------------------------------------------------
   if (activeBreak) {
     return (
-      <div className="flex min-h-screen flex-col bg-canvas text-ink">
-        <header className="flex items-center justify-between border-b border-hairline bg-canvas px-6 py-4 sm:px-8">
+      <div className="flex min-h-screen flex-col text-ink">
+        <header className="flex items-center justify-between glass-nav border-b border-white/40 px-6 py-4 sm:px-8">
           <span className="text-xs font-medium tracking-[0.14em] text-muted uppercase">
             Evaluation · Inter-Test Break
           </span>
           <button
             type="button"
             onClick={handleEndTest}
-            className="inline-flex items-center gap-1.5 rounded-sm border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
             End Test
           </button>
         </header>
         <main className="flex flex-1 items-center justify-center px-6 py-14 sm:px-8">
-          <div className="w-full max-w-2xl border border-hairline p-8 sm:p-10">
+          <div className="glass w-full max-w-2xl rounded-[1.75rem] p-8 sm:p-10">
             <div className="flex items-center justify-between gap-4">
               <p className="text-xs font-medium tracking-[0.14em] text-accent uppercase">
                 Next Section · {activeBreak.nextCode}
@@ -1539,7 +1539,7 @@ export default function TestRunnerPage() {
                   setActiveBreak(null);
                   router.push(`/tests/${target}?mode=evaluation&timed=${isTimed}`);
                 }}
-                className="inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
               >
                 Skip Break &amp; Start {activeBreak.nextCode}
                 <ArrowRight className="h-4 w-4" />
@@ -1561,7 +1561,7 @@ export default function TestRunnerPage() {
       aria-label="End evaluation confirmation"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-sm rounded-xl border border-hairline bg-canvas p-6 text-ink shadow-2xl">
+      <div className="w-full max-w-sm glass rounded-[1.75rem] p-6 text-ink shadow-2xl">
         <h3 className="font-serif text-xl font-normal text-ink">
           End Evaluation?
         </h3>
@@ -1584,7 +1584,7 @@ export default function TestRunnerPage() {
                 void document.documentElement.requestFullscreen().catch(() => {});
               }
             }}
-            className="flex-1 rounded-md border border-hairline bg-canvas px-4 py-2.5 text-xs font-medium text-ink transition-colors hover:border-accent"
+            className="flex-1 rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-xs font-medium text-ink transition-colors hover:border-accent"
           >
             Resume
           </button>
@@ -1641,7 +1641,7 @@ export default function TestRunnerPage() {
                   />
                 </div>
               ) : (
-                <div className="flex h-[62vh] w-full flex-col items-center justify-center rounded-sm border border-white/15 bg-white text-center text-[#0A0A0A]">
+                <div className="flex h-[62vh] w-full flex-col items-center justify-center rounded-[1.5rem] border border-white/15 bg-white text-center text-[#0A0A0A]">
                   <p className="text-xs font-semibold tracking-[0.16em] text-neutral-500 uppercase">
                     Slide {currentItem.sequence_order} · Blank Slide
                   </p>
@@ -1657,7 +1657,7 @@ export default function TestRunnerPage() {
                     <button
                       type="button"
                       onClick={goToPreviousSequentialItem}
-                      className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       Previous
@@ -1670,7 +1670,7 @@ export default function TestRunnerPage() {
                       setTatPhase("write");
                       setPhaseDeadlineMs(Date.now() + TAT_WRITE_SECONDS * 1000);
                     }}
-                    className="inline-flex items-center gap-2 rounded-sm border border-white/30 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
                   >
                     Write Story
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -1698,7 +1698,7 @@ export default function TestRunnerPage() {
                       <button
                         type="button"
                         onClick={goToPreviousSequentialItem}
-                        className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2.5 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                        className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         View Picture
@@ -1707,7 +1707,7 @@ export default function TestRunnerPage() {
                     <button
                       type="button"
                       onClick={() => void advanceSequentialItem(session, currentIndex)}
-                      className="inline-flex items-center gap-2 rounded-sm border border-white/30 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
                     >
                       {isLastItem
                         ? isPracticeDisplayOnly
@@ -1738,14 +1738,14 @@ export default function TestRunnerPage() {
                     }))
                   }
                   placeholder="Write your story..."
-                  className="w-full rounded-sm border border-white/15 bg-[#121212] p-4 text-sm leading-relaxed text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+                  className="w-full rounded-2xl border border-white/15 bg-[#121212] p-4 text-sm leading-relaxed text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                 />
                 <div className="flex items-center justify-between">
                   {!isTimed && currentIndex > 0 ? (
                     <button
                       type="button"
                       onClick={goToPreviousSequentialItem}
-                      className="inline-flex items-center gap-2 rounded-sm border border-white/20 px-4 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10"
                     >
                       <ArrowLeft className="h-4 w-4" />
                       Previous
@@ -1756,7 +1756,7 @@ export default function TestRunnerPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                   >
                     {submitting
                       ? "Evaluating..."
@@ -1792,7 +1792,7 @@ export default function TestRunnerPage() {
                       <button
                         type="button"
                         onClick={goToPreviousSequentialItem}
-                        className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                        className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         Previous Word
@@ -1801,7 +1801,7 @@ export default function TestRunnerPage() {
                     <button
                       type="button"
                       onClick={() => void advanceSequentialItem(session, currentIndex)}
-                      className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
                     >
                       {isLastItem
                         ? isPracticeDisplayOnly
@@ -1845,7 +1845,7 @@ export default function TestRunnerPage() {
                       <button
                         type="button"
                         onClick={goToPreviousSequentialItem}
-                        className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                        className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2 text-xs font-medium text-white/85 transition-colors hover:bg-white hover:text-[#0A0A0A]"
                       >
                         <ArrowLeft className="h-3.5 w-3.5" />
                         Previous Word
@@ -1854,7 +1854,7 @@ export default function TestRunnerPage() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex items-center gap-2 rounded-sm border border-white/25 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
                     >
                       {submitting
                         ? "Evaluating..."
@@ -1882,8 +1882,8 @@ export default function TestRunnerPage() {
     const totalSrtPages = srtPages.length;
 
     return (
-      <div className="flex min-h-screen flex-col bg-canvas text-ink">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-hairline bg-canvas px-6 py-4 sm:px-8">
+      <div className="flex min-h-screen flex-col text-ink">
+        <header className="sticky top-0 z-30 flex items-center justify-between glass-nav border-b border-white/40 px-6 py-4 sm:px-8">
           <span className="text-xs font-semibold tracking-[0.14em] text-accent uppercase">
             {testCode}
             {testCode === "SRT"
@@ -1934,7 +1934,7 @@ export default function TestRunnerPage() {
                         }))
                       }
                       placeholder="Write your reaction..."
-                      className="mt-3 w-full rounded-sm border border-hairline bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+                      className="mt-3 w-full rounded-full border border-white/70 bg-white/60 px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
                     />
                   ) : (
                     <textarea
@@ -1947,7 +1947,7 @@ export default function TestRunnerPage() {
                         }))
                       }
                       placeholder="Write your response..."
-                      className="mt-3 w-full rounded-sm border border-hairline bg-canvas p-3.5 text-sm leading-relaxed text-ink focus:border-accent focus:outline-none"
+                      className="mt-3 w-full rounded-full border border-white/70 bg-white/60 p-3.5 text-sm leading-relaxed text-ink focus:border-accent focus:outline-none"
                     />
                   ))}
               </div>
@@ -1962,7 +1962,7 @@ export default function TestRunnerPage() {
                   setSrtPage((p) => p - 1);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className="inline-flex items-center gap-2 rounded-sm border border-hairline bg-canvas px-4 py-2 text-sm font-medium text-ink hover:bg-subtle"
+                className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-2 text-sm font-medium text-ink hover:bg-subtle"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Previous Page
@@ -1978,7 +1978,7 @@ export default function TestRunnerPage() {
                   setSrtPage((p) => p + 1);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className="inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover"
+                className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover"
               >
                 Next Page
                 <ArrowRight className="h-4 w-4" />
@@ -1988,7 +1988,7 @@ export default function TestRunnerPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void finalizeSession(session)}
-                className="inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
               >
                 {submitting
                   ? "Saving..."
@@ -2008,12 +2008,12 @@ export default function TestRunnerPage() {
   // PRE-START SCREEN
   // ---------------------------------------------------------------------------
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className="flex min-h-screen flex-col text-ink">
       <main className="flex-1">
         <div className="mx-auto max-w-4xl px-6 py-10 sm:px-8 sm:py-12">
           <Link
             href={mode === "evaluation" ? "/evaluation" : "/practice"}
-            className="inline-flex items-center rounded-md bg-[#1f3522] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
+            className="inline-flex items-center rounded-full bg-[#1f3522] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
           >
             Back
           </Link>
@@ -2029,20 +2029,20 @@ export default function TestRunnerPage() {
               <div className="mt-5 flex gap-3">
                 <Link
                   href="/login"
-                  className="rounded-sm bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+                  className="rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/signup"
-                  className="rounded-sm border border-hairline bg-canvas px-4 py-2 text-xs font-medium text-ink"
+                  className="rounded-full border border-white/70 bg-white/60 px-4 py-2 text-xs font-medium text-ink"
                 >
                   Create account
                 </Link>
               </div>
             </div>
           ) : (
-            <div className="mt-8 border border-hairline p-8 sm:p-10">
+            <div className="glass mt-8 rounded-[1.75rem] p-8 sm:p-10">
               <div className="flex items-center justify-between">
                 <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
                   Ready to begin {testCode}
@@ -2100,7 +2100,7 @@ export default function TestRunnerPage() {
                     </p>
                     <Link
                       href="/evaluation"
-                      className="inline-flex items-center gap-2 rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                      className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                     >
                       Unlock Evaluation · ₹{evalLockedPrice}
                       <ArrowRight className="h-4 w-4" />
@@ -2111,7 +2111,7 @@ export default function TestRunnerPage() {
                     type="button"
                     disabled={starting || authLoading}
                     onClick={handleStartSession}
-                    className="inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                   >
                     {starting ? "Preparing session..." : `Start ${testCode}`}
                     <ArrowRight className="h-4 w-4" />

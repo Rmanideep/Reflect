@@ -22,11 +22,22 @@ def send_report_ready_email(recipient_email: str, report_id: str) -> bool:
     msg["Subject"] = "Your Reflect SSB Evaluation Report is Ready"
     msg["From"] = settings.smtp_from
     msg["To"] = recipient_email
+    if settings.environment == "production" and not settings.frontend_url:
+        logger.warning(
+            "FRONTEND_URL is not set; skipping report-ready email so it cannot link to localhost.",
+        )
+        return False
+
+    report_link = (
+        f"{settings.frontend_url}/reports/{report_id}"
+        if settings.frontend_url
+        else f"http://localhost:3000/reports/{report_id}"
+    )
     msg.set_content(
         "Hello,\n\n"
         "Your Reflect Psychological Evaluation Report (including your color-coded Answer Booklet "
         "and recurring OLQ breakdown) is now ready.\n\n"
-        f"View your report: http://localhost:3000/reports/{report_id}\n\n"
+        f"View your report: {report_link}\n\n"
         "— Reflect Team"
     )
 

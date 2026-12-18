@@ -96,7 +96,7 @@ export default function ReportsPage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
         <div className="animate-fade-up space-y-6">
-          <div className="rounded-xl border border-hairline bg-canvas p-6">
+          <div className="glass rounded-[1.75rem] p-6">
             <h1 className="font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
               Evaluations
             </h1>
@@ -110,13 +110,13 @@ export default function ReportsPage() {
               <div className="mt-5 flex gap-3">
                 <Link
                   href="/login"
-                  className="rounded-sm bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+                  className="rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/signup"
-                  className="rounded-sm border border-hairline bg-canvas px-4 py-2 text-xs font-medium text-ink"
+                  className="rounded-full border border-white/70 bg-white/60 px-4 py-2 text-xs font-medium text-ink"
                 >
                   Create account
                 </Link>
@@ -129,7 +129,7 @@ export default function ReportsPage() {
               {error}
             </div>
           ) : reports.length === 0 ? (
-            <div className="rounded-xl border border-hairline bg-canvas p-8 sm:p-10">
+            <div className="glass rounded-[1.75rem] p-8 sm:p-10">
               <h2 className="font-serif text-xl font-normal text-ink">
                 No evaluations yet
               </h2>
@@ -139,7 +139,7 @@ export default function ReportsPage() {
               <div className="mt-6">
                 <Link
                   href="/evaluation"
-                  className="inline-flex items-center gap-2 rounded-sm bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+                  className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                 >
                   Start Evaluation
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -147,7 +147,7 @@ export default function ReportsPage() {
               </div>
             </div>
           ) : (
-            <div className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-canvas">
+            <div className="divide-y divide-hairline overflow-hidden glass rounded-[1.75rem]">
               {reports.map((item, idx) => {
                 const evalNumber = idx + 1;
                 const formattedDate = new Date(item.created_at).toLocaleString(
@@ -174,7 +174,7 @@ export default function ReportsPage() {
                       <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
                         <Link
                           href={`/reports/${item.report_id}`}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-hairline bg-canvas px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
                         >
                           View Report
                           <ArrowRight className="h-3.5 w-3.5" />

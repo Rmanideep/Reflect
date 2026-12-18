@@ -37,18 +37,22 @@ def create_app() -> FastAPI:
 
     import os
 
-    cors_origins = [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ]
     frontend_url = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
-    if frontend_url and frontend_url not in cors_origins:
-        cors_origins.append(frontend_url)
+    if settings.environment == "production":
+        # Only the real site may call the API from a browser. Same-origin
+        # Vercel rewrites do not need CORS. No wildcard *.vercel.app.
+        cors_origins = [frontend_url] if frontend_url else []
+    else:
+        cors_origins = [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ]
+        if frontend_url and frontend_url not in cors_origins:
+            cors_origins.append(frontend_url)
 
     application.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
-        allow_origin_regex=r"https://.*\.vercel\.app",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

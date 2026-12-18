@@ -74,8 +74,8 @@ npm run dev
 ## Deployment (Vercel + Render)
 
 - **Backend (Render):** Deployed via `render.yaml` (`reflect-backend` + `reflect-db`). On startup, `seed_annotated_stimuli_if_empty()` automatically populates TAT, WAT, SRT, and SDT stimuli from `backend/data/annotated/` if the database is empty.
-  - Required env vars on Render: `GEMINI_API_KEY`, `AI_PROVIDER=gemini`, `SECRET_KEY`, `DATABASE_URL`
-  - Optional env vars: `FRONTEND_URL`, `GOOGLE_CLIENT_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `SMTP_*`
-- **Frontend (Vercel):** Connected to `main` on GitHub.
-  - Required env vars on Vercel: `BACKEND_INTERNAL_URL`, `NEXT_PUBLIC_API_URL` (pointing to your Render backend URL)
+  - Required env vars on Render: `GEMINI_API_KEY`, `AI_PROVIDER=gemini`, `SECRET_KEY`, `DATABASE_URL`, and `FRONTEND_URL=https://reflect-inky.vercel.app` (CORS and report emails). Do not leave `FRONTEND_URL` unset in production.
+  - Optional env vars: `GOOGLE_CLIENT_ID`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `SMTP_*`
+- **Frontend (Vercel):** Connected to `main` on GitHub. The browser calls this site only. Next.js rewrites `/api`, `/media`, and `/health` to Render.
+  - Required env var on Vercel: `BACKEND_INTERNAL_URL` (server-side only, the Render URL). Do not set `NEXT_PUBLIC_API_URL`.
   - Optional env vars: `NEXT_PUBLIC_GOOGLE_CLIENT_ID`

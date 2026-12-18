@@ -20,7 +20,7 @@ export function LandingShell({
   const [authMode, setAuthMode] = useState<AuthModalMode | null>(initialAuthMode);
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className="flex min-h-screen flex-col text-ink">
       <Navbar onOpenAuth={setAuthMode} />
       <main className="flex-1">
         <Hero onOpenAuth={setAuthMode} />

@@ -79,11 +79,8 @@ export function TestsSection() {
     psychologyTests.find((t) => t.code === selectedCode) || psychologyTests[0];
 
   return (
-    <section
-      id="about"
-      className="border-t border-hairline bg-canvas py-16 sm:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-6 sm:px-10">
+    <section id="about" className="py-16 sm:py-24">
+      <div className="section-shell">
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
@@ -98,8 +95,8 @@ export function TestsSection() {
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="mt-12 grid grid-cols-1 border border-hairline lg:grid-cols-12">
-            <div className="divide-y divide-hairline lg:col-span-7 lg:border-r lg:border-hairline">
+          <div className="glass mt-12 grid grid-cols-1 overflow-hidden rounded-[1.75rem] lg:grid-cols-12">
+            <div className="divide-y divide-hairline lg:col-span-7 lg:border-r lg:border-white/40">
               {psychologyTests.map((test) => {
                 const isSelected = test.code === selectedCode;
                 return (
@@ -109,8 +106,8 @@ export function TestsSection() {
                     onClick={() => setSelectedCode(test.code)}
                     className={`flex w-full items-start justify-between gap-4 border-l-2 p-6 text-left transition-all duration-150 sm:px-8 ${
                       isSelected
-                        ? "border-l-accent bg-subtle"
-                        : "border-l-transparent bg-canvas hover:bg-subtle/60"
+                        ? "border-l-accent bg-white/45"
+                        : "border-l-transparent hover:bg-white/30"
                     }`}
                   >
                     <div>
@@ -133,7 +130,7 @@ export function TestsSection() {
 
             <div
               key={activeTest.code}
-              className="animate-fade-up flex flex-col justify-between bg-subtle/50 p-8 lg:col-span-5"
+              className="animate-fade-up flex flex-col justify-between bg-white/25 p-8 lg:col-span-5"
             >
               <div>
                 <div className="flex items-center justify-between">
@@ -151,7 +148,7 @@ export function TestsSection() {
                   {activeTest.focus}
                 </p>
 
-                <div className="mt-5 border-l-2 border-accent/40 bg-canvas px-4 py-3">
+                <div className="mt-5 rounded-2xl border-l-2 border-accent/40 bg-white/55 px-4 py-3">
                   <p className="text-xs leading-relaxed text-ink">
                     {activeTest.signalExample}
                   </p>
@@ -200,7 +197,7 @@ export function TestsSection() {
                             y={node.y - 12}
                             width={48}
                             height={24}
-                            rx={2}
+                            rx={8}
                             fill={isActive ? "#1f3522" : "#ffffff"}
                             stroke={highlighted ? "#1f3522" : "#e5e5e5"}
                             strokeWidth={1.25}
@@ -226,7 +223,7 @@ export function TestsSection() {
                     y={30}
                     width={88}
                     height={32}
-                    rx={2}
+                    rx={8}
                     fill="#1f3522"
                   />
                   <text
@@ -248,7 +245,7 @@ export function TestsSection() {
                       key={link.code}
                       type="button"
                       onClick={() => setSelectedCode(link.code)}
-                      className="inline-flex items-center gap-1 border border-hairline bg-canvas px-2.5 py-1 text-xs text-ink transition-colors hover:border-accent hover:text-accent"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/70 bg-white/55 px-2.5 py-1 text-xs text-ink transition-colors hover:border-accent hover:text-accent"
                     >
                       <span className="font-semibold text-accent">{link.code}</span>
                       <span className="text-muted">· {link.reason}</span>

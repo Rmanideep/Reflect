@@ -66,7 +66,7 @@ export default function PracticePage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
       <div className="animate-fade-up space-y-6">
-        <div className="flex flex-col gap-6 rounded-xl border border-hairline bg-canvas p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-6 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
               Independent Test Practice
@@ -77,12 +77,12 @@ export default function PracticePage() {
           <div
             role="group"
             aria-label="Practice timing mode"
-            className="inline-flex shrink-0 self-start rounded-lg border border-hairline bg-subtle p-1 sm:self-auto"
+            className="inline-flex shrink-0 self-start rounded-full border border-white/70 bg-white/45 p-1 sm:self-auto"
           >
             <button
               type="button"
               onClick={() => setIsTimed(true)}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-all ${isTimed
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${isTimed
                 ? "bg-[#1f3522] text-white shadow-xs"
                 : "text-muted hover:text-ink"
                 }`}
@@ -93,7 +93,7 @@ export default function PracticePage() {
             <button
               type="button"
               onClick={() => setIsTimed(false)}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-all ${!isTimed
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${!isTimed
                 ? "bg-[#1f3522] text-white shadow-xs"
                 : "text-muted hover:text-ink"
                 }`}
@@ -108,7 +108,7 @@ export default function PracticePage() {
         <div
           role="tablist"
           aria-label="Select psychology test"
-          className="relative grid grid-cols-4 rounded-xl border border-hairline bg-canvas p-1.5"
+          className="relative grid grid-cols-4 glass rounded-[1.75rem] p-1.5"
         >
           <div
             aria-hidden="true"
@@ -145,7 +145,7 @@ export default function PracticePage() {
         <section
           key={activeTest.code}
           role="tabpanel"
-          className="animate-fade-up flex flex-col justify-between gap-8 rounded-xl border border-hairline bg-canvas p-8 sm:flex-row sm:items-center sm:p-10"
+          className="animate-fade-up flex flex-col justify-between gap-8 glass rounded-[1.75rem] p-8 sm:flex-row sm:items-center sm:p-10"
         >
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted">
@@ -170,7 +170,7 @@ export default function PracticePage() {
           <div className="shrink-0">
             <Link
               href={`/tests/${activeTest.slug}?mode=practice&timed=${isTimed}`}
-              className="inline-flex items-center gap-2 rounded-md bg-[#1f3522] px-5 py-3 text-xs font-medium text-white transition-all duration-150 hover:bg-[#162718] active:scale-[0.985]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-xs font-medium text-white transition-all duration-150 hover:bg-[#162718] active:scale-[0.985]"
             >
               Start {activeTest.code} Practice
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />

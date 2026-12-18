@@ -216,17 +216,17 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
       aria-modal="true"
       aria-label={mode === "login" ? "Sign in" : "Create account"}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 px-4 py-8 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1c1e]/35 px-4 py-8 backdrop-blur-md"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-fade-up relative max-h-[90vh] w-full max-w-md overflow-y-auto border border-hairline bg-canvas p-8 sm:p-9"
+        className="glass-modal animate-fade-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-[1.75rem] p-8 sm:p-9"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute top-5 right-5 p-1 text-muted transition-colors hover:text-ink"
+          className="absolute top-5 right-5 rounded-full p-1.5 text-muted transition-colors hover:bg-white/60 hover:text-ink"
         >
           <X className="h-4 w-4" />
         </button>
@@ -240,7 +240,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         </h2>
 
         {resetMessage && (
-          <div className="mt-5 border border-emerald-300 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950">
+          <div className="mt-5 rounded-2xl border border-emerald-300/70 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950">
             {resetMessage}
           </div>
         )}
@@ -248,7 +248,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         {error && (
           <div
             role="alert"
-            className="mt-5 border border-hairline bg-subtle p-3 text-xs text-ink"
+            className="mt-5 rounded-2xl border border-white/70 bg-white/50 p-3 text-xs text-ink"
           >
             {error}
           </div>
@@ -270,7 +270,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                className="field mt-1.5"
               />
             </div>
 
@@ -292,7 +292,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                     value={resetCode}
                     onChange={(e) => setResetCode(e.target.value)}
                     placeholder="123456"
-                    className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm tracking-[0.2em] text-ink focus:border-accent focus:outline-none"
+                    className="field mt-1.5 tracking-[0.2em]"
                   />
                 </div>
                 <div>
@@ -311,7 +311,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full rounded-sm border border-hairline bg-canvas py-2 pr-10 pl-3 text-sm text-ink focus:border-accent focus:outline-none"
+                      className="field pr-10"
                     />
                     <button
                       type="button"
@@ -329,7 +329,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-sm bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className="btn-primary w-full disabled:opacity-50"
             >
               {submitting
                 ? "Please wait..."
@@ -366,7 +366,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Aarav Sharma"
-                className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                className="field mt-1.5"
               />
             </div>
           )}
@@ -386,7 +386,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                className="field mt-1.5"
             />
           </div>
 
@@ -424,7 +424,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-sm border border-hairline bg-canvas py-2 pr-10 pl-3 text-sm text-ink focus:border-accent focus:outline-none"
+                className="field pr-10"
               />
               <button
                 type="button"
@@ -451,7 +451,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                     id="modal-gender"
                     value={gender}
                     onChange={(e) => setGender(e.target.value)}
-                    className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                    className="field mt-1.5"
                   >
                     <option value="">Select</option>
                     <option value="Male">Male</option>
@@ -470,7 +470,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                     id="modal-attempt"
                     value={attemptStatus}
                     onChange={(e) => setAttemptStatus(e.target.value)}
-                    className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                    className="field mt-1.5"
                   >
                     <option value="">Select</option>
                     <option value="Fresher">Fresher</option>
@@ -490,7 +490,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                   id="modal-entry"
                   value={targetEntry}
                   onChange={(e) => setTargetEntry(e.target.value)}
-                  className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+                  className="field mt-1.5"
                 >
                   <option value="">Select entry</option>
                   <option value="10+2 Entry (NDA, NA, TES)">
@@ -502,7 +502,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 </select>
               </div>
 
-              <label className="flex items-start gap-2.5 border border-hairline bg-subtle p-3 text-xs leading-relaxed text-muted">
+              <label className="flex items-start gap-2.5 rounded-2xl border border-white/70 bg-white/45 p-3 text-xs leading-relaxed text-muted">
                 <input
                   type="checkbox"
                   checked={consentAccepted}
@@ -519,7 +519,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-sm bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+            className="btn-primary w-full disabled:opacity-50"
           >
             {submitting
               ? mode === "login"
@@ -542,7 +542,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           type="button"
           disabled={submitting}
           onClick={handleGoogleClick}
-          className="inline-flex w-full items-center justify-center gap-2.5 rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white disabled:opacity-50"
+          className="btn-secondary w-full disabled:opacity-50"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
             <path
