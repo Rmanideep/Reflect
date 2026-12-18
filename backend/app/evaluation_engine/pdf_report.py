@@ -100,32 +100,56 @@ _WEAK_PHRASES = (
     "huge applause",
     "one hand",
 )
+_ACTION_WORDS = (
+    " told ",
+    " called ",
+    " stayed ",
+    " asked ",
+    " moved ",
+    " checked ",
+    " wrote ",
+    " woke ",
+    " kept ",
+    " sent ",
+    " pulled ",
+    " placed ",
+    " opened ",
+    " finished ",
+    " split ",
+    " warned ",
+    " organised ",
+    " organized ",
+    " set ",
+    " gave ",
+    " took ",
+    " stopped ",
+)
 
 
-def paint_sentences(text: str, overall: str, quoted: str = "") -> list[tuple[str, str]]:
-    """Mark each sentence green, yellow, or red inside one answer."""
+def sentence_mark(sentence: str) -> str:
+    """Judge one sentence on its own: green, yellow, or red."""
+    low = f" {(sentence or '').lower()} "
+    if not sentence.strip() or sentence.strip() == "[Skipped]":
+        return "red"
+    if any(phrase in sentence.lower() for phrase in _WEAK_PHRASES):
+        return "red"
+    if word_count(sentence) <= 3:
+        return "yellow"
+    if any(word in low for word in _ACTION_WORDS):
+        return "green"
+    return "yellow"
+
+
+def paint_sentences(text: str, overall: str = "", quoted: str = "") -> list[tuple[str, str]]:
+    """Mark every sentence in an answer. Each line is judged on its own."""
+    del overall, quoted
     cleaned = (text or "").strip()
     if not cleaned:
         return [("[Skipped]", "red")]
     parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", cleaned) if part.strip()]
     if not parts:
         parts = [cleaned]
-    quote = " ".join((quoted or "").lower().split())
-    marks: list[tuple[str, str]] = []
-    for sentence in parts:
-        low = sentence.lower()
-        compact = " ".join(low.split())
-        if any(phrase in low for phrase in _WEAK_PHRASES):
-            marks.append((sentence, "red"))
-        elif quote and (compact in quote or quote in compact):
-            marks.append((sentence, overall if overall in HIGHLIGHT_INK else "yellow"))
-        elif overall == "green":
-            marks.append((sentence, "green"))
-        elif overall == "red" and len(parts) == 1:
-            marks.append((sentence, "red"))
-        else:
-            marks.append((sentence, "yellow"))
-    return marks
+    return [(sentence, sentence_mark(sentence)) for sentence in parts]
 
 
 def theme_rating(color: str, words: int) -> str:
@@ -375,6 +399,8 @@ class _PdfBuilder:
         self.doc = pymupdf.open()
         self.page = self.doc.new_page(width=PAGE_W, height=PAGE_H)
         self.y = MARGIN_TOP
+        self.anchors: dict[str, tuple[int, float]] = {}
+        self.pending_links: list[tuple[int, pymupdf.Rect, str]] = []
 
     def new_page(self) -> None:
         self.page = self.doc.new_page(width=PAGE_W, height=PAGE_H)
@@ -416,13 +442,26 @@ class _PdfBuilder:
         color: tuple[float, float, float] = INK,
         fontname: str = "helv",
         gap_after: float = 4.0,
+        link: str | None = None,
     ) -> None:
         safe = _ascii_safe(text)
         h = self.measure_height(safe, width, fontsize)
         self.ensure_space(h)
         rect = pymupdf.Rect(x, self.y, x + width, self.y + h + 8.0)
-        self.page.insert_textbox(rect, safe, fontsize=fontsize, fontname=fontname, color=color, align=0)
+        draw_color = ACCENT if link else color
+        self.page.insert_textbox(rect, safe, fontsize=fontsize, fontname=fontname, color=draw_color, align=0)
+        if link:
+            self.page.draw_line(
+                pymupdf.Point(x, self.y + h + 2.0),
+                pymupdf.Point(min(x + width, x + max(40.0, len(safe) * fontsize * 0.45)), self.y + h + 2.0),
+                color=ACCENT,
+                width=0.4,
+            )
+            self.pending_links.append((self.page.number, pymupdf.Rect(rect), link))
         self.y += h + gap_after
+
+    def mark_anchor(self, key: str) -> None:
+        self.anchors[key] = (self.page.number, self.y)
 
     def draw_divider(self, gap_before: float = 4.0, gap_after: float = 8.0) -> None:
         self.y += gap_before
@@ -791,6 +830,19 @@ class _PdfBuilder:
                 color=MUTED,
                 align=1,
             )
+        for page_no, rect, key in self.pending_links:
+            dest = self.anchors.get(key)
+            if dest is None:
+                continue
+            dest_page, dest_y = dest
+            self.doc[page_no].insert_link(
+                {
+                    "kind": pymupdf.LINK_GOTO,
+                    "from": rect,
+                    "page": dest_page,
+                    "to": pymupdf.Point(MARGIN_X, max(MARGIN_TOP, dest_y)),
+                }
+            )
         return self.doc.tobytes()
 
 
@@ -880,18 +932,46 @@ def build_report_pdf(
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
-    length_notes = short_answer_notes(booklet_highlights)
-    if length_notes:
-        pdf.draw_subheading_with_body(
-            "Length of your answers",
-            "A TAT story should be 100 to 150 words. A WAT sentence should be more than 4 words. "
-            "An SRT reaction should be more than 9 words. These answers are shorter than that:\n"
-            + "\n".join(f"- {note}" for note in length_notes[:24]),
-            title_color=ACCENT,
-            title_size=10.5,
-            body_size=9.0,
-            gap_after=8.0,
+    pdf.draw_text(
+        "Length of your answers",
+        fontsize=10.5,
+        color=ACCENT,
+        fontname="hebo",
+        gap_after=2.0,
+    )
+    pdf.draw_text(
+        "A TAT story should be 100 to 150 words. A WAT sentence should be more than 4 words. "
+        "An SRT reaction should be more than 9 words.",
+        fontsize=9.0,
+        color=INK,
+        gap_after=3.0,
+    )
+    length_seen: dict[str, int] = {}
+    short_count = 0
+    for item in booklet_highlights:
+        test = str(item.get("test_type") or "").upper()
+        rule = _LENGTH_MINIMUMS.get(test)
+        if rule is None:
+            continue
+        length_seen[test] = length_seen.get(test, 0) + 1
+        count = word_count(str(item.get("response_text") or ""))
+        if count >= rule[0]:
+            continue
+        short_count += 1
+        cue = str(item.get("stimulus_text") or "").split("[")[0].strip()
+        if test == "TAT" or len(cue) > 48:
+            cue = f"Picture {length_seen[test]}" if test == "TAT" else f"Item {length_seen[test]}"
+        pdf.draw_text(
+            f"{test} {cue}: {count} words. Open the full note.",
+            fontsize=9.0,
+            color=ACCENT,
+            gap_after=2.0,
+            link=f"{test}-{length_seen[test]}",
         )
+    if short_count == 0:
+        pdf.draw_text("Your answers meet these lengths.", fontsize=9.0, color=INK, gap_after=6.0)
+    else:
+        pdf.y += 4.0
 
     pdf.draw_subheading_with_body(
         "Positives & Strengths Observed (Summary):",
@@ -1089,13 +1169,15 @@ def build_report_pdf(
     pdf.draw_section_heading("Section 5", "Detailed Flags, Improvements & Daily Habits", min_follow_space=100.0)
     per_test_counts: dict[str, int] = {}
     item_num_label: dict[int, str] = {}
-    noun_map = {"TAT": "Picture", "WAT": "Word", "SRT": "SRT", "SDT": "SDT"}
+    item_anchor: dict[int, str] = {}
+    noun_map = {"TAT": "Picture", "WAT": "Word", "SRT": "Situation", "SDT": "Question"}
     for bh in booklet_highlights:
         tt_key = str(bh.get("test_type") or "").upper()
         per_test_counts[tt_key] = per_test_counts.get(tt_key, 0) + 1
         n_idx = per_test_counts[tt_key]
         noun = noun_map.get(tt_key, "Item")
-        item_num_label[id(bh)] = f"{tt_key} #{n_idx}" if noun == tt_key else f"{tt_key} {noun} #{n_idx}"
+        item_num_label[id(bh)] = f"{tt_key} {noun} {n_idx}"
+        item_anchor[id(bh)] = f"{tt_key}-{n_idx}"
 
     has_improvements = False
     for b in flagged_items:
@@ -1109,7 +1191,14 @@ def build_report_pdf(
         advice = rec or f"{obs} {interp}".strip()
         if advice:
             pdf.ensure_space(55.0)
-            pdf.draw_text(f"- [{item_tag}] {stim}", fontsize=9.2, color=RED_INK, fontname="hebo", gap_after=1.5)
+            pdf.draw_text(
+                f"- [{item_tag}] Open this answer",
+                fontsize=9.2,
+                color=ACCENT,
+                fontname="hebo",
+                gap_after=1.5,
+                link=item_anchor.get(id(b)),
+            )
             pdf.draw_text(f"  Actionable Fix: {advice}", fontsize=8.8, color=INK, gap_after=4.0)
     for p in reflection_prompts:
         has_improvements = True
@@ -1205,6 +1294,7 @@ def build_report_pdf(
                         img_path = candidate_path
 
                 pdf.ensure_space(210.0 if img_path else 80.0)
+                pdf.mark_anchor(f"{tt}-{idx}")
                 pdf.draw_text(
                     f"{idx:02d}   {stim}",
                     fontsize=11.0,
@@ -1236,7 +1326,14 @@ def build_report_pdf(
                         if words < 100
                         else f"Length: {words} words. This sits inside the 100 to 150 word range."
                     )
-                    pdf.draw_text(f"Theme: {theme_rating(color_key, words)}", fontsize=9.0, color=INK, fontname="hebo", gap_after=2.0)
+                    colors = [mark for _sentence, mark in sentences]
+                    if words == 0:
+                        theme = "Not written"
+                    elif "red" in colors and "green" in colors:
+                        theme = "Mixed"
+                    else:
+                        theme = theme_rating(colors[0] if colors else "yellow", words)
+                    pdf.draw_text(f"Theme: {theme}", fontsize=9.0, color=INK, fontname="hebo", gap_after=2.0)
                     if obs:
                         pdf.draw_text(f"Action: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     shortcoming = interp if color_key != "green" or words < 100 else ""
