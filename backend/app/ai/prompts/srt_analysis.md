@@ -14,7 +14,7 @@ Analyse Situation Reaction Test (SRT) written reactions independently.
     - State explicitly what situation `stimulus_text` presented vs. what the candidate actually wrote.
 - Examine practical decision-making, prioritisation, sense of responsibility, and feasibility of stated actions.
 - Identify skipped steps, unrealistic shortcuts, or passive avoidance (`needs_reflection` / Red).
-- **Constructive Improvement Suggestions**: Even when `evidence_direction` is `"constructive"` (Green), provide a specific `recommendation` suggesting a stronger action step, tighter coordination, or sharper prioritisation if it can be improved.
+- **Recommendation**: Leave `recommendation` empty when the reaction is practical and addresses this situation in more than 9 words. When it needs a change, quote the candidate's words and say the missing step in this same situation. Do not write a model reaction.
 - Extract verbatim `quoted_text` and provide `alternative_interpretations`.
 
 ## Output Schema

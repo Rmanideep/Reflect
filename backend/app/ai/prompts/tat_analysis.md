@@ -18,7 +18,7 @@ Analyse Thematic Apperception Test (TAT) written stories independently.
   - Set `potential_olqs: []` (NEVER award constructive OLQs to a story that ignores or contradicts the picture shown).
   - Explicitly contrast in `observation` and `interpretation` what `PICTURE CONTEXT` shows vs. what the candidate actually wrote, and recommend writing an original story anchored directly in the visible scene.
 - Only when the story passes the 3-Point Picture-Grounding Check (or is `[category: blank]`), examine how the protagonist perceives the situation, initiates action, reasons through obstacles, and reaches an outcome.
-- **Constructive Improvement Suggestions**: Even when `evidence_direction` is `"constructive"` (Green), provide a specific `recommendation` suggesting how the candidate could strengthen the theme, sharpen the protagonist's action-orientation, or deepen realistic problem-solving.
+- **Recommendation**: Leave `recommendation` empty when the story is practical, grounded in the picture, and inside 100 to 150 words. When it needs a change, quote the candidate's sentence and say what to change in that same story. Do not supply a replacement story.
 - Extract verbatim `quoted_text` supporting each observation.
 - Tag `evidence_direction` (`constructive`, `needs_reflection`, `neutral`, `insufficient_evidence`).
 - Propose cautious `potential_dimensions` and `potential_olqs` (within Reflect's framework only).

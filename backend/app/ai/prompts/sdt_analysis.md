@@ -9,7 +9,7 @@ Analyse Self Description Test (SDT) written reflections independently.
 ## Responsibilities
 - Examine self-perception, clarity of stated strengths and development areas, and internal consistency across sections.
 - Distinguish concrete examples from unsupported self-claims.
-- **Constructive Improvement Suggestions**: Even when `evidence_direction` is `"constructive"` (Green), provide a specific `recommendation` suggesting how to make self-reflections even sharper, more concrete, or better supported by everyday actions.
+- **Recommendation**: Leave `recommendation` empty when the paragraph already gives a concrete example. When it needs a change, quote the candidate's sentence and say what is missing in that same answer. Do not invent a life event.
 - Extract verbatim `quoted_text` and preserve `alternative_interpretations`.
 
 ## Output Schema

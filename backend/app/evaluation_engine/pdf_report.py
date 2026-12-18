@@ -10,10 +10,10 @@ import pymupdf
 from app.evaluation_engine.cross_test import OFFICIAL_15_OLQS
 from app.evaluation_engine.marking import (
     LENGTH_MINIMUMS,
+    advice_for_response,
     length_summary,
     paint_sentences,
     thought_mark,
-    wat_improvement,
     word_count,
 )
 
@@ -153,75 +153,15 @@ def _build_personality_paragraph(
             "or unfamiliar situations becomes hesitant."
         )
     else:
-        consistency_phrase = (
-            "Across the attempted items, the candidate's thought pattern remained broadly consistent between "
-            "storytelling, word associations, and practical reactions."
-        )
-    return f"{calling}'s writing is the basis of this review. {balance_phrase} {olq_phrase} {consistency_phrase}"
-
-
-OLQ_HABIT_ROUTINES: dict[str, str] = {
-    "Effective Intelligence": (
-        "Practice handling one unscripted practical problem daily (fixing a schedule clash, organizing an errand "
-        "with limited resources, or troubleshooting a household task) without relying on a pre-set template."
-    ),
-    "Reasoning Ability": (
-        "Before acting or writing a response, pause for 5 seconds to ask 'What is actually happening here, and why?' "
-        "Summarise news articles or daily events into cause, constraint, and practical solution."
-    ),
-    "Organizing Ability": (
-        "Take ownership of planning one group activity per week (a study session, trek, or family logistics) from "
-        "end to end: timeline, roles, backup plan, and follow-through."
-    ),
-    "Power of Expression": (
-        "Spend 10 minutes daily speaking or writing aloud about a single everyday topic in clear, simple 3-sentence "
-        "structures (Situation -> Action -> Outcome) without filler words or abstract cliches."
-    ),
-    "Social Adaptability": (
-        "Initiating a genuine conversation with someone outside your usual peer group twice a week, listening first "
-        "to their perspective before offering yours."
-    ),
-    "Cooperation": (
-        "Volunteer in team settings to handle an unglamorous shared responsibility and actively back a teammate's "
-        "useful idea rather than working in isolation."
-    ),
-    "Sense of Responsibility": (
-        "Adopt a zero-excuse daily ownership rule: whenever you miss a target or notice a minor issue in shared spaces, "
-        "fix or report it immediately instead of waiting to be asked."
-    ),
-    "Initiative": (
-        "Be the first to step forward once a day when a small group hesitates—whether starting a meeting, clearing "
-        "a bottleneck, or helping someone who looks stuck."
-    ),
-    "Self-Confidence": (
-        "Do one slightly uncomfortable task daily (asking a direct question, presenting without notes, or owning a "
-        "mistake openly) and track the outcome so confidence comes from lived proof, not affirmation."
-    ),
-    "Speed of Decision": (
-        "Use 15-second decision drills on everyday choices (commute routes, study priorities, minor emergencies): "
-        "pick a workable option quickly and commit to executing it cleanly."
-    ),
-    "Ability to Influence the Group": (
-        "When discussing plans with friends or classmates, practice proposing a concrete plan with clear reasoning "
-        "and inviting each person's input so the group moves together willingly."
-    ),
-    "Liveliness": (
-        "Maintain steady physical energy (morning run/sport + consistent sleep) and consciously respond to minor "
-        "daily setbacks with calm humour and forward momentum."
-    ),
-    "Determination": (
-        "Pick one demanding 20-minute focus block daily (fitness set, problem-solving, or reading) and finish it "
-        "completely even when boredom or fatigue sets in."
-    ),
-    "Courage": (
-        "Train composure in tense moments by staying physically still, breathing slowly, and taking the first "
-        "constructive step—speaking up politely for fairness or stepping into an urgent situation."
-    ),
-    "Stamina": (
-        "Build progressive physical and mental endurance through 30-40 minutes of steady aerobic training 4-5 days a "
-        "week, followed immediately by 15 minutes of focused writing under mild fatigue."
-    ),
-}
+        consistency_phrase = ""
+    return " ".join(
+        part for part in (
+            f"{calling}'s writing is the basis of this review.",
+            balance_phrase,
+            olq_phrase,
+            consistency_phrase,
+        ) if part
+    )
 
 
 def _build_positives_paragraph(
@@ -231,10 +171,7 @@ def _build_positives_paragraph(
 ) -> str:
     name = candidate_name or "The candidate"
     if not constructive_items:
-        return (
-            "You have not yet shown a repeated pattern of clear, practical action. "
-            "Write each story and reaction as something you would actually do, with a start and an ending."
-        )
+        return "None of the answers in this set showed a clear practical action."
     tests_seen = sorted({str(b.get("test_type") or "") for b in constructive_items if b.get("test_type")})
     test_scope = ", ".join(tests_seen) if tests_seen else "multiple tests"
     olq_note = (
@@ -295,26 +232,26 @@ def _build_concerns_paragraph(
         pacing_notes.append(f"WAT ({wat_attempted}/{wat_total} attempted)")
     if srt_total > 0 and (srt_attempted < srt_total or srt_attempted < 10):
         pacing_notes.append(f"SRT ({srt_attempted}/{srt_total} attempted)")
-    if skipped_flags or pacing_notes:
-        pace_str = f" across {', '.join(pacing_notes)}" if pacing_notes else ""
-        para2.append(
-            f"Timed completion and pacing also require attention: {len(skipped_flags)} item(s) were left unanswered{pace_str}. "
-            "In SSB psychological testing, fewer or skipped responses in WAT and SRT directly reduce evidence for Speed of Decision, "
-            "Stamina, and spontaneous composure under strict time limits."
-        )
+    if skipped_flags:
+        blanks = [
+            str(item.get("stimulus_text") or "").split("[")[0].strip()
+            for item in skipped_flags
+            if str(item.get("stimulus_text") or "").strip()
+        ][:4]
+        listed = f": {'; '.join(blanks)}" if blanks else ""
+        para2.append(f"{len(skipped_flags)} item(s) were left blank{listed}.")
+    if pacing_notes:
+        para2.append(f"Written counts: {', '.join(pacing_notes)}.")
     if duplicate_word_checks:
-        para2.append(
-            "Subtle shifts in framing and action orientation also surfaced across repeated word cues."
-        )
+        repeated = [
+            str(item.get("word") or "").strip()
+            for item in duplicate_word_checks
+            if str(item.get("word") or "").strip()
+        ][:4]
+        if repeated:
+            para2.append(f"The same word came up more than once: {', '.join(repeated)}.")
     if not para1 and not para2:
-        return (
-            f"No major negative flags or contradictions were detected for {name}; continue sharpening depth of action, "
-            "spontaneous situational awareness, and time discipline across all sections."
-        )
-    para2.append(
-        "Strengthening real-time observation, maintaining steady timed output, and responding directly to each unique cue "
-        "will make this profile much steadier (see Sections 3, 4, and 5 for OLQ breakdowns, factor graphs, and targeted habits)."
-    )
+        return "No answer in this set was flagged, left blank, or in conflict with another answer."
     blocks = []
     if para1:
         blocks.append(" ".join(para1))
@@ -1074,24 +1011,22 @@ def build_report_pdf(
     pdf.draw_subheading_with_body(
         "4-Factor Group Takeaway:",
         f"Strongest Group: {strongest_factor[0]} ({strongest_factor[2]} Strong, {strongest_factor[3]} Needs Work).  "
-        f"Most Lacking Group: {weakest_factor[0]} ({weakest_factor[2]} Strong, {weakest_factor[3]} Needs Work) — prioritize this factor in daily practice.",
+        f"Weakest group in this set: {weakest_factor[0]} ({weakest_factor[2]} strong, {weakest_factor[3]} needing work).",
         title_color=ACCENT,
         title_size=9.3,
         body_size=8.8,
         gap_after=8.0,
     )
 
-    # SECTION 5: Detailed Flags, Improvements & Daily Habits
-    pdf.draw_section_heading("Section 5", "Detailed Flags, Improvements & Daily Habits", min_follow_space=100.0)
+    # SECTION 5: Rewrites taken from the answers that need a change
+    pdf.draw_section_heading("Section 5", "What to rewrite", min_follow_space=80.0)
     per_test_counts: dict[str, int] = {}
     item_num_label: dict[int, str] = {}
     item_anchor: dict[int, str] = {}
-    noun_map = {"TAT": "Picture", "WAT": "Word", "SRT": "Situation", "SDT": "Question"}
     for bh in booklet_highlights:
         tt_key = str(bh.get("test_type") or "").upper()
         per_test_counts[tt_key] = per_test_counts.get(tt_key, 0) + 1
         n_idx = per_test_counts[tt_key]
-        noun = noun_map.get(tt_key, "Item")
         item_num_label[id(bh)] = f"{tt_key} {n_idx:02d}"
         item_anchor[id(bh)] = f"{tt_key}-{n_idx:02d}"
 
@@ -1100,11 +1035,16 @@ def build_report_pdf(
         has_improvements = True
         tt = str(b.get("test_type") or "")
         item_tag = item_num_label.get(id(b), tt)
-        stim = str(b.get("stimulus_text") or "").replace("PICTURE CONTEXT:", "Scene:").strip()
         obs = str(b.get("observation") or "").strip()
         interp = str(b.get("interpretation") or "").strip()
-        rec = str(b.get("recommendation") or "").strip()
-        advice = rec or f"{obs} {interp}".strip()
+        advice = advice_for_response(
+            tt,
+            str(b.get("response_text") or ""),
+            str(b.get("recommendation") or ""),
+            str(b.get("color") or ""),
+        )
+        if not advice:
+            advice = " ".join(part for part in (obs, interp) if part).strip()
         if advice:
             pdf.ensure_space(55.0)
             pdf.draw_text(
@@ -1115,47 +1055,9 @@ def build_report_pdf(
                 gap_after=1.5,
                 link=item_anchor.get(id(b)),
             )
-            pdf.draw_text(f"  Actionable Fix: {advice}", fontsize=8.8, color=INK, gap_after=4.0)
-    for p in reflection_prompts:
-        has_improvements = True
-        pdf.draw_text(f"- Focus Area: {p}", fontsize=9.0, color=INK, gap_after=3.0)
+            pdf.draw_text(advice, fontsize=8.8, color=INK, gap_after=4.0)
     if not has_improvements:
-        pdf.draw_text("- No major improvement examples flagged in this dossier.", fontsize=9.0, color=MUTED)
-
-    # Habits to Inculcate in Daily Routine (Real Self-Growth, Not Memorization)
-    habit_targets = contradicted_list + shown_poorly_list + missed_list + less_exhibited_list
-    if not habit_targets:
-        habit_targets = list(OFFICIAL_15_OLQS[:4])
-    pdf.y += 4.0
-    pdf.ensure_space(95.0)
-    pdf.draw_text(
-        "Habits to Inculcate in Your Daily Routine (Real Growth, Not Memorization):",
-        fontsize=10.5,
-        color=ACCENT,
-        fontname="hebo",
-        gap_after=3.0,
-    )
-    pdf.draw_text(
-        "Instead of memorizing stock TAT stories or WAT sentences, build these "
-        "everyday habits so Officer-Like Qualities become natural instincts:",
-        fontsize=9.0,
-        color=MUTED,
-        gap_after=4.0,
-    )
-    seen_habits: set[str] = set()
-    for olq_name in habit_targets[:8]:
-        if olq_name in seen_habits:
-            continue
-        seen_habits.add(olq_name)
-        routine = OLQ_HABIT_ROUTINES.get(olq_name)
-        status_tag = olq_status_map.get(olq_name, "Focus")
-        if routine:
-            pdf.draw_text(
-                f"- {olq_name} ({status_tag}): {routine}",
-                fontsize=9.0,
-                color=INK,
-                gap_after=3.0,
-            )
+        pdf.draw_text("No answer in this set needs a rewrite.", fontsize=9.0, color=MUTED)
 
     # SECTION 6: In-Detailed Analysis of the Evaluation (with Color Grading)
     if booklet_highlights:
@@ -1251,106 +1153,78 @@ def build_report_pdf(
                     pdf.draw_text(f"Theme: {theme}", fontsize=9.0, color=INK, fontname="hebo", gap_after=2.0)
                     if obs:
                         pdf.draw_text(f"Action: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
-                    shortcoming = interp if color_key != "green" or words < 100 else ""
-                    if words < 100 and "100" not in (shortcoming or ""):
-                        shortcoming = (shortcoming + " " if shortcoming else "") + "The story is too short to show a full scene, your action, and an ending."
+                    shortcoming = interp if color_key != "green" or words < 100 or words > 150 else ""
                     if shortcoming:
                         pdf.draw_text(f"Shortcoming: {shortcoming.strip()}", fontsize=9.0, color=INK, gap_after=2.0)
-                    if rec or words < 100:
-                        advice = rec or "Add what you saw, what you did, and how it ended."
+                    advice = advice_for_response("TAT", resp_txt if resp_txt != "[Skipped]" else "", rec, color_key)
+                    if advice:
                         pdf.draw_text(f"Suggestion: {advice}", fontsize=9.0, color=INK, gap_after=2.0)
                     pdf.draw_text(length_line, fontsize=8.5, color=MUTED, gap_after=2.0)
                     if olqs:
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
                 elif tt == "SDT":
-                    if olqs:
+                    if olqs and color_key == "green":
                         pdf.draw_text(f"Qualities: {olqs}", fontsize=9.0, color=ACCENT, fontname="hebo", gap_after=2.0)
-                    if color_key == "red" or words == 0:
-                        pdf.draw_text("Flag: this answer is thin, avoidant, or missing.", fontsize=9.0, color=RED_INK, fontname="hebo", gap_after=2.0)
                     if obs:
                         pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
-                    if rec and color_key != "green":
-                        pdf.draw_text(f"Improvement: {rec}", fontsize=9.0, color=INK, gap_after=2.0)
+                    advice = advice_for_response("SDT", resp_txt if resp_txt != "[Skipped]" else "", rec, color_key)
+                    if advice:
+                        pdf.draw_text(f"Improvement: {advice}", fontsize=9.0, color=INK, gap_after=2.0)
                 elif tt == "WAT":
                     mark = thought_mark(resp_txt if resp_txt != "[Skipped]" else "")
                     if obs:
                         pdf.draw_text(f"Thought: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     if olqs and mark == "green":
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
-                    fix = wat_improvement(resp_txt if resp_txt != "[Skipped]" else "", rec)
+                    fix = advice_for_response("WAT", resp_txt if resp_txt != "[Skipped]" else "", rec, color_key)
                     if fix:
                         pdf.draw_text(f"Improvement: {fix}", fontsize=9.0, color=INK, gap_after=2.0)
                 else:
                     if obs:
                         pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
-                    if olqs:
+                    if olqs and color_key == "green":
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
-                    needs_fix = color_key != "green" or words < LENGTH_MINIMUMS.get(tt, 10)
-                    if needs_fix:
-                        if tt == "SRT" and words < LENGTH_MINIMUMS["SRT"]:
-                            fix = "Write more than 9 words: what you noticed, what you did, and who you informed."
-                        else:
-                            fix = rec or interp or "Make the action specific."
+                    fix = advice_for_response(tt, resp_txt if resp_txt != "[Skipped]" else "", rec, color_key)
+                    if fix:
                         pdf.draw_text(f"Improvement: {fix}", fontsize=9.0, color=INK, gap_after=2.0)
 
                 pdf.draw_divider(gap_before=3.0, gap_after=7.0)
 
-    # SECTION 7: Conclusion & Way Forward (with Overall Standing & Motivation)
-    pdf.draw_section_heading("Section 7", "Conclusion & Way Forward", min_follow_space=190.0)
-    strong_focus = ", ".join(exhibited_list[:4]) if exhibited_list else "practical action"
-    growth_focus = ", ".join((contradicted_list + shown_poorly_list + missed_list)[:4]) or "consistency under pressure"
-
-    total_scored = total_constructive_responses + total_flagged_responses + len(neutral_items)
-    strong_ratio = (total_constructive_responses / total_scored) if total_scored > 0 else 0.0
-    if strong_ratio >= 0.7 and total_flagged_responses <= 2 and len(contradictions) <= 1:
-        standing_label = "Consistent / Above Baseline"
-        standing_note = (
-            "Your responses project steady officer-like intent across tests with strong practical grounding. "
-            "Maintain this composure and sharpen your weakest factor group."
+    # SECTION 7: Conclusion written from this set of answers. The closing quote stays fixed.
+    pdf.draw_section_heading("Section 7", "Conclusion", min_follow_space=120.0)
+    clear_lines: list[str] = []
+    change_lines: list[str] = []
+    for bh in booklet_highlights:
+        label = item_num_label.get(id(bh), str(bh.get("test_type") or "Item"))
+        written = str(bh.get("response_text") or "").strip()
+        note = advice_for_response(
+            str(bh.get("test_type") or ""),
+            written,
+            str(bh.get("recommendation") or ""),
+            str(bh.get("color") or ""),
         )
-    elif strong_ratio >= 0.45 or total_constructive_responses > total_flagged_responses:
-        standing_label = "Developing / Mixed Signals (Trainable)"
-        standing_note = (
-            "You demonstrate clear pockets of officer-like strength, but inconsistencies under timed or unfamiliar cues "
-            "diluted the overall projection. Focused 30-day practice will stabilize your baseline."
-        )
-    else:
-        standing_label = "Needs Foundational Work"
-        standing_note = (
-            "Too many responses showed hesitation, off-stimulus narratives, or incomplete follow-through. "
-            "Rebuild observation discipline and daily habits before your next full battery."
-        )
-
-    pdf.draw_subheading_with_body(
-        f"Overall Psychological Standing: {standing_label}",
-        standing_note,
-        title_color=ACCENT if "Above" in standing_label else (INK if "Developing" in standing_label else RED_INK),
-        title_size=10.0,
-        body_size=9.0,
-        gap_after=6.0,
+        if note:
+            change_lines.append(f"{label}: {note}")
+        elif str(bh.get("color") or "").lower() == "green" and written:
+            clear_lines.append(f'{label}: "{written if len(written.split()) <= 14 else " ".join(written.split()[:14]) + "..."}"')
+    clear_body = (
+        "Where this writing was clearest: " + " ".join(clear_lines[:3]) + "."
+        if clear_lines
+        else "No answer in this set showed a clear practical action."
     )
-
+    change_body = (
+        "What to change, from the lines you wrote:\n" + "\n".join(f"- {line}" for line in change_lines[:6])
+        if change_lines
+        else "No line in this set needs a rewrite."
+    )
     pdf.draw_text(
-        "Growth does not come from memorizing model stories. It comes from how steadily you observe, decide, "
-        f"and follow through. Where your writing was clearest, it showed {strong_focus}.",
+        f"In this set, {len(clear_lines)} answer(s) are practical and {len(change_lines)} need a change.",
         fontsize=9.5,
         color=INK,
-        gap_after=6.0,
+        gap_after=4.0,
     )
-    pdf.draw_text(
-        f"Over the next 30 days, direct your energy toward bridging the gap in {growth_focus}:\n"
-        "1. Slow down to observe first: Before reacting to any TAT picture or SRT cue, identify the exact people, "
-        "constraints, and setting in front of you—never force a pre-prepared script.\n"
-        "2. Practice decisive ownership under mild pressure: When daily problems or group disagreements arise, step in "
-        "calmly with a structured 3-step plan (assess -> coordinate -> resolve) instead of waiting for others.\n"
-        "3. Build pacing discipline: Keep timed output flowing cleanly without skipping cues, even when negative or "
-        "uncomfortable words appear.\n"
-        "4. Live your daily habits consistently: Let discipline, physical stamina, and self-awareness become automatic "
-        "daily routines so that when you sit for the psychological battery, your responses naturally reflect who you are.",
-        fontsize=9.2,
-        color=INK,
-        gap_after=8.0,
-    )
+    pdf.draw_text(clear_body, fontsize=9.2, color=INK, gap_after=4.0)
+    pdf.draw_text(change_body, fontsize=9.2, color=INK, gap_after=8.0)
     pdf.draw_highlighted_content(
         '"We are what we repeatedly do. Excellence, then, is not an act, but a habit." - Will Durant (on Aristotle)',
         ink_bg=(0.92, 0.96, 0.94),

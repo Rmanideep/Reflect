@@ -413,11 +413,9 @@ class CrossTestAnalysisEngine:
             attempted = sum(1 for r in t_resps if r.response_text.strip())
             total_t = len(t_resps)
             skipped_t = total_t - attempted
-            if skipped_t > 0 or attempted < 10:
+            if skipped_t > 0:
                 divergences.append(
-                    f"Timed completion in {timed_test}: {attempted}/{total_t} item(s) attempted "
-                    f"({skipped_t} skipped). Fewer or incomplete {timed_test} responses weaken evidence for "
-                    "Speed of Decision, Stamina, and mental agility under timed pressure."
+                    f"Timed completion in {timed_test}: {attempted}/{total_t} written, {skipped_t} blank."
                 )
 
         return CrossTestAnalysisResult(
@@ -433,7 +431,8 @@ class CrossTestAnalysisEngine:
             piq_context_notes=piq_notes,
             limitations=limitations,
             reflection_prompts=[
-                "Where your responses differed across tests, what changed in how you approached the prompt?",
-                "Do your written responses reflect concrete actions rather than general statements?",
+                f"You left this blank: {flag.stimulus_text}. What is the first practical step in that same situation?"
+                for flag in skipped_flags[:3]
+                if flag.stimulus_text
             ],
         )

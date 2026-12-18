@@ -7,7 +7,7 @@ import uuid
 from app.ai.providers.gemini_models import ordered_models, should_try_next_model
 from app.ai.providers.gemini_provider import GeminiProvider
 from app.evaluation_engine.cross_test import CrossTestAnalysisResult, RecurringOLQ, SkippedStimulusFlag
-from app.evaluation_engine.marking import length_summary, paint_sentences, thought_mark
+from app.evaluation_engine.marking import advice_for_response, length_summary, paint_sentences, thought_mark
 from app.evaluation_engine.pdf_report import short_answer_notes
 from app.evaluation_engine.reports import EvidenceHighlight, calling_name, readable_candidate_summary, resolve_candidate_name
 from app.evaluation_engine.schemas import ConfidenceLabel, EvidenceDirection
@@ -158,6 +158,21 @@ class ReadableSummaryTest(unittest.TestCase):
             ["SRT", "1", "0"],
             ["SDT", "1", "0"],
         ])
+        confirmed = paint_sentences(
+            "The path was stony and the load had slipped. He then checked the knot.",
+            "green",
+            "The path was stony and the load had slipped.",
+        )
+        self.assertEqual(confirmed[0][1], "green")
+        self.assertEqual(confirmed[1][1], "green")
+        self.assertEqual(
+            advice_for_response("TAT", " ".join(["acted"] * 120), "Add a hero.", "green"),
+            "",
+        )
+        tied = advice_for_response("WAT", "He lost his temper at the referee.", "Stay with the same word and name the next step.", "red")
+        self.assertIn("lost his temper", tied.lower())
+        self.assertIn("Stay with the same word", tied)
+        self.assertIn("blank", advice_for_response("SRT", "", "", "red"))
 
 
 if __name__ == "__main__":

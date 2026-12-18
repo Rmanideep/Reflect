@@ -153,47 +153,106 @@ def thought_mark(text: str) -> str:
     return "yellow"
 
 
+def _clip(text: str, limit: int = 16) -> str:
+    words = [part for part in (text or "").split() if part.strip()]
+    if not words:
+        return ""
+    if len(words) <= limit:
+        return " ".join(words)
+    return " ".join(words[:limit]) + "..."
+
+
+def _overlaps(advice: str, response: str) -> bool:
+    words = [word.strip(".,;:\"'").lower() for word in response.split() if word.strip()]
+    haystack = advice.lower()
+    if len(words) < 4:
+        phrase = " ".join(words)
+        return bool(phrase) and phrase in haystack
+    return any(" ".join(words[index:index + 4]) in haystack for index in range(len(words) - 3))
+
+
+def _quote_hit(sentence: str, quoted: str) -> bool:
+    left = " ".join(sentence.lower().split())
+    right = " ".join((quoted or "").lower().split())
+    if not left or not right:
+        return False
+    return right in left or left in right or _overlaps(left, right)
+
+
 def paint_sentences(
     text: str,
     overall: str = "",
     quoted: str = "",
     test_type: str = "",
 ) -> list[tuple[str, str]]:
-    """Mark an answer. WAT stays one thought. Other tests are marked sentence by sentence."""
-    del overall, quoted
+    """Mark an answer. A local avoidance phrase stays red. The model's quote can confirm the rest."""
     cleaned = (text or "").strip()
+    overall_key = (overall or "").strip().lower()
     if str(test_type).upper() == "WAT":
         if not cleaned:
             return [("[Skipped]", "red")]
-        return [(cleaned, thought_mark(cleaned))]
+        mark = thought_mark(cleaned)
+        if mark == "yellow" and overall_key in {"red", "needs_reflection"}:
+            mark = "red"
+        return [(cleaned, mark)]
     if not cleaned:
         return [("[Skipped]", "red")]
     parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", cleaned) if part.strip()]
     if not parts:
         parts = [cleaned]
-    return [(sentence, sentence_mark(sentence)) for sentence in parts]
+    painted: list[tuple[str, str]] = []
+    for sentence in parts:
+        mark = sentence_mark(sentence)
+        if mark != "red" and _quote_hit(sentence, quoted):
+            if overall_key in {"red", "needs_reflection"}:
+                mark = "red"
+            elif overall_key in {"green", "constructive"}:
+                mark = "green"
+        painted.append((sentence, mark))
+    return painted
+
+
+def advice_for_response(test: str, text: str, recommendation: str = "", color: str = "") -> str:
+    """A rewrite note that quotes this answer. Empty when this answer does not need one."""
+    test_key = (test or "").upper()
+    cleaned = (text or "").strip()
+    words = word_count(cleaned)
+    minimum = LENGTH_MINIMUMS.get(test_key, 0)
+    if test_key == "WAT":
+        mark = thought_mark(cleaned)
+        if color.lower() in {"red", "needs_reflection"} and mark == "yellow":
+            mark = "red"
+        needs = mark != "green"
+    else:
+        marks = [item[1] for item in paint_sentences(cleaned, color, "", test_key)] if cleaned else ["red"]
+        too_short = bool(minimum) and words < minimum
+        too_long = test_key == "TAT" and words > 150
+        needs = (not cleaned) or "red" in marks or color.lower() in {"red", "yellow", "needs_reflection", "neutral"} or too_short or too_long
+        if color.lower() in {"green", "constructive"} and cleaned and "red" not in marks and not too_short and not too_long:
+            needs = False
+    if not needs:
+        return ""
+    quoted = f'"{_clip(cleaned)}"' if cleaned else "nothing was written"
+    rec = (recommendation or "").strip()
+    if rec and _overlaps(rec, cleaned):
+        return rec
+    if rec:
+        return f"On {quoted}: {rec}"
+    if not cleaned:
+        return f"This {test_key} item was left blank."
+    issue = next((phrase for phrase in _WEAK_PHRASES + _NEGATIVE_THOUGHTS if phrase in cleaned.lower()), None)
+    if issue:
+        return f'On {quoted}: rewrite the part that says "{issue}" as the next step in this same situation.'
+    if minimum and words < minimum:
+        return f"On {quoted}: this is {words} words. Stay with this situation and write what you did next."
+    if test_key == "TAT" and words > 150:
+        return f"On {quoted}: this story is {words} words. Keep the same events and cut it to 150 words."
+    return f"On {quoted}: write the next practical step in this same situation."
 
 
 def wat_improvement(text: str, recommendation: str = "") -> str:
     """One practical rewrite note for a WAT thought that is not yet useful."""
-    mark = thought_mark(text)
-    words = word_count(text)
-    if words == 0:
-        return (
-            "A blank word reads as a blocked thought. Write the first practical sentence "
-            "that word suggests, in more than four words."
-        )
-    if words < LENGTH_MINIMUMS["WAT"]:
-        return "Keep it to one sentence, and use more than four words so the thought is complete."
-    if mark == "red":
-        return recommendation or (
-            "Keep the same word. Write what you would do next, not the fear, the blame, or the outburst."
-        )
-    if mark == "yellow":
-        return recommendation or (
-            "Do not define the word. Write the first practical thought it raises."
-        )
-    return ""
+    return advice_for_response("WAT", text, recommendation, thought_mark(text))
 
 
 def length_summary(highlights: list[dict]) -> list[list[str]]:
