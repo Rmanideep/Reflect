@@ -16,52 +16,40 @@ export function Hero({
 
   return (
     <section className="relative overflow-hidden">
-      <svg
+      <div
         aria-hidden="true"
-        viewBox="0 0 1440 260"
-        preserveAspectRatio="xMidYMax slice"
-        className="pointer-events-none absolute right-0 bottom-0 left-0 h-36 w-full sm:h-48"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 sm:h-56"
       >
-        <path
-          d="M0,260 L0,214 L150,196 L280,208 L430,178 L590,194 L760,158 L940,176 L1120,132 L1290,148 L1440,108 L1440,260 Z"
-          fill="#1f3522"
-          fillOpacity="0.05"
-        />
-        <path
-          d="M0,260 L0,232 L130,214 L230,222 L360,196 L470,206 L610,172 L730,184 L890,142 L1010,156 L1170,104 L1290,118 L1440,68 L1440,260 Z"
-          fill="#1f3522"
-          fillOpacity="0.09"
-        />
-        <path
-          id="ascent-ridge"
-          d="M8,230 L130,212 L230,220 L360,194 L470,204 L610,170 L730,182 L890,140 L1010,154 L1170,102 L1290,116 L1432,66"
-          fill="none"
-        />
-        <g className="ridge-climber" fill="none" stroke="#1f3522" strokeLinecap="round" strokeLinejoin="round">
-          <animateMotion dur="22s" repeatCount="indefinite" rotate="0" calcMode="linear">
-            <mpath href="#ascent-ridge" />
-          </animateMotion>
-          <animate
-            attributeName="opacity"
-            values="0;1;1;0"
-            keyTimes="0;0.05;0.92;1"
-            dur="22s"
-            repeatCount="indefinite"
+        <svg viewBox="0 0 1440 220" preserveAspectRatio="none" className="h-full w-full">
+          <path
+            d="M0,220 L0,186 L180,172 L340,180 L520,150 L700,160 L900,124 L1080,134 L1260,90 L1440,52 L1440,220 Z"
+            fill="#1f3522"
+            fillOpacity="0.08"
           />
-          <circle cx="1" cy="-27" r="3.4" fill="#1f3522" stroke="none" />
-          <path d="M-4,-22 L-1,-18 L-1,-24 Z" fill="#1f3522" stroke="none" />
-          <path d="M0,-23 L0,-14" strokeWidth="2.1" />
-          <path d="M0,-20 L-6,-17" strokeWidth="1.7" />
-          <path d="M0,-19 L5,-24" strokeWidth="1.7" />
-          <path d="M5,-24 L6,-31" strokeWidth="1.4" />
-          <path d="M0,-14 L-5,-7" strokeWidth="1.9" />
-          <path d="M-5,-7 L-3,0" strokeWidth="1.9" />
-          <path d="M0,-14 L4,-7" strokeWidth="1.9" />
-          <path d="M4,-7 L6,-1" strokeWidth="1.9" />
-        </g>
-      </svg>
+          <path
+            d="M0,220 L0,200 L180,188 L320,194 L480,168 L640,176 L820,142 L980,152 L1140,108 L1280,118 L1440,64 L1440,220 Z"
+            fill="#1f3522"
+            fillOpacity="0.16"
+          />
+        </svg>
+        <svg
+          viewBox="0 0 36 64"
+          className="ridge-climber absolute bottom-[9%] left-0 h-16 w-9 -translate-x-1/2"
+        >
+          <circle cx="16" cy="8" r="4.5" fill="#1f3522" />
+          <path d="M9 18 L16 22 L16 14 Z" fill="#1f3522" />
+          <path
+            d="M16 14 L16 34 M16 20 L7 26 M16 18 L27 10 L29 2 M16 34 L9 48 L13 62 M16 34 L25 47 L29 60"
+            fill="none"
+            stroke="#1f3522"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
 
-      <div className="section-shell relative pt-12 pb-20 sm:pt-16 sm:pb-24">
+      <div className="section-shell relative z-10 pt-12 pb-44 sm:pt-16 sm:pb-56">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
           <div className="animate-fade-up lg:col-span-6">
             <h1 className="font-serif text-4xl leading-[1.03] font-normal tracking-tight text-ink sm:text-[3.75rem] lg:text-[4.15rem]">
