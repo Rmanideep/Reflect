@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Newsreader } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const sans = Inter({
@@ -17,6 +18,7 @@ const serif = Newsreader({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Reflect — You Are What You Think You Are | Cross-Test SSB Psychology",
   description:
     "Evidence-based analysis across TAT, WAT, SRT, and SDT together. Get one psych eval today and discover what your responses reveal—without expensive coaching fees.",
