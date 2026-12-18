@@ -7,7 +7,8 @@ import uuid
 from app.ai.providers.gemini_models import ordered_models, should_try_next_model
 from app.ai.providers.gemini_provider import GeminiProvider
 from app.evaluation_engine.cross_test import CrossTestAnalysisResult, RecurringOLQ, SkippedStimulusFlag
-from app.evaluation_engine.pdf_report import paint_sentences, short_answer_notes
+from app.evaluation_engine.marking import length_summary, paint_sentences, thought_mark
+from app.evaluation_engine.pdf_report import short_answer_notes
 from app.evaluation_engine.reports import EvidenceHighlight, calling_name, readable_candidate_summary, resolve_candidate_name
 from app.evaluation_engine.schemas import ConfidenceLabel, EvidenceDirection
 
@@ -138,6 +139,25 @@ class ReadableSummaryTest(unittest.TestCase):
         )
         self.assertEqual(marks[0][1], "green")
         self.assertEqual(marks[1][1], "red")
+        self.assertEqual(thought_mark("He lost his temper at the word."), "red")
+        self.assertEqual(thought_mark("Noise."), "yellow")
+        self.assertEqual(thought_mark("Win means the score was higher."), "yellow")
+        self.assertEqual(thought_mark("He stopped and walked the child to his parents."), "green")
+        self.assertEqual(thought_mark(""), "red")
+        rows = length_summary([
+            {"test_type": "TAT", "response_text": " ".join(["word"] * 120)},
+            {"test_type": "TAT", "response_text": " ".join(["word"] * 40)},
+            {"test_type": "WAT", "response_text": "He kept his place and finished the turn."},
+            {"test_type": "WAT", "response_text": "Noise."},
+            {"test_type": "SRT", "response_text": "He called the warden and stayed until the light came back."},
+            {"test_type": "SDT", "response_text": "My mother says I look after the house, cook the evening meal, and finish the work she sets before I study."},
+        ])
+        self.assertEqual(rows, [
+            ["TAT", "1", "1"],
+            ["WAT", "1", "1"],
+            ["SRT", "1", "0"],
+            ["SDT", "1", "0"],
+        ])
 
 
 if __name__ == "__main__":

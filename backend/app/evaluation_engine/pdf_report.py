@@ -3,12 +3,19 @@ from __future__ import annotations
 from datetime import datetime
 import math
 from pathlib import Path
-import re
 from typing import Any
 
 import pymupdf
 
 from app.evaluation_engine.cross_test import OFFICIAL_15_OLQS
+from app.evaluation_engine.marking import (
+    LENGTH_MINIMUMS,
+    length_summary,
+    paint_sentences,
+    thought_mark,
+    wat_improvement,
+    word_count,
+)
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 TAT_MEDIA_DIR = BACKEND_ROOT / "data" / "annotated" / "tat"
@@ -75,100 +82,6 @@ def _ascii_safe(text: str) -> str:
     )
 
 
-def word_count(text: str) -> int:
-    return len([part for part in (text or "").split() if part.strip()])
-
-
-# Minimum useful length. TAT stories read well at 100-150 words.
-# A WAT line must be more than 4 words. An SRT reaction must be more than 9.
-_LENGTH_MINIMUMS: dict[str, tuple[int, str]] = {
-    "TAT": (100, "A TAT story should be 100 to 150 words, with a start, what you did, and how it ended."),
-    "WAT": (5, "A WAT sentence should be more than 4 words."),
-    "SRT": (10, "An SRT reaction should be more than 9 words."),
-}
-
-
-_WEAK_PHRASES = (
-    "hesitat",
-    "afraid",
-    "felt unsure",
-    "said nothing",
-    "walked away",
-    "walked back",
-    "lost confidence",
-    "waited for someone",
-    "huge applause",
-    "one hand",
-)
-_ACTION_WORDS = (
-    " told ",
-    " called ",
-    " stayed ",
-    " asked ",
-    " moved ",
-    " checked ",
-    " wrote ",
-    " woke ",
-    " kept ",
-    " sent ",
-    " pulled ",
-    " placed ",
-    " opened ",
-    " finished ",
-    " split ",
-    " warned ",
-    " organised ",
-    " organized ",
-    " set ",
-    " gave ",
-    " took ",
-    " stopped ",
-)
-
-
-def sentence_mark(sentence: str) -> str:
-    """Judge one sentence against officer-like action, not against the whole answer."""
-    low = f" {(sentence or '').lower()} "
-    if not sentence.strip() or sentence.strip() == "[Skipped]":
-        return "red"
-    if any(phrase in sentence.lower() for phrase in _WEAK_PHRASES):
-        return "red"
-    if word_count(sentence) <= 3:
-        return "yellow"
-    if any(word in low for word in _ACTION_WORDS):
-        return "green"
-    return "yellow"
-
-
-def marker_reason(mark: str) -> str:
-    """Why that colour was used, set against the qualities the sentence can show."""
-    if mark == "green":
-        return (
-            "Green: this sentence shows an officer-like action, such as deciding, organising, "
-            "staying with the task, or helping someone. A quality can be read from it."
-        )
-    if mark == "red":
-        return (
-            "Red: this sentence pulls back, avoids the situation, or replaces it with an unrealistic act. "
-            "Initiative, Courage, and Sense of Responsibility are not shown here."
-        )
-    return (
-        "Yellow: this sentence sets the scene or states a fact. It is acceptable, and it does not yet show a quality."
-    )
-
-
-def paint_sentences(text: str, overall: str = "", quoted: str = "") -> list[tuple[str, str]]:
-    """Mark every sentence in an answer. Each line is judged on its own."""
-    del overall, quoted
-    cleaned = (text or "").strip()
-    if not cleaned:
-        return [("[Skipped]", "red")]
-    parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", cleaned) if part.strip()]
-    if not parts:
-        parts = [cleaned]
-    return [(sentence, sentence_mark(sentence)) for sentence in parts]
-
-
 def theme_rating(color: str, words: int) -> str:
     if words == 0:
         return "Not written"
@@ -187,10 +100,9 @@ def short_answer_notes(highlights: list[dict[str, Any]]) -> list[str]:
     seen: dict[str, int] = {}
     for item in highlights:
         test = str(item.get("test_type") or "").upper()
-        rule = _LENGTH_MINIMUMS.get(test)
-        if rule is None:
+        minimum = LENGTH_MINIMUMS.get(test)
+        if minimum is None:
             continue
-        minimum, _advice = rule
         text = str(item.get("response_text") or "")
         count = word_count(text)
         if count >= minimum:
@@ -972,21 +884,10 @@ def build_report_pdf(
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
-    length_rows: list[list[str]] = []
-    length_index: dict[str, int] = {}
-    for item in booklet_highlights:
-        test = str(item.get("test_type") or "").upper()
-        rule = _LENGTH_MINIMUMS.get(test)
-        if rule is None:
-            continue
-        length_index[test] = length_index.get(test, 0) + 1
-        count = word_count(str(item.get("response_text") or ""))
-        if count >= rule[0]:
-            continue
-        length_rows.append([test, f"{length_index[test]:02d}", "Short"])
+    length_rows = length_summary(booklet_highlights)
     if length_rows:
         pdf.draw_text("Length", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=3.0)
-        pdf.draw_table(["Type", "No.", "Status"], length_rows, [90.0, 70.0, 80.0])
+        pdf.draw_table(["Type", "Okay", "Short"], length_rows, [90.0, 70.0, 70.0])
 
     pdf.draw_subheading_with_body(
         "Positives & Strengths Observed (Summary):",
@@ -1264,7 +1165,9 @@ def build_report_pdf(
             "In-Detailed Analysis of the Evaluation (Color Graded)",
         )
         pdf.draw_text(
-            "Green: the sentence shows a clear officer-like action. Yellow: it only sets the scene. Red: it avoids the situation, or nothing was written.",
+            "Green: a practical action, or a WAT thought that shows what you would do. "
+            "Yellow: a scene, a fact, or a dictionary meaning. "
+            "Red: the line avoids the situation, turns negative, or was left blank.",
             fontsize=9.0,
             color=INK,
             gap_after=8.0,
@@ -1328,15 +1231,16 @@ def build_report_pdf(
                     pdf.y += img_h + 8.0
 
                 words = word_count(resp_txt if resp_txt != "[Skipped]" else "")
-                sentences = paint_sentences(resp_txt, color_key, quoted_txt)
+                sentences = paint_sentences(resp_txt, color_key, quoted_txt, tt)
                 pdf.draw_marked_sentences(sentences)
 
                 if tt == "TAT":
-                    length_line = (
-                        f"Length: {words} words. A story should be 100 to 150 words."
-                        if words < 100
-                        else f"Length: {words} words. This sits inside the 100 to 150 word range."
-                    )
+                    if words < 100:
+                        length_line = f"Length: {words} words. A story should be 100 to 150 words."
+                    elif words <= 150:
+                        length_line = f"Length: {words} words. This sits inside the 100 to 150 word range."
+                    else:
+                        length_line = f"Length: {words} words. This is past 150 words. Keep the story inside that range."
                     colors = [mark for _sentence, mark in sentences]
                     if words == 0:
                         theme = "Not written"
@@ -1367,16 +1271,23 @@ def build_report_pdf(
                         pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     if rec and color_key != "green":
                         pdf.draw_text(f"Improvement: {rec}", fontsize=9.0, color=INK, gap_after=2.0)
+                elif tt == "WAT":
+                    mark = thought_mark(resp_txt if resp_txt != "[Skipped]" else "")
+                    if obs:
+                        pdf.draw_text(f"Thought: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
+                    if olqs and mark == "green":
+                        pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
+                    fix = wat_improvement(resp_txt if resp_txt != "[Skipped]" else "", rec)
+                    if fix:
+                        pdf.draw_text(f"Improvement: {fix}", fontsize=9.0, color=INK, gap_after=2.0)
                 else:
                     if obs:
                         pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     if olqs:
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
-                    needs_fix = color_key != "green" or (tt == "WAT" and words <= 4) or (tt == "SRT" and words <= 9)
+                    needs_fix = color_key != "green" or words < LENGTH_MINIMUMS.get(tt, 10)
                     if needs_fix:
-                        if tt == "WAT" and words <= 4:
-                            fix = "Write more than 4 words: who acted, and what they did."
-                        elif tt == "SRT" and words <= 9:
+                        if tt == "SRT" and words < LENGTH_MINIMUMS["SRT"]:
                             fix = "Write more than 9 words: what you noticed, what you did, and who you informed."
                         else:
                             fix = rec or interp or "Make the action specific."
