@@ -5,10 +5,11 @@ import re
 import shutil
 import subprocess
 import tempfile
-from time import sleep
 import urllib.error
 import urllib.request
 
+from app.ai.providers.base import LLMProviderError
+from app.ai.providers.gemini_provider import call_gemini
 from app.core.config import get_settings
 
 
@@ -28,10 +29,6 @@ def _call_gemini_vision(
     if not api_key or api_key.startswith("YOUR_"):
         raise OCREngineError("GEMINI_API_KEY is not configured for OCR.")
     model = (settings.gemini_model or "gemini-2.5-flash").strip()
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model}:generateContent?key={api_key}"
-    )
 
     parts: list[dict[str, object]] = [{"text": user_text}]
     for b64 in images_b64:
@@ -46,35 +43,16 @@ def _call_gemini_vision(
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": gen_cfg,
     }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-
-    raw_body: str | None = None
-    last_exc: Exception | None = None
     timeout_s = float(getattr(settings, "gemini_timeout_seconds", 120.0))
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-                raw_body = resp.read().decode("utf-8")
-            break
-        except urllib.error.HTTPError as exc:
-            if exc.code in (429, 503) and attempt < 2:
-                sleep(2.0 * (attempt + 1))
-                last_exc = exc
-                continue
-            detail = exc.read().decode("utf-8", errors="ignore")
-            raise OCREngineError(f"Gemini Vision OCR failed (HTTP {exc.code}): {detail}") from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
-            raise OCREngineError(f"Gemini Vision OCR connection/timeout failed: {exc}") from exc
-
-    if raw_body is None:
-        raise OCREngineError(f"Gemini Vision OCR failed: {last_exc}")
-
-    parsed = json.loads(raw_body)
+    try:
+        parsed, _model_used = call_gemini(
+            api_key=api_key,
+            primary_model=model,
+            payload=payload,
+            timeout_seconds=timeout_s,
+        )
+    except LLMProviderError as exc:
+        raise OCREngineError(str(exc)) from exc
     candidates = parsed.get("candidates") or []
     if not candidates:
         raise OCREngineError("Gemini Vision OCR returned no candidates.")

@@ -68,6 +68,41 @@ class ReportHistoryItem(BaseModel):
     created_at: datetime
 
 
+def readable_candidate_summary(
+    highlights: list[EvidenceHighlight],
+    cross_test: CrossTestAnalysisResult,
+    tests_label: str,
+) -> str:
+    """Plain summary that only restates counts and named qualities. It does not invent traits."""
+    count = len(highlights)
+    response_word = "response" if count == 1 else "responses"
+    named = [
+        item.olq
+        for item in cross_test.recurring_olqs
+        if item.constructive_count > 0 and item.olq
+    ][:4]
+    sentences = [
+        f"This report looks at {count} written {response_word} from {tests_label}.",
+    ]
+    if named:
+        sentences.append(
+            "Qualities that appeared more than once, and only where the writing supported them, are "
+            + ", ".join(named)
+            + "."
+        )
+    else:
+        sentences.append(
+            "No quality appeared often enough, across enough of the writing, to treat it as a pattern."
+        )
+    if cross_test.skipped_flags:
+        skipped = len(cross_test.skipped_flags)
+        cue_word = "cue was" if skipped == 1 else "cues were"
+        sentences.append(f"{skipped} {cue_word} left blank. A blank line is not read as a personality trait.")
+    if cross_test.insufficient_data_notes:
+        sentences.append("Some lines were too short to judge, so those stay marked as insufficient.")
+    return " ".join(sentences)
+
+
 class ReportGenerationEngine:
     """Produces structured candidate reports strictly from critically reviewed findings."""
 
@@ -104,11 +139,7 @@ class ReportGenerationEngine:
         ]
 
         tests_label = ", ".join(cross_test.test_types_covered) or "Psychology"
-        sufficient_count = sum(1 for h in highlights if not h.is_insufficient_evidence)
-        summary = (
-            f"Reviewed {len(highlights)} validated finding(s) across {tests_label}; "
-            f"{sufficient_count} contained sufficient written detail for observation."
-        )
+        summary = readable_candidate_summary(highlights, cross_test, tests_label)
 
         limitations = cross_test.limitations
         if cross_test.insufficient_data_notes:

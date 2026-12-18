@@ -481,32 +481,49 @@ export default function TestRunnerPage() {
     }
   }, [isTimed, storageKey, testCode]);
 
-  // Persist active session state so timer never stops on accidental navigation
+  const writeProgress = useCallback(
+    (nextAnswers: Record<string, string>) => {
+      if (!storageKey || !session || ended || typeof window === "undefined") return;
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          session,
+          currentIndex,
+          tatPhase,
+          srtPage,
+          answers: nextAnswers,
+          startedAtMs,
+          phaseDeadlineMs,
+        }),
+      );
+    },
+    [currentIndex, ended, phaseDeadlineMs, session, srtPage, startedAtMs, storageKey, tatPhase],
+  );
+
+  const recordAnswer = useCallback(
+    (sessionItemId: string, value: string) => {
+      setAnswers((prev) => {
+        const next = { ...prev, [sessionItemId]: value };
+        answersRef.current = next;
+        writeProgress(next);
+        return next;
+      });
+    },
+    [writeProgress],
+  );
+
+  // Persist the slide, timer, and answers. A refresh reads this back.
+  // The copy is removed only when the candidate clicks End Test.
   useEffect(() => {
-    if (!storageKey || !session || ended || typeof window === "undefined") return;
-    window.localStorage.setItem(
-      storageKey,
-      JSON.stringify({
-        session,
-        currentIndex,
-        tatPhase,
-        srtPage,
-        answers,
-        startedAtMs,
-        phaseDeadlineMs,
-      }),
-    );
-  }, [
-    answers,
-    currentIndex,
-    ended,
-    phaseDeadlineMs,
-    session,
-    srtPage,
-    startedAtMs,
-    storageKey,
-    tatPhase,
-  ]);
+    writeProgress(answersRef.current);
+  }, [writeProgress]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const flush = () => writeProgress(answersRef.current);
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, [writeProgress]);
 
   const handleEndTest = useCallback(() => {
     setShowEscEndPrompt(false);
@@ -1731,12 +1748,7 @@ export default function TestRunnerPage() {
                   autoFocus
                   rows={10}
                   value={answers[currentItem.session_item_id] || ""}
-                  onChange={(e) =>
-                    setAnswers((prev) => ({
-                      ...prev,
-                      [currentItem.session_item_id]: e.target.value,
-                    }))
-                  }
+                  onChange={(e) => recordAnswer(currentItem.session_item_id, e.target.value)}
                   placeholder="Write your story..."
                   className="w-full rounded-2xl border border-white/15 bg-[#121212] p-4 text-sm leading-relaxed text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                 />
@@ -1829,12 +1841,7 @@ export default function TestRunnerPage() {
                   type="text"
                   autoFocus
                   value={answers[currentItem.session_item_id] || ""}
-                  onChange={(e) =>
-                    setAnswers((prev) => ({
-                      ...prev,
-                      [currentItem.session_item_id]: e.target.value,
-                    }))
-                  }
+                  onChange={(e) => recordAnswer(currentItem.session_item_id, e.target.value)}
                   placeholder="Write your response..."
                   className="w-full border-b border-white/25 bg-transparent px-2 py-3 text-center text-base text-white placeholder:text-white/30 focus:border-white focus:outline-none"
                 />
@@ -1927,12 +1934,7 @@ export default function TestRunnerPage() {
                     <input
                       type="text"
                       value={answers[item.session_item_id] || ""}
-                      onChange={(e) =>
-                        setAnswers((prev) => ({
-                          ...prev,
-                          [item.session_item_id]: e.target.value,
-                        }))
-                      }
+                      onChange={(e) => recordAnswer(item.session_item_id, e.target.value)}
                       placeholder="Write your reaction..."
                       className="mt-3 w-full rounded-full border border-white/70 bg-white/60 px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
                     />
@@ -1940,12 +1942,7 @@ export default function TestRunnerPage() {
                     <textarea
                       rows={4}
                       value={answers[item.session_item_id] || ""}
-                      onChange={(e) =>
-                        setAnswers((prev) => ({
-                          ...prev,
-                          [item.session_item_id]: e.target.value,
-                        }))
-                      }
+                      onChange={(e) => recordAnswer(item.session_item_id, e.target.value)}
                       placeholder="Write your response..."
                       className="mt-3 w-full rounded-full border border-white/70 bg-white/60 p-3.5 text-sm leading-relaxed text-ink focus:border-accent focus:outline-none"
                     />

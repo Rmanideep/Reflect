@@ -394,9 +394,7 @@ export default function ReportDetailPage() {
             <div className="mt-8 space-y-10">
               <div className="border-b border-hairline pb-8">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
-                    {report.summary}
-                  </h1>
+                  <h1 className="type-page text-ink">Your reflection report</h1>
                   <div className="flex flex-wrap items-center gap-2 print:hidden">
                     <button
                       type="button"
@@ -417,7 +415,8 @@ export default function ReportDetailPage() {
                     </button>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-4 font-mono text-xs text-muted">
+                <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink">{report.summary}</p>
+                <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted">
                   <span>
                     {new Date(report.created_at).toLocaleString()}
                   </span>
@@ -606,7 +605,7 @@ export default function ReportDetailPage() {
                           .filter((o) => o.constructive_count > 0)
                           .map((o) => formatOlqLabel(o.olq))
                           .slice(0, 6);
-                        return `Delivered ${greens.length} constructive, action-oriented response(s) across ${testsSeen || "multiple tests"}, reflecting practical problem-solving, willingness to accept personal responsibility, and supportive engagement with peers.${olqs.length > 0 ? ` The qualities that surfaced most consistently include ${olqs.join(", ")}.` : ""} Across these stronger responses, there is a natural inclination toward structured planning, staying composed when teammates feel uncertain, and aiming for workable outcomes—confirming a dependable baseline of teamwork and self-discipline when the scenario is grounded in real-life experience (specific evidence follows in Section 4).`;
+                        return `${greens.length} response(s) in ${testsSeen || "the tests you completed"} were marked constructive because the writing itself showed a clear action.${olqs.length > 0 ? ` The qualities named from those lines are ${olqs.join(", ")}.` : ""} Each one is quoted in the line-by-line section below.`;
                       })()}
                     </p>
                   </div>
@@ -624,12 +623,12 @@ export default function ReportDetailPage() {
                         if (reds.length > 0) {
                           const flaggedTests = Array.from(new Set(reds.map((b) => b.test_type).filter(Boolean))).join(", ");
                           parts.push(
-                            `${reds.length} response(s) across ${flaggedTests || "the dossier"} revealed recurring friction points around stimulus alignment, reliance on pre-formed mental scripts, and occasional hesitation under unfamiliar pressure.`,
+                            `${reds.length} response(s) in ${flaggedTests || "the tests you completed"} were marked for a closer look. The note on each line says what in the writing prompted that, and what else it could mean.`,
                           );
                         }
                         if (contradictions.length > 0) {
                           parts.push(
-                            `Cross-test comparison identified ${contradictions.length} consistency gap(s), showing that proactive traits expressed in self-descriptions or routine setups weaken when sudden ambiguity, confrontation, or time pressure is introduced.`,
+                            `${contradictions.length} place(s) where one test does not say the same thing as another are listed below. They are differences in the writing, not a verdict.`,
                           );
                         }
                         if (skipped.length > 0) {
