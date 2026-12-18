@@ -1137,7 +1137,7 @@ export default function DashboardPage() {
           aria-modal="true"
           aria-label="My SSB schedule"
           onClick={(e) => e.stopPropagation()}
-          className={`flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-hairline bg-canvas p-6 shadow-2xl transition-transform duration-300 ease-out sm:p-7 ${
+          className={`flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-hairline bg-[#f7f8f6] p-6 shadow-2xl transition-transform duration-300 ease-out sm:p-7 ${
             ssbDrawerOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
@@ -1167,7 +1167,7 @@ export default function DashboardPage() {
 
               <form
                 onSubmit={handleSaveSchedule}
-                className="mt-2.5 space-y-4 rounded-xl border border-hairline bg-subtle/50 p-4"
+                className="mt-2.5 space-y-4 rounded-xl border border-hairline bg-white p-4"
               >
                 <div>
                   <label className="block text-xs text-muted">Service</label>
@@ -1181,8 +1181,8 @@ export default function DashboardPage() {
                           onClick={() => setDraftService(svc)}
                           className={`rounded-md border px-2 py-2 text-xs font-medium transition-colors ${
                             active
-                              ? "border-[#1f3522] bg-[#1f3522] text-white"
-                              : "border-hairline bg-canvas text-ink hover:border-accent"
+                              ? "border-accent bg-accent text-white"
+                              : "border-hairline bg-white text-ink hover:border-accent"
                           }`}
                         >
                           {svc}
@@ -1208,7 +1208,7 @@ export default function DashboardPage() {
                       })()}
                       value={draftDate}
                       onChange={(e) => setDraftDate(e.target.value)}
-                      className="mt-1.5 w-full rounded-full border border-white/70 bg-white/60 px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                      className="mt-1.5 w-full rounded-full border border-hairline bg-white px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
                     />
                     {draftDaysDiff !== null && (
                       <p className="mt-1.5 text-[11px] text-muted">
@@ -1226,7 +1226,7 @@ export default function DashboardPage() {
                     <select
                       value={draftBoard}
                       onChange={(e) => setDraftBoard(e.target.value)}
-                      className="mt-1.5 w-full rounded-full border border-white/70 bg-white/60 px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                      className="mt-1.5 w-full rounded-full border border-hairline bg-white px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
                     >
                       {SSB_BOARDS.map((b) => (
                         <option key={b} value={b}>
@@ -1240,7 +1240,7 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-3 pt-1">
                   <button
                     type="submit"
-                    className="flex-1 rounded-full bg-[#1f3522] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
+                    className="flex-1 rounded-full bg-accent px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
                   >
                     Save changes
                   </button>
