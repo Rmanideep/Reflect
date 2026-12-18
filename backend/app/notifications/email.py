@@ -125,12 +125,7 @@ def send_report_ready_email(recipient_email: str, report_id: str) -> bool:
 
 
 def _reset_code_html(code: str) -> str:
-    digits = "".join(
-        f'<td style="width:44px;height:52px;border-radius:12px;background:#f4f6f4;'
-        f'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;'
-        f'font-size:24px;color:#1f3522;text-align:center;">{escape(digit)}</td>'
-        for digit in code
-    )
+    safe = escape(code)
     return f"""<!DOCTYPE html>
 <html>
 <body style="margin:0;background:#f3f4f2;padding:32px 16px;">
@@ -141,10 +136,9 @@ def _reset_code_html(code: str) -> str:
           <tr>
             <td style="padding:36px 32px 32px;">
               <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:28px;line-height:1;color:#1c1c1e;">Reflect</p>
-              <p style="margin:28px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.55;color:#1c1c1e;">Use this code to choose a new password. It expires in 15 minutes.</p>
-              <table role="presentation" cellpadding="0" cellspacing="8" style="margin:28px auto 8px;">
-                <tr>{digits}</tr>
-              </table>
+              <p style="margin:28px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.55;color:#1c1c1e;">Your one-time code is below. It expires in 15 minutes.</p>
+              <p style="margin:28px 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:36px;font-weight:700;letter-spacing:0.2em;text-align:center;color:#1f3522;">{safe}</p>
+              <p style="margin:8px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.5;text-align:center;color:#1c1c1e;">Your one-time code is {safe}</p>
               <p style="margin:24px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:#6b6b6f;">If you didn't ask for this, you can ignore the email. Your password will stay the same.</p>
             </td>
           </tr>
@@ -163,14 +157,12 @@ def send_password_reset_email(recipient_email: str, code: str) -> bool:
         logger.info("SMTP not configured; skipping reset code email to %s.", recipient_email)
         return False
 
-    spaced = " ".join(code)
     sent = _transmit(
         to=recipient_email,
-        subject="Your Reflect reset code",
+        subject=f"{code} is your Reflect code",
         text=(
-            "Your Reflect reset code\n\n"
-            "Use this code to choose a new password. It expires in 15 minutes.\n\n"
-            f"{spaced}\n\n"
+            f"Your one-time code is {code}\n\n"
+            "Use it to choose a new password. It expires in 15 minutes.\n\n"
             "If you didn't ask for this, you can ignore the email. Your password will stay the same.\n\n"
             "Reflect"
         ),
