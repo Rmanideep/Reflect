@@ -1,4 +1,5 @@
 from email.message import EmailMessage
+from html import escape
 import json
 import logging
 import smtplib
@@ -24,6 +25,7 @@ def _transmit(
     to: str,
     subject: str,
     text: str,
+    html: str | None = None,
     reply_to: str | None = None,
 ) -> bool:
     settings = get_settings()
@@ -37,6 +39,7 @@ def _transmit(
             "to": to,
             "subject": subject,
             "text": text,
+            "html": html,
             "reply_to": reply_to,
             "host": settings.smtp_host,
             "port": settings.smtp_port,
@@ -71,6 +74,8 @@ def _transmit(
         if reply_to:
             message["Reply-To"] = reply_to
         message.set_content(text)
+        if html:
+            message.add_alternative(html, subtype="html")
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=8) as server:
             server.starttls()
             server.login(settings.smtp_user, password)
@@ -119,6 +124,38 @@ def send_report_ready_email(recipient_email: str, report_id: str) -> bool:
     return sent
 
 
+def _reset_code_html(code: str) -> str:
+    digits = "".join(
+        f'<td style="width:44px;height:52px;border-radius:12px;background:#f4f6f4;'
+        f'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;'
+        f'font-size:24px;color:#1f3522;text-align:center;">{escape(digit)}</td>'
+        for digit in code
+    )
+    return f"""<!DOCTYPE html>
+<html>
+<body style="margin:0;background:#f3f4f2;padding:32px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#ffffff;border-radius:24px;">
+          <tr>
+            <td style="padding:36px 32px 32px;">
+              <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:28px;line-height:1;color:#1c1c1e;">Reflect</p>
+              <p style="margin:28px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.55;color:#1c1c1e;">Use this code to choose a new password. It expires in 15 minutes.</p>
+              <table role="presentation" cellpadding="0" cellspacing="8" style="margin:28px auto 8px;">
+                <tr>{digits}</tr>
+              </table>
+              <p style="margin:24px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:#6b6b6f;">If you didn't ask for this, you can ignore the email. Your password will stay the same.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+
 def send_password_reset_email(recipient_email: str, code: str) -> bool:
     """Send a 6-digit password reset code, if SMTP is configured."""
     settings = get_settings()
@@ -126,15 +163,18 @@ def send_password_reset_email(recipient_email: str, code: str) -> bool:
         logger.info("SMTP not configured; skipping reset code email to %s.", recipient_email)
         return False
 
+    spaced = " ".join(code)
     sent = _transmit(
         to=recipient_email,
-        subject="Reflect Password Reset Code",
+        subject="Your Reflect reset code",
         text=(
-            "Hello,\n\n"
-            f"Your 6-digit Reflect password reset code is: {code}\n\n"
-            "This code expires in 15 minutes. If you did not request a password reset, you can ignore this email.\n\n"
-            "— Reflect Team"
+            "Your Reflect reset code\n\n"
+            "Use this code to choose a new password. It expires in 15 minutes.\n\n"
+            f"{spaced}\n\n"
+            "If you didn't ask for this, you can ignore the email. Your password will stay the same.\n\n"
+            "Reflect"
         ),
+        html=_reset_code_html(code),
     )
     if sent:
         logger.info("Sent password reset email to %s", recipient_email)

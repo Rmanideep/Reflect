@@ -8,6 +8,13 @@ import { useAuth } from "@/lib/auth";
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 
+function inboxEnding(email: string): string {
+  const [local, domain] = email.trim().toLowerCase().split("@");
+  if (!local || !domain) return email.trim();
+  const tail = local.length > 4 ? local.slice(-4) : local;
+  return `${tail}@${domain}`;
+}
+
 type GoogleCredentialResponse = { credential?: string };
 
 type GoogleIdentity = {
@@ -76,15 +83,6 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     setForgotStep("none");
     setResetMessage(null);
   }, [mode]);
-
-  useEffect(() => {
-    if (!mode) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, onClose]);
 
   const handleGoogleCredential = useCallback(
     async (response: GoogleCredentialResponse) => {
@@ -276,7 +274,6 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label={mode === "login" ? "Sign in" : "Create account"}
-      onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1c1e]/35 px-4 py-8 backdrop-blur-md"
     >
       <div
@@ -300,8 +297,8 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
               : "Create your account."}
         </h2>
 
-        {resetMessage && (
-          <div className="mt-5 rounded-2xl border border-accent/25 bg-accent-mist/70 px-3.5 py-2.5 text-sm leading-relaxed text-accent">
+        {resetMessage && !resetMessage.startsWith("A reset code was sent") && (
+          <div className="mt-5 rounded-2xl border border-accent/25 bg-accent-mist/70 px-4 py-3 text-sm leading-relaxed text-ink">
             {resetMessage}
           </div>
         )}
@@ -316,62 +313,80 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         )}
 
         {forgotStep !== "none" ? (
-          <form onSubmit={handleForgotSubmit} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="forgot-email"
-                className="block text-xs font-medium text-ink"
-              >
-                Account email
-              </label>
-              <input
-                id="forgot-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="field mt-1.5"
-              />
-            </div>
+          <form onSubmit={handleForgotSubmit} className="mt-6 space-y-5">
+            {forgotStep === "request" ? (
+              <div>
+                <label
+                  htmlFor="forgot-email"
+                  className="block text-sm font-medium text-ink"
+                >
+                  Account email
+                </label>
+                <input
+                  id="forgot-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="field mt-2"
+                />
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-[#1f3522]/12 bg-[#1f3522]/6 px-4 py-4">
+                <p className="text-sm font-medium text-ink">Code sent</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted">
+                  Check the Gmail account ending with{" "}
+                  <span className="font-medium text-ink">
+                    {inboxEnding(email)}
+                  </span>
+                  . It expires in 15 minutes.
+                </p>
+              </div>
+            )}
 
             {forgotStep === "reset" && (
               <>
                 <div>
                   <label
                     htmlFor="reset-code"
-                    className="block text-xs font-medium text-ink"
+                    className="block text-sm font-medium text-ink"
                   >
-                    6-Digit Reset Code
+                    Reset code
                   </label>
                   <input
                     id="reset-code"
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
                     required
                     minLength={6}
                     maxLength={6}
                     value={resetCode}
-                    onChange={(e) => setResetCode(e.target.value)}
-                    placeholder="123456"
-                    className="field mt-1.5 tracking-[0.2em]"
+                    onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="6-digit code"
+                    className="field mt-2 text-center font-mono text-base tracking-[0.35em]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="new-password"
-                    className="block text-xs font-medium text-ink"
+                    className="block text-sm font-medium text-ink"
                   >
-                    New Password (min 8 characters)
+                    New password
                   </label>
-                  <div className="relative mt-1.5">
+                  <p className="mt-0.5 text-xs text-muted">At least 8 characters</p>
+                  <div className="relative mt-2">
                     <input
                       id="new-password"
                       type={showNewPassword ? "text" : "password"}
                       required
                       minLength={8}
+                      autoComplete="new-password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="••••••••"
+                      placeholder="Choose a new password"
                       className="field pr-10"
                     />
                     <button
@@ -395,8 +410,8 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
               {submitting
                 ? "Please wait..."
                 : forgotStep === "request"
-                  ? "Send Reset Code"
-                  : "Reset Password"}
+                  ? "Send reset code"
+                  : "Reset password"}
             </button>
 
             <button
@@ -404,10 +419,11 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
               onClick={() => {
                 setForgotStep("none");
                 setError(null);
+                setResetMessage(null);
               }}
-              className="w-full text-center text-xs font-medium text-muted hover:text-ink"
+              className="btn-secondary w-full"
             >
-              Back to Sign in
+              Back to sign in
             </button>
           </form>
         ) : (

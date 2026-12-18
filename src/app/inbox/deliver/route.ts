@@ -24,10 +24,12 @@ export async function POST(request: Request) {
   const to = asText(body.to, 320);
   const subject = asText(body.subject, 200);
   const text = asText(body.text, 8000);
+  const html = asText(body.html, 20000);
   const replyTo = asText(body.reply_to, 320);
   const host = asText(body.host, 120);
   const user = asText(body.user, 320);
-  const from = asText(body.from, 320) || user;
+  const rawFrom = asText(body.from, 320) || user;
+  const from = rawFrom.includes("<") ? rawFrom : `Reflect <${rawFrom}>`;
   const password = asText(body.password, 64).replace(/\s/g, "");
   const port = Number(body.port) === 465 ? 465 : 587;
 
@@ -51,6 +53,7 @@ export async function POST(request: Request) {
       replyTo: replyTo || undefined,
       subject,
       text,
+      html: html || undefined,
     });
     return NextResponse.json({ sent: true });
   } catch {
