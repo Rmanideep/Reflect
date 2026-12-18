@@ -133,7 +133,7 @@ export default function SampleBookletPage() {
         }
       `}</style>
         {/* Top Controls (hidden when printing) */}
-        <div className="flex flex-wrap items-center justify-end gap-4 border-b border-hairline pb-5 print:hidden">
+        <div className="flex flex-wrap items-center justify-end gap-4 print:hidden">
           <div className="flex flex-wrap items-center gap-3">
             <div
               role="group"
