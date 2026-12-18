@@ -651,14 +651,28 @@ def _short_line(text: str, limit: int = 18) -> str:
     return " ".join(words[:limit]).rstrip(".,;:") + "..."
 
 
-def _how_quality(name: str, items: list[dict[str, Any]], fallback: str) -> str:
+_PULLBACK = (
+    "felt unsure",
+    "said nothing",
+    "walked away",
+    "walked back",
+    "left blank",
+    "nothing was written",
+)
+
+
+def _how_quality(name: str, items: list[dict[str, Any]], fallback: str, *, practical: bool = False) -> str:
     """How this quality showed up, from the answer that carried it."""
     for item in items:
         tagged = [str(olq) for olq in (item.get("potential_olqs") or [])]
         if name not in tagged:
             continue
-        line = _short_line(str(item.get("quoted_text") or "")) or _short_line(str(item.get("observation") or ""))
-        if line:
+        quote = _short_line(str(item.get("quoted_text") or ""))
+        observation = _short_line(str(item.get("observation") or ""))
+        if practical and quote and any(phrase in quote.lower() for phrase in _PULLBACK):
+            quote = ""
+        line = quote or observation
+        if line and not (practical and any(phrase in line.lower() for phrase in _PULLBACK)):
             return line
     return fallback
 
@@ -762,7 +776,7 @@ def build_report_pdf(
             gap_after=4.0,
         )
         strength_rows = [
-            [name, _how_quality(name, constructive_items, "A practical step in the writing.")]
+            [name, _how_quality(name, constructive_items, "A practical step in the writing.", practical=True)]
             for name in strong_names[:6]
         ]
         pdf.draw_table(quality_cols, strength_rows, quality_widths)
