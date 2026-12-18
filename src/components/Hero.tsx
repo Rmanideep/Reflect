@@ -18,20 +18,47 @@ export function Hero({
     <section className="relative overflow-hidden">
       <svg
         aria-hidden="true"
-        viewBox="0 0 1440 220"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute right-0 bottom-0 left-0 h-32 w-full sm:h-44"
+        viewBox="0 0 1440 260"
+        preserveAspectRatio="xMidYMax slice"
+        className="pointer-events-none absolute right-0 bottom-0 left-0 h-36 w-full sm:h-48"
       >
         <path
-          d="M0,220 L0,165 L180,105 L340,145 L540,75 L730,130 L920,62 L1140,128 L1300,88 L1440,132 L1440,220 Z"
+          d="M0,260 L0,214 L150,196 L280,208 L430,178 L590,194 L760,158 L940,176 L1120,132 L1290,148 L1440,108 L1440,260 Z"
           fill="#1f3522"
           fillOpacity="0.05"
         />
         <path
-          d="M0,220 L0,185 L220,138 L410,170 L620,118 L840,162 L1060,104 L1260,152 L1440,122 L1440,220 Z"
+          d="M0,260 L0,232 L130,214 L230,222 L360,196 L470,206 L610,172 L730,184 L890,142 L1010,156 L1170,104 L1290,118 L1440,68 L1440,260 Z"
           fill="#1f3522"
-          fillOpacity="0.08"
+          fillOpacity="0.09"
         />
+        <path
+          id="ascent-ridge"
+          d="M8,230 L130,212 L230,220 L360,194 L470,204 L610,170 L730,182 L890,140 L1010,154 L1170,102 L1290,116 L1432,66"
+          fill="none"
+        />
+        <g className="ridge-climber" fill="none" stroke="#1f3522" strokeLinecap="round" strokeLinejoin="round">
+          <animateMotion dur="22s" repeatCount="indefinite" rotate="0" calcMode="linear">
+            <mpath href="#ascent-ridge" />
+          </animateMotion>
+          <animate
+            attributeName="opacity"
+            values="0;1;1;0"
+            keyTimes="0;0.05;0.92;1"
+            dur="22s"
+            repeatCount="indefinite"
+          />
+          <circle cx="1" cy="-27" r="3.4" fill="#1f3522" stroke="none" />
+          <path d="M-4,-22 L-1,-18 L-1,-24 Z" fill="#1f3522" stroke="none" />
+          <path d="M0,-23 L0,-14" strokeWidth="2.1" />
+          <path d="M0,-20 L-6,-17" strokeWidth="1.7" />
+          <path d="M0,-19 L5,-24" strokeWidth="1.7" />
+          <path d="M5,-24 L6,-31" strokeWidth="1.4" />
+          <path d="M0,-14 L-5,-7" strokeWidth="1.9" />
+          <path d="M-5,-7 L-3,0" strokeWidth="1.9" />
+          <path d="M0,-14 L4,-7" strokeWidth="1.9" />
+          <path d="M4,-7 L6,-1" strokeWidth="1.9" />
+        </g>
       </svg>
 
       <div className="section-shell relative pt-12 pb-20 sm:pt-16 sm:pb-24">

@@ -326,8 +326,13 @@ section[id] {
   }
 
   .animate-fade-up,
-  .animate-pulse-soft {
+  .animate-pulse-soft,
+  .ridge-climber {
     animation: none;
+  }
+
+  .ridge-climber {
+    display: none;
   }
 
   ::view-transition-old(*),
