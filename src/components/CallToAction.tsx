@@ -9,14 +9,14 @@ export function CallToAction({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   return (
-    <section id="get-started" className="py-16 sm:py-24">
+    <section id="get-started" className="py-20 sm:py-28">
       <div className="section-shell">
         <Reveal>
           <div className="glass mx-auto max-w-3xl rounded-[2rem] px-6 py-12 text-center sm:px-12">
-          <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
+          <h2 className="type-section text-ink">
             Get your psych eval today. Know what you are.
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-muted sm:text-[1.0625rem]">
+          <p className="type-lede mx-auto">
             Practice across TAT, WAT, SRT, and SDT is free forever, and your first
             Full Psychological Evaluation with PDF report is free.
           </p>

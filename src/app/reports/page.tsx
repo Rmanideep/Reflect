@@ -97,7 +97,7 @@ export default function ReportsPage() {
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
         <div className="animate-fade-up space-y-6">
           <div className="glass rounded-[1.75rem] p-6">
-            <h1 className="font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
+            <h1 className="type-page text-ink">
               Evaluations
             </h1>
           </div>

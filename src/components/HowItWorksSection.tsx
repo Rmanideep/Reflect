@@ -23,11 +23,11 @@ const steps = [
 
 export function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="py-16 sm:py-24">
+    <section id="how-it-works" className="py-20 sm:py-28">
       <div className="section-shell">
         <Reveal>
           <div className="max-w-xl">
-            <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
+            <h2 className="type-section text-ink">
               From written response to clear reflection.
             </h2>
           </div>
@@ -43,7 +43,7 @@ export function HowItWorksSection() {
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-accent/25 bg-accent/5 font-mono text-xs font-semibold text-accent transition-colors duration-200 group-hover:bg-accent group-hover:text-white">
                   {item.step}
                 </span>
-                <h3 className="mt-5 font-serif text-2xl font-normal tracking-tight text-ink">
+                <h3 className="type-card mt-5 text-ink">
                   {item.title}
                 </h3>
                 <p className="mt-3 text-[15px] leading-relaxed text-muted">

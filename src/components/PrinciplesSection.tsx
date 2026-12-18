@@ -105,12 +105,12 @@ export function PrinciplesSection() {
   const selected = FACTORS.find((f) => f.key === activeFactor) || FACTORS[0];
 
   return (
-    <section id="principles" className="py-16 sm:py-24">
+    <section id="principles" className="py-20 sm:py-28">
       <div className="section-shell">
         <Reveal>
           <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
-              <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
+              <h2 className="type-section text-ink">
                 Built for honest self-review, not shortcuts.
               </h2>
 

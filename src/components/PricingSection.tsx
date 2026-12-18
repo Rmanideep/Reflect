@@ -11,14 +11,14 @@ export function PricingSection({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   return (
-    <section id="pricing" className="py-16 sm:py-24">
+    <section id="pricing" className="py-20 sm:py-28">
       <div className="section-shell">
         <Reveal>
           <div className="max-w-2xl">
-            <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
+            <h2 className="type-section text-ink">
               Simple pricing. First evaluation is free.
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted sm:text-[1.0625rem]">
+            <p className="type-lede">
               Practise every SSB psychology test free without limits. Pay only when
               you want additional full cross-battery evaluations after your first
               free report.
@@ -32,10 +32,10 @@ export function PricingSection({
             <div className="glass flex flex-col justify-between rounded-[1.75rem] p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="font-serif text-2xl font-normal text-ink">
+                  <h3 className="type-card text-ink">
                     Practice Workspace
                   </h3>
-                  <span className="font-mono text-2xl font-semibold text-ink">
+                  <span className="type-price text-ink">
                     ₹0
                   </span>
                 </div>
@@ -85,14 +85,14 @@ export function PricingSection({
             <div className="glass-tint flex flex-col justify-between rounded-[1.75rem] p-8 text-white transition-all duration-300 hover:-translate-y-1">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="font-serif text-2xl font-normal text-white">
+                  <h3 className="type-card text-white">
                     Full Psych Evaluation
                   </h3>
                   <div className="text-right">
-                    <span className="font-mono text-2xl font-semibold text-white">
+                    <span className="type-price text-white">
                       1st Free
                     </span>
-                    <p className="font-mono text-xs text-white/70">
+                    <p className="mt-1 text-xs tracking-tight text-white/70">
                       then ₹199 / eval
                     </p>
                   </div>

@@ -526,7 +526,7 @@ export default function DashboardPage() {
             <div className="glass relative flex flex-col justify-between overflow-hidden rounded-[1.75rem] p-6 transition-all duration-150 hover:shadow-md">
               <div className="relative z-10">
                 <p className="text-base font-medium text-muted">{getTimeGreeting()},</p>
-                <h1 className="mt-1 font-serif text-4xl font-normal tracking-tight text-ink">
+                <h1 className="type-page mt-1 text-ink">
                   {firstName}
                 </h1>
               </div>

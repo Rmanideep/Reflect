@@ -134,7 +134,7 @@ export default function PricingPage() {
         {/* Header + Credit Balance */}
         <div className="glass flex flex-col justify-between gap-5 rounded-[1.75rem] p-6 sm:flex-row sm:items-end">
           <div>
-            <h1 className="font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
+            <h1 className="type-page text-ink">
               Evaluation Pricing
             </h1>
             <p className="mt-2.5 inline-flex flex-wrap items-center gap-2 text-sm text-muted">

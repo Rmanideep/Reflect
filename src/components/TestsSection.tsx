@@ -79,14 +79,14 @@ export function TestsSection() {
     psychologyTests.find((t) => t.code === selectedCode) || psychologyTests[0];
 
   return (
-    <section id="about" className="py-16 sm:py-24">
+    <section id="about" className="py-20 sm:py-28">
       <div className="section-shell">
         <Reveal>
           <div className="max-w-2xl">
-            <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
+            <h2 className="type-section text-ink">
               Four tests, analysed together—never in isolation.
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted sm:text-[1.0625rem]">
+            <p className="type-lede">
               Each test captures a different angle of how you think. Reflect connects
               recurring habits across all four so your evaluation reflects the real
               pattern, not a one-off guess.
@@ -112,7 +112,7 @@ export function TestsSection() {
                   >
                     <div>
                       <div className="flex items-baseline gap-3">
-                        <span className="text-xs font-semibold tracking-[0.14em] text-accent uppercase">
+                        <span className="type-kicker text-accent">
                           {test.code}
                         </span>
                         <h3 className="text-base font-medium text-ink sm:text-lg">

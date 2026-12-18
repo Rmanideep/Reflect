@@ -63,7 +63,7 @@ export function DashboardNav() {
             className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-ink transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:text-xl"
           >
             <Logo className="h-6 w-6 sm:h-7 sm:w-7" />
-            <span className="font-serif">Reflect</span>
+            <span className="wordmark">Reflect</span>
           </Link>
 
           <nav

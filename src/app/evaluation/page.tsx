@@ -219,7 +219,7 @@ export default function EvaluationPage() {
       <div className="animate-fade-up space-y-6">
         <div className="flex flex-col gap-6 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
-            <h1 className="font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
+            <h1 className="type-page text-ink">
               Comprehensive Assessment Overview
             </h1>
           </div>

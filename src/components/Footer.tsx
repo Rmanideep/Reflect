@@ -15,7 +15,7 @@ export function Footer({
           className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
         >
           <Logo className="h-4 w-4" />
-          <span className="font-serif text-base">Reflect</span>
+          <span className="wordmark text-[1.15rem]">Reflect</span>
         </Link>
 
         <nav

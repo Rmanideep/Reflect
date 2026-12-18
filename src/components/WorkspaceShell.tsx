@@ -138,7 +138,7 @@ export function WorkspaceShell({
                 <Logo className="h-5 w-5 text-ink" />
               </span>
               <span className="flex flex-col leading-none">
-                <span className="font-serif text-[21px] font-semibold tracking-tight text-white">
+                <span className="wordmark text-[1.25rem] text-white">
                   Reflect
                 </span>
                 <span className="mt-0.5 text-[9px] font-semibold tracking-[0.16em] text-accent-mist uppercase">
@@ -206,7 +206,7 @@ export function WorkspaceShell({
               <span className="flex h-8 w-8 items-center justify-center rounded-2xl border border-white/70 bg-white/70">
                 <Logo className="h-4 w-4 text-ink" />
               </span>
-              <span className="font-serif text-lg font-semibold tracking-tight text-ink">
+              <span className="wordmark text-ink">
                 Reflect
               </span>
             </Link>

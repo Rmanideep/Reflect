@@ -97,14 +97,14 @@ export function Hero({
         </div>
       </div>
 
-      <div className="section-shell relative z-10 pt-12 pb-20 sm:pt-16 sm:pb-24">
+      <div className="section-shell relative z-10 pt-16 pb-24 sm:pt-20 sm:pb-28">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
           <div className="animate-fade-up lg:col-span-6">
-            <h1 className="font-serif text-4xl leading-[1.03] font-normal tracking-tight text-ink sm:text-[3.75rem] lg:text-[4.15rem]">
+            <h1 className="type-display text-ink">
               You are what you think you are.
             </h1>
 
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-[1.125rem]">
+            <p className="type-lede max-w-xl">
               A single test in isolation never tells the full story. Reflect
               runs evidence-based analysis{" "}
               <span className="font-medium text-ink">across</span> TAT, WAT, SRT,

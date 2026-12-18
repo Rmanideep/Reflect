@@ -78,7 +78,7 @@ export function Navbar({
             className="inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight text-ink transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:text-lg"
           >
             <Logo className="h-6 w-6 sm:h-7 sm:w-7" />
-            <span className="font-serif text-[1.2rem] font-semibold sm:text-[1.3rem]">Reflect</span>
+            <span className="wordmark">Reflect</span>
           </Link>
 
           <nav
