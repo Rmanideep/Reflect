@@ -49,6 +49,26 @@ SECTION_TITLES = {
     "SDT": "4. Self Description Test (SDT)",
 }
 
+# One daily habit for a quality this set did not show clearly. Shown only for those qualities.
+OLQ_HABITS: dict[str, str] = {
+    "Effective Intelligence": "Once a day, solve one real snag in front of you before you ask someone else to decide.",
+    "Reasoning Ability": "Before you act, say in one sentence what is actually happening and what limit you are working under.",
+    "Organizing Ability": "When a group task starts, write the order of jobs and give one job to each person.",
+    "Power of Expression": "Say the point in three short sentences: what you saw, what you did, and how it ended.",
+    "Social Adaptability": "In a new group, listen to one person fully before you give your view.",
+    "Cooperation": "Take one shared job that is not the most visible, and finish it with the group.",
+    "Sense of Responsibility": "When something in your charge is unfinished, close it the same day or tell the person who is waiting.",
+    "Initiative": "When a group pauses, be the one who names the next step and starts it.",
+    "Self-Confidence": "Speak the correction or the answer in the first minute, including when someone is upset.",
+    "Speed of Decision": "On a small choice, pick a workable option quickly and stay with it.",
+    "Ability to Influence the Group": "Offer one clear plan, ask each person for a view, and then start.",
+    "Liveliness": "Keep one daily physical slot, and meet a setback by returning to the task.",
+    "Determination": "Finish one hard block of work even after it becomes dull.",
+    "Courage": "Stay with the difficult moment and take the first useful step instead of leaving.",
+    "Stamina": "Keep a steady run or practice, and do a short writing task after you are tired.",
+}
+
+
 SSB_FOUR_FACTORS: list[tuple[str, tuple[str, ...]]] = [
     (
         "Factor I: Planning & Organizing",
@@ -859,26 +879,28 @@ def build_report_pdf(
         gap_after=8.0,
     )
 
-    # SECTION 2: OLQs Tagged vs. PIQ Comparison (How Many Flagged + Negating Each Other)
-    pdf.draw_section_heading("Section 2", "OLQs Tagged vs. PIQ Comparison", min_follow_space=160.0)
+    # SECTION 2: What the PIQ says, set beside what the tests showed
+    pdf.draw_section_heading("Section 2", "Your PIQ and your test answers", min_follow_space=160.0)
 
     total_flagged_responses = len(flagged_items)
     total_constructive_responses = len(constructive_items)
-    pdf.draw_subheading_with_body(
-        "Flagged & Negating Signals Summary:",
-        f"Across your assessment, {total_constructive_responses} response(s) demonstrated Strong/Constructive OLQs, "
-        f"while {total_flagged_responses} response(s) were flagged for improvement or mismatch. "
-        f"At the quality level, {len(contradicted_list)} OLQ(s) negated each other across tests (Contradicted), "
-        f"{len(shown_poorly_list)} were Shown Poorly, and {len(missed_list)} were Missed.",
-        title_color=ACCENT,
-        title_size=10.0,
-        body_size=9.2,
+    contradicted_phrase = (
+        f" These qualities appear in one answer and fail in another: {', '.join(contradicted_list)}."
+        if contradicted_list
+        else ""
+    )
+    pdf.draw_text(
+        f"Of the answers in this set, {total_constructive_responses} show a clear action, "
+        f"{len(neutral_items)} only set the scene or state a fact, and {total_flagged_responses} avoid the situation or were left blank."
+        f"{contradicted_phrase}",
+        fontsize=9.2,
+        color=INK,
         gap_after=6.0,
     )
 
     if contradictions:
         pdf.ensure_space(60.0)
-        pdf.draw_text("Where Responses / PIQ Negate Each Other:", fontsize=9.8, color=RED_INK, fontname="hebo", gap_after=2.5)
+        pdf.draw_text("Where the PIQ and the answers do not match:", fontsize=9.8, color=RED_INK, fontname="hebo", gap_after=2.5)
         for c in contradictions:
             pdf.draw_text(f"- {c}", fontsize=9.0, color=INK, gap_after=2.5)
         pdf.y += 4.0
@@ -909,43 +931,50 @@ def build_report_pdf(
             [56.0, 72.0, 56.0, 56.0, 56.0, 215.0],
         )
 
-    # PIQ vs. Psychology Alignment (Structured Comparison Table)
+    # Plain comparison: what the form says, and whether the written answers agree.
     piq_fields = [
         ("Education", "education", ("Effective Intelligence", "Reasoning Ability", "Organizing Ability")),
-        ("Sports & Activities", "activities", ("Stamina", "Cooperation", "Social Adaptability", "Liveliness")),
-        ("Responsibilities Held", "responsibilities", ("Sense of Responsibility", "Initiative", "Ability to Influence the Group")),
-        ("Achievements", "achievements", ("Determination", "Self-Confidence", "Courage")),
+        ("Sport and activity", "activities", ("Stamina", "Cooperation", "Social Adaptability", "Liveliness")),
+        ("Responsibility", "responsibilities", ("Sense of Responsibility", "Initiative", "Ability to Influence the Group")),
+        ("Achievement", "achievements", ("Determination", "Self-Confidence", "Courage")),
     ]
     piq_rows: list[list[str]] = []
     for lbl, key, mapped_olqs in piq_fields:
         val = (piq_summary or {}).get(key, "").strip()
         if not val:
             continue
+        words = val.split()
+        short_val = val if len(words) <= 22 else " ".join(words[:22]) + "..."
         strong_hits = [q for q in mapped_olqs if int(olq_lookup.get(q, {}).get("constructive_count", 0)) > 0]
         weak_hits = [q for q in mapped_olqs if int(olq_lookup.get(q, {}).get("needs_reflection_count", 0)) > 0]
         if strong_hits and not weak_hits:
-            verdict = f"Corroborated ({', '.join(strong_hits[:2])})"
+            verdict = f"The answers support this, mainly {strong_hits[0]}."
         elif strong_hits and weak_hits:
-            verdict = f"Mixed: shown in {', '.join(strong_hits[:2])}, weak in {', '.join(weak_hits[:2])}"
+            verdict = f"Partly. {strong_hits[0]} appears, and {weak_hits[0]} does not hold."
         elif weak_hits:
-            verdict = f"Negated / Weak ({', '.join(weak_hits[:2])})"
+            verdict = f"The answers pull against this, mainly {weak_hits[0]}."
         else:
-            verdict = "Not surfaced in test answers"
-        piq_rows.append([lbl, val, verdict])
+            verdict = "The answers do not show this yet."
+        piq_rows.append([lbl, short_val, verdict])
 
     if piq_rows:
-        pdf.ensure_space(130.0)
-        pdf.draw_text("PIQ vs. Psychology Alignment:", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=4.0)
+        pdf.ensure_space(150.0)
+        pdf.draw_text("Does the writing agree with the PIQ?", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=2.0)
+        pdf.draw_text(
+            "Each row is one part of the form. The last column says whether the test answers agreed with it.",
+            fontsize=8.6,
+            color=MUTED,
+            gap_after=4.0,
+        )
         pdf.draw_table(
-            ["PIQ Area", "Self-Declared in PIQ", "Observed in Psych Tests"],
+            ["On the form", "What you reported", "What the answers show"],
             piq_rows,
-            [95.0, 226.0, 190.0],
+            [88.0, 230.0, 193.0],
         )
     else:
         pdf.draw_subheading_with_body(
-            "PIQ vs. Psychology Alignment:",
-            "No structured PIQ details were submitted before this assessment. Uploading your PIQ (education, sports, NCC, "
-            "and positions of responsibility) enables side-by-side verification against your TAT, WAT, SRT, and SDT responses.",
+            "Does the writing agree with the PIQ?",
+            "No PIQ details were available for this report, so the form and the answers could not be set side by side.",
             title_color=ACCENT,
             title_size=10.0,
             body_size=8.8,
@@ -1018,8 +1047,6 @@ def build_report_pdf(
         gap_after=8.0,
     )
 
-    # SECTION 5: Rewrites taken from the answers that need a change
-    pdf.draw_section_heading("Section 5", "What to rewrite", min_follow_space=80.0)
     per_test_counts: dict[str, int] = {}
     item_num_label: dict[int, str] = {}
     item_anchor: dict[int, str] = {}
@@ -1030,41 +1057,104 @@ def build_report_pdf(
         item_num_label[id(bh)] = f"{tt_key} {n_idx:02d}"
         item_anchor[id(bh)] = f"{tt_key}-{n_idx:02d}"
 
-    has_improvements = False
-    for b in flagged_items:
-        has_improvements = True
-        tt = str(b.get("test_type") or "")
-        item_tag = item_num_label.get(id(b), tt)
-        obs = str(b.get("observation") or "").strip()
-        interp = str(b.get("interpretation") or "").strip()
-        advice = advice_for_response(
-            tt,
-            str(b.get("response_text") or ""),
-            str(b.get("recommendation") or ""),
-            str(b.get("color") or ""),
+    # SECTION 5: Flags only. The habit and the neutral notes come after this.
+    pdf.draw_section_heading("Section 5", "Flags", min_follow_space=70.0)
+    if flagged_items:
+        pdf.draw_text(
+            "These answers avoid the situation, turn negative, or were left blank.",
+            fontsize=9.0,
+            color=INK,
+            gap_after=4.0,
         )
-        if not advice:
-            advice = " ".join(part for part in (obs, interp) if part).strip()
-        if advice:
-            pdf.ensure_space(55.0)
+        for b in flagged_items:
+            item_tag = item_num_label.get(id(b), str(b.get("test_type") or ""))
+            why = str(b.get("observation") or b.get("interpretation") or "").strip()
+            if len(why.split()) > 28:
+                why = " ".join(why.split()[:28]) + "..."
+            pdf.ensure_space(36.0)
             pdf.draw_text(
                 item_tag,
                 fontsize=9.2,
                 color=ACCENT,
                 fontname="hebo",
-                gap_after=1.5,
+                gap_after=1.0,
                 link=item_anchor.get(id(b)),
             )
-            pdf.draw_text(advice, fontsize=8.8, color=INK, gap_after=4.0)
-    if not has_improvements:
-        pdf.draw_text("No answer in this set needs a rewrite.", fontsize=9.0, color=MUTED)
+            if why:
+                pdf.draw_text(why, fontsize=8.8, color=INK, gap_after=3.0)
+    else:
+        pdf.draw_text("No answer in this set was flagged.", fontsize=9.0, color=MUTED)
 
-    # SECTION 6: In-Detailed Analysis of the Evaluation (with Color Grading)
+    habit_targets = contradicted_list + shown_poorly_list + less_exhibited_list
+    if len(habit_targets) < 4:
+        habit_targets = habit_targets + [name for name in missed_list if name not in habit_targets]
+    pdf.draw_section_heading("Section 6", "Habits for the qualities to build", min_follow_space=80.0)
+    pdf.draw_text(
+        "These are the qualities this set did not show clearly, and one habit for each.",
+        fontsize=9.0,
+        color=INK,
+        gap_after=4.0,
+    )
+    seen_habits: set[str] = set()
+    habit_shown = 0
+    for olq_name in habit_targets:
+        if olq_name in seen_habits or habit_shown >= 6:
+            continue
+        routine = OLQ_HABITS.get(olq_name)
+        if not routine:
+            continue
+        seen_habits.add(olq_name)
+        habit_shown += 1
+        status_tag = olq_status_map.get(olq_name, "Focus")
+        pdf.draw_text(
+            f"{olq_name} ({status_tag}): {routine}",
+            fontsize=9.0,
+            color=INK,
+            gap_after=3.0,
+        )
+    if habit_shown == 0:
+        pdf.draw_text("The qualities that appeared in this set do not need a separate habit.", fontsize=9.0, color=MUTED)
+
+    pdf.draw_section_heading("Section 7", "Improvements from neutral answers", min_follow_space=70.0)
+    if neutral_items:
+        pdf.draw_text(
+            "These answers are acceptable, and they do not yet show a quality. Each note stays with that answer.",
+            fontsize=9.0,
+            color=INK,
+            gap_after=4.0,
+        )
+        for b in neutral_items:
+            item_tag = item_num_label.get(id(b), str(b.get("test_type") or ""))
+            advice = advice_for_response(
+                str(b.get("test_type") or ""),
+                str(b.get("response_text") or ""),
+                str(b.get("recommendation") or ""),
+                "yellow",
+            )
+            if not advice:
+                advice = str(b.get("observation") or "").strip()
+            if len(advice.split()) > 36:
+                advice = " ".join(advice.split()[:36]) + "..."
+            pdf.ensure_space(40.0)
+            pdf.draw_text(
+                item_tag,
+                fontsize=9.2,
+                color=ACCENT,
+                fontname="hebo",
+                gap_after=1.0,
+                link=item_anchor.get(id(b)),
+            )
+            if advice:
+                pdf.draw_text(advice, fontsize=8.8, color=INK, gap_after=3.0)
+    else:
+        pdf.draw_text("No answer in this set was only neutral.", fontsize=9.0, color=MUTED)
+
+    # SECTION 8: Full answers, coloured sentence by sentence
     if booklet_highlights:
         pdf.new_page()
         pdf.draw_section_heading(
-            "Section 6",
-            "In-Detailed Analysis of the Evaluation (Color Graded)",
+            "Section 8",
+            "Detailed analysis",
         )
         pdf.draw_text(
             "Green: a practical action, or a WAT thought that shows what you would do. "
@@ -1190,41 +1280,32 @@ def build_report_pdf(
 
                 pdf.draw_divider(gap_before=3.0, gap_after=7.0)
 
-    # SECTION 7: Conclusion written from this set of answers. The closing quote stays fixed.
-    pdf.draw_section_heading("Section 7", "Conclusion", min_follow_space=120.0)
-    clear_lines: list[str] = []
-    change_lines: list[str] = []
-    for bh in booklet_highlights:
-        label = item_num_label.get(id(bh), str(bh.get("test_type") or "Item"))
-        written = str(bh.get("response_text") or "").strip()
-        note = advice_for_response(
-            str(bh.get("test_type") or ""),
-            written,
-            str(bh.get("recommendation") or ""),
-            str(bh.get("color") or ""),
-        )
-        if note:
-            change_lines.append(f"{label}: {note}")
-        elif str(bh.get("color") or "").lower() == "green" and written:
-            clear_lines.append(f'{label}: "{written if len(written.split()) <= 14 else " ".join(written.split()[:14]) + "..."}"')
-    clear_body = (
-        "Where this writing was clearest: " + " ".join(clear_lines[:3]) + "."
-        if clear_lines
-        else "No answer in this set showed a clear practical action."
-    )
-    change_body = (
-        "What to change, from the lines you wrote:\n" + "\n".join(f"- {line}" for line in change_lines[:6])
-        if change_lines
-        else "No line in this set needs a rewrite."
-    )
+    # SECTION 9: Overview and way forward. Individual answers stay in the sections above.
+    pdf.draw_section_heading("Section 9", "Conclusion and way forward", min_follow_space=110.0)
+    focus_names = ", ".join(seen_habits) if seen_habits else "the qualities already visible in the writing"
+    shown_names = ", ".join((exhibited_list + less_exhibited_list)[:4]) or "no single quality often enough to name"
     pdf.draw_text(
-        f"In this set, {len(clear_lines)} answer(s) are practical and {len(change_lines)} need a change.",
-        fontsize=9.5,
+        f"This set reads as {len(constructive_items)} practical answers, {len(neutral_items)} neutral answers, "
+        f"and {len(flagged_items)} flagged answers. The clearest qualities were {shown_names}. "
+        f"The stronger factor group was {strongest_factor[0]}. The thinner factor group was {weakest_factor[0]}.",
+        fontsize=9.4,
         color=INK,
-        gap_after=4.0,
+        gap_after=5.0,
     )
-    pdf.draw_text(clear_body, fontsize=9.2, color=INK, gap_after=4.0)
-    pdf.draw_text(change_body, fontsize=9.2, color=INK, gap_after=8.0)
+    piq_agree = sum(1 for row in piq_rows if str(row[2]).startswith("The answers support"))
+    piq_line = (
+        f"On the PIQ, {piq_agree} of {len(piq_rows)} areas are supported by the writing."
+        if piq_rows
+        else "The PIQ could not be set beside the writing in this report."
+    )
+    pdf.draw_text(piq_line, fontsize=9.4, color=INK, gap_after=5.0)
+    pdf.draw_text(
+        f"The way forward is to keep the practical standard already in this set, and to practise {focus_names} "
+        "so those qualities appear in the writing itself. Use the flags, the habits, and the neutral notes above as the working list.",
+        fontsize=9.4,
+        color=INK,
+        gap_after=8.0,
+    )
     pdf.draw_highlighted_content(
         '"We are what we repeatedly do. Excellence, then, is not an act, but a habit." - Will Durant (on Aristotle)',
         ink_bg=(0.92, 0.96, 0.94),
