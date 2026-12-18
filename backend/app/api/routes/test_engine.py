@@ -68,8 +68,13 @@ def _require_session_owner_in_prod(
 
 
 @router.get("/media/tat", response_model=list[TatMediaFile])
-def list_tat_media(db: Session = Depends(get_db)) -> list[TatMediaFile]:
-    """List local TAT images in backend/data/stimuli/tat/ and their annotation status."""
+def list_tat_media(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    db: Session = Depends(get_db),
+) -> list[TatMediaFile]:
+    """List local TAT images and their annotation status. Requires a logged-in user in production."""
+    if get_settings().environment == "production":
+        get_current_user(credentials=credentials, db=db)
     return service.list_tat_media_files(db=db)
 
 
@@ -77,9 +82,12 @@ def list_tat_media(db: Session = Depends(get_db)) -> list[TatMediaFile]:
 def get_stimuli(
     test_type: TestCode | None = Query(default=None),
     set_label: str | None = Query(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     db: Session = Depends(get_db),
 ) -> list[StimulusOut]:
-    """List stored stimuli (TAT, WAT, SRT, SDT)."""
+    """List stored stimuli. Requires a logged-in user in production so the question bank is not public."""
+    if get_settings().environment == "production":
+        get_current_user(credentials=credentials, db=db)
     return service.list_stimuli(db, test_type=test_type, set_label=set_label)
 
 

@@ -10,7 +10,6 @@ from app.core.security import get_current_user
 from app.database.models.identity import User
 from app.ocr.service import (
     OCREngineError,
-    extract_booklet_from_pdf,
     extract_text_from_image,
     extract_text_from_pdf,
     iter_booklet_pages_from_pdf,
@@ -28,53 +27,6 @@ MAX_OCR_UPLOAD_BYTES = 25 * 1024 * 1024
 class OCRExtractResponse(BaseModel):
     extracted_text: str
     engine: str
-
-
-class OCRBookletResponse(BaseModel):
-    tat: dict[str, str]
-    wat: dict[str, str]
-    srt: dict[str, str]
-    sdt: dict[str, str]
-    engine: str
-    pages_processed: int
-
-
-@router.post("/extract-booklet", response_model=OCRBookletResponse)
-async def extract_full_booklet_pdf(
-    file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
-) -> OCRBookletResponse:
-    """Extract structured numbered responses (TAT, WAT, SRT, SDT) from an uploaded booklet PDF."""
-    _ = current_user
-    filename = file.filename or "booklet.pdf"
-    if not filename.lower().endswith(".pdf"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Please upload a PDF file (.pdf) for full booklet extraction.",
-        )
-    raw = await file.read()
-    if not raw:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded PDF file is empty.",
-        )
-    if len(raw) > MAX_OCR_UPLOAD_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Uploaded PDF exceeds the 25 MB limit.",
-        )
-    try:
-        with _OCR_SEMAPHORE:
-            result = extract_booklet_from_pdf(raw)
-    except OCREngineError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
-    finally:
-        gc.collect()
-
-    return OCRBookletResponse(**result)
 
 
 @router.post("/extract-booklet-stream")

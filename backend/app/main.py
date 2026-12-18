@@ -29,10 +29,17 @@ def create_app() -> FastAPI:
         if seeded:
             logger.info("Seeded annotated stimuli on startup: %s", seeded)
 
+    # Hide the schema and interactive docs on the public production host.
+    docs_urls = (
+        {"docs_url": None, "redoc_url": None, "openapi_url": None}
+        if settings.environment == "production"
+        else {}
+    )
     application = FastAPI(
         title=settings.app_name,
         description=settings.app_description,
         version=settings.app_version,
+        **docs_urls,
     )
 
     import os
@@ -72,10 +79,7 @@ def create_app() -> FastAPI:
 
     @application.get("/health", tags=["System"])
     def health_check() -> dict[str, str]:
-        return {
-            "status": "healthy",
-            "environment": settings.environment,
-        }
+        return {"status": "healthy"}
 
     application.include_router(auth_router)
     application.include_router(billing_router)

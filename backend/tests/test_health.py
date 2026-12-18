@@ -51,7 +51,7 @@ class HealthEndpointsTest(unittest.TestCase):
         self.assertEqual(status, 200)
         payload = json.loads(body)
         self.assertEqual(payload["status"], "healthy")
-        self.assertEqual(payload["environment"], "development")
+        self.assertNotIn("environment", payload)
 
     def test_docs_and_openapi_endpoints(self) -> None:
         docs_status, docs_body = asyncio.run(_asgi_get("/docs"))

@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { BillingEntitlement, PaymentOrderOut } from "@/lib/razorpay";
 
 interface SectionInfo {
   code: string;
@@ -58,28 +59,6 @@ const guidelines = [
   "PIQ form is optional—upload it in your Profile for deeper cross-test analysis.",
 ];
 
-interface BillingEntitlement {
-  free_used: boolean;
-  free_remaining: number;
-  paid_credits: number;
-  total_available: number;
-  can_start_evaluation: boolean;
-  price_inr: number;
-  razorpay_key_id: string | null;
-  razorpay_configured: boolean;
-}
-
-interface SandboxOrder {
-  order_id: string;
-  amount_paise: number;
-  currency: string;
-  price_inr: number;
-  razorpay_key_id: string | null;
-  is_sandbox: boolean;
-  candidate_name: string;
-  candidate_email: string;
-}
-
 export default function EvaluationPage() {
   const { user, loading: authLoading } = useAuth();
   const [piqReady, setPiqReady] = useState(false);
@@ -89,7 +68,7 @@ export default function EvaluationPage() {
   const [entitlement, setEntitlement] = useState<BillingEntitlement | null>(null);
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
-  const [sandboxOrder, setSandboxOrder] = useState<SandboxOrder | null>(null);
+  const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -135,7 +114,7 @@ export default function EvaluationPage() {
     setPayLoading(true);
     setPayError(null);
     try {
-      const order = await apiFetch<SandboxOrder>("/api/v1/billing/orders", {
+      const order = await apiFetch<PaymentOrderOut>("/api/v1/billing/orders", {
         method: "POST",
       });
       if (order.is_sandbox || !order.razorpay_key_id) {

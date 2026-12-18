@@ -12,7 +12,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProviderError
-from app.ai.providers.registry import get_llm_provider
 from app.api.routes.billing import (
     compute_entitlement,
     release_in_flight_credit,
@@ -106,23 +105,6 @@ def _run_with_optional_fallback(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
-
-
-@router.get("/status")
-def evaluation_engine_status() -> dict[str, object]:
-    """Return active AI provider configuration for the evaluation engine."""
-    settings = get_settings()
-    if settings.ai_provider == "gemini":
-        ai_configured = bool(settings.gemini_api_key)
-        model = settings.gemini_model if ai_configured else "rule_v1"
-    else:
-        ai_configured = settings.ai_provider == "ollama" and bool(settings.ollama_model)
-        model = settings.ollama_model if ai_configured else "rule_v1"
-    return {
-        "ai_provider": settings.ai_provider,
-        "model": model,
-        "ai_configured": ai_configured,
-    }
 
 
 @router.post("/run", response_model=CandidateReport)

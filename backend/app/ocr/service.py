@@ -392,32 +392,6 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
         }
 
 
-def extract_booklet_from_pdf(pdf_bytes: bytes) -> dict[str, object]:
-    """Extract structured TAT/WAT/SRT/SDT numbered responses from a scanned Psychology Booklet PDF."""
-    booklet: dict[str, dict[str, str]] = {"TAT": {}, "WAT": {}, "SRT": {}, "SDT": {}}
-    engines_used: list[str] = []
-    total_pages = 0
-
-    for event in iter_booklet_pages_from_pdf(pdf_bytes):
-        total_pages = int(event["total_pages"])
-        sec = str(event["section"])
-        page_items = event["items"]
-        if isinstance(page_items, dict) and sec in booklet:
-            for k, v in page_items.items():
-                booklet[sec][str(k)] = str(v)
-            if page_items:
-                engines_used.append(str(event["engine"]))
-
-    return {
-        "tat": booklet["TAT"],
-        "wat": booklet["WAT"],
-        "srt": booklet["SRT"],
-        "sdt": booklet["SDT"],
-        "engine": engines_used[0] if engines_used else "gemini_vision",
-        "pages_processed": total_pages,
-    }
-
-
 def extract_text_from_pdf(
     pdf_bytes: bytes,
     test_type: str | None = None,
