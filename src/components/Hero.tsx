@@ -16,40 +16,93 @@ export function Hero({
 
   return (
     <section className="relative overflow-hidden">
-      <div
+      <svg
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 sm:h-56"
+        viewBox="0 0 1440 520"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full"
       >
-        <svg viewBox="0 0 1440 220" preserveAspectRatio="none" className="h-full w-full">
-          <path
-            d="M0,220 L0,186 L180,172 L340,180 L520,150 L700,160 L900,124 L1080,134 L1260,90 L1440,52 L1440,220 Z"
-            fill="#1f3522"
-            fillOpacity="0.08"
-          />
-          <path
-            d="M0,220 L0,200 L180,188 L320,194 L480,168 L640,176 L820,142 L980,152 L1140,108 L1280,118 L1440,64 L1440,220 Z"
-            fill="#1f3522"
-            fillOpacity="0.16"
-          />
-        </svg>
-        <svg
-          viewBox="0 0 36 64"
-          className="ridge-climber absolute bottom-[9%] left-0 h-16 w-9 -translate-x-1/2"
-        >
-          <circle cx="16" cy="8" r="4.5" fill="#1f3522" />
-          <path d="M9 18 L16 22 L16 14 Z" fill="#1f3522" />
-          <path
-            d="M16 14 L16 34 M16 20 L7 26 M16 18 L27 10 L29 2 M16 34 L9 48 L13 62 M16 34 L25 47 L29 60"
-            fill="none"
-            stroke="#1f3522"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+        <path
+          d="M0,520 L0,360 L140,300 L260,340 L420,230 L580,280 L760,160 L940,210 L1120,80 L1280,140 L1440,28 L1440,520 Z"
+          fill="#1f3522"
+          fillOpacity="0.05"
+        />
+        <path
+          d="M0,520 L0,400 L150,350 L280,380 L460,290 L640,330 L820,220 L1000,260 L1180,140 L1320,180 L1440,70 L1440,520 Z"
+          fill="#1f3522"
+          fillOpacity="0.07"
+        />
+        <path
+          d="M0,520 L0,499 L160,486 L320,478 L480,470 L660,430 L840,360 L1020,290 L1200,230 L1440,200 L1440,520 Z"
+          fill="#1f3522"
+          fillOpacity="0.12"
+        />
+      </svg>
+      <div className="ridge-climber pointer-events-none absolute z-[1] h-16 w-10 -translate-x-1/2" aria-hidden="true">
+        <svg viewBox="0 0 44 86" className="climber-figure h-full w-full overflow-visible">
+          <path d="M13 24 L22 28 L22 18 Z" fill="#1f3522" />
+          <circle cx="22" cy="13" r="4.4" fill="#1f3522" />
+          <path d="M22 18 L22 42" fill="none" stroke="#1f3522" strokeWidth="2.6" strokeLinecap="round" />
+          <g transform="translate(22 26)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                values="-26;24;-26"
+                dur="1.25s"
+                repeatCount="indefinite"
+                calcMode="spline"
+                keySplines="0.45 0 0.55 1; 0.45 0 0.55 1"
+              />
+              <path d="M0 0 L13 -5 L17 -18" fill="none" stroke="#1f3522" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          </g>
+          <g transform="translate(22 28)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                values="24;-26;24"
+                dur="1.25s"
+                repeatCount="indefinite"
+                calcMode="spline"
+                keySplines="0.45 0 0.55 1; 0.45 0 0.55 1"
+              />
+              <path d="M0 0 L-12 9" fill="none" stroke="#1f3522" strokeWidth="2.2" strokeLinecap="round" />
+            </g>
+          </g>
+          <g transform="translate(22 42)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                values="30;-32;30"
+                dur="1.25s"
+                repeatCount="indefinite"
+                calcMode="spline"
+                keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"
+              />
+              <path d="M0 0 L0 46" fill="none" stroke="#1f3522" strokeWidth="2.6" strokeLinecap="round" />
+            </g>
+          </g>
+          <g transform="translate(22 42)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                values="-32;30;-32"
+                dur="1.25s"
+                repeatCount="indefinite"
+                calcMode="spline"
+                keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"
+              />
+              <path d="M0 0 L0 46" fill="none" stroke="#1f3522" strokeWidth="2.6" strokeLinecap="round" />
+            </g>
+          </g>
         </svg>
       </div>
 
-      <div className="section-shell relative z-10 pt-12 pb-44 sm:pt-16 sm:pb-56">
+      <div className="section-shell relative z-10 pt-12 pb-20 sm:pt-16 sm:pb-24">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
           <div className="animate-fade-up lg:col-span-6">
             <h1 className="font-serif text-4xl leading-[1.03] font-normal tracking-tight text-ink sm:text-[3.75rem] lg:text-[4.15rem]">
