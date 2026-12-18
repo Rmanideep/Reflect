@@ -1066,7 +1066,16 @@ def build_report_pdf(
             for idx, bh in enumerate(items, start=1):
                 color_key = str(bh.get("color", "yellow")).lower()
                 ink_bg, badge_col, badge_label = HIGHLIGHT_INK.get(color_key, HIGHLIGHT_INK["yellow"])
-                stim = str(bh.get("stimulus_text") or f"{tt} Item {idx}").replace("PICTURE CONTEXT:", "Scene:").strip()
+                raw_stim = str(bh.get("stimulus_text") or "").replace("PICTURE CONTEXT:", "").strip()
+                if tt == "TAT":
+                    stim = f"Picture {idx:02d}"
+                elif tt == "WAT":
+                    stim = raw_stim.split("[")[0].strip()[:48] or f"Word {idx:02d}"
+                else:
+                    stim = raw_stim.split("[")[0].strip()
+                    if len(stim) > 140:
+                        stim = stim[:137].rstrip() + "..."
+                    stim = stim or f"{tt} {idx:02d}"
                 resp_txt = str(bh.get("response_text") or bh.get("full_response") or "[Skipped]")
                 quoted_txt = str(bh.get("quoted_text") or "")
                 obs = str(bh.get("observation") or "").strip()
@@ -1081,25 +1090,29 @@ def build_report_pdf(
                     if candidate_path.is_file():
                         img_path = candidate_path
 
-                pdf.ensure_space(80.0)
+                pdf.ensure_space(210.0 if img_path else 80.0)
                 pdf.draw_text(
-                    f"{idx:02d}. Question / Stimulus: {stim}   [{badge_label}]",
-                    fontsize=9.5,
-                    color=badge_col,
+                    f"{idx:02d}   {stim}",
+                    fontsize=11.0,
+                    color=INK,
                     fontname="hebo",
-                    gap_after=3.0,
+                    gap_after=1.0,
                 )
+                pdf.draw_text(badge_label, fontsize=8.0, color=badge_col, fontname="hebo", gap_after=6.0)
 
                 if img_path and img_path.is_file():
-                    pdf.ensure_space(78.0)
-                    img_rect = pymupdf.Rect(MARGIN_X, pdf.y, MARGIN_X + 110.0, pdf.y + 72.0)
+                    img_w = 250.0
+                    img_h = 168.0
+                    pdf.ensure_space(img_h + 12.0)
+                    frame = pymupdf.Rect(MARGIN_X, pdf.y, MARGIN_X + img_w, pdf.y + img_h)
+                    pdf.page.draw_rect(frame, color=LINE, fill=(0.97, 0.97, 0.96), width=0.6)
                     try:
-                        pdf.page.insert_image(img_rect, filename=str(img_path), keep_proportion=True)
-                        pdf.y += 76.0
+                        pdf.page.insert_image(frame, filename=str(img_path), keep_proportion=True)
                     except Exception:
-                        pass
+                        pdf.draw_text("Picture could not be placed.", fontsize=8.5, color=MUTED, gap_after=4.0)
+                    pdf.y += img_h + 8.0
 
-                pdf.draw_text("Candidate Response:", fontsize=8.5, color=MUTED, fontname="hebo", gap_after=2.0)
+                pdf.draw_text("Written answer", fontsize=8.0, color=MUTED, fontname="hebo", gap_after=2.0)
                 pdf.draw_response_with_marker(
                     full_response=resp_txt,
                     quoted_text=quoted_txt,
