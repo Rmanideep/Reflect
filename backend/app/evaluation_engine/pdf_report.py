@@ -233,13 +233,14 @@ class _PdfBuilder:
         fontname: str = "helv",
         gap_after: float = 4.0,
         link: str | None = None,
+        align: int = 0,
     ) -> None:
         safe = _ascii_safe(text)
         h = self.measure_height(safe, width, fontsize)
         self.ensure_space(h)
         rect = pymupdf.Rect(x, self.y, x + width, self.y + h + 8.0)
         draw_color = ACCENT if link else color
-        self.page.insert_textbox(rect, safe, fontsize=fontsize, fontname=fontname, color=draw_color, align=0)
+        self.page.insert_textbox(rect, safe, fontsize=fontsize, fontname=fontname, color=draw_color, align=align)
         if link:
             text_w = pymupdf.get_text_length(safe, fontname=fontname, fontsize=fontsize)
             underline_y = self.y + h + 1.0
@@ -619,7 +620,7 @@ class _PdfBuilder:
             footer = pymupdf.Rect(MARGIN_X, PAGE_H - 26.0, PAGE_W - MARGIN_X, PAGE_H - 10.0)
             pg.insert_textbox(
                 footer,
-                f"Reflect - SSB Psychological Assessment Dossier  |  Page {i} of {total}",
+                f"SSB Psych Evaluation Report  |  Page {i} of {total}",
                 fontsize=8.0,
                 fontname="helv",
                 color=MUTED,
@@ -641,6 +642,27 @@ class _PdfBuilder:
         return self.doc.tobytes()
 
 
+def _clip_words(text: str, limit: int = 16) -> str:
+    words = [part for part in (text or "").split() if part.strip()]
+    if len(words) <= limit:
+        return " ".join(words)
+    return " ".join(words[:limit]) + "..."
+
+
+def _olq_line(name: str, items: list[dict[str, Any]]) -> str:
+    """One bullet: the quality, where it showed, and a short piece of that answer."""
+    for item in items:
+        tagged = [str(olq) for olq in (item.get("potential_olqs") or [])]
+        if name not in tagged:
+            continue
+        test = str(item.get("test_type") or "").upper() or "Answer"
+        evidence = _clip_words(str(item.get("observation") or item.get("response_text") or ""))
+        if evidence:
+            return f"{name} — {test}. {evidence}"
+        return f"{name} — {test}"
+    return name
+
+
 def build_report_pdf(
     candidate_name: str,
     candidate_email: str,
@@ -659,16 +681,15 @@ def build_report_pdf(
     """Generate a clean 4-part SSB Psychologist PDF report with content-only phrase highlights."""
     pdf = _PdfBuilder()
 
-    # Header
-    pdf.draw_text("SSB PSYCHOLOGICAL ASSESSMENT REPORT", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
-    pdf.draw_text("Psychologist Evaluation & Personality Analysis", fontsize=17.0, color=INK, fontname="hebo", gap_after=4.0)
+    pdf.draw_text("SSB Psych Evaluation Report", fontsize=18.0, color=INK, fontname="hebo", gap_after=2.0)
     pdf.draw_text(
-        f"Candidate: {candidate_name or candidate_email} ({candidate_email})  |  Evaluated: {created_at.strftime('%d %b %Y, %H:%M UTC')}",
+        created_at.strftime("%d %B %Y, %H:%M UTC"),
         fontsize=9.0,
         color=MUTED,
         gap_after=6.0,
+        align=2,
     )
-    pdf.draw_divider(gap_before=2.0, gap_after=10.0)
+    pdf.draw_divider(gap_before=1.0, gap_after=10.0)
 
     constructive_items = [b for b in booklet_highlights if b.get("color") == "green"]
     flagged_items = [b for b in booklet_highlights if b.get("color") == "red"]
@@ -727,10 +748,80 @@ def build_report_pdf(
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
+    shown = exhibited_list + less_exhibited_list
+    if shown:
+        lead = exhibited_list[:3] or shown[:3]
+        quality_word = "quality" if len(shown) == 1 else "qualities"
+        pdf.draw_text("Strengths", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=2.0)
+        pdf.draw_text(
+            f"{len(shown)} {quality_word} showed up in practical answers. Clearest: {', '.join(lead)}.",
+            fontsize=9.2,
+            color=INK,
+            gap_after=3.0,
+        )
+        for name in shown[:8]:
+            pdf.draw_text(f"- {_olq_line(name, constructive_items)}", fontsize=9.0, color=INK, gap_after=2.0)
+        pdf.y += 4.0
+    else:
+        pdf.draw_text("Strengths", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=2.0)
+        pdf.draw_text("No quality appeared often enough to treat it as a strength.", fontsize=9.2, color=INK, gap_after=6.0)
+
+    weak = contradicted_list + shown_poorly_list
+    weak_items = flagged_items + neutral_items
+    pdf.draw_text("Weaknesses", fontsize=11.0, color=RED_INK, fontname="hebo", gap_after=2.0)
+    if weak or flagged_items or skipped_flags:
+        flagged_word = "answer was" if len(flagged_items) == 1 else "answers were"
+        blank_note = ""
+        if skipped_flags:
+            blank_note = (
+                ", and 1 was left blank."
+                if len(skipped_flags) == 1
+                else f", and {len(skipped_flags)} were left blank."
+            )
+        pdf.draw_text(
+            f"{len(flagged_items)} {flagged_word} flagged{blank_note}",
+            fontsize=9.2,
+            color=INK,
+            gap_after=3.0,
+        )
+        for name in weak[:8]:
+            pdf.draw_text(f"- {_olq_line(name, weak_items)}", fontsize=9.0, color=INK, gap_after=2.0)
+        if not weak and flagged_items:
+            for item in flagged_items[:4]:
+                test = str(item.get("test_type") or "").upper()
+                pdf.draw_text(
+                    f"- {test}. {_clip_words(str(item.get('observation') or item.get('response_text') or 'Left blank.'))}",
+                    fontsize=9.0,
+                    color=INK,
+                    gap_after=2.0,
+                )
+    else:
+        pdf.draw_text("No quality was shown poorly in this set.", fontsize=9.2, color=INK, gap_after=4.0)
+    pdf.y += 4.0
+
     length_rows = length_summary(booklet_highlights)
-    if any(int(row[2]) > 0 for row in length_rows):
-        pdf.draw_text("Length", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=3.0)
-        pdf.draw_table(["Type", "Okay", "Short"], length_rows, [90.0, 70.0, 70.0])
+    if length_rows:
+        pdf.draw_text("Length", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=3.0)
+        pdf.ensure_space(130.0)
+        note_x = MARGIN_X + 250.0
+        start_y = pdf.y
+        pdf.draw_table(["Type", "Okay", "Short"], length_rows, [78.0, 70.0, 70.0])
+        table_bottom = pdf.y
+        pdf.page.insert_textbox(
+            pymupdf.Rect(note_x, start_y, PAGE_W - MARGIN_X, start_y + 120.0),
+            "Okay\n"
+            "TAT: 100 to 150 words\n"
+            "WAT: more than 4 words\n"
+            "SRT: more than 9 words\n"
+            "SDT: 20 words or more\n\n"
+            "Short\n"
+            "Under that length, or blank.",
+            fontsize=8.4,
+            fontname="helv",
+            color=MUTED,
+            align=0,
+        )
+        pdf.y = max(table_bottom, start_y + 108.0)
 
     # SECTION 2: What the PIQ says, set beside what the tests showed
     pdf.draw_section_heading("Section 2", "Your PIQ and your test answers", min_follow_space=160.0)
