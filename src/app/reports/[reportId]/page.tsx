@@ -392,8 +392,9 @@ export default function ReportDetailPage() {
             <p className="mt-8 text-sm text-muted">Sign in to view this report.</p>
           ) : (
             <div className="mt-8 space-y-10">
-              <div className="border-b border-hairline pb-8">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="glass rounded-[1.75rem] p-6 sm:p-8">
+                <p className="type-kicker text-accent">Evaluation</p>
+                <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
                   <h1 className="type-page text-ink">Your reflection report</h1>
                   <div className="flex flex-wrap items-center gap-2 print:hidden">
                     <button
@@ -416,51 +417,39 @@ export default function ReportDetailPage() {
                   </div>
                 </div>
                 <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink">{report.summary}</p>
-                <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted">
-                  <span>
-                    {new Date(report.created_at).toLocaleString()}
-                  </span>
-                </div>
+                <p className="mt-3 text-sm text-muted">
+                  {new Date(report.created_at).toLocaleString()}
+                </p>
 
-                {/* Overall OLQ & Highlighter Tally */}
-                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-                  <div className="border border-hairline bg-subtle p-3.5">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
-                      OLQs Exhibited
-                    </p>
-                    <p className="mt-1 font-serif text-2xl text-accent">
-                      {report.recurring_olqs?.length ?? 0} / 15
+                <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  <div className="rounded-2xl bg-white/70 p-4">
+                    <p className="type-kicker text-muted">Qualities seen</p>
+                    <p className="mt-2 font-serif text-3xl text-accent">
+                      {report.recurring_olqs?.length ?? 0}
+                      <span className="text-lg text-muted"> / 15</span>
                     </p>
                   </div>
-                  <div className="border border-accent/30 bg-accent-mist/50 p-3.5">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-accent">
-                      Green · Qualities
-                    </p>
-                    <p className="mt-1 font-serif text-2xl text-accent">
+                  <div className="rounded-2xl bg-accent-mist/80 p-4">
+                    <p className="type-kicker text-accent">Clear lines</p>
+                    <p className="mt-2 font-serif text-3xl text-accent">
                       {(report.booklet_highlights ?? []).filter((b) => b.color === "green").length}
                     </p>
                   </div>
-                  <div className="border border-amber-300 bg-amber-50/50 p-3.5">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-amber-900">
-                      Yellow · Neutral
-                    </p>
-                    <p className="mt-1 font-serif text-2xl text-amber-900">
+                  <div className="rounded-2xl bg-amber-50 p-4">
+                    <p className="type-kicker text-amber-900">Neutral lines</p>
+                    <p className="mt-2 font-serif text-3xl text-amber-950">
                       {(report.booklet_highlights ?? []).filter((b) => b.color === "yellow").length}
                     </p>
                   </div>
-                  <div className="border border-red-300 bg-red-50/50 p-3.5">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-red-900">
-                      Red · Flagged
-                    </p>
-                    <p className="mt-1 font-serif text-2xl text-red-900">
+                  <div className="rounded-2xl bg-red-50 p-4">
+                    <p className="type-kicker text-red-900">Look again</p>
+                    <p className="mt-2 font-serif text-3xl text-red-950">
                       {(report.booklet_highlights ?? []).filter((b) => b.color === "red").length}
                     </p>
                   </div>
-                  <div className="border border-hairline bg-subtle p-3.5">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
-                      Skipped Cues
-                    </p>
-                    <p className="mt-1 font-serif text-2xl text-ink">
+                  <div className="rounded-2xl bg-white/70 p-4">
+                    <p className="type-kicker text-muted">Left blank</p>
+                    <p className="mt-2 font-serif text-3xl text-ink">
                       {report.skipped_flags?.length ?? 0}
                     </p>
                   </div>
@@ -481,7 +470,7 @@ export default function ReportDetailPage() {
                       return (
                         <div
                           key={`snap-${sec}`}
-                          className="border border-hairline bg-canvas px-3.5 py-2.5 text-xs"
+                          className="rounded-2xl bg-white/55 px-4 py-3 text-sm"
                         >
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-ink">{sec}</span>
@@ -512,10 +501,10 @@ export default function ReportDetailPage() {
                   const prevSkip = prevReport.skipped_flags?.length ?? 0;
                   const delta = (c: number, p: number) => (c - p > 0 ? `+${c - p}` : `${c - p}`);
                   return (
-                    <div className="mt-4 border border-hairline bg-subtle p-4">
+                    <div className="mt-4 rounded-2xl bg-white/55 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">
-                          Progress vs. Previous Attempt ({new Date(prevReport.created_at).toLocaleDateString()})
+                        <p className="type-kicker text-accent">
+                          Since {new Date(prevReport.created_at).toLocaleDateString()}
                         </p>
                         <Link
                           href={`/reports/${prevReport.report_id}`}

@@ -40,8 +40,9 @@ class GeminiFallbackTest(unittest.TestCase):
         chain = ordered_models("gemini-2.0-flash")
         self.assertEqual(chain[0], "gemini-2.0-flash")
         self.assertEqual(len(chain), len(set(chain)))
-        self.assertIn("gemini-2.5-flash", chain)
-        self.assertIn("gemini-1.5-flash-8b", chain)
+        self.assertLess(chain.index("gemini-3.8-flash"), chain.index("gemini-3.5-flash-lite"))
+        self.assertLess(chain.index("gemini-3.5-flash-lite"), chain.index("gemma-4-31b-it"))
+        self.assertEqual(chain[-1], "gemma-4-26b-a4b-it")
 
     def test_quota_and_missing_model_switch_but_a_bad_key_does_not(self) -> None:
         self.assertTrue(should_try_next_model(429, ""))
@@ -70,7 +71,7 @@ class GeminiFallbackTest(unittest.TestCase):
         )
         result = provider.generate_json("system", "user")
         self.assertEqual(seen[0], "gemini-3.5-flash-lite")
-        self.assertEqual(result.model_identifier, "gemini-2.5-flash")
+        self.assertEqual(result.model_identifier, "gemini-3.8-flash")
         self.assertEqual(result.content, '{"ok":true}')
 
 
