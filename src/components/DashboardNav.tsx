@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LogOut, User } from "lucide-react";
+import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/lib/auth";
 
@@ -20,12 +21,18 @@ export function DashboardNav() {
   const { user, loading, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
+      const target = e.target as Node;
+      if (
+        menuRef.current?.contains(target) ||
+        menuPanelRef.current?.contains(target)
+      ) {
+        return;
       }
+      setMenuOpen(false);
     }
     function handleEsc(e: KeyboardEvent) {
       if (e.key === "Escape") setMenuOpen(false);
@@ -117,40 +124,34 @@ export function DashboardNav() {
                 />
               </button>
 
-              {menuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Account menu"
-                  className="glass-strong absolute right-0 mt-2 w-48 origin-top-right rounded-2xl"
-                >
-                  <div className="border-b border-hairline px-3.5 py-2.5">
-                    <p className="truncate text-[11px] text-muted">
-                      {user.email}
-                    </p>
-                  </div>
-
-                  <div className="py-1">
-                    <Link
-                      role="menuitem"
-                      href="/profile"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center justify-between px-3.5 py-2 text-xs text-ink transition-colors hover:bg-white/50"
-                    >
-                      <span>My Profile</span>
-                      <User className="h-3.5 w-3.5 text-muted" strokeWidth={1.6} />
-                    </Link>
-                    <button
-                      role="menuitem"
-                      type="button"
-                      onClick={handleSignOut}
-                      className="flex w-full items-center justify-between px-3.5 py-2 text-left text-xs text-muted transition-colors hover:bg-white/50 hover:text-ink"
-                    >
-                      <span>Sign out</span>
-                      <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
-                    </button>
-                  </div>
+              <AnchoredMenu
+                open={menuOpen}
+                anchorRef={menuRef}
+                panelRef={menuPanelRef}
+                label="Account menu"
+              >
+                <div className="border-b border-hairline px-3.5 py-2.5">
+                  <p className="truncate text-xs text-muted">{user.email}</p>
                 </div>
-              )}
+                <Link
+                  role="menuitem"
+                  href="/profile"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-sm text-ink transition-colors hover:bg-white/70"
+                >
+                  <span>My Profile</span>
+                  <User className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} />
+                </Link>
+                <button
+                  role="menuitem"
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex w-full items-center justify-between gap-4 px-3.5 py-2.5 text-left text-sm text-muted transition-colors hover:bg-white/70 hover:text-ink"
+                >
+                  <span>Sign out</span>
+                  <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                </button>
+              </AnchoredMenu>
             </div>
           ) : (
             !loading && (

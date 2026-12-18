@@ -17,6 +17,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { Logo } from "@/components/Logo";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -50,6 +51,7 @@ export function WorkspaceShell({
   const [feedbackStatus, setFeedbackStatus] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -63,9 +65,14 @@ export function WorkspaceShell({
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
+      const target = e.target as Node;
+      if (
+        menuRef.current?.contains(target) ||
+        menuPanelRef.current?.contains(target)
+      ) {
+        return;
       }
+      setMenuOpen(false);
     }
     function handleEsc(e: KeyboardEvent) {
       if (e.key === "Escape") setMenuOpen(false);
@@ -256,32 +263,31 @@ export function WorkspaceShell({
                     strokeWidth={1.75}
                   />
                 </button>
-                {menuOpen && (
-                  <div
-                    role="menu"
-                    aria-label="Account menu"
-                    className="glass-strong absolute right-0 mt-2 w-44 rounded-2xl py-1"
+                <AnchoredMenu
+                  open={menuOpen}
+                  anchorRef={menuRef}
+                  panelRef={menuPanelRef}
+                  label="Account menu"
+                >
+                  <Link
+                    role="menuitem"
+                    href="/profile"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-sm text-ink transition-colors hover:bg-white/70"
                   >
-                    <Link
-                      role="menuitem"
-                      href="/profile"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center justify-between px-3.5 py-2 text-xs text-ink transition-colors hover:bg-subtle"
-                    >
-                      <span>My Profile</span>
-                      <User className="h-3.5 w-3.5 text-muted" strokeWidth={1.6} />
-                    </Link>
-                    <button
-                      role="menuitem"
-                      type="button"
-                      onClick={handleSignOut}
-                      className="flex w-full items-center justify-between px-3.5 py-2 text-left text-xs text-muted transition-colors hover:bg-subtle hover:text-ink"
-                    >
-                      <span>Sign out</span>
-                      <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
-                    </button>
-                  </div>
-                )}
+                    <span>My Profile</span>
+                    <User className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} />
+                  </Link>
+                  <button
+                    role="menuitem"
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex w-full items-center justify-between gap-4 px-3.5 py-2.5 text-left text-sm text-muted transition-colors hover:bg-white/70 hover:text-ink"
+                  >
+                    <span>Sign out</span>
+                    <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  </button>
+                </AnchoredMenu>
               </div>
             )}
           </div>
