@@ -69,6 +69,24 @@ class ReportHistoryItem(BaseModel):
     created_at: datetime
 
 
+def resolve_candidate_name(profile_name: str | None, piq_data: dict | None = None) -> str:
+    """Profile name first. If that is missing, use a name stored on the PIQ form."""
+    if profile_name and profile_name.strip():
+        return profile_name.strip()
+    if isinstance(piq_data, dict):
+        for key in ("candidate_name", "full_name", "name"):
+            value = piq_data.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+    return ""
+
+
+def calling_name(full_name: str | None) -> str:
+    """The name used in the personality overview. Vana Chanikya is addressed as Chanikya."""
+    parts = [part for part in (full_name or "").split() if part.strip()]
+    return parts[-1] if parts else ""
+
+
 def readable_candidate_summary(
     highlights: list[EvidenceHighlight],
     cross_test: CrossTestAnalysisResult,

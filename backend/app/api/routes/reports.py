@@ -13,7 +13,7 @@ from app.database.connection import get_db
 from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
 from app.database.models.identity import CandidateProfile, PIQProfile, User
 from app.evaluation_engine.pdf_report import build_report_pdf
-from app.evaluation_engine.reports import ReportHistoryItem, list_user_reports
+from app.evaluation_engine.reports import ReportHistoryItem, list_user_reports, resolve_candidate_name
 
 router = APIRouter(prefix="/api/v1/reports", tags=["Reports & History"])
 
@@ -150,10 +150,11 @@ def download_report_pdf(
         except json.JSONDecodeError:
             sidecar = {}
 
-    candidate_full_name = db.scalar(
-        select(CandidateProfile.full_name).where(CandidateProfile.user_id == current_user.id)
-    )
     piq = db.scalar(select(PIQProfile).where(PIQProfile.user_id == current_user.id))
+    candidate_full_name = resolve_candidate_name(
+        db.scalar(select(CandidateProfile.full_name).where(CandidateProfile.user_id == current_user.id)),
+        piq.structured_data if piq is not None else None,
+    )
     piq_summary: dict[str, str] | None = None
     if piq is not None:
         piq_summary = {

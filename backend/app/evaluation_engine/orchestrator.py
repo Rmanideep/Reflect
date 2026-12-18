@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.ai.providers.base import LLMProvider
 from app.ai.providers.registry import get_llm_provider
 from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
-from app.database.models.identity import CandidateProfile
+from app.database.models.identity import CandidateProfile, PIQProfile
 from app.evaluation_engine.critical_review import CriticalReviewAgent
 from app.evaluation_engine.cross_test import CrossTestAnalysisEngine, normalize_olq
 from app.evaluation_engine.evaluators.base import BaseTestEvaluator
@@ -17,7 +17,7 @@ from app.evaluation_engine.evaluators.sdt import SDTEvaluator
 from app.evaluation_engine.evaluators.srt import SRTEvaluator
 from app.evaluation_engine.evaluators.tat import TATEvaluator
 from app.evaluation_engine.evaluators.wat import WATEvaluator
-from app.evaluation_engine.reports import CandidateReport, ReportGenerationEngine
+from app.evaluation_engine.reports import CandidateReport, ReportGenerationEngine, resolve_candidate_name
 from app.evaluation_engine.schemas import (
     CommonEvidenceItem,
     EvaluatorOutput,
@@ -109,13 +109,18 @@ class EvaluationOrchestrator:
         personality_narrative: str | None = None
         active_provider = next(iter(evaluators.values())).provider
         if request.use_ai and active_provider is not None:
-            cand_name = (request.candidate_name or "").strip() or None
-            if cand_name is None and db is not None:
-                cand_name = db.scalar(
-                    select(CandidateProfile.full_name).where(
-                        CandidateProfile.user_id == request.user_id
+            profile_name = (request.candidate_name or "").strip() or None
+            piq_data = None
+            if db is not None:
+                if not profile_name:
+                    profile_name = db.scalar(
+                        select(CandidateProfile.full_name).where(
+                            CandidateProfile.user_id == request.user_id
+                        )
                     )
-                )
+                piq_row = db.scalar(select(PIQProfile).where(PIQProfile.user_id == request.user_id))
+                piq_data = piq_row.structured_data if piq_row is not None else None
+            cand_name = resolve_candidate_name(profile_name, piq_data) or None
             personality_narrative, ai_contradictions = self._synthesize_piq_and_personality(
                 provider=active_provider,
                 evaluator_outputs=evaluator_outputs,
@@ -215,8 +220,8 @@ class EvaluationOrchestrator:
             ]
             calling_name = candidate_name.split()[-1] if candidate_name else ""
             name_hint = (
-                f"The candidate is {candidate_name}. Call him {calling_name} in every paragraph. "
-                "Do not write 'the candidate'. "
+                f"This overview is about {calling_name}. Use the name {calling_name} in the overview. "
+                "Do not write 'you' or 'the candidate' in the overview. "
                 if candidate_name
                 else ""
             )

@@ -74,6 +74,44 @@ def _ascii_safe(text: str) -> str:
     )
 
 
+def word_count(text: str) -> int:
+    return len([part for part in (text or "").split() if part.strip()])
+
+
+# Minimum useful length. TAT stories read well at 100-150 words.
+# A WAT line must be more than 4 words. An SRT reaction must be more than 9.
+_LENGTH_MINIMUMS: dict[str, tuple[int, str]] = {
+    "TAT": (100, "A TAT story should be 100 to 150 words, with a start, what you did, and how it ended."),
+    "WAT": (5, "A WAT sentence should be more than 4 words."),
+    "SRT": (10, "An SRT reaction should be more than 9 words."),
+}
+
+
+def short_answer_notes(highlights: list[dict[str, Any]]) -> list[str]:
+    """Advice for answers that are shorter than the useful length for that test."""
+    notes: list[str] = []
+    seen: dict[str, int] = {}
+    for item in highlights:
+        test = str(item.get("test_type") or "").upper()
+        rule = _LENGTH_MINIMUMS.get(test)
+        if rule is None:
+            continue
+        minimum, _advice = rule
+        text = str(item.get("response_text") or "")
+        count = word_count(text)
+        if count >= minimum:
+            continue
+        seen[test] = seen.get(test, 0) + 1
+        label = {"TAT": "Picture", "WAT": "Word", "SRT": "Situation"}.get(test, test)
+        cue = str(item.get("stimulus_text") or "").split("[")[0].strip()
+        if test == "TAT" or len(cue) > 60:
+            cue = f"{label} {seen[test]}"
+        elif test == "WAT":
+            cue = cue or f"Word {seen[test]}"
+        notes.append(f"{test} {cue}: {count} word{'s' if count != 1 else ''}.")
+    return notes
+
+
 def _build_personality_paragraph(
     recurring_olqs: list[dict[str, Any]],
     constructive_count: int,
@@ -188,9 +226,8 @@ def _build_positives_paragraph(
     name = candidate_name or "The candidate"
     if not constructive_items:
         return (
-            f"{name} has not yet demonstrated consistent constructive, action-oriented patterns across the submitted "
-            "responses. Focus on grounding each story and reaction in specific, realistic personal action so positive "
-            "qualities become clearly visible across different test formats."
+            "You have not yet shown a repeated pattern of clear, practical action. "
+            "Write each story and reaction as something you would actually do, with a start and an ending."
         )
     tests_seen = sorted({str(b.get("test_type") or "") for b in constructive_items if b.get("test_type")})
     test_scope = ", ".join(tests_seen) if tests_seen else "multiple tests"
@@ -210,7 +247,7 @@ def _build_positives_paragraph(
         else ""
     )
     return (
-        f"{name} wrote {len(constructive_items)} response(s) in {test_scope} where the words themselves show a clear action."
+        f"You wrote {len(constructive_items)} response(s) in {test_scope} where your words show a clear action."
         f"{olq_note}{obs_sentence}"
     )
 
@@ -784,6 +821,19 @@ def build_report_pdf(
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
+    length_notes = short_answer_notes(booklet_highlights)
+    if length_notes:
+        pdf.draw_subheading_with_body(
+            "Length of your answers",
+            "A TAT story should be 100 to 150 words. A WAT sentence should be more than 4 words. "
+            "An SRT reaction should be more than 9 words. These answers are shorter than that:\n"
+            + "\n".join(f"- {note}" for note in length_notes[:24]),
+            title_color=ACCENT,
+            title_size=10.5,
+            body_size=9.0,
+            gap_after=8.0,
+        )
+
     pdf.draw_subheading_with_body(
         "Positives & Strengths Observed (Summary):",
         _build_positives_paragraph(
@@ -1022,7 +1072,7 @@ def build_report_pdf(
         gap_after=3.0,
     )
     pdf.draw_text(
-        f"Instead of memorizing stock TAT stories or WAT sentences, {candidate_name or 'the candidate'} should build these "
+        "Instead of memorizing stock TAT stories or WAT sentences, build these "
         "everyday habits so Officer-Like Qualities become natural instincts:",
         fontsize=9.0,
         color=MUTED,
@@ -1142,8 +1192,7 @@ def build_report_pdf(
 
     # SECTION 7: Conclusion & Way Forward (with Overall Standing & Motivation)
     pdf.draw_section_heading("Section 7", "Conclusion & Way Forward", min_follow_space=190.0)
-    first_name = (candidate_name or "Candidate").split()[0]
-    strong_focus = ", ".join(exhibited_list[:4]) if exhibited_list else "practical teamwork and composure"
+    strong_focus = ", ".join(exhibited_list[:4]) if exhibited_list else "practical action"
     growth_focus = ", ".join((contradicted_list + shown_poorly_list + missed_list)[:4]) or "consistency under pressure"
 
     total_scored = total_constructive_responses + total_flagged_responses + len(neutral_items)
@@ -1177,9 +1226,8 @@ def build_report_pdf(
     )
 
     pdf.draw_text(
-        f"{first_name}, true officer-like growth does not come from memorizing model stories or stock WAT sentences—it "
-        "comes from how steadily you observe, decide, take ownership, and support people in everyday life. Your profile "
-        f"already shows meaningful strengths in {strong_focus}, which gives you a genuine foundation to build upon.",
+        "Growth does not come from memorizing model stories. It comes from how steadily you observe, decide, "
+        f"and follow through. Where your writing was clearest, it showed {strong_focus}.",
         fontsize=9.5,
         color=INK,
         gap_after=6.0,

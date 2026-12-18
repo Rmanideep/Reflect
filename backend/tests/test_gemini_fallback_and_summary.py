@@ -7,7 +7,8 @@ import uuid
 from app.ai.providers.gemini_models import ordered_models, should_try_next_model
 from app.ai.providers.gemini_provider import GeminiProvider
 from app.evaluation_engine.cross_test import CrossTestAnalysisResult, RecurringOLQ, SkippedStimulusFlag
-from app.evaluation_engine.reports import EvidenceHighlight, readable_candidate_summary
+from app.evaluation_engine.pdf_report import short_answer_notes
+from app.evaluation_engine.reports import EvidenceHighlight, calling_name, readable_candidate_summary, resolve_candidate_name
 from app.evaluation_engine.schemas import ConfidenceLabel, EvidenceDirection
 
 
@@ -114,6 +115,22 @@ class ReadableSummaryTest(unittest.TestCase):
         self.assertIn("left blank", text)
         self.assertNotIn("teamwork", text.lower())
         self.assertNotIn("dependable", text.lower())
+
+    def test_short_answers_and_name_order(self) -> None:
+        notes = short_answer_notes([
+            {"test_type": "WAT", "stimulus_text": "FEAR", "response_text": "I ran away"},
+            {"test_type": "SRT", "stimulus_text": "A fire started.", "response_text": "He called for help"},
+            {"test_type": "TAT", "stimulus_text": "A bridge.", "response_text": " ".join(["word"] * 40)},
+            {"test_type": "WAT", "stimulus_text": "HELP", "response_text": "He stopped and walked the child to his parents"},
+        ])
+        joined = " ".join(notes)
+        self.assertIn("FEAR", joined)
+        self.assertIn("SRT", joined)
+        self.assertIn("TAT", joined)
+        self.assertNotIn("HELP", joined)
+        self.assertEqual(resolve_candidate_name("Vana Chanikya", {"name": "Other"}), "Vana Chanikya")
+        self.assertEqual(resolve_candidate_name("", {"candidate_name": "Chanikya"}), "Chanikya")
+        self.assertEqual(calling_name("Vana Chanikya"), "Chanikya")
 
 
 if __name__ == "__main__":
