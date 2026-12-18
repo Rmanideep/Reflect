@@ -265,6 +265,16 @@ export default function DashboardPage() {
     }
 
     let cancelled = false;
+    async function loadOne(reportId: string): Promise<void> {
+      try {
+        const detail = await apiFetch<ReportDetail>(`/api/v1/reports/${reportId}`);
+        if (!cancelled) {
+          setDetailsById((prev) => ({ ...prev, [reportId]: detail }));
+        }
+      } catch {
+        // Leave that attempt out of the chart if it cannot be loaded.
+      }
+    }
     async function loadDashboard() {
       setLoadingData(true);
       try {
@@ -273,28 +283,15 @@ export default function DashboardPage() {
         setReports(list);
 
         const completed = list.filter((r) => r.report_id);
-        if (completed.length > 0 && completed[0].report_id) {
-          setSelectedReportId(completed[0].report_id);
-        }
+        const firstId = completed[0]?.report_id ?? null;
+        if (firstId) setSelectedReportId(firstId);
+        if (!firstId) return;
 
-        const toFetch = completed.slice(0, 12);
-        const fetchedEntries = await Promise.all(
-          toFetch.map(async (r) => {
-            try {
-              const d = await apiFetch<ReportDetail>(`/api/v1/reports/${r.report_id}`);
-              return [r.report_id!, d] as const;
-            } catch {
-              return null;
-            }
-          }),
-        );
-        if (!cancelled) {
-          const map: Record<string, ReportDetail> = {};
-          for (const entry of fetchedEntries) {
-            if (entry) map[entry[0]] = entry[1];
-          }
-          setDetailsById(map);
-        }
+        await loadOne(firstId);
+        if (cancelled) return;
+        setLoadingData(false);
+        const rest = completed.slice(1, 8).map((r) => r.report_id).filter((id): id is string => Boolean(id));
+        await Promise.all(rest.map((id) => loadOne(id)));
       } catch {
         // Empty dashboard if offline or unauthenticated
       } finally {

@@ -70,6 +70,38 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+const USER_CACHE_KEY = "reflect_user_cache";
+
+function readCachedUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(USER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthUser;
+    return parsed?.email ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(next: AuthUser | null): void {
+  if (typeof window === "undefined") return;
+  if (!next) {
+    window.localStorage.removeItem(USER_CACHE_KEY);
+    return;
+  }
+  window.localStorage.setItem(USER_CACHE_KEY, JSON.stringify(next));
+}
+
+function rememberUser(next: AuthUser): AuthUser {
+  writeCachedUser(next);
+  return next;
+}
+
+function warmBackend(): void {
+  if (typeof window === "undefined") return;
+  void fetch("/health", { cache: "no-store", keepalive: true }).catch(() => undefined);
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -78,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async () => {
     const token = getStoredToken();
     if (!token) {
+      writeCachedUser(null);
       setUser(null);
       setLoading(false);
       return;
@@ -85,12 +118,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const me = await apiFetch<AuthUser>("/api/v1/auth/me");
       const savedAvatar = me.avatar_url || readSavedGoogleAvatar(me.email);
-      setUser({ ...me, avatar_url: savedAvatar });
+      setUser(rememberUser({ ...me, avatar_url: savedAvatar }));
     } catch (err) {
       // Only clear the token when the backend explicitly rejects it (401/403),
       // never on transient cold-start/5xx/network errors.
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
         setStoredToken(null);
+        writeCachedUser(null);
         setUser(null);
       }
     } finally {
@@ -99,7 +133,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refreshUser();
+    const token = getStoredToken();
+    const cached = token ? readCachedUser() : null;
+    if (cached) {
+      setUser(cached);
+      setLoading(false);
+    }
+    warmBackend();
+    void refreshUser();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") warmBackend();
+    }, 4 * 60 * 1000);
+    return () => window.clearInterval(timer);
   }, [refreshUser]);
 
   const login = useCallback(async (email: string, password: string) => {
@@ -109,7 +154,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     setStoredToken(res.access_token);
     const savedAvatar = res.user.avatar_url || readSavedGoogleAvatar(res.user.email);
-    setUser({ ...res.user, avatar_url: savedAvatar });
+    setUser(rememberUser({ ...res.user, avatar_url: savedAvatar }));
   }, []);
 
   const signup = useCallback(async (payload: SignupPayload) => {
@@ -118,7 +163,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify(payload),
     });
     setStoredToken(res.access_token);
-    setUser(res.user);
+    setUser(rememberUser(res.user));
   }, []);
 
   const loginWithGoogle = useCallback(async (credential: string) => {
@@ -134,14 +179,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       );
     }
     setStoredToken(res.access_token);
-    setUser({
-      ...res.user,
-      avatar_url: res.user.avatar_url || picture || readSavedGoogleAvatar(res.user.email),
-    });
+    setUser(
+      rememberUser({
+        ...res.user,
+        avatar_url: res.user.avatar_url || picture || readSavedGoogleAvatar(res.user.email),
+      }),
+    );
   }, []);
 
   const logout = useCallback(() => {
     setStoredToken(null);
+    writeCachedUser(null);
     setUser(null);
   }, []);
 

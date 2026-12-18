@@ -17,11 +17,30 @@ from app.database.models.identity import User
 _bearer_scheme = HTTPBearer(auto_error=False)
 
 
+# Existing accounts used a fixed 200k rounds. New hashes store the round count
+# so sign-in stays quick on a small server without invalidating old passwords.
+_LEGACY_ITERATIONS = 200_000
+_PASSWORD_ITERATIONS = 60_000
+
+
 def hash_password(password: str) -> str:
     """Hash a password using PBKDF2-HMAC-SHA256 with a random 16-byte salt."""
     salt = secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 200_000)
-    return f"pbkdf2_sha256${salt.hex()}${digest.hex()}"
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt,
+        _PASSWORD_ITERATIONS,
+    )
+    return f"pbkdf2_sha256${_PASSWORD_ITERATIONS}${salt.hex()}${digest.hex()}"
+
+
+def password_needs_rehash(stored_hash: str | None) -> bool:
+    """True when a verified password is still on the slower legacy hash."""
+    if not stored_hash:
+        return False
+    parts = stored_hash.split("$")
+    return len(parts) == 3 and parts[0] == "pbkdf2_sha256"
 
 
 def verify_password(password: str, stored_hash: str | None) -> bool:
@@ -29,11 +48,24 @@ def verify_password(password: str, stored_hash: str | None) -> bool:
     if not stored_hash or "$" not in stored_hash:
         return False
     parts = stored_hash.split("$")
-    if len(parts) != 3 or parts[0] != "pbkdf2_sha256":
+    if parts[0] != "pbkdf2_sha256":
         return False
-    salt = bytes.fromhex(parts[1])
-    expected = bytes.fromhex(parts[2])
-    actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 200_000)
+    try:
+        if len(parts) == 3:
+            iterations = _LEGACY_ITERATIONS
+            salt = bytes.fromhex(parts[1])
+            expected = bytes.fromhex(parts[2])
+        elif len(parts) == 4:
+            iterations = int(parts[1])
+            if iterations < 20_000 or iterations > 2_000_000:
+                return False
+            salt = bytes.fromhex(parts[2])
+            expected = bytes.fromhex(parts[3])
+        else:
+            return False
+    except ValueError:
+        return False
+    actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
     return hmac.compare_digest(actual, expected)
 
 

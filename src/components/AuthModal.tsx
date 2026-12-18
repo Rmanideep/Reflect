@@ -115,7 +115,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   handleGoogleCredentialRef.current = handleGoogleCredential;
 
   useEffect(() => {
-    if (!mode || !GOOGLE_CLIENT_ID) return;
+    if (!mode || !GOOGLE_CLIENT_ID || forgotStep !== "none") return;
     let cancelled = false;
 
     function mountButton() {
@@ -147,6 +147,11 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         logo_alignment: "center",
         width,
       });
+      host.querySelectorAll<HTMLElement>("div, iframe").forEach((node) => {
+        node.style.width = "100%";
+        node.style.height = "100%";
+        node.style.maxWidth = "none";
+      });
     }
 
     if (window.google?.accounts?.id) {
@@ -175,7 +180,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
       cancelled = true;
       script.removeEventListener("load", onScriptLoad);
     };
-  }, [mode]);
+  }, [mode, forgotStep]);
 
   if (!mode) return null;
 
@@ -588,24 +593,49 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         </form>
         )}
 
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-hairline" />
-          <span className="text-xs text-muted">or</span>
-          <div className="h-px flex-1 bg-hairline" />
-        </div>
+        {forgotStep === "none" && (
+          <>
+            <div className="my-5 flex items-center gap-3">
+              <div className="h-px flex-1 bg-hairline" />
+              <span className="text-xs text-muted">or</span>
+              <div className="h-px flex-1 bg-hairline" />
+            </div>
 
-        {GOOGLE_CLIENT_ID ? (
-          <div
-            ref={googleButtonRef}
-            className={`flex min-h-11 w-full justify-center ${submitting ? "pointer-events-none opacity-50" : ""}`}
-          />
-        ) : (
-          <p className="text-center text-xs text-red-700">
-            Google Sign-In is not configured yet. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID and
-            GOOGLE_CLIENT_ID.
-          </p>
+            {GOOGLE_CLIENT_ID ? (
+              <div className={`relative min-h-11 w-full ${submitting ? "pointer-events-none opacity-50" : ""}`}>
+                <div className="btn-secondary pointer-events-none w-full" aria-hidden="true">
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                    />
+                  </svg>
+                  Continue with Google
+                </div>
+                <div ref={googleButtonRef} className="absolute inset-0 z-10 overflow-hidden opacity-0" />
+              </div>
+            ) : (
+              <p className="text-center text-xs text-red-700">
+                Google Sign-In is not configured yet. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID and
+                GOOGLE_CLIENT_ID.
+              </p>
+            )}
+          </>
         )}
 
+        {forgotStep === "none" && (
         <p className="mt-5 border-t border-hairline pt-5 text-xs text-muted">
           {mode === "login" ? (
             <>
@@ -631,6 +661,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
             </>
           )}
         </p>
+        )}
       </div>
     </div>
   );

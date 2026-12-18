@@ -42,7 +42,7 @@ def send_report_ready_email(recipient_email: str, report_id: str) -> bool:
     )
 
     try:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=8) as server:
             server.starttls()
             if settings.smtp_user and settings.smtp_password:
                 server.login(settings.smtp_user, settings.smtp_password)
@@ -73,7 +73,7 @@ def send_password_reset_email(recipient_email: str, code: str) -> bool:
     )
 
     try:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=8) as server:
             server.starttls()
             if settings.smtp_user and settings.smtp_password:
                 server.login(settings.smtp_user, settings.smtp_password)
@@ -116,7 +116,7 @@ def send_feedback_email(
     )
 
     try:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=8) as server:
             server.starttls()
             if settings.smtp_user and settings.smtp_password:
                 server.login(settings.smtp_user, settings.smtp_password)

@@ -4,6 +4,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { API_BASE } from "@/lib/api";
 
+interface FeedbackRow {
+  id: string;
+  sender_name: string;
+  sender_email: string;
+  category: string;
+  message: string;
+  email_sent: boolean;
+  created_at: string;
+}
+
 interface AdminUserRow {
   user_id: string;
   email: string;
@@ -18,6 +28,7 @@ interface AdminUserRow {
 export default function AdminPage() {
   const [secret, setSecret] = useState("");
   const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [grantingEmail, setGrantingEmail] = useState<string | null>(null);
   const [creditsToAdd, setCreditsToAdd] = useState<number>(1);
@@ -43,6 +54,12 @@ export default function AdminPage() {
       }
       const data = (await res.json()) as AdminUserRow[];
       setUsers(data);
+      const notesRes = await fetch(`${API_BASE}/api/v1/auth/admin/feedback`, {
+        headers: { "X-Admin-Secret": secret.trim() },
+      });
+      if (notesRes.ok) {
+        setFeedback((await notesRes.json()) as FeedbackRow[]);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load users.");
     } finally {
@@ -165,6 +182,27 @@ export default function AdminPage() {
         {notice && (
           <div className="mt-4 rounded-lg border border-accent/30 bg-accent/5 px-4 py-3 text-xs font-medium text-accent">
             {notice}
+          </div>
+        )}
+
+        {feedback.length > 0 && (
+          <div className="mt-6 glass rounded-[1.75rem] p-5">
+            <h2 className="font-serif text-xl font-normal text-ink">Feedback</h2>
+            <ul className="mt-4 space-y-4">
+              {feedback.map((note) => (
+                <li key={note.id} className="border-t border-hairline pt-4 first:border-t-0 first:pt-0">
+                  <p className="text-xs font-medium text-ink">
+                    {note.sender_name} · {note.category}
+                    <span className="ml-2 font-normal text-muted">
+                      {note.created_at.slice(0, 16).replace("T", " ")}
+                      {note.email_sent ? "" : " · saved"}
+                    </span>
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-muted">{note.sender_email}</p>
+                  <p className="mt-2 text-sm text-ink">{note.message}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 

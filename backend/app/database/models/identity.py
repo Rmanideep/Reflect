@@ -78,3 +78,20 @@ class PIQProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="piq_profile")
+
+
+class FeedbackMessage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Feedback a signed-in candidate sent from the workspace."""
+
+    __tablename__ = "feedback_messages"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    sender_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    sender_email: Mapped[str] = mapped_column(String(320), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    email_sent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

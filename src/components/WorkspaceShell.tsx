@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { Logo } from "@/components/Logo";
-import { ApiError, apiFetch } from "@/lib/api";
+import { ApiError, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 const WORKSPACE_LINKS = [
@@ -47,8 +47,6 @@ export function WorkspaceShell({
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackCategory, setFeedbackCategory] = useState("Suggestion");
   const [feedbackMessage, setFeedbackMessage] = useState("");
-  const [feedbackSending, setFeedbackSending] = useState(false);
-  const [feedbackStatus, setFeedbackStatus] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
@@ -96,29 +94,38 @@ export function WorkspaceShell({
     router.push("/");
   }
 
-  async function handleSubmitFeedback(e: React.FormEvent) {
+  function handleSubmitFeedback(e: React.FormEvent) {
     e.preventDefault();
-    if (feedbackSending || feedbackMessage.trim().length < 5) return;
-    setFeedbackSending(true);
-    setFeedbackError(null);
-    setFeedbackStatus(null);
-    try {
-      const res = await apiFetch<{ message?: string }>("/api/v1/auth/feedback", {
-        method: "POST",
-        body: JSON.stringify({
-          category: feedbackCategory,
-          message: feedbackMessage.trim(),
-        }),
-      });
-      setFeedbackStatus(res.message || "Thank you! Your feedback has been sent.");
-      setFeedbackMessage("");
-    } catch (err) {
-      setFeedbackError(
-        err instanceof ApiError ? err.message : "Could not send feedback.",
-      );
-    } finally {
-      setFeedbackSending(false);
+    const message = feedbackMessage.trim();
+    if (message.length < 5) {
+      setFeedbackError("Add a few words first.");
+      return;
     }
+    const category = feedbackCategory;
+    const token = getStoredToken();
+    setFeedbackError(null);
+    setFeedbackMessage("");
+    setFeedbackOpen(false);
+    void fetch("/inbox/feedback", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ category, message }),
+      signal: AbortSignal.timeout(12000),
+    })
+      .then(async (res) => {
+        if (res.ok) return;
+        const data = (await res.json().catch(() => ({}))) as { detail?: string };
+        throw new ApiError(data.detail || "Could not send feedback.", res.status);
+      })
+      .catch(() => {
+        setFeedbackCategory(category);
+        setFeedbackMessage(message);
+        setFeedbackError("Could not send that. Try once more.");
+        setFeedbackOpen(true);
+      });
   }
 
   return (
@@ -217,7 +224,6 @@ export function WorkspaceShell({
               <button
                 type="button"
                 onClick={() => {
-                  setFeedbackStatus(null);
                   setFeedbackError(null);
                   setFeedbackOpen(true);
                 }}
@@ -329,16 +335,11 @@ export function WorkspaceShell({
           aria-label="Send feedback or suggestion"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1c1e]/35 px-4 backdrop-blur-md print:hidden"
         >
-          <div className="glass-modal w-full max-w-md rounded-[1.75rem] p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="font-serif text-2xl font-normal text-ink">
-                  Feedback &amp; Suggestions
-                </h2>
-                <p className="mt-1 text-xs text-muted">
-                  Sending as <span className="font-medium text-ink">{user.full_name || user.email}</span> ({user.email})
-                </p>
-              </div>
+          <div className="glass-modal w-full max-w-md rounded-[1.75rem] p-8">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-serif text-3xl font-normal tracking-tight text-ink">
+                Feedback
+              </h2>
               <button
                 type="button"
                 aria-label="Close feedback modal"
@@ -349,71 +350,44 @@ export function WorkspaceShell({
               </button>
             </div>
 
-            <form onSubmit={handleSubmitFeedback} className="mt-5 space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-ink">
-                  Type
-                </label>
-                <div className="mt-1.5 flex gap-2">
-                  {["Suggestion", "Bug Report", "Feedback"].map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setFeedbackCategory(cat)}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        feedbackCategory === cat
-                          ? "border-accent bg-accent text-white"
-                          : "border-white/70 bg-white/50 text-muted hover:text-ink"
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
+            <form onSubmit={handleSubmitFeedback} className="mt-6 space-y-5">
+              <div className="flex flex-wrap gap-2">
+                {["Suggestion", "Bug Report", "Feedback"].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setFeedbackCategory(cat)}
+                    className={`rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+                      feedbackCategory === cat
+                        ? "border-accent bg-accent text-white"
+                        : "border-white/70 bg-white/50 text-ink hover:border-ink/20"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
               </div>
 
-              <div>
-                <label
-                  htmlFor="workspace-feedback-msg"
-                  className="block text-xs font-medium text-ink"
-                >
-                  Message
-                </label>
-                <textarea
-                  id="workspace-feedback-msg"
-                  required
-                  minLength={5}
-                  rows={4}
-                  value={feedbackMessage}
-                  onChange={(e) => setFeedbackMessage(e.target.value)}
-                  placeholder="Share a suggestion, issue, or what would help your SSB prep..."
-                  className="field mt-1.5 text-xs leading-relaxed"
-                />
-              </div>
+              <textarea
+                id="workspace-feedback-msg"
+                aria-label="Feedback message"
+                rows={5}
+                value={feedbackMessage}
+                onChange={(e) => {
+                  setFeedbackMessage(e.target.value);
+                  if (feedbackError) setFeedbackError(null);
+                }}
+                placeholder="What should we change?"
+                className="field text-sm leading-relaxed"
+              />
 
               {feedbackError && (
-                <p className="text-xs text-red-700">{feedbackError}</p>
-              )}
-              {feedbackStatus && (
-                <p className="text-xs font-medium text-accent">{feedbackStatus}</p>
+                <p className="text-sm text-red-700">{feedbackError}</p>
               )}
 
-              <div className="flex items-center justify-end gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setFeedbackOpen(false)}
-                  className="rounded-full border border-white/70 px-3.5 py-2 text-xs font-medium text-muted hover:text-ink"
-                >
-                  Close
-                </button>
-                <button
-                  type="submit"
-                  disabled={feedbackSending || feedbackMessage.trim().length < 5}
-                  className="rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
-                >
-                  {feedbackSending ? "Sending..." : "Send Feedback"}
-                </button>
-              </div>
+              <button type="submit" className="btn-primary w-full">
+                Send
+              </button>
             </form>
           </div>
         </div>

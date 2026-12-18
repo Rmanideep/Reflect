@@ -1,12 +1,14 @@
+import hmac
 import json
 import secrets
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,10 +18,11 @@ from app.core.security import (
     create_access_token,
     get_current_user,
     hash_password,
+    password_needs_rehash,
     verify_password,
 )
-from app.database.connection import get_db
-from app.database.models.identity import CandidateProfile, User
+from app.database.connection import SessionLocal, get_db
+from app.database.models.identity import CandidateProfile, FeedbackMessage, User
 from app.notifications.email import send_feedback_email, send_password_reset_email
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication & Account"])
@@ -132,6 +135,9 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password.",
         )
+    if password_needs_rehash(user.hashed_password):
+        user.hashed_password = hash_password(payload.password)
+        db.commit()
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -387,20 +393,106 @@ class FeedbackRequest(BaseModel):
 def submit_feedback(
     payload: FeedbackRequest,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    x_mail_via: str | None = Header(default=None, alias="X-Mail-Via"),
 ) -> dict[str, object]:
-    """Send logged-in candidate feedback/suggestions with their name and email."""
+    """Save logged-in candidate feedback, then email it without holding the response."""
     sender_name = (
         current_user.profile.full_name.strip()
         if current_user.profile and current_user.profile.full_name
         else current_user.email
     )
-    sent = send_feedback_email(
+    category = payload.category.strip()
+    message = payload.message.strip()
+    sender_email = current_user.email
+    row = FeedbackMessage(
+        user_id=current_user.id,
         sender_name=sender_name,
         sender_email=current_user.email,
-        category=payload.category.strip(),
-        message=payload.message.strip(),
+        category=category,
+        message=message,
+        email_sent=False,
     )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+
+    # The website host sends mail itself when it can. Otherwise try SMTP here
+    # after the response, so the button does not wait on a blocked mail port.
+    if x_mail_via != "app":
+        feedback_id = row.id
+
+        def _deliver() -> None:
+            sent = send_feedback_email(
+                sender_name=sender_name,
+                sender_email=sender_email,
+                category=category,
+                message=message,
+            )
+            if not sent:
+                return
+            with SessionLocal() as session:
+                saved = session.get(FeedbackMessage, feedback_id)
+                if saved is None:
+                    return
+                saved.email_sent = True
+                session.commit()
+
+        threading.Thread(target=_deliver, daemon=True).start()
+
     return {
-        "email_sent": sent,
-        "message": "Thank you! Your feedback has been sent.",
+        "id": str(row.id),
+        "email_sent": False,
+        "message": "Thanks, we saved your feedback.",
+        "sender_name": sender_name,
+        "sender_email": sender_email,
     }
+
+
+@router.post("/feedback/{feedback_id}/sent")
+def mark_feedback_sent(
+    feedback_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    """Record that the website host delivered this feedback email."""
+    row = db.get(FeedbackMessage, feedback_id)
+    if row is None or row.user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Feedback not found.")
+    row.email_sent = True
+    db.commit()
+    return {"email_sent": True}
+
+
+@router.get("/admin/feedback")
+def list_feedback(
+    db: Session = Depends(get_db),
+    x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret"),
+) -> list[dict[str, object]]:
+    """List saved feedback for the site owner."""
+    settings = get_settings()
+    if not settings.admin_secret:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin feedback is disabled.",
+        )
+    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, settings.admin_secret):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid admin secret.",
+        )
+    rows = db.scalars(
+        select(FeedbackMessage).order_by(FeedbackMessage.created_at.desc()).limit(100)
+    ).all()
+    return [
+        {
+            "id": str(row.id),
+            "sender_name": row.sender_name,
+            "sender_email": row.sender_email,
+            "category": row.category,
+            "message": row.message,
+            "email_sent": row.email_sent,
+            "created_at": row.created_at.isoformat(),
+        }
+        for row in rows
+    ]
