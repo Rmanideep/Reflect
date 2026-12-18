@@ -117,7 +117,10 @@ export function WorkspaceShell({
   return (
     <div className="flex min-h-screen text-ink print:block print:bg-white">
       {/* Persistent glass left sidebar */}
-      <aside className="glass-sidebar sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col justify-between overflow-hidden rounded-[1.75rem] text-white lg:flex print:hidden">
+      <aside
+        className="glass-sidebar sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col justify-between overflow-hidden rounded-[1.75rem] text-white lg:flex print:hidden"
+        style={{ viewTransitionName: "workspace-sidebar" }}
+      >
         <div>
           <div className="flex h-16 items-center border-b border-white/10 px-5">
             <Link
@@ -183,7 +186,10 @@ export function WorkspaceShell({
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4 print:hidden">
+        <header
+          className="sticky top-0 z-30 px-3 pt-3 sm:px-4 print:hidden"
+          style={{ viewTransitionName: "workspace-topbar" }}
+        >
           <div className="glass-nav flex h-14 items-center justify-between rounded-full px-4 sm:h-16 sm:px-5">
           <div className="flex items-center gap-4">
             <Link

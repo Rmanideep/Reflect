@@ -45,7 +45,10 @@ export function DashboardNav() {
   }
 
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
+    <header
+      className="sticky top-0 z-40 px-3 pt-3 sm:px-5"
+      style={{ viewTransitionName: "test-nav" }}
+    >
       <div className="glass-nav mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full px-4 sm:h-16 sm:px-5">
         <div className="flex items-center gap-8">
           <Link

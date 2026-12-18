@@ -72,6 +72,10 @@ h3 {
   font-optical-sizing: auto;
 }
 
+section[id] {
+  scroll-margin-top: 5.5rem;
+}
+
 .font-serif {
   letter-spacing: -0.028em;
 }
@@ -259,10 +263,82 @@ h3 {
   animation: pulseSoft 2.2s ease-in-out infinite;
 }
 
+/* Route changes: old page eases out, new page rises in. Chrome stays put. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(.page-exit) {
+  animation: 160ms cubic-bezier(0.4, 0, 1, 1) both page-leave;
+}
+
+::view-transition-new(.page-enter) {
+  animation: 420ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both page-arrive;
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes page-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+::view-transition-group(site-nav),
+::view-transition-group(workspace-sidebar),
+::view-transition-group(workspace-topbar),
+::view-transition-group(test-nav) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-nav),
+::view-transition-old(workspace-sidebar),
+::view-transition-old(workspace-topbar),
+::view-transition-old(test-nav) {
+  display: none;
+}
+
+::view-transition-new(site-nav),
+::view-transition-new(workspace-sidebar),
+::view-transition-new(workspace-topbar),
+::view-transition-new(test-nav) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .animate-fade-up,
   .animate-pulse-soft {
     animation: none;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }
 

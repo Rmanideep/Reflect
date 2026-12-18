@@ -37,8 +37,35 @@ export function Navbar({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  function moveToSection(
+    event: React.MouseEvent<HTMLAnchorElement>,
+    closeMenu = false,
+  ) {
+    const href = event.currentTarget.getAttribute("href") ?? "";
+    if (!href.startsWith("#")) return;
+    const target = document.getElementById(href.slice(1));
+    if (!target) return;
+    event.preventDefault();
+    if (closeMenu) setMobileOpen(false);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const scroll = () => {
+      target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    };
+    if (closeMenu) {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(scroll));
+    } else {
+      scroll();
+    }
+    if (window.location.hash !== href) {
+      window.history.pushState(null, "", href);
+    }
+  }
+
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
+    <header
+      className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4"
+      style={{ viewTransitionName: "site-nav" }}
+    >
       <div className="glass-nav relative mx-auto flex h-14 max-w-7xl items-center justify-between overflow-hidden rounded-full px-4 sm:h-16 sm:px-6">
         <div
           aria-hidden="true"
@@ -62,6 +89,7 @@ export function Navbar({
               <a
                 key={link.href}
                 href={link.href}
+                onClick={(event) => moveToSection(event)}
                 className="text-sm font-medium text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
               >
                 {link.label}
@@ -121,7 +149,7 @@ export function Navbar({
               <a
                 key={link.href}
                 href={link.href}
-                onClick={() => setMobileOpen(false)}
+                onClick={(event) => moveToSection(event, true)}
                 className="text-sm font-medium text-muted transition-colors hover:text-ink"
               >
                 {link.label}
