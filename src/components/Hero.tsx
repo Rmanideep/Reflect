@@ -16,62 +16,79 @@ export function Hero({
 
   return (
     <section className="relative overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 [mask-image:linear-gradient(to_bottom,black_0%,black_78%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_0%,black_78%,transparent_100%)] sm:h-56"
-      >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 sm:h-56">
         <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="h-full w-full">
+          <defs>
+            <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
+              <stop offset="0%" stopColor="#1f3522" stopOpacity="0.13" />
+              <stop offset="78%" stopColor="#1f3522" stopOpacity="0.08" />
+              <stop offset="94%" stopColor="#1f3522" stopOpacity="0.02" />
+              <stop offset="100%" stopColor="#1f3522" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
+              <stop offset="0%" stopColor="#1f3522" stopOpacity="0.2" />
+              <stop offset="76%" stopColor="#1f3522" stopOpacity="0.11" />
+              <stop offset="94%" stopColor="#1f3522" stopOpacity="0.03" />
+              <stop offset="100%" stopColor="#1f3522" stopOpacity="0" />
+            </linearGradient>
+          </defs>
           <path
-            d="M0,200 C220,192 420,176 640,156 C860,136 1040,118 1220,92 C1340,74 1400,68 1440,52 L1440,200 Z"
-            fill="#1f3522"
-            fillOpacity="0.07"
+            d="M0,176 L140,148 L240,162 L420,124 L530,140 L720,92 L830,110 L1040,54 L1150,72 L1360,22 L1440,8 L1440,200 L0,200 Z"
+            fill="url(#ridge-far)"
           />
           <path
-            d="M0,200 C200,194 420,184 640,168 C860,150 1040,132 1220,108 C1340,90 1400,84 1440,70 L1440,200 Z"
-            fill="#1f3522"
-            fillOpacity="0.12"
+            d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26 L1440,200 L0,200 Z"
+            fill="url(#ridge-near)"
           />
         </svg>
-        <div className="ridge-climber absolute h-14 w-8 -translate-x-1/2">
+        <div className="ridge-climber absolute h-16 w-9 -translate-x-1/2">
           <svg viewBox="0 0 40 78" className="climber-figure h-full w-full overflow-visible">
             <path d="M10 18 h8 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-8 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z" fill="#1f3522" />
             <path d="M14 16 C11 17 10 24 11 34 C12 37 22 37 23 34 C24 24 22 17 18 16 Z" fill="#1f3522" />
             <circle cx="18" cy="11" r="4.4" fill="#1f3522" />
             <path d="M14.2 9.2 a4 4 0 0 1 7.6 0" fill="none" stroke="#1f3522" strokeWidth="1.6" strokeLinecap="round" />
-            <g transform="translate(18 20)" fill="none" stroke="#1f3522" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+            <g transform="translate(20 21)" fill="none" stroke="#1f3522" strokeLinecap="round" strokeLinejoin="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="22;-32;22" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                <path d="M0 0 L7 -2 L9 -13" />
-              </g>
-            </g>
-            <g transform="translate(17 22)" fill="none" stroke="#1f3522" strokeWidth="3.2" strokeLinecap="round">
-              <g>
-                <animateTransform attributeName="transform" type="rotate" values="-24;18;-24" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                <path d="M0 0 L-7 8" />
-              </g>
-            </g>
-            <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.6" strokeLinecap="round">
-              <g>
-                <animateTransform attributeName="transform" type="rotate" values="28;-18;2;28" keyTimes="0;0.5;0.75;1" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.35 0 0.65 1; 0.42 0 0.2 1" />
-                <path d="M0 0 L0 13" />
-                <g transform="translate(0 13)">
+                <animateTransform attributeName="transform" type="rotate" values="24;34;24" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                <path d="M0 0 L10 10" strokeWidth="3.2" />
+                <g transform="translate(10 10)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="4;8;46;4" keyTimes="0;0.5;0.75;1" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.3 0 0.7 1; 0.45 0 0.2 1" />
-                    <path d="M0 0 L0 16" />
-                    <path d="M0 16 L5 17" strokeWidth="3.2" />
+                    <animateTransform attributeName="transform" type="rotate" values="4;22;4" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
+                    <path d="M0 -6 L11 44" stroke="#121f14" strokeWidth="2.6" />
+                    <circle cx="0" cy="-6" r="1.8" fill="#121f14" stroke="none" />
+                    <circle cx="0" cy="0" r="1.7" fill="#1f3522" stroke="none" />
                   </g>
                 </g>
               </g>
             </g>
-            <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.6" strokeLinecap="round">
+            <g transform="translate(15 22)" fill="none" stroke="#1f3522" strokeWidth="3.1" strokeLinecap="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="-18;2;28;-18" keyTimes="0;0.25;0.5;1" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.65 1; 0.42 0 0.2 1; 0.42 0 0.58 1" />
+                <animateTransform attributeName="transform" type="rotate" values="26;-22;26" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+                <path d="M0 0 L-8 10" />
+              </g>
+            </g>
+            <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.5" strokeLinecap="round">
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="22;-16;22" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
                 <path d="M0 0 L0 13" />
                 <g transform="translate(0 13)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="8;46;4;8" keyTimes="0;0.25;0.5;1" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.3 0 0.7 1; 0.45 0 0.2 1; 0.42 0 0.58 1" />
-                    <path d="M0 0 L0 16" />
-                    <path d="M0 16 L5 17" strokeWidth="3.2" />
+                    <animateTransform attributeName="transform" type="rotate" values="6;16;6" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                    <path d="M0 0 L0 15" />
+                    <path d="M0 15 L6 16.2" strokeWidth="3.2" />
+                  </g>
+                </g>
+              </g>
+            </g>
+            <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.5" strokeLinecap="round">
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="-16;22;-16" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                <path d="M0 0 L0 13" />
+                <g transform="translate(0 13)">
+                  <g>
+                    <animateTransform attributeName="transform" type="rotate" values="14;6;14" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                    <path d="M0 0 L0 15" />
+                    <path d="M0 15 L6 16.2" strokeWidth="3.2" />
                   </g>
                 </g>
               </g>

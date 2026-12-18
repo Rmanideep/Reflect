@@ -244,16 +244,18 @@ section[id] {
 }
 
 @keyframes ridge-walk {
-  0% { left: 2%; bottom: 1%; opacity: 0; }
-  12% { left: 11%; bottom: 2%; opacity: 1; }
-  22% { left: 22%; bottom: 4%; }
-  33% { left: 33%; bottom: 7%; }
-  44% { left: 44%; bottom: 12%; }
-  56% { left: 56%; bottom: 18%; }
-  66% { left: 66%; bottom: 26%; }
-  80% { left: 80%; bottom: 38%; }
-  92% { left: 92%; bottom: 51%; opacity: 1; }
-  100% { left: 98%; bottom: 60%; opacity: 0; }
+  0% { left: 1%; bottom: 2%; opacity: 0; }
+  6% { left: 6%; bottom: 6%; opacity: 1; }
+  12.5% { left: 12.5%; bottom: 13%; }
+  20% { left: 20%; bottom: 7%; }
+  32.6% { left: 32.6%; bottom: 24%; }
+  39.6% { left: 39.6%; bottom: 17%; }
+  53.5% { left: 53.5%; bottom: 40%; }
+  60.4% { left: 60.4%; bottom: 32%; }
+  75.7% { left: 75.7%; bottom: 59%; }
+  82.6% { left: 82.6%; bottom: 51%; }
+  96.5% { left: 96.5%; bottom: 76%; opacity: 1; }
+  100% { left: 99%; bottom: 83%; opacity: 0; }
 }
 
 .ridge-climber {
@@ -262,12 +264,12 @@ section[id] {
 
 .climber-figure {
   transform-origin: 50% 100%;
-  animation: climb-bob 1.8s ease-in-out infinite;
+  animation: climb-bob 1.6s ease-in-out infinite;
 }
 
 @keyframes climb-bob {
-  0%, 100% { transform: rotate(-11deg) translateY(0.5px); }
-  45% { transform: rotate(-11deg) translateY(-1.5px); }
+  0%, 100% { transform: rotate(-4deg) translateY(0.5px); }
+  50% { transform: rotate(-3deg) translateY(-1.5px); }
 }
 
 @keyframes pulseSoft {
