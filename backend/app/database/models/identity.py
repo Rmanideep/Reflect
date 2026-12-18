@@ -1,10 +1,10 @@
 from datetime import datetime
 import uuid
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, JSON, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, utc_now
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -13,9 +13,15 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "users"
 
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False, index=True)
+    email_canonical: Mapped[str | None] = mapped_column(String(320), unique=True, nullable=True, index=True)
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     consent_accepted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    email_verify_code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    email_verify_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    phone_e164: Mapped[str | None] = mapped_column(String(16), unique=True, nullable=True, index=True)
+    phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     profile: Mapped["CandidateProfile | None"] = relationship(
         back_populates="user",
@@ -95,3 +101,36 @@ class FeedbackMessage(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     category: Mapped[str] = mapped_column(String(40), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     email_sent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class FreeReportPhone(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A verified Indian mobile that has already claimed the one free evaluation."""
+
+    __tablename__ = "free_report_phones"
+
+    phone_e164: Mapped[str] = mapped_column(String(16), unique=True, nullable=False, index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    claimed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class PhoneOtpChallenge(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Rate-limited SMS challenge used only when claiming the free evaluation."""
+
+    __tablename__ = "phone_otp_challenges"
+
+    phone_e164: Mapped[str] = mapped_column(String(16), unique=True, nullable=False, index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    send_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

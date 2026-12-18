@@ -193,7 +193,7 @@ def evaluate_saved_session(
         )
         return _run_with_optional_fallback(request, db, fallback_to_deterministic)
     finally:
-        release_in_flight_credit(current_user.id)
+        release_in_flight_credit(current_user.id, db)
 
 
 def _run_battery_background(
@@ -209,7 +209,7 @@ def _run_battery_background(
             except Exception as exc:  # pragma: no cover - background safety net
                 logger.exception("Background battery evaluation failed: %s", exc)
             finally:
-                release_in_flight_credit(request.user_id)
+                release_in_flight_credit(request.user_id, bg_db)
                 gc.collect()
 
 
@@ -340,7 +340,7 @@ def evaluate_test_battery(
             use_ai=payload.use_ai,
         )
     except Exception:
-        release_in_flight_credit(current_user.id)
+        release_in_flight_credit(current_user.id, db)
         raise
     if payload.async_mode:
         background_tasks.add_task(
@@ -356,4 +356,4 @@ def evaluate_test_battery(
     try:
         return _run_with_optional_fallback(request, db, payload.fallback_to_deterministic)
     finally:
-        release_in_flight_credit(current_user.id)
+        release_in_flight_credit(current_user.id, db)

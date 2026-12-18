@@ -250,21 +250,31 @@ export default function TestRunnerPage() {
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [showEscEndPrompt, setShowEscEndPrompt] = useState(false);
   const [evalLockedPrice, setEvalLockedPrice] = useState<number | null>(null);
+  const [evalNeedsPhone, setEvalNeedsPhone] = useState(false);
 
   useEffect(() => {
     if (mode !== "evaluation" || authLoading || !user) {
       setEvalLockedPrice(null);
+      setEvalNeedsPhone(false);
       return;
     }
     let cancelled = false;
-    apiFetch<{ can_start_evaluation: boolean; price_inr: number }>("/api/v1/billing/entitlement")
+    apiFetch<{
+      can_start_evaluation: boolean;
+      price_inr: number;
+      phone_verification_required?: boolean;
+    }>("/api/v1/billing/entitlement")
       .then((ent) => {
         if (!cancelled) {
+          setEvalNeedsPhone(Boolean(ent.phone_verification_required));
           setEvalLockedPrice(ent.can_start_evaluation ? null : ent.price_inr);
         }
       })
       .catch(() => {
-        if (!cancelled) setEvalLockedPrice(null);
+        if (!cancelled) {
+          setEvalLockedPrice(null);
+          setEvalNeedsPhone(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -2093,13 +2103,15 @@ export default function TestRunnerPage() {
                 {mode === "evaluation" && evalLockedPrice !== null ? (
                   <div className="space-y-3 rounded-lg border border-hairline bg-subtle p-5">
                     <p className="text-xs font-medium text-ink">
-                      Your 1 free psychological evaluation has been used. Unlock another full evaluation for ₹{evalLockedPrice}. Practice remains free.
+                      {evalNeedsPhone
+                        ? "Verify your Indian mobile number on the evaluation page before starting the free report."
+                        : `Your 1 free psychological evaluation has been used. Unlock another full evaluation for ₹{evalLockedPrice}. Practice remains free.`}
                     </p>
                     <Link
                       href="/evaluation"
                       className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                     >
-                      Unlock Evaluation · ₹{evalLockedPrice}
+                      {evalNeedsPhone ? "Verify mobile number" : `Unlock Evaluation · ₹${evalLockedPrice}`}
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>

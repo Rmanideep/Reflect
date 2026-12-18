@@ -59,7 +59,7 @@ interface AuthModalProps {
 
 export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const router = useRouter();
-  const { login, signup, loginWithGoogle } = useAuth();
+  const { login, signup, verifyEmail, resendVerification, loginWithGoogle } = useAuth();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -72,6 +72,9 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [forgotStep, setForgotStep] = useState<"none" | "request" | "reset">("none");
+  const [verifyStep, setVerifyStep] = useState(false);
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
   const [resetCode, setResetCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [resetMessage, setResetMessage] = useState<string | null>(null);
@@ -83,6 +86,9 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     setError(null);
     setForgotStep("none");
     setResetMessage(null);
+    setVerifyStep(false);
+    setVerifyCode("");
+    setVerifyMessage(null);
   }, [mode]);
 
   const handleGoogleCredential = useCallback(
@@ -114,7 +120,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   handleGoogleCredentialRef.current = handleGoogleCredential;
 
   useEffect(() => {
-    if (!mode || !GOOGLE_CLIENT_ID || forgotStep !== "none") return;
+    if (!mode || !GOOGLE_CLIENT_ID || forgotStep !== "none" || verifyStep) return;
     let cancelled = false;
 
     function mountButton() {
@@ -179,7 +185,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
       cancelled = true;
       script.removeEventListener("load", onScriptLoad);
     };
-  }, [mode, forgotStep]);
+  }, [mode, forgotStep, verifyStep]);
 
   if (!mode) return null;
 
@@ -250,25 +256,46 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     try {
       if (mode === "login") {
         await login(email, password);
-      } else {
-        await signup({
-          full_name: fullName,
-          email,
-          password,
-          gender: gender || undefined,
-          attempt_status: attemptStatus || undefined,
-          target_entry: targetEntry.trim() || undefined,
-          consent_accepted: consentAccepted,
-        });
+        onClose();
+        router.push("/dashboard");
+        return;
       }
-      onClose();
-      router.push("/dashboard");
+      const pending = await signup({
+        full_name: fullName,
+        email,
+        password,
+        gender: gender || undefined,
+        attempt_status: attemptStatus || undefined,
+        target_entry: targetEntry.trim() || undefined,
+        consent_accepted: consentAccepted,
+      });
+      setVerifyStep(true);
+      setVerifyMessage(
+        pending.dev_code
+          ? `${pending.message} (Code: ${pending.dev_code})`
+          : pending.message,
+      );
     } catch (err) {
-      setError(
+      const message =
         err instanceof ApiError
           ? err.message
-          : "Authentication failed. Please try again.",
-      );
+          : "Authentication failed. Please try again.";
+      if (mode === "login" && message === "Verify your email before signing in.") {
+        setVerifyStep(true);
+        setVerifyMessage("Enter the verification code sent to your email.");
+        try {
+          const pending = await resendVerification(email);
+          setVerifyMessage(
+            pending.dev_code
+              ? `${pending.message} (Code: ${pending.dev_code})`
+              : pending.message,
+          );
+        } catch {
+          // Keep the verification step even if the resend fails.
+        }
+        return;
+      }
+      setError(message);
     } finally {
       setSubmitting(false);
     }
@@ -297,9 +324,11 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         <h2 className="font-serif text-2xl font-normal tracking-tight text-ink sm:text-3xl">
           {forgotStep !== "none"
             ? "Recover your account."
-            : mode === "login"
-              ? "Welcome back."
-              : "Create your account."}
+            : verifyStep
+              ? "Verify your email."
+              : mode === "login"
+                ? "Welcome back."
+                : "Create your account."}
         </h2>
 
         {resetMessage && !resetMessage.startsWith("A reset code was sent") && (
@@ -317,7 +346,95 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           </div>
         )}
 
-        {forgotStep !== "none" ? (
+        {verifyStep ? (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError(null);
+              setSubmitting(true);
+              try {
+                await verifyEmail(email, verifyCode);
+                onClose();
+                router.push("/dashboard");
+              } catch (err) {
+                setError(
+                  err instanceof ApiError
+                    ? err.message
+                    : "Could not verify that code.",
+                );
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+            className="mt-6 space-y-5"
+          >
+            <div className="rounded-2xl border border-hairline bg-white/70 px-4 py-4">
+              <p className="text-sm text-muted">Code sent to</p>
+              <p className="mt-1 font-mono text-base font-medium tracking-wide text-ink">
+                {inboxEnding(email)}
+              </p>
+              <p className="mt-1 text-sm text-muted">Expires in 15 minutes.</p>
+              {verifyMessage && (
+                <p className="mt-2 text-sm leading-relaxed text-ink">{verifyMessage}</p>
+              )}
+            </div>
+            <div>
+              <label
+                htmlFor="verify-code"
+                className="block text-sm font-medium text-ink"
+              >
+                Verification code
+              </label>
+              <input
+                id="verify-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                minLength={6}
+                maxLength={6}
+                value={verifyCode}
+                onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="Enter the code"
+                className={`field mt-2 text-center font-mono text-lg ${verifyCode ? "tracking-[0.45em]" : ""}`}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary w-full disabled:opacity-50"
+            >
+              {submitting ? "Please wait..." : "Verify email"}
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={async () => {
+                setError(null);
+                setSubmitting(true);
+                try {
+                  const pending = await resendVerification(email);
+                  setVerifyMessage(
+                    pending.dev_code
+                      ? `${pending.message} (Code: ${pending.dev_code})`
+                      : pending.message,
+                  );
+                } catch (err) {
+                  setError(
+                    err instanceof ApiError
+                      ? err.message
+                      : "Could not resend the verification code.",
+                  );
+                } finally {
+                  setSubmitting(false);
+                }
+              }}
+              className="btn-secondary w-full"
+            >
+              Resend code
+            </button>
+          </form>
+        ) : forgotStep !== "none" ? (
           <form onSubmit={handleForgotSubmit} className="mt-6 space-y-5">
             {forgotStep === "request" ? (
               <div>
@@ -610,7 +727,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         </form>
         )}
 
-        {forgotStep === "none" && (
+        {forgotStep === "none" && !verifyStep && (
           <>
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-hairline" />
@@ -652,7 +769,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           </>
         )}
 
-        {forgotStep === "none" && (
+        {forgotStep === "none" && !verifyStep && (
         <p className="mt-5 border-t border-hairline pt-5 text-xs text-muted">
           {mode === "login" ? (
             <>
