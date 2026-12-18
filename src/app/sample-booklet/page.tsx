@@ -138,12 +138,12 @@ export default function SampleBookletPage() {
             <div
               role="group"
               aria-label="Booklet view mode"
-              className="inline-flex rounded-sm border border-hairline bg-subtle p-1"
+              className="inline-flex rounded-full border border-hairline bg-white/50 p-1"
             >
               <button
                 type="button"
                 onClick={() => setViewMode("sample")}
-                className={`rounded-sm px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                   viewMode === "sample"
                     ? "bg-accent text-white"
                     : "text-muted hover:text-ink"
@@ -154,7 +154,7 @@ export default function SampleBookletPage() {
               <button
                 type="button"
                 onClick={() => setViewMode("blank")}
-                className={`rounded-sm px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                   viewMode === "blank"
                     ? "bg-accent text-white"
                     : "text-muted hover:text-ink"
@@ -167,7 +167,7 @@ export default function SampleBookletPage() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-sm bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
+              className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
             >
               <Printer className="h-3.5 w-3.5" />
               Print / Save as PDF

@@ -9,13 +9,10 @@ export function CallToAction({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   return (
-    <section
-      id="get-started"
-      className="border-t border-hairline bg-canvas py-16 sm:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-6 sm:px-10">
+    <section id="get-started" className="py-16 sm:py-24">
+      <div className="section-shell">
         <Reveal>
-          <div className="mx-auto max-w-2xl text-center">
+          <div className="glass mx-auto max-w-3xl rounded-[2rem] px-6 py-12 text-center sm:px-12">
           <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
             Get your psych eval today. Know what you are.
           </h2>
@@ -28,7 +25,7 @@ export function CallToAction({
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
-                className="group inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="btn-primary group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Get your psych eval today
                 <ArrowRight
@@ -39,7 +36,7 @@ export function CallToAction({
             ) : (
               <Link
                 href="/signup"
-                className="group inline-flex items-center gap-2 rounded-sm bg-accent px-5 py-3 text-sm font-medium text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.985]"
+                className="btn-primary group"
               >
                 Get your psych eval today
                 <ArrowRight

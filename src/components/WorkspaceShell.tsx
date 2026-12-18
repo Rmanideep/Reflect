@@ -115,16 +115,16 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-subtle text-ink print:block print:bg-canvas">
-      {/* Persistent Dark Interactive Left Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col justify-between border-r border-white/10 bg-[#172519] text-white lg:flex print:hidden">
+    <div className="flex min-h-screen text-ink print:block print:bg-white">
+      {/* Persistent glass left sidebar */}
+      <aside className="glass-sidebar sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col justify-between overflow-hidden rounded-[1.75rem] text-white lg:flex print:hidden">
         <div>
           <div className="flex h-16 items-center border-b border-white/10 px-5">
             <Link
               href="/dashboard"
               className="group inline-flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/25 bg-[#edf1eb] shadow-xs transition-transform duration-200 group-hover:scale-105">
+              <span className="flex h-9 w-9 items-center justify-center rounded-2xl border border-white/25 bg-white/90 shadow-xs transition-transform duration-200 group-hover:scale-105">
                 <Logo className="h-5 w-5 text-ink" />
               </span>
               <span className="flex flex-col leading-none">
@@ -148,9 +148,9 @@ export function WorkspaceShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`group flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm transition-all duration-150 ${
+                  className={`group flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm transition-all duration-150 ${
                     isActive
-                      ? "border-l-2 border-l-[#d4a024] bg-white/12 font-medium text-white shadow-xs"
+                      ? "bg-white/16 font-medium text-white shadow-xs"
                       : "text-white/70 hover:translate-x-0.5 hover:bg-white/8 hover:text-white"
                   }`}
                 >
@@ -183,13 +183,14 @@ export function WorkspaceShell({
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between bg-subtle/95 px-6 backdrop-blur-sm sm:px-8 print:hidden">
+        <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4 print:hidden">
+          <div className="glass-nav flex h-14 items-center justify-between rounded-full px-4 sm:h-16 sm:px-5">
           <div className="flex items-center gap-4">
             <Link
               href="/dashboard"
               className="group inline-flex items-center gap-2.5 lg:hidden"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#dce3d8] bg-[#edf1eb]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-2xl border border-white/70 bg-white/70">
                 <Logo className="h-4 w-4 text-ink" />
               </span>
               <span className="font-serif text-lg font-semibold tracking-tight text-ink">
@@ -208,7 +209,7 @@ export function WorkspaceShell({
                   setFeedbackOpen(true);
                 }}
                 aria-label="Send feedback or suggestion"
-                className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent"
               >
                 <MessageSquare className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
                 <span className="hidden sm:inline">Feedback</span>
@@ -253,7 +254,7 @@ export function WorkspaceShell({
                   <div
                     role="menu"
                     aria-label="Account menu"
-                    className="absolute right-0 mt-2 w-44 rounded-lg border border-hairline bg-canvas py-1 shadow-[0_6px_24px_rgba(0,0,0,0.06)]"
+                    className="glass-strong absolute right-0 mt-2 w-44 rounded-2xl py-1"
                   >
                     <Link
                       role="menuitem"
@@ -278,12 +279,13 @@ export function WorkspaceShell({
               </div>
             )}
           </div>
+          </div>
         </header>
 
         {/* Mobile Nav */}
         <nav
           aria-label="Mobile navigation"
-          className="flex items-center gap-4 overflow-x-auto border-b border-hairline bg-canvas px-6 py-2.5 lg:hidden print:hidden"
+          className="glass mx-3 mt-2 flex items-center gap-4 overflow-x-auto rounded-full px-4 py-2.5 lg:hidden print:hidden"
         >
           {WORKSPACE_LINKS.map((item) => {
             const isActive =
@@ -313,9 +315,9 @@ export function WorkspaceShell({
           role="dialog"
           aria-modal="true"
           aria-label="Send feedback or suggestion"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs print:hidden"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1c1e]/35 px-4 backdrop-blur-md print:hidden"
         >
-          <div className="w-full max-w-md rounded-xl border border-hairline bg-canvas p-6 shadow-2xl">
+          <div className="glass-modal w-full max-w-md rounded-[1.75rem] p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="font-serif text-2xl font-normal text-ink">
@@ -329,7 +331,7 @@ export function WorkspaceShell({
                 type="button"
                 aria-label="Close feedback modal"
                 onClick={() => setFeedbackOpen(false)}
-                className="rounded-md p-1 text-muted hover:bg-subtle hover:text-ink"
+                className="rounded-full p-1.5 text-muted hover:bg-white/60 hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -346,10 +348,10 @@ export function WorkspaceShell({
                       key={cat}
                       type="button"
                       onClick={() => setFeedbackCategory(cat)}
-                      className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                         feedbackCategory === cat
                           ? "border-accent bg-accent text-white"
-                          : "border-hairline bg-canvas text-muted hover:text-ink"
+                          : "border-white/70 bg-white/50 text-muted hover:text-ink"
                       }`}
                     >
                       {cat}
@@ -373,7 +375,7 @@ export function WorkspaceShell({
                   value={feedbackMessage}
                   onChange={(e) => setFeedbackMessage(e.target.value)}
                   placeholder="Share a suggestion, issue, or what would help your SSB prep..."
-                  className="mt-1.5 w-full rounded-md border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink focus:border-accent focus:outline-none"
+                  className="field mt-1.5 text-xs leading-relaxed"
                 />
               </div>
 
@@ -388,14 +390,14 @@ export function WorkspaceShell({
                 <button
                   type="button"
                   onClick={() => setFeedbackOpen(false)}
-                  className="rounded-md border border-hairline px-3.5 py-2 text-xs font-medium text-muted hover:text-ink"
+                  className="rounded-full border border-white/70 px-3.5 py-2 text-xs font-medium text-muted hover:text-ink"
                 >
                   Close
                 </button>
                 <button
                   type="submit"
                   disabled={feedbackSending || feedbackMessage.trim().length < 5}
-                  className="rounded-md bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                  className="rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
                 >
                   {feedbackSending ? "Sending..." : "Send Feedback"}
                 </button>

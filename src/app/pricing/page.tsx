@@ -132,7 +132,7 @@ export default function PricingPage() {
     <WorkspaceShell>
       <div className="mx-auto max-w-5xl px-6 py-8 sm:px-8 sm:py-10">
         {/* Header + Credit Balance */}
-        <div className="flex flex-col justify-between gap-5 border-b border-hairline pb-6 sm:flex-row sm:items-end">
+        <div className="glass flex flex-col justify-between gap-5 rounded-[1.75rem] p-6 sm:flex-row sm:items-end">
           <div>
             <h1 className="font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
               Evaluation Pricing
@@ -148,7 +148,7 @@ export default function PricingPage() {
           </div>
 
           {!loading && entitlement && (
-            <div className="flex items-center gap-3 rounded-xl border border-hairline bg-canvas px-4 py-3">
+            <div className="flex items-center gap-3 glass rounded-[1.75rem] px-4 py-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50">
                 <StackedGoldCoins className="h-5 w-5" />
               </span>
@@ -181,7 +181,7 @@ export default function PricingPage() {
         {/* Pricing Cards */}
         <div className="mt-8 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
           {/* Free Practice */}
-          <div className="flex flex-col justify-between rounded-xl border border-hairline bg-canvas p-7">
+          <div className="flex flex-col justify-between glass rounded-[1.75rem] p-7">
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -218,7 +218,7 @@ export default function PricingPage() {
             <div className="mt-8 pt-2">
               <Link
                 href="/practice"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-hairline bg-canvas px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30 hover:bg-subtle"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30 hover:bg-subtle"
               >
                 Open Practice
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
@@ -227,7 +227,7 @@ export default function PricingPage() {
           </div>
 
           {/* 1 Credit = 1 Full Psych Evaluation */}
-          <div className="flex flex-col justify-between rounded-xl border border-[#1f3522] bg-[#1f3522] p-7 text-white">
+          <div className="flex flex-col justify-between glass-tint rounded-[1.75rem] p-7 text-white">
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -298,7 +298,7 @@ export default function PricingPage() {
           aria-label="Razorpay test checkout"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm rounded-xl border border-hairline bg-canvas p-6 shadow-2xl">
+          <div className="w-full max-w-sm glass rounded-[1.75rem] p-6 shadow-2xl">
             <p className="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">
               Razorpay Test Checkout
             </p>
@@ -315,7 +315,7 @@ export default function PricingPage() {
                 type="button"
                 disabled={payLoading}
                 onClick={handleConfirmSandboxPayment}
-                className="flex-1 rounded-md bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-60"
+                className="flex-1 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-60"
               >
                 {payLoading ? "Verifying..." : "Pay & Unlock"}
               </button>

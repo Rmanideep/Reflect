@@ -23,11 +23,8 @@ const steps = [
 
 export function HowItWorksSection() {
   return (
-    <section
-      id="how-it-works"
-      className="border-t border-hairline bg-subtle py-16 sm:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-6 sm:px-10">
+    <section id="how-it-works" className="py-16 sm:py-24">
+      <div className="section-shell">
         <Reveal>
           <div className="max-w-xl">
             <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
@@ -41,9 +38,9 @@ export function HowItWorksSection() {
             {steps.map((item) => (
               <div
                 key={item.step}
-                className="group relative border border-hairline bg-canvas p-7 transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:shadow-sm"
+                className="glass group relative rounded-[1.75rem] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center border border-accent/25 bg-accent/5 font-mono text-xs font-semibold text-accent transition-colors duration-200 group-hover:bg-accent group-hover:text-white">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-accent/25 bg-accent/5 font-mono text-xs font-semibold text-accent transition-colors duration-200 group-hover:bg-accent group-hover:text-white">
                   {item.step}
                 </span>
                 <h3 className="mt-5 font-serif text-2xl font-normal tracking-tight text-ink">

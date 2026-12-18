@@ -238,7 +238,7 @@ export default function EvaluationPage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
       <div className="animate-fade-up space-y-6">
-        <div className="flex flex-col gap-6 rounded-xl border border-hairline bg-canvas p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-6 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
             <h1 className="font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
               Comprehensive Assessment Overview
@@ -249,7 +249,7 @@ export default function EvaluationPage() {
           <div
             role="group"
             aria-label="Evaluation timing mode"
-            className="inline-flex shrink-0 self-start rounded-lg border border-hairline bg-subtle p-1 sm:self-auto"
+            className="inline-flex shrink-0 self-start rounded-full border border-white/70 bg-white/45 p-1 sm:self-auto"
           >
             <button
               type="button"
@@ -278,7 +278,7 @@ export default function EvaluationPage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
           {/* Test Sections */}
-          <div className="overflow-hidden rounded-xl border border-hairline bg-canvas lg:col-span-7">
+          <div className="overflow-hidden glass rounded-[1.75rem] lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent bg-accent px-7 py-5 text-white">
               <h2 className="text-lg font-semibold tracking-tight text-white sm:text-xl">
                 Test Sections
@@ -307,7 +307,7 @@ export default function EvaluationPage() {
 
           {/* Guidelines, PIQ Requirement & Begin */}
           <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-xl border border-hairline bg-canvas p-6">
+            <div className="glass rounded-[1.75rem] p-6">
               <h2 className="font-serif text-xl font-normal tracking-tight text-ink">
                 Instructions &amp; Guidelines
               </h2>
@@ -339,7 +339,7 @@ export default function EvaluationPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-hairline bg-canvas p-6">
+            <div className="glass rounded-[1.75rem] p-6">
               {authLoading || checkingPiq ? (
                 <p className="mt-3 text-xs text-muted">
                   Checking PIQ status...
@@ -351,7 +351,7 @@ export default function EvaluationPage() {
                   </p>
                   <Link
                     href="/login"
-                    className="inline-flex items-center gap-2 rounded-sm bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+                    className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                   >
                     Sign in to continue
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -366,7 +366,7 @@ export default function EvaluationPage() {
                   </p>
                   <Link
                     href={activeEvalRoute}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-sm bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                   >
                     Resume Evaluation
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
@@ -394,7 +394,7 @@ export default function EvaluationPage() {
                     type="button"
                     disabled={payLoading}
                     onClick={handleStartPayment}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
                   >
                     {payLoading
                       ? "Opening Razorpay..."
@@ -428,7 +428,7 @@ export default function EvaluationPage() {
                   )}
                   <Link
                     href={`/tests/tat?mode=evaluation&timed=${isTimed}`}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                   >
                     Begin Evaluation
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
@@ -460,7 +460,7 @@ export default function EvaluationPage() {
           aria-label="Razorpay test checkout"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm rounded-xl border border-hairline bg-canvas p-6 shadow-2xl">
+          <div className="w-full max-w-sm glass rounded-[1.75rem] p-6 shadow-2xl">
             <p className="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">
               Razorpay Test Checkout
             </p>
@@ -479,7 +479,7 @@ export default function EvaluationPage() {
                 type="button"
                 disabled={payLoading}
                 onClick={handleConfirmSandboxPayment}
-                className="flex-1 rounded-md bg-accent px-4 py-2.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-60"
+                className="flex-1 rounded-full bg-accent px-4 py-2.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-60"
               >
                 {payLoading ? "Verifying..." : `Pay ₹${sandboxOrder.price_inr} (Test)`}
               </button>

@@ -11,11 +11,8 @@ export function PricingSection({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   return (
-    <section
-      id="pricing"
-      className="border-t border-hairline bg-subtle py-16 sm:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-6 sm:px-10">
+    <section id="pricing" className="py-16 sm:py-24">
+      <div className="section-shell">
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
@@ -32,7 +29,7 @@ export function PricingSection({
         <Reveal delay={100}>
           <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Free Practice Plan */}
-            <div className="flex flex-col justify-between border border-hairline bg-canvas p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
+            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="font-serif text-2xl font-normal text-ink">
@@ -69,14 +66,14 @@ export function PricingSection({
                   <button
                     type="button"
                     onClick={() => onOpenAuth("signup")}
-                    className="inline-flex w-full items-center justify-center rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30"
+                    className="btn-secondary w-full"
                   >
                     Start practising free
                   </button>
                 ) : (
                   <Link
                     href="/signup"
-                    className="inline-flex w-full items-center justify-center rounded-sm border border-hairline bg-canvas px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30"
+                    className="btn-secondary w-full"
                   >
                     Start practising free
                   </Link>
@@ -85,7 +82,7 @@ export function PricingSection({
             </div>
 
             {/* Full Evaluation Plan */}
-            <div className="flex flex-col justify-between border border-[#1f3522] bg-[#1f3522] p-8 text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+            <div className="glass-tint flex flex-col justify-between rounded-[1.75rem] p-8 text-white transition-all duration-300 hover:-translate-y-1">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="font-serif text-2xl font-normal text-white">
@@ -127,7 +124,7 @@ export function PricingSection({
                   <button
                     type="button"
                     onClick={() => onOpenAuth("signup")}
-                    className="group inline-flex w-full items-center justify-center gap-2 rounded-sm bg-white px-4 py-2.5 text-sm font-medium text-[#1f3522] transition-colors hover:bg-white/90"
+                    className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-[#1f3522] transition-colors hover:bg-white/90"
                   >
                     Claim your free evaluation
                     <ArrowRight
@@ -138,7 +135,7 @@ export function PricingSection({
                 ) : (
                   <Link
                     href="/signup"
-                    className="group inline-flex w-full items-center justify-center gap-2 rounded-sm bg-white px-4 py-2.5 text-sm font-medium text-[#1f3522] transition-colors hover:bg-white/90"
+                    className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-[#1f3522] transition-colors hover:bg-white/90"
                   >
                     Claim your free evaluation
                     <ArrowRight

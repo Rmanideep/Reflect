@@ -523,10 +523,10 @@ export default function DashboardPage() {
           {/* Row 1: 3 Visual Hero Cards (Greeting + Auto-Quote, Readiness Ring, Interactive SSB Countdown) */}
           <section className="animate-fade-up grid grid-cols-1 gap-5 md:grid-cols-3">
             {/* Card 1: Soft Sage Greeting & Auto-Rotating Quote */}
-            <div className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#dce3d8] bg-[#edf1eb] p-6 transition-all duration-150 hover:border-accent/40">
+            <div className="glass relative flex flex-col justify-between overflow-hidden rounded-[1.75rem] p-6 transition-all duration-150 hover:shadow-md">
               <div className="relative z-10">
                 <p className="text-base font-medium text-muted">{getTimeGreeting()},</p>
-                <h1 className="mt-1 text-4xl font-bold tracking-tight text-ink">
+                <h1 className="mt-1 font-serif text-4xl font-normal tracking-tight text-ink">
                   {firstName}
                 </h1>
               </div>
@@ -555,7 +555,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Card 2: Readiness & Evaluation Ring */}
-            <div className="flex flex-col justify-between rounded-xl border border-hairline bg-canvas p-6 transition-all duration-150 hover:border-ink/25">
+            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-6 transition-all duration-150 hover:border-ink/25">
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
                   Readiness
@@ -614,7 +614,7 @@ export default function DashboardPage() {
 
               <Link
                 href={activeReport ? `/reports/${activeReport.report_id}` : "/evaluation"}
-                className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#1f3522] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
+                className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#1f3522] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
               >
                 <span>
                   {activeReport ? "View latest dossier" : "Start full psych evaluation"}
@@ -683,7 +683,7 @@ export default function DashboardPage() {
 
           {/* Test-Wise Filter & Per-Test Breakdown Bar */}
           {activeReport && (
-            <section className="rounded-xl border border-hairline bg-canvas p-5">
+            <section className="glass rounded-[1.75rem] p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-serif text-xl font-normal text-ink">
@@ -762,7 +762,7 @@ export default function DashboardPage() {
           {/* Row 2: OLQs Bar Graph (with Test Attempt Switcher) + Progress Trend */}
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left (7 cols): Interactive Animated OLQ Bar Graph */}
-            <div className="rounded-xl border border-hairline bg-canvas p-6 lg:col-span-7">
+            <div className="glass rounded-[1.75rem] p-6 lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-serif text-xl font-normal text-ink">
@@ -778,7 +778,7 @@ export default function DashboardPage() {
                     aria-label="Switch attempted evaluation report"
                     value={selectedReportId || ""}
                     onChange={(e) => setSelectedReportId(e.target.value)}
-                    className="rounded-sm border border-hairline bg-subtle px-3 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                    className="rounded-2xl border border-hairline bg-subtle px-3 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none"
                   >
                     {completedReports.map((r, i) => (
                       <option key={r.report_id!} value={r.report_id!}>
@@ -864,7 +864,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Right (5 cols): Attempt Progress Line Chart */}
-            <div className="rounded-xl border border-hairline bg-canvas p-6 lg:col-span-5">
+            <div className="glass rounded-[1.75rem] p-6 lg:col-span-5">
               <h2 className="font-serif text-xl font-normal text-ink">
                 Attempt Progress Trend
               </h2>
@@ -969,7 +969,7 @@ export default function DashboardPage() {
 
           {/* Row 2.5: 4 Official OLQ Factor Conglomerates (from Selected Evaluation Report) */}
           {activeReport && (
-            <section className="rounded-xl border border-hairline bg-canvas p-6">
+            <section className="glass rounded-[1.75rem] p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-serif text-xl font-normal text-ink">
@@ -1031,7 +1031,7 @@ export default function DashboardPage() {
           )}
 
           {/* Row 3: Recent Attempted Tests Table */}
-          <section className="rounded-xl border border-hairline bg-canvas p-6">
+          <section className="glass rounded-[1.75rem] p-6">
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl font-normal text-ink">
                 Attempted Evaluations
@@ -1154,7 +1154,7 @@ export default function DashboardPage() {
                 type="button"
                 aria-label="Close SSB schedule"
                 onClick={() => setSsbDrawerOpen(false)}
-                className="rounded-sm p-1 text-muted transition-colors hover:bg-subtle hover:text-ink"
+                className="rounded-full p-1 text-muted transition-colors hover:bg-subtle hover:text-ink"
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
@@ -1208,7 +1208,7 @@ export default function DashboardPage() {
                       })()}
                       value={draftDate}
                       onChange={(e) => setDraftDate(e.target.value)}
-                      className="mt-1.5 w-full rounded-md border border-hairline bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+                      className="mt-1.5 w-full rounded-full border border-white/70 bg-white/60 px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
                     />
                     {draftDaysDiff !== null && (
                       <p className="mt-1.5 text-[11px] text-muted">
@@ -1226,7 +1226,7 @@ export default function DashboardPage() {
                     <select
                       value={draftBoard}
                       onChange={(e) => setDraftBoard(e.target.value)}
-                      className="mt-1.5 w-full rounded-md border border-hairline bg-canvas px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                      className="mt-1.5 w-full rounded-full border border-white/70 bg-white/60 px-3 py-2 text-xs text-ink focus:border-accent focus:outline-none"
                     >
                       {SSB_BOARDS.map((b) => (
                         <option key={b} value={b}>
@@ -1240,7 +1240,7 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-3 pt-1">
                   <button
                     type="submit"
-                    className="flex-1 rounded-md bg-[#1f3522] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
+                    className="flex-1 rounded-full bg-[#1f3522] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
                   >
                     Save changes
                   </button>

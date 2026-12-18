@@ -48,11 +48,8 @@ const columns: ComparisonColumn[] = [
 
 export function ComparisonSection() {
   return (
-    <section
-      id="why-reflect"
-      className="border-t border-hairline bg-subtle py-16 sm:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-6 sm:px-10">
+    <section id="why-reflect" className="py-16 sm:py-24">
+      <div className="section-shell">
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="font-serif text-3xl leading-[1.08] font-normal tracking-tight text-ink sm:text-[2.75rem]">
@@ -70,10 +67,10 @@ export function ComparisonSection() {
             {columns.map((col) => (
               <div
                 key={col.name}
-                className={`flex flex-col justify-between border p-7 transition-all duration-300 hover:-translate-y-1 ${
+                className={`flex flex-col justify-between rounded-[1.75rem] p-7 transition-all duration-300 hover:-translate-y-1 ${
                   col.highlighted
-                    ? "border-[#1f3522] bg-[#1f3522] text-white shadow-sm hover:shadow-md"
-                    : "border-hairline bg-canvas/70 hover:border-ink/20 hover:bg-canvas hover:shadow-sm"
+                    ? "glass-tint text-white"
+                    : "glass hover:shadow-md"
                 }`}
               >
               <div>

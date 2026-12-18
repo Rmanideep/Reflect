@@ -100,7 +100,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-subtle px-6 py-10 text-ink sm:px-10">
+    <div className="min-h-screen px-6 py-10 text-ink sm:px-10">
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-5">
           <div>
@@ -113,7 +113,7 @@ export default function AdminPage() {
           </div>
           <Link
             href="/dashboard"
-            className="rounded-md border border-hairline bg-canvas px-3.5 py-2 text-xs font-medium text-ink hover:border-ink/30"
+            className="rounded-full border border-white/70 bg-white/60 px-3.5 py-2 text-xs font-medium text-ink hover:border-ink/30"
           >
             Back to Dashboard
           </Link>
@@ -121,7 +121,7 @@ export default function AdminPage() {
 
         <form
           onSubmit={loadUsers}
-          className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-hairline bg-canvas p-5"
+          className="mt-6 flex flex-wrap items-end gap-3 glass rounded-[1.75rem] p-5"
         >
           <div className="min-w-[240px] flex-1">
             <label className="block text-xs font-medium text-muted">
@@ -132,7 +132,7 @@ export default function AdminPage() {
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
               placeholder="Enter ADMIN_SECRET"
-              className="mt-1.5 w-full rounded-md border border-hairline bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+              className="mt-1.5 w-full rounded-full border border-white/70 bg-white/60 px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
             />
           </div>
           <div className="w-28">
@@ -145,13 +145,13 @@ export default function AdminPage() {
               max={100}
               value={creditsToAdd}
               onChange={(e) => setCreditsToAdd(Math.max(1, Number(e.target.value) || 1))}
-              className="mt-1.5 w-full rounded-md border border-hairline bg-canvas px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+              className="mt-1.5 w-full rounded-full border border-white/70 bg-white/60 px-3 py-2 font-mono text-xs text-ink focus:border-accent focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="rounded-md bg-accent px-5 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-60"
+            className="rounded-full bg-accent px-5 py-2 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-60"
           >
             {loading ? "Loading..." : "Load Users"}
           </button>
@@ -169,7 +169,7 @@ export default function AdminPage() {
         )}
 
         {users.length > 0 && (
-          <div className="mt-6 overflow-x-auto rounded-xl border border-hairline bg-canvas">
+          <div className="mt-6 overflow-x-auto glass rounded-[1.75rem]">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-hairline bg-subtle text-[11px] font-medium text-muted uppercase">
                 <tr>
@@ -207,7 +207,7 @@ export default function AdminPage() {
                         type="button"
                         disabled={grantingEmail === u.email}
                         onClick={() => handleGrant(u.email, creditsToAdd)}
-                        className="rounded-md bg-accent px-3 py-1.5 text-[11px] font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                        className="rounded-full bg-accent px-3 py-1.5 text-[11px] font-medium text-white hover:bg-accent-hover disabled:opacity-50"
                       >
                         {grantingEmail === u.email
                           ? "Adding..."

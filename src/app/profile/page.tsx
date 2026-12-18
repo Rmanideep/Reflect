@@ -245,7 +245,7 @@ export default function ProfilePage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
         <div className="animate-fade-up space-y-6">
-          <div className="flex flex-col gap-4 rounded-xl border border-hairline bg-canvas p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
               My Profile
             </h1>
@@ -257,7 +257,7 @@ export default function ProfilePage() {
                   logout();
                   router.push("/");
                 }}
-                className="w-fit rounded-md bg-[#1f3522] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
+                className="w-fit rounded-full bg-[#1f3522] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
               >
                 Sign out
               </button>
@@ -272,13 +272,13 @@ export default function ProfilePage() {
               <div className="mt-5 flex gap-3">
                 <Link
                   href="/login"
-                  className="rounded-sm bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+                  className="rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/signup"
-                  className="rounded-sm border border-hairline bg-canvas px-4 py-2 text-xs font-medium text-ink hover:bg-subtle"
+                  className="rounded-full border border-white/70 bg-white/60 px-4 py-2 text-xs font-medium text-ink hover:bg-subtle"
                 >
                   Create account
                 </Link>
@@ -293,7 +293,7 @@ export default function ProfilePage() {
               )}
 
               {/* Candidate Details */}
-              <section className="rounded-xl border border-hairline bg-canvas p-6 sm:p-8">
+              <section className="glass rounded-[1.75rem] p-6 sm:p-8">
                 <h2 className="text-base font-medium text-ink">
                   Candidate Details
                 </h2>
@@ -323,7 +323,7 @@ export default function ProfilePage() {
                       disabled={!editingProfile}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none disabled:bg-subtle disabled:text-muted"
+                      className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
                     />
                   </div>
 
@@ -339,7 +339,7 @@ export default function ProfilePage() {
                       type="email"
                       disabled
                       value={user?.email || ""}
-                      className="mt-1.5 w-full rounded-sm border border-hairline bg-subtle px-3 py-2 text-sm text-muted"
+                      className="mt-1.5 w-full rounded-2xl border border-hairline bg-subtle px-3 py-2 text-sm text-muted"
                     />
                   </div>
 
@@ -355,7 +355,7 @@ export default function ProfilePage() {
                       disabled={!editingProfile}
                       value={gender}
                       onChange={(e) => setGender(e.target.value)}
-                      className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none disabled:bg-subtle disabled:text-muted"
+                      className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
                     >
                       <option value="">Select</option>
                       <option value="Male">Male</option>
@@ -375,7 +375,7 @@ export default function ProfilePage() {
                       disabled={!editingProfile}
                       value={attemptStatus}
                       onChange={(e) => setAttemptStatus(e.target.value)}
-                      className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none disabled:bg-subtle disabled:text-muted"
+                      className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
                     >
                       <option value="">Select</option>
                       <option value="Fresher">Fresher</option>
@@ -395,7 +395,7 @@ export default function ProfilePage() {
                       disabled={!editingProfile}
                       value={targetEntry}
                       onChange={(e) => setTargetEntry(e.target.value)}
-                      className="mt-1.5 w-full rounded-sm border border-hairline bg-canvas px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none disabled:bg-subtle disabled:text-muted"
+                      className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
                     >
                       <option value="">Select entry</option>
                       <option value="10+2 Entry (NDA, NA, TES)">
@@ -413,7 +413,7 @@ export default function ProfilePage() {
                         key="submit-profile-btn"
                         type="submit"
                         disabled={savingProfile}
-                        className="rounded-sm bg-accent px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                        className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                       >
                         {savingProfile ? "Submitting..." : "Submit"}
                       </button>
@@ -426,7 +426,7 @@ export default function ProfilePage() {
                           setEditingProfile(true);
                           setProfileSaved(false);
                         }}
-                        className="rounded-sm bg-accent px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                        className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                       >
                         Edit Details
                       </button>
@@ -436,7 +436,7 @@ export default function ProfilePage() {
               </section>
 
               {/* PIQ PDF Upload */}
-              <section className="rounded-xl border border-hairline bg-canvas p-6 sm:p-8">
+              <section className="glass rounded-[1.75rem] p-6 sm:p-8">
                 <div className="flex flex-col gap-1 border-b border-hairline pb-4">
                   <h2 className="text-base font-medium text-ink">
                     PIQ Form (PDF)
@@ -478,7 +478,7 @@ export default function ProfilePage() {
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <label className="cursor-pointer rounded-sm border border-hairline bg-canvas px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle">
+                      <label className="cursor-pointer rounded-full border border-white/70 bg-white/60 px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle">
                         {uploadingPiq ? "Uploading..." : "Replace PDF"}
                         <input
                           type="file"
@@ -492,7 +492,7 @@ export default function ProfilePage() {
                         type="button"
                         onClick={handleRemovePiq}
                         aria-label="Remove PIQ PDF"
-                        className="rounded-sm border border-hairline bg-canvas p-2 text-muted transition-colors hover:text-ink"
+                        className="rounded-full border border-white/70 bg-white/60 p-2 text-muted transition-colors hover:text-ink"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -535,7 +535,7 @@ export default function ProfilePage() {
                         value={educationSummary}
                         onChange={(e) => setEducationSummary(e.target.value)}
                         placeholder="Education details from your PIQ..."
-                        className="w-full rounded-sm border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink focus:border-accent focus:outline-none disabled:bg-subtle disabled:text-muted"
+                        className="field p-3 text-xs leading-relaxed disabled:bg-subtle disabled:text-muted"
                       />
                     </div>
                     <div>
@@ -548,7 +548,7 @@ export default function ProfilePage() {
                         value={activitiesAndSports}
                         onChange={(e) => setActivitiesAndSports(e.target.value)}
                         placeholder="Sports and activities from your PIQ..."
-                        className="w-full rounded-sm border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink focus:border-accent focus:outline-none disabled:bg-subtle disabled:text-muted"
+                        className="field p-3 text-xs leading-relaxed disabled:bg-subtle disabled:text-muted"
                       />
                     </div>
                     <div>
@@ -561,7 +561,7 @@ export default function ProfilePage() {
                         value={responsibilitiesHeld}
                         onChange={(e) => setResponsibilitiesHeld(e.target.value)}
                         placeholder="Responsibilities held from your PIQ..."
-                        className="w-full rounded-sm border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink focus:border-accent focus:outline-none disabled:bg-subtle disabled:text-muted"
+                        className="field p-3 text-xs leading-relaxed disabled:bg-subtle disabled:text-muted"
                       />
                     </div>
                     <div>
@@ -574,7 +574,7 @@ export default function ProfilePage() {
                         value={achievements}
                         onChange={(e) => setAchievements(e.target.value)}
                         placeholder="Achievements from your PIQ..."
-                        className="w-full rounded-sm border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink focus:border-accent focus:outline-none disabled:bg-subtle disabled:text-muted"
+                        className="field p-3 text-xs leading-relaxed disabled:bg-subtle disabled:text-muted"
                       />
                     </div>
                     {editingPiqDetails ? (
@@ -582,7 +582,7 @@ export default function ProfilePage() {
                         key="submit-piq-btn"
                         type="submit"
                         disabled={savingPiqDetails}
-                        className="rounded-sm bg-accent px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                        className="rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                       >
                         {savingPiqDetails ? "Submitting..." : "Submit PIQ Details"}
                       </button>
@@ -595,7 +595,7 @@ export default function ProfilePage() {
                           setEditingPiqDetails(true);
                           setPiqNotice(null);
                         }}
-                        className="rounded-sm bg-accent px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
+                        className="rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
                       >
                         Edit PIQ Details
                       </button>

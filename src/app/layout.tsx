@@ -29,7 +29,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable}`}>
-      <body className="min-h-screen bg-canvas text-ink antialiased">
+      <body className="min-h-screen text-ink antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
