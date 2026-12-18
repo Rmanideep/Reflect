@@ -15,7 +15,7 @@ export function Logo({ className = "h-5 w-5" }: { className?: string }) {
       />
       <path
         d="M12 3a9 9 0 0 1 0 18Z"
-        fill="#3D5236"
+        fill="#1f3522"
       />
     </svg>
   );

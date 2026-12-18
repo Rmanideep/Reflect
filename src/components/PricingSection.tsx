@@ -110,7 +110,7 @@ export function PricingSection({
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check
-                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-accent-mist"
                         strokeWidth={2}
                       />
                       <span className="text-white/95">{item}</span>
@@ -124,7 +124,7 @@ export function PricingSection({
                   <button
                     type="button"
                     onClick={() => onOpenAuth("signup")}
-                    className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-[#1f3522] transition-colors hover:bg-white/90"
+                    className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90"
                   >
                     Claim your free evaluation
                     <ArrowRight
@@ -135,7 +135,7 @@ export function PricingSection({
                 ) : (
                   <Link
                     href="/signup"
-                    className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-[#1f3522] transition-colors hover:bg-white/90"
+                    className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90"
                   >
                     Claim your free evaluation
                     <ArrowRight

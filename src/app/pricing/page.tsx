@@ -258,7 +258,7 @@ export default function PricingPage() {
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check
-                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent-mist"
                       strokeWidth={2}
                     />
                     <span>{item}</span>
@@ -272,7 +272,7 @@ export default function PricingPage() {
                 type="button"
                 disabled={payLoading || !user}
                 onClick={handleBuyCredit}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-medium text-[#1f3522] transition-colors hover:bg-white/90 disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90 disabled:opacity-60"
               >
                 <StackedGoldCoins className="h-4 w-4" />
                 {payLoading
@@ -281,7 +281,7 @@ export default function PricingPage() {
               </button>
               <Link
                 href="/evaluation"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-white/25 px-4 py-2 text-xs font-medium text-white/90 transition-colors hover:bg-white/10"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white/90 transition-colors hover:bg-white/10"
               >
                 Go to Evaluation
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />

@@ -549,7 +549,7 @@ export default function DashboardPage() {
               >
                 <path
                   d="M0,70 L0,45 L75,28 L155,48 L245,20 L330,42 L400,26 L400,70 Z"
-                  fill="#cad5c5"
+                  fill="#d4e0d6"
                 />
               </svg>
             </div>
@@ -627,7 +627,7 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => openSsbDrawer()}
-              className="group flex flex-col justify-between rounded-xl bg-[#1d3121] p-6 text-left text-white transition-all duration-150 hover:bg-[#162719] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="group flex flex-col justify-between rounded-xl bg-accent p-6 text-left text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <div className="flex w-full items-center gap-3">
                 <span className="shrink-0 text-[11px] font-semibold tracking-[0.12em] text-white/70 uppercase">
@@ -922,7 +922,7 @@ export default function DashboardPage() {
                           <>
                             <polyline
                               fill="none"
-                              stroke="#3d5236"
+                              stroke="#305235"
                               strokeWidth={2}
                               points={greenPts}
                             />
@@ -937,7 +937,7 @@ export default function DashboardPage() {
                         )}
                         {trendSeries.map((t, i) => (
                           <g key={t.label}>
-                            <circle cx={xAt(i)} cy={yAt(t.greens)} r={3.5} fill="#3d5236" />
+                            <circle cx={xAt(i)} cy={yAt(t.greens)} r={3.5} fill="#305235" />
                             <circle cx={xAt(i)} cy={yAt(t.reds)} r={3} fill="#b91c1c" />
                             <text
                               x={xAt(i)}

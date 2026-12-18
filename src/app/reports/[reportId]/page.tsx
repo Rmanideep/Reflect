@@ -270,7 +270,7 @@ function renderHighlightedResponse(
   color: "green" | "yellow" | "red",
 ) {
   const markStyles: Record<"green" | "yellow" | "red", string> = {
-    green: "bg-emerald-200/75 text-emerald-950",
+    green: "bg-accent-mist text-accent",
     yellow: "bg-amber-200/80 text-amber-950",
     red: "bg-red-200/75 text-red-950",
   };
@@ -433,11 +433,11 @@ export default function ReportDetailPage() {
                       {report.recurring_olqs?.length ?? 0} / 15
                     </p>
                   </div>
-                  <div className="border border-emerald-300 bg-emerald-50/50 p-3.5">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-emerald-900">
+                  <div className="border border-accent/30 bg-accent-mist/50 p-3.5">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-accent">
                       Green · Qualities
                     </p>
-                    <p className="mt-1 font-serif text-2xl text-emerald-900">
+                    <p className="mt-1 font-serif text-2xl text-accent">
                       {(report.booklet_highlights ?? []).filter((b) => b.color === "green").length}
                     </p>
                   </div>
@@ -487,7 +487,7 @@ export default function ReportDetailPage() {
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-ink">{sec}</span>
                             <span
-                              className={`text-[11px] font-medium ${skipped === 0 ? "text-emerald-800" : "text-red-800"}`}
+                              className={`text-[11px] font-medium ${skipped === 0 ? "text-accent" : "text-red-800"}`}
                             >
                               {skipped === 0 ? "Complete" : `${skipped} skipped`}
                             </span>
@@ -533,7 +533,7 @@ export default function ReportDetailPage() {
                         </div>
                         <div>
                           <span className="text-muted">Green Responses:</span>{" "}
-                          <strong className="text-emerald-800">{prevGreen} → {currGreen}</strong>{" "}
+                          <strong className="text-accent">{prevGreen} → {currGreen}</strong>{" "}
                           <span className="text-muted">({delta(currGreen, prevGreen)})</span>
                         </div>
                         <div>
@@ -695,7 +695,7 @@ export default function ReportDetailPage() {
                               statusCls = "text-red-800 font-semibold";
                             } else if (pos >= 2) {
                               statusLbl = "Exhibited";
-                              statusCls = "text-emerald-800 font-semibold";
+                              statusCls = "text-accent font-semibold";
                             } else if (pos === 1) {
                               statusLbl = "Less Exhibited";
                               statusCls = "text-amber-800 font-medium";
@@ -714,7 +714,7 @@ export default function ReportDetailPage() {
                               </td>
                               <td className="px-4 py-2.5 text-ink">{occ}x</td>
                               <td className="px-4 py-2.5 text-muted">{tests}</td>
-                              <td className="px-4 py-2.5 font-medium text-emerald-800">
+                              <td className="px-4 py-2.5 font-medium text-accent">
                                 {pos}
                               </td>
                               <td className="px-4 py-2.5 font-medium text-red-800">
@@ -1017,7 +1017,7 @@ export default function ReportDetailPage() {
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2 text-[11px] font-medium">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500 bg-emerald-50 px-2.5 py-1 text-emerald-900">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-mist px-2.5 py-1 text-accent">
                           Green · Qualities
                         </span>
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-50 px-2.5 py-1 text-amber-900">

@@ -240,7 +240,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         </h2>
 
         {resetMessage && (
-          <div className="mt-5 rounded-2xl border border-emerald-300/70 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950">
+          <div className="mt-5 rounded-2xl border border-accent/25 bg-accent-mist/70 px-3.5 py-2.5 text-xs text-accent">
             {resetMessage}
           </div>
         )}

@@ -102,7 +102,7 @@ export function ComparisonSection() {
                     >
                       {col.highlighted ? (
                         <Check
-                          className="mt-1 h-4 w-4 shrink-0 text-emerald-300"
+                          className="mt-1 h-4 w-4 shrink-0 text-accent-mist"
                           strokeWidth={2}
                         />
                       ) : (
