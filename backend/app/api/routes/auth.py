@@ -338,8 +338,8 @@ def forgot_password(
     _RESET_CODES[normalized_email] = (code, time.time() + 900.0)
     sent = send_password_reset_email(normalized_email, code)
     settings = get_settings()
-    local, _, domain = normalized_email.partition("@")
-    ending = f"{local[-4:]}@{domain}" if domain else normalized_email
+    local = normalized_email.split("@", 1)[0]
+    ending = local if len(local) <= 4 else f"****{local[-4:]}"
     resp: dict[str, object] = {
         "message": (
             f"A reset code was sent to your Gmail account ending with {ending}."
