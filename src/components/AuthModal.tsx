@@ -156,9 +156,9 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
       };
     }
 
-    let script = document.getElementById("google-gsi-script") as HTMLScriptElement | null;
-    if (!script) {
-      script = document.createElement("script");
+    const existing = document.getElementById("google-gsi-script") as HTMLScriptElement | null;
+    const script = existing ?? document.createElement("script");
+    if (!existing) {
       script.id = "google-gsi-script";
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
