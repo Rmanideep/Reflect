@@ -733,11 +733,15 @@ def build_report_pdf(
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
+    quality_cols = ["Quality", "Seen in", "Times"]
+    quality_widths = [220.0, 200.0, 91.0]
+
     pdf.draw_text("Strengths", fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=2.0)
     if exhibited_list:
-        quality_word = "quality" if len(exhibited_list) == 1 else "qualities"
+        named = ", ".join(exhibited_list[:4])
+        once = f" Seen once: {', '.join(less_exhibited_list[:4])}." if less_exhibited_list else ""
         pdf.draw_text(
-            f"{len(exhibited_list)} {quality_word} appeared in more than one practical answer.",
+            f"The practical answers carried {named}. The table counts how often each quality appeared.{once}",
             fontsize=9.2,
             color=INK,
             gap_after=4.0,
@@ -746,45 +750,42 @@ def build_report_pdf(
         for name in exhibited_list[:8]:
             tests, times, _neg = _where_seen(name, olq_lookup)
             strength_rows.append([name, tests, str(times)])
-        pdf.draw_table(["Quality", "Seen in", "Times"], strength_rows, [210.0, 180.0, 80.0])
-        if less_exhibited_list:
-            pdf.draw_text(
-                f"Seen once: {', '.join(less_exhibited_list[:6])}.",
-                fontsize=8.6,
-                color=MUTED,
-                gap_after=8.0,
-            )
+        pdf.draw_table(quality_cols, strength_rows, quality_widths)
     elif less_exhibited_list:
-        pdf.draw_text("No quality appeared more than once. These appeared once.", fontsize=9.2, color=INK, gap_after=4.0)
+        pdf.draw_text(
+            f"No quality appeared more than once. These appeared once: {', '.join(less_exhibited_list[:4])}.",
+            fontsize=9.2,
+            color=INK,
+            gap_after=4.0,
+        )
         once_rows = [[name, _where_seen(name, olq_lookup)[0], "1"] for name in less_exhibited_list[:6]]
-        pdf.draw_table(["Quality", "Seen in", "Times"], once_rows, [210.0, 180.0, 80.0])
+        pdf.draw_table(quality_cols, once_rows, quality_widths)
     else:
         pdf.draw_text("No quality appeared often enough to treat it as a strength.", fontsize=9.2, color=INK, gap_after=8.0)
 
+    pdf.y += 6.0
     pdf.draw_text("Weaknesses", fontsize=12.0, color=RED_INK, fontname="hebo", gap_after=2.0)
     weak = contradicted_list + shown_poorly_list
     weak_rows: list[list[str]] = []
-    for name in contradicted_list[:6]:
-        tests, _pos, _neg = _where_seen(name, olq_lookup)
-        weak_rows.append([name, tests, "Shown, and also missed"])
-    for name in shown_poorly_list[:6]:
-        tests, _pos, _neg = _where_seen(name, olq_lookup)
-        weak_rows.append([name, tests, "Weak side only"])
+    for name in weak[:8]:
+        tests, _pos, neg = _where_seen(name, olq_lookup)
+        weak_rows.append([name, tests, str(neg or 1)])
     for flag in skipped_flags[:4]:
         cue = str(flag.get("stimulus_text") or "").split("[")[0].strip() or "Blank"
-        if len(cue) > 28:
-            cue = cue[:28].rstrip() + "..."
-        weak_rows.append([cue, str(flag.get("test_type") or ""), "Left blank"])
+        if len(cue) > 36:
+            cue = cue[:36].rstrip() + "..."
+        weak_rows.append([cue, str(flag.get("test_type") or ""), "1"])
     if weak_rows:
+        weak_names = ", ".join(weak[:4])
         blank_n = len(skipped_flags)
-        weak_n = len(weak)
-        parts = []
-        if weak_n:
-            parts.append(f"{weak_n} {'quality was' if weak_n == 1 else 'qualities were'} weak or mixed")
+        overview = "The thin or avoidant side of the writing is below."
+        if weak_names:
+            overview = f"The writing was thin or mixed on {weak_names}."
         if blank_n:
-            parts.append(f"{blank_n} {'answer was' if blank_n == 1 else 'answers were'} left blank")
-        pdf.draw_text(f"{', and '.join(parts)}.", fontsize=9.2, color=INK, gap_after=4.0)
-        pdf.draw_table(["Quality", "Seen in", "Reading"], weak_rows[:8], [180.0, 140.0, 191.0])
+            blank_word = "answer was" if blank_n == 1 else "answers were"
+            overview += f" {blank_n} {blank_word} left blank and counted once."
+        pdf.draw_text(overview, fontsize=9.2, color=INK, gap_after=4.0)
+        pdf.draw_table(quality_cols, weak_rows[:8], quality_widths)
     else:
         pdf.draw_text("No quality was shown poorly, and nothing was left blank.", fontsize=9.2, color=INK, gap_after=6.0)
     pdf.y += 4.0
@@ -795,11 +796,11 @@ def build_report_pdf(
         pdf.ensure_space(130.0)
         note_x = MARGIN_X + 250.0
         start_y = pdf.y
-        pdf.draw_table(["Type", "Okay", "Short"], length_rows, [78.0, 70.0, 70.0])
+        pdf.draw_table(["Type", "Accepted", "Short"], length_rows, [78.0, 80.0, 70.0])
         table_bottom = pdf.y
         pdf.page.insert_textbox(
             pymupdf.Rect(note_x, start_y, PAGE_W - MARGIN_X, start_y + 120.0),
-            "Okay\n"
+            "Accepted\n"
             "TAT: 100 to 150 words\n"
             "WAT: more than 4 words\n"
             "SRT: more than 9 words\n"
