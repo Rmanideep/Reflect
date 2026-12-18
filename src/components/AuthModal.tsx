@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { X, Eye, EyeOff } from "lucide-react";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -8,17 +8,34 @@ import { useAuth } from "@/lib/auth";
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 
+type GoogleCredentialResponse = { credential?: string };
+
+type GoogleIdentity = {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: GoogleCredentialResponse) => void;
+    auto_select?: boolean;
+    ux_mode?: "popup" | "redirect";
+  }) => void;
+  renderButton: (
+    parent: HTMLElement,
+    options: {
+      type: "standard";
+      theme: "outline";
+      size: "large";
+      text: "continue_with";
+      shape: "pill";
+      logo_alignment: "center";
+      width: number;
+    },
+  ) => void;
+};
+
 declare global {
   interface Window {
     google?: {
       accounts?: {
-        id?: {
-          initialize: (config: {
-            client_id: string;
-            callback: (response: { credential?: string }) => void;
-          }) => void;
-          prompt: () => void;
-        };
+        id?: GoogleIdentity;
       };
     };
   }
@@ -52,6 +69,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const googleButtonRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setError(null);
@@ -68,60 +86,98 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mode, onClose]);
 
+  const handleGoogleCredential = useCallback(
+    async (response: GoogleCredentialResponse) => {
+      setError(null);
+      if (!response.credential) {
+        setError("Google did not return a credential.");
+        return;
+      }
+      setSubmitting(true);
+      try {
+        await loginWithGoogle(response.credential);
+        onClose();
+        router.push("/dashboard");
+      } catch (err) {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Google Sign-In failed. Please try again.",
+        );
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [loginWithGoogle, onClose, router],
+  );
+
+  const handleGoogleCredentialRef = useRef(handleGoogleCredential);
+  handleGoogleCredentialRef.current = handleGoogleCredential;
+
   useEffect(() => {
     if (!mode || !GOOGLE_CLIENT_ID) return;
-    if (document.getElementById("google-gsi-script")) return;
+    let cancelled = false;
 
-    const script = document.createElement("script");
-    script.id = "google-gsi-script";
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.defer = true;
-    document.head.appendChild(script);
+    function mountButton() {
+      if (cancelled) return;
+      const gsi = window.google?.accounts?.id;
+      const host = googleButtonRef.current;
+      if (!gsi || !host) return;
+
+      gsi.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (response) => {
+          void handleGoogleCredentialRef.current(response);
+        },
+        auto_select: false,
+        ux_mode: "popup",
+      });
+
+      host.replaceChildren();
+      const width = Math.min(
+        400,
+        Math.max(240, Math.floor(host.getBoundingClientRect().width) || 320),
+      );
+      gsi.renderButton(host, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        text: "continue_with",
+        shape: "pill",
+        logo_alignment: "center",
+        width,
+      });
+    }
+
+    if (window.google?.accounts?.id) {
+      mountButton();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    let script = document.getElementById("google-gsi-script") as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement("script");
+      script.id = "google-gsi-script";
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+    function onScriptLoad() {
+      script.dataset.loaded = "true";
+      mountButton();
+    }
+    script.addEventListener("load", onScriptLoad);
+    if (script.dataset.loaded === "true") mountButton();
+    return () => {
+      cancelled = true;
+      script.removeEventListener("load", onScriptLoad);
+    };
   }, [mode]);
 
   if (!mode) return null;
-
-  function handleGoogleClick() {
-    setError(null);
-    if (!GOOGLE_CLIENT_ID) {
-      setError(
-        "Google Sign-In is not configured yet. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID.",
-      );
-      return;
-    }
-
-    const gsi = window.google?.accounts?.id;
-    if (!gsi) {
-      setError("Google Sign-In is still loading. Please try again in a moment.");
-      return;
-    }
-
-    gsi.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: async (response) => {
-        if (!response.credential) {
-          setError("Google did not return a credential.");
-          return;
-        }
-        setSubmitting(true);
-        try {
-          await loginWithGoogle(response.credential);
-          onClose();
-          router.push("/dashboard");
-        } catch (err) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : "Google Sign-In failed. Please try again.",
-          );
-        } finally {
-          setSubmitting(false);
-        }
-      },
-    });
-    gsi.prompt();
-  }
 
   async function handleForgotSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -538,32 +594,17 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           <div className="h-px flex-1 bg-hairline" />
         </div>
 
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={handleGoogleClick}
-          className="btn-secondary w-full disabled:opacity-50"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-            />
-          </svg>
-          Continue with Google
-        </button>
+        {GOOGLE_CLIENT_ID ? (
+          <div
+            ref={googleButtonRef}
+            className={`flex min-h-11 w-full justify-center ${submitting ? "pointer-events-none opacity-50" : ""}`}
+          />
+        ) : (
+          <p className="text-center text-xs text-red-700">
+            Google Sign-In is not configured yet. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID and
+            GOOGLE_CLIENT_ID.
+          </p>
+        )}
 
         <p className="mt-5 border-t border-hairline pt-5 text-xs text-muted">
           {mode === "login" ? (
