@@ -1,4 +1,7 @@
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+// Same-origin only. The browser calls this app, and Next rewrites /api and /media
+// to the Render backend using the server-side BACKEND_INTERNAL_URL. The backend
+// URL is never placed in the client bundle.
+export const API_BASE = "";
 
 const TOKEN_STORAGE_KEY = "reflect_access_token";
 
@@ -47,7 +50,7 @@ export async function apiFetch<T>(
     });
   } catch {
     throw new ApiError(
-      `Unable to reach the Reflect backend${API_BASE ? ` at ${API_BASE}` : ""}. Ensure FastAPI is running.`,
+      "Unable to reach the Reflect backend. Ensure the API rewrite is configured.",
       0,
     );
   }

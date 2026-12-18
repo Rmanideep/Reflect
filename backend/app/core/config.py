@@ -51,6 +51,7 @@ class Settings:
     razorpay_key_secret: str | None
     evaluation_price_inr: int
     admin_secret: str | None
+    frontend_url: str | None
 
 
 @lru_cache(maxsize=1)
@@ -102,4 +103,5 @@ def get_settings() -> Settings:
         razorpay_key_secret=os.getenv("RAZORPAY_KEY_SECRET", "").strip() or None,
         evaluation_price_inr=int(os.getenv("EVALUATION_PRICE_INR", "199")),
         admin_secret=os.getenv("ADMIN_SECRET", "").strip() or None,
+        frontend_url=os.getenv("FRONTEND_URL", "").strip().rstrip("/") or None,
     )
