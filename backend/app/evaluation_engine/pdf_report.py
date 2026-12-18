@@ -642,10 +642,25 @@ class _PdfBuilder:
         return self.doc.tobytes()
 
 
-def _where_seen(name: str, lookup: dict[str, dict[str, Any]]) -> tuple[str, int, int]:
-    entry = lookup.get(name) or {}
-    tests = ", ".join(str(test) for test in (entry.get("test_types") or [])) or "-"
-    return tests, int(entry.get("constructive_count") or 0), int(entry.get("needs_reflection_count") or 0)
+def _short_line(text: str, limit: int = 18) -> str:
+    words = [part for part in (text or "").split() if part.strip()]
+    if not words:
+        return ""
+    if len(words) <= limit:
+        return " ".join(words)
+    return " ".join(words[:limit]).rstrip(".,;:") + "..."
+
+
+def _how_quality(name: str, items: list[dict[str, Any]], fallback: str) -> str:
+    """How this quality showed up, from the answer that carried it."""
+    for item in items:
+        tagged = [str(olq) for olq in (item.get("potential_olqs") or [])]
+        if name not in tagged:
+            continue
+        line = _short_line(str(item.get("quoted_text") or "")) or _short_line(str(item.get("observation") or ""))
+        if line:
+            return line
+    return fallback
 
 
 def build_report_pdf(
@@ -733,61 +748,48 @@ def build_report_pdf(
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
-    quality_cols = ["Quality", "Seen in", "Times"]
-    quality_widths = [220.0, 200.0, 91.0]
+    quality_cols = ["Quality", "How it showed"]
+    quality_widths = [160.0, 351.0]
+    strong_names = exhibited_list or less_exhibited_list
 
     pdf.draw_text("Strengths", fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=2.0)
-    if exhibited_list:
-        named = ", ".join(exhibited_list[:4])
-        once = f" Seen once: {', '.join(less_exhibited_list[:4])}." if less_exhibited_list else ""
+    if strong_names:
+        named = ", ".join(strong_names[:3])
         pdf.draw_text(
-            f"The practical answers carried {named}. The table counts how often each quality appeared.{once}",
+            f"These came through as practical action. Clearest: {named}.",
             fontsize=9.2,
             color=INK,
             gap_after=4.0,
         )
-        strength_rows = []
-        for name in exhibited_list[:8]:
-            tests, times, _neg = _where_seen(name, olq_lookup)
-            strength_rows.append([name, tests, str(times)])
+        strength_rows = [
+            [name, _how_quality(name, constructive_items, "A practical step in the writing.")]
+            for name in strong_names[:6]
+        ]
         pdf.draw_table(quality_cols, strength_rows, quality_widths)
-    elif less_exhibited_list:
-        pdf.draw_text(
-            f"No quality appeared more than once. These appeared once: {', '.join(less_exhibited_list[:4])}.",
-            fontsize=9.2,
-            color=INK,
-            gap_after=4.0,
-        )
-        once_rows = [[name, _where_seen(name, olq_lookup)[0], "1"] for name in less_exhibited_list[:6]]
-        pdf.draw_table(quality_cols, once_rows, quality_widths)
     else:
-        pdf.draw_text("No quality appeared often enough to treat it as a strength.", fontsize=9.2, color=INK, gap_after=8.0)
+        pdf.draw_text("No quality came through as a practical action.", fontsize=9.2, color=INK, gap_after=8.0)
 
     pdf.y += 6.0
     pdf.draw_text("Weaknesses", fontsize=12.0, color=RED_INK, fontname="hebo", gap_after=2.0)
     weak = contradicted_list + shown_poorly_list
-    weak_rows: list[list[str]] = []
-    for name in weak[:8]:
-        tests, _pos, neg = _where_seen(name, olq_lookup)
-        weak_rows.append([name, tests, str(neg or 1)])
-    for flag in skipped_flags[:4]:
-        cue = str(flag.get("stimulus_text") or "").split("[")[0].strip() or "Blank"
-        if len(cue) > 36:
-            cue = cue[:36].rstrip() + "..."
-        weak_rows.append([cue, str(flag.get("test_type") or ""), "1"])
+    weak_rows: list[list[str]] = [
+        [name, _how_quality(name, flagged_items + neutral_items, "The writing pulls back instead of acting.")]
+        for name in weak[:6]
+    ]
+    for flag in skipped_flags[:3]:
+        cue = str(flag.get("stimulus_text") or "").split("[")[0].strip() or "Blank line"
+        if len(cue) > 40:
+            cue = cue[:40].rstrip() + "..."
+        weak_rows.append([cue, "Nothing was written."])
     if weak_rows:
-        weak_names = ", ".join(weak[:4])
-        blank_n = len(skipped_flags)
-        overview = "The thin or avoidant side of the writing is below."
-        if weak_names:
-            overview = f"The writing was thin or mixed on {weak_names}."
-        if blank_n:
-            blank_word = "answer was" if blank_n == 1 else "answers were"
-            overview += f" {blank_n} {blank_word} left blank and counted once."
+        if weak:
+            overview = f"These came through as hesitation, avoidance, or a mixed line. {', '.join(weak[:3])}."
+        else:
+            overview = "These lines were left blank, so nothing could be read from them."
         pdf.draw_text(overview, fontsize=9.2, color=INK, gap_after=4.0)
         pdf.draw_table(quality_cols, weak_rows[:8], quality_widths)
     else:
-        pdf.draw_text("No quality was shown poorly, and nothing was left blank.", fontsize=9.2, color=INK, gap_after=6.0)
+        pdf.draw_text("No quality came through as avoidance, and nothing was left blank.", fontsize=9.2, color=INK, gap_after=6.0)
     pdf.y += 4.0
 
     length_rows = length_summary(booklet_highlights)
