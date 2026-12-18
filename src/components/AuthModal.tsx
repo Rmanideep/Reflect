@@ -9,9 +9,11 @@ import { useAuth } from "@/lib/auth";
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 
 function inboxEnding(email: string): string {
-  const local = email.trim().toLowerCase().split("@")[0] || "";
-  if (local.length <= 4) return local || "****";
-  return `****${local.slice(-4)}`;
+  const [localRaw, domainRaw] = email.trim().toLowerCase().split("@");
+  const local = localRaw || "";
+  const domain = domainRaw || "gmail.com";
+  const masked = local.length <= 4 ? local || "****" : `****${local.slice(-4)}`;
+  return `${masked}@${domain}`;
 }
 
 type GoogleCredentialResponse = { credential?: string };
