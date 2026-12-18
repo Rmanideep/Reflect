@@ -136,9 +136,8 @@ def _reset_code_html(code: str) -> str:
           <tr>
             <td style="padding:36px 32px 32px;">
               <p style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:28px;line-height:1;color:#1c1c1e;">Reflect</p>
-              <p style="margin:28px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.55;color:#1c1c1e;">Your one-time code is below. It expires in 15 minutes.</p>
+              <p style="margin:28px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:16px;line-height:1.55;color:#1c1c1e;">Use this code to choose a new password. It expires in 15 minutes.</p>
               <p style="margin:28px 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:36px;font-weight:700;letter-spacing:0.2em;text-align:center;color:#1f3522;">{safe}</p>
-              <p style="margin:8px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.5;text-align:center;color:#1c1c1e;">Your one-time code is {safe}</p>
               <p style="margin:24px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:#6b6b6f;">If you didn't ask for this, you can ignore the email. Your password will stay the same.</p>
             </td>
           </tr>
@@ -161,8 +160,8 @@ def send_password_reset_email(recipient_email: str, code: str) -> bool:
         to=recipient_email,
         subject="Your Reflect password reset code",
         text=(
-            f"Your one-time code is {code}\n\n"
-            "Use it to choose a new password. It expires in 15 minutes.\n\n"
+            "Use this code to choose a new password. It expires in 15 minutes.\n\n"
+            f"{code}\n\n"
             "If you didn't ask for this, you can ignore the email. Your password will stay the same.\n\n"
             "Reflect"
         ),
