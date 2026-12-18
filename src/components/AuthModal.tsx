@@ -337,15 +337,12 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 />
               </div>
             ) : (
-              <div className="rounded-2xl border border-[#1f3522]/12 bg-[#1f3522]/6 px-4 py-4">
-                <p className="text-sm font-medium text-ink">Code sent</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted">
-                  Check the Gmail account ending with{" "}
-                  <span className="font-medium text-ink">
-                    {inboxEnding(email)}
-                  </span>
-                  . It expires in 15 minutes.
+              <div className="rounded-2xl border border-hairline bg-white/70 px-4 py-4">
+                <p className="text-sm text-muted">Code sent to</p>
+                <p className="mt-1 font-mono text-base font-medium tracking-wide text-ink">
+                  {inboxEnding(email)}
                 </p>
+                <p className="mt-1 text-sm text-muted">Expires in 15 minutes.</p>
               </div>
             )}
 
@@ -368,8 +365,8 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                     maxLength={6}
                     value={resetCode}
                     onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="6-digit code"
-                    className="field mt-2 text-center font-mono text-base tracking-[0.35em]"
+                    placeholder="Enter the code"
+                    className={`field mt-2 text-center font-mono text-lg ${resetCode ? "tracking-[0.45em]" : ""}`}
                   />
                 </div>
                 <div>
@@ -379,7 +376,6 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                   >
                     New password
                   </label>
-                  <p className="mt-0.5 text-xs text-muted">At least 8 characters</p>
                   <div className="relative mt-2">
                     <input
                       id="new-password"
@@ -389,7 +385,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                       autoComplete="new-password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Choose a new password"
+                      placeholder="At least 8 characters"
                       className="field pr-10"
                     />
                     <button
