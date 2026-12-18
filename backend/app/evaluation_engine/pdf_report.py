@@ -642,25 +642,10 @@ class _PdfBuilder:
         return self.doc.tobytes()
 
 
-def _clip_words(text: str, limit: int = 12) -> str:
-    words = [part for part in (text or "").split() if part.strip()]
-    if len(words) <= limit:
-        return " ".join(words)
-    return " ".join(words[:limit]) + "..."
-
-
-def _olq_line(name: str, items: list[dict[str, Any]]) -> str:
-    """One bullet: the quality, where it showed, and a short piece of that answer."""
-    for item in items:
-        tagged = [str(olq) for olq in (item.get("potential_olqs") or [])]
-        if name not in tagged:
-            continue
-        test = str(item.get("test_type") or "").upper() or "Answer"
-        evidence = _clip_words(str(item.get("observation") or item.get("response_text") or ""))
-        if evidence:
-            return f"{name} — {test}. {evidence}"
-        return f"{name} — {test}"
-    return name
+def _where_seen(name: str, lookup: dict[str, dict[str, Any]]) -> tuple[str, int, int]:
+    entry = lookup.get(name) or {}
+    tests = ", ".join(str(test) for test in (entry.get("test_types") or [])) or "-"
+    return tests, int(entry.get("constructive_count") or 0), int(entry.get("needs_reflection_count") or 0)
 
 
 def build_report_pdf(
@@ -748,56 +733,60 @@ def build_report_pdf(
     )
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
-    shown = exhibited_list or less_exhibited_list
-    if shown:
+    pdf.draw_text("Strengths", fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=2.0)
+    if exhibited_list:
         quality_word = "quality" if len(exhibited_list) == 1 else "qualities"
-        count_line = (
-            f"{len(exhibited_list)} {quality_word} showed up more than once."
-            if exhibited_list
-            else "These qualities appeared once."
-        )
-        if less_exhibited_list and exhibited_list:
-            count_line += f" Also seen once: {', '.join(less_exhibited_list[:4])}."
-        pdf.draw_text("Strengths", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=2.0)
-        pdf.draw_text(count_line, fontsize=9.2, color=INK, gap_after=3.0)
-        for name in shown[:6]:
-            pdf.draw_text(f"- {_olq_line(name, constructive_items)}", fontsize=9.0, color=INK, gap_after=2.0)
-        pdf.y += 4.0
-    else:
-        pdf.draw_text("Strengths", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=2.0)
-        pdf.draw_text("No quality appeared often enough to treat it as a strength.", fontsize=9.2, color=INK, gap_after=6.0)
-
-    weak = contradicted_list + shown_poorly_list
-    weak_items = flagged_items + neutral_items
-    pdf.draw_text("Weaknesses", fontsize=11.0, color=RED_INK, fontname="hebo", gap_after=2.0)
-    if weak or flagged_items or skipped_flags:
-        flagged_word = "answer was" if len(flagged_items) == 1 else "answers were"
-        blank_note = ""
-        if skipped_flags:
-            blank_note = (
-                ", and 1 was left blank."
-                if len(skipped_flags) == 1
-                else f", and {len(skipped_flags)} were left blank."
-            )
         pdf.draw_text(
-            f"{len(flagged_items)} {flagged_word} flagged{blank_note}",
+            f"{len(exhibited_list)} {quality_word} appeared in more than one practical answer.",
             fontsize=9.2,
             color=INK,
-            gap_after=3.0,
+            gap_after=4.0,
         )
-        for name in weak[:8]:
-            pdf.draw_text(f"- {_olq_line(name, weak_items)}", fontsize=9.0, color=INK, gap_after=2.0)
-        if not weak and flagged_items:
-            for item in flagged_items[:4]:
-                test = str(item.get("test_type") or "").upper()
-                pdf.draw_text(
-                    f"- {test}. {_clip_words(str(item.get('observation') or item.get('response_text') or 'Left blank.'))}",
-                    fontsize=9.0,
-                    color=INK,
-                    gap_after=2.0,
-                )
+        strength_rows = []
+        for name in exhibited_list[:8]:
+            tests, times, _neg = _where_seen(name, olq_lookup)
+            strength_rows.append([name, tests, str(times)])
+        pdf.draw_table(["Quality", "Seen in", "Times"], strength_rows, [210.0, 180.0, 80.0])
+        if less_exhibited_list:
+            pdf.draw_text(
+                f"Seen once: {', '.join(less_exhibited_list[:6])}.",
+                fontsize=8.6,
+                color=MUTED,
+                gap_after=8.0,
+            )
+    elif less_exhibited_list:
+        pdf.draw_text("No quality appeared more than once. These appeared once.", fontsize=9.2, color=INK, gap_after=4.0)
+        once_rows = [[name, _where_seen(name, olq_lookup)[0], "1"] for name in less_exhibited_list[:6]]
+        pdf.draw_table(["Quality", "Seen in", "Times"], once_rows, [210.0, 180.0, 80.0])
     else:
-        pdf.draw_text("No quality was shown poorly in this set.", fontsize=9.2, color=INK, gap_after=4.0)
+        pdf.draw_text("No quality appeared often enough to treat it as a strength.", fontsize=9.2, color=INK, gap_after=8.0)
+
+    pdf.draw_text("Weaknesses", fontsize=12.0, color=RED_INK, fontname="hebo", gap_after=2.0)
+    weak = contradicted_list + shown_poorly_list
+    weak_rows: list[list[str]] = []
+    for name in contradicted_list[:6]:
+        tests, _pos, _neg = _where_seen(name, olq_lookup)
+        weak_rows.append([name, tests, "Shown, and also missed"])
+    for name in shown_poorly_list[:6]:
+        tests, _pos, _neg = _where_seen(name, olq_lookup)
+        weak_rows.append([name, tests, "Weak side only"])
+    for flag in skipped_flags[:4]:
+        cue = str(flag.get("stimulus_text") or "").split("[")[0].strip() or "Blank"
+        if len(cue) > 28:
+            cue = cue[:28].rstrip() + "..."
+        weak_rows.append([cue, str(flag.get("test_type") or ""), "Left blank"])
+    if weak_rows:
+        blank_n = len(skipped_flags)
+        weak_n = len(weak)
+        parts = []
+        if weak_n:
+            parts.append(f"{weak_n} {'quality was' if weak_n == 1 else 'qualities were'} weak or mixed")
+        if blank_n:
+            parts.append(f"{blank_n} {'answer was' if blank_n == 1 else 'answers were'} left blank")
+        pdf.draw_text(f"{', and '.join(parts)}.", fontsize=9.2, color=INK, gap_after=4.0)
+        pdf.draw_table(["Quality", "Seen in", "Reading"], weak_rows[:8], [180.0, 140.0, 191.0])
+    else:
+        pdf.draw_text("No quality was shown poorly, and nothing was left blank.", fontsize=9.2, color=INK, gap_after=6.0)
     pdf.y += 4.0
 
     length_rows = length_summary(booklet_highlights)
