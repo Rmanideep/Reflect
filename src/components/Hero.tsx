@@ -105,8 +105,8 @@ export function Hero({
             </h1>
 
             <p className="type-lede max-w-xl">
-              One test never shows the whole pattern. Reflect reads your TAT,
-              WAT, SRT, and SDT together, in your own words.
+              Reflect reads your TAT, WAT, SRT, and SDT together, in your own
+              words.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
