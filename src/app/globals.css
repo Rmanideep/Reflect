@@ -262,7 +262,7 @@ section[id] {
 
 .climber-figure {
   transform-origin: 50% 100%;
-  animation: climb-bob 1.6s ease-in-out infinite;
+  animation: climb-bob 1.8s ease-in-out infinite;
 }
 
 @keyframes climb-bob {
