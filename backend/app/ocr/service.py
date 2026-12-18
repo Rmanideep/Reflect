@@ -28,7 +28,7 @@ def _call_gemini_vision(
     api_key = (settings.gemini_api_key or "").strip()
     if not api_key or api_key.startswith("YOUR_"):
         raise OCREngineError("GEMINI_API_KEY is not configured for OCR.")
-    model = (settings.gemini_model or "gemini-2.5-flash").strip()
+    model = (settings.gemini_model or "").strip()
 
     parts: list[dict[str, object]] = [{"text": user_text}]
     for b64 in images_b64:

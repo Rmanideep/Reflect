@@ -69,13 +69,13 @@ class GeminiProvider:
     def __init__(
         self,
         api_key: str | None,
-        model: str = "gemini-2.5-flash",
+        model: str = "",
         timeout_seconds: float = 120.0,
         fallback_provider: object | None = None,
         opener: UrlOpen | None = None,
     ) -> None:
         self.api_key = (api_key or "").strip()
-        self.model = (model or "gemini-2.5-flash").strip()
+        self.model = (model or "").strip()
         self.timeout_seconds = timeout_seconds
         self.fallback_provider = fallback_provider
         self.opener = opener
