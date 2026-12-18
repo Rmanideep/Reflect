@@ -184,102 +184,6 @@ def _build_personality_paragraph(
     )
 
 
-def _build_positives_paragraph(
-    candidate_name: str,
-    constructive_items: list[dict[str, Any]],
-    exhibited_list: list[str],
-) -> str:
-    name = candidate_name or "The candidate"
-    if not constructive_items:
-        return "None of the answers in this set showed a clear practical action."
-    tests_seen = sorted({str(b.get("test_type") or "") for b in constructive_items if b.get("test_type")})
-    test_scope = ", ".join(tests_seen) if tests_seen else "multiple tests"
-    olq_note = (
-        f" The qualities that surfaced most consistently include {', '.join(exhibited_list[:6])}."
-        if exhibited_list
-        else ""
-    )
-    sample_obs = [
-        str(b.get("observation") or "").strip().rstrip(".")
-        for b in constructive_items
-        if str(b.get("observation") or "").strip()
-    ][:2]
-    obs_sentence = (
-        f" Key observed strengths include: {'; '.join(sample_obs)}."
-        if sample_obs
-        else ""
-    )
-    return (
-        f"You wrote {len(constructive_items)} response(s) in {test_scope} where your words show a clear action."
-        f"{olq_note}{obs_sentence}"
-    )
-
-
-def _build_concerns_paragraph(
-    candidate_name: str,
-    contradictions: list[str],
-    skipped_flags: list[dict[str, Any]],
-    duplicate_word_checks: list[dict[str, Any]],
-    flagged_items: list[dict[str, Any]],
-    wat_attempted: int = 0,
-    wat_total: int = 0,
-    srt_attempted: int = 0,
-    srt_total: int = 0,
-) -> str:
-    name = candidate_name or "The candidate"
-    para1: list[str] = []
-    if flagged_items:
-        flagged_tests = sorted({str(b.get("test_type") or "") for b in flagged_items if b.get("test_type")})
-        sample_issues = [
-            str(b.get("observation") or "").strip().rstrip(".")
-            for b in flagged_items
-            if str(b.get("observation") or "").strip()
-        ][:2]
-        issue_note = f" Specifically: {'; '.join(sample_issues)}." if sample_issues else ""
-        para1.append(
-            f"{len(flagged_items)} response(s) across {', '.join(flagged_tests) or 'the dossier'} were flagged as areas of concern "
-            f"due to stimulus mismatch, passive/hesitant framing, or incomplete practical follow-through.{issue_note}"
-        )
-    if contradictions:
-        shown = " ".join(str(c).strip() for c in contradictions[:2] if str(c).strip())
-        para1.append(
-            f"{len(contradictions)} place(s) where one part of the dossier does not match another. {shown}"
-        )
-
-    para2: list[str] = []
-    pacing_notes: list[str] = []
-    if wat_total > 0 and (wat_attempted < wat_total or wat_attempted < 10):
-        pacing_notes.append(f"WAT ({wat_attempted}/{wat_total} attempted)")
-    if srt_total > 0 and (srt_attempted < srt_total or srt_attempted < 10):
-        pacing_notes.append(f"SRT ({srt_attempted}/{srt_total} attempted)")
-    if skipped_flags:
-        blanks = [
-            str(item.get("stimulus_text") or "").split("[")[0].strip()
-            for item in skipped_flags
-            if str(item.get("stimulus_text") or "").strip()
-        ][:4]
-        listed = f": {'; '.join(blanks)}" if blanks else ""
-        para2.append(f"{len(skipped_flags)} item(s) were left blank{listed}.")
-    if pacing_notes:
-        para2.append(f"Written counts: {', '.join(pacing_notes)}.")
-    if duplicate_word_checks:
-        repeated = [
-            str(item.get("word") or "").strip()
-            for item in duplicate_word_checks
-            if str(item.get("word") or "").strip()
-        ][:4]
-        if repeated:
-            para2.append(f"The same word came up more than once: {', '.join(repeated)}.")
-    if not para1 and not para2:
-        return "No answer in this set was flagged, left blank, or in conflict with another answer."
-    blocks = []
-    if para1:
-        blocks.append(" ".join(para1))
-    if para2:
-        blocks.append(" ".join(para2))
-    return "\n\n".join(blocks)
-
-
 class _PdfBuilder:
     def __init__(self) -> None:
         self.doc = pymupdf.open()
@@ -494,16 +398,10 @@ class _PdfBuilder:
         chart_h = 335.0
         self.ensure_space(chart_h + 32.0)
         self.draw_text(
-            "Strong OLQ Exhibitions Spider Profile",
+            "Qualities that appeared",
             fontsize=11.0,
             color=ACCENT,
             fontname="hebo",
-            gap_after=2.0,
-        )
-        self.draw_text(
-            "Plots verified Strong (action-proven) exhibitions per Officer-Like Quality across the assessment.",
-            fontsize=8.5,
-            color=MUTED,
             gap_after=6.0,
         )
         cx = PAGE_W / 2.0
@@ -594,16 +492,10 @@ class _PdfBuilder:
         chart_h = len(OFFICIAL_15_OLQS) * row_h + 44.0
         self.ensure_space(chart_h + 24.0)
         self.draw_text(
-            "15 OLQ Expression Profile (Overly Expressed vs. Under-Expressed)",
+            "Practical answers and flagged answers, by quality",
             fontsize=10.5,
             color=ACCENT,
             fontname="hebo",
-            gap_after=2.0,
-        )
-        self.draw_text(
-            "Green = Strong (action-proven)   |   Red = Needs Work / Flagged",
-            fontsize=8.2,
-            color=MUTED,
             gap_after=6.0,
         )
 
@@ -665,17 +557,11 @@ class _PdfBuilder:
         chart_h = len(SSB_FOUR_FACTORS) * row_h + 44.0
         self.ensure_space(chart_h + 24.0)
         self.draw_text(
-            "4 Official OLQ Factor Conglomerates (Group Comparison)",
+            "The four factor groups",
             fontsize=10.5,
             color=ACCENT,
             fontname="hebo",
-            gap_after=2.0,
-        )
-        self.draw_text(
-            "Compares total Strong vs. Needs Work exhibitions across the 4 SSB Factor groups to pinpoint which group is most lacking.",
-            fontsize=8.2,
-            color=MUTED,
-            gap_after=8.0,
+            gap_after=6.0,
         )
 
         factor_stats: list[tuple[str, int, int]] = []
@@ -842,61 +728,12 @@ def build_report_pdf(
     pdf.draw_text(personality_para, fontsize=9.5, color=INK, gap_after=8.0)
 
     length_rows = length_summary(booklet_highlights)
-    if length_rows:
+    if any(int(row[2]) > 0 for row in length_rows):
         pdf.draw_text("Length", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=3.0)
         pdf.draw_table(["Type", "Okay", "Short"], length_rows, [90.0, 70.0, 70.0])
 
-    pdf.draw_subheading_with_body(
-        "Positives & Strengths Observed (Summary):",
-        _build_positives_paragraph(
-            candidate_name=candidate_name,
-            constructive_items=constructive_items,
-            exhibited_list=exhibited_list + less_exhibited_list,
-        ),
-        title_color=ACCENT,
-        gap_after=7.0,
-    )
-
-    wat_all = [b for b in booklet_highlights if str(b.get("test_type") or "").upper() == "WAT"]
-    srt_all = [b for b in booklet_highlights if str(b.get("test_type") or "").upper() == "SRT"]
-    wat_att = sum(1 for b in wat_all if str(b.get("response_text") or "").strip())
-    srt_att = sum(1 for b in srt_all if str(b.get("response_text") or "").strip())
-
-    pdf.draw_subheading_with_body(
-        "Areas of Concern / Negatives Observed (Summary):",
-        _build_concerns_paragraph(
-            candidate_name=candidate_name,
-            contradictions=contradictions,
-            skipped_flags=skipped_flags,
-            duplicate_word_checks=duplicate_word_checks,
-            flagged_items=flagged_items,
-            wat_attempted=wat_att,
-            wat_total=len(wat_all),
-            srt_attempted=srt_att,
-            srt_total=len(srt_all),
-        ),
-        title_color=RED_INK,
-        gap_after=8.0,
-    )
-
     # SECTION 2: What the PIQ says, set beside what the tests showed
     pdf.draw_section_heading("Section 2", "Your PIQ and your test answers", min_follow_space=160.0)
-
-    total_flagged_responses = len(flagged_items)
-    total_constructive_responses = len(constructive_items)
-    contradicted_phrase = (
-        f" These qualities appear in one answer and fail in another: {', '.join(contradicted_list)}."
-        if contradicted_list
-        else ""
-    )
-    pdf.draw_text(
-        f"Of the answers in this set, {total_constructive_responses} show a clear action, "
-        f"{len(neutral_items)} only set the scene or state a fact, and {total_flagged_responses} avoid the situation or were left blank."
-        f"{contradicted_phrase}",
-        fontsize=9.2,
-        color=INK,
-        gap_after=6.0,
-    )
 
     if contradictions:
         pdf.ensure_space(60.0)
@@ -915,20 +752,14 @@ def build_report_pdf(
         t_green = sum(1 for b in t_items if str(b.get("color", "")).lower() == "green")
         t_yellow = sum(1 for b in t_items if str(b.get("color", "")).lower() == "yellow")
         t_red = sum(1 for b in t_items if str(b.get("color", "")).lower() == "red")
-        signal = (
-            "Strong & Grounded"
-            if t_green > 0 and t_red == 0
-            else ("Mixed Consistency" if t_green >= t_red else "Needs Focus")
-        )
-        test_snapshot_rows.append([t_code, f"{t_att}/{len(t_items)}", str(t_green), str(t_yellow), str(t_red), signal])
+        test_snapshot_rows.append([t_code, f"{t_att}/{len(t_items)}", str(t_green), str(t_yellow), str(t_red)])
 
     if test_snapshot_rows:
-        pdf.ensure_space(130.0)
-        pdf.draw_text("Test-Wise Psychological Snapshot:", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=4.0)
+        pdf.ensure_space(110.0)
         pdf.draw_table(
-            ["Test", "Attempted", "Strong", "Neutral", "Flagged", "Key Signal"],
+            ["Test", "Written", "Practical", "Neutral", "Flagged"],
             test_snapshot_rows,
-            [56.0, 72.0, 56.0, 56.0, 56.0, 215.0],
+            [80.0, 90.0, 100.0, 100.0, 100.0],
         )
 
     # Plain comparison: what the form says, and whether the written answers agree.
@@ -959,13 +790,7 @@ def build_report_pdf(
 
     if piq_rows:
         pdf.ensure_space(150.0)
-        pdf.draw_text("Does the writing agree with the PIQ?", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=2.0)
-        pdf.draw_text(
-            "Each row is one part of the form. The last column says whether the test answers agreed with it.",
-            fontsize=8.6,
-            color=MUTED,
-            gap_after=4.0,
-        )
+        pdf.draw_text("Does the writing agree with the PIQ?", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=4.0)
         pdf.draw_table(
             ["On the form", "What you reported", "What the answers show"],
             piq_rows,
@@ -982,45 +807,13 @@ def build_report_pdf(
         )
 
     # SECTION 3: OLQs Detailed Spider Graph & Table
-    pdf.draw_section_heading("Section 3", "OLQs Detailed Spider Graph & Table", min_follow_space=385.0)
+    pdf.draw_section_heading("Section 3", "Qualities", min_follow_space=385.0)
     pdf.draw_olq_spider_chart(recurring_olqs)
     pdf.draw_table(headers, rows, col_widths)
 
-    pdf.ensure_space(100.0)
-    pdf.draw_text("How to Read Your OLQ Scorecard:", fontsize=9.5, color=ACCENT, fontname="hebo", gap_after=2.0)
-    pdf.draw_text(
-        "- Strong: Responses where you actively demonstrated this quality (plotted on the Spider Graph).\n"
-        "- Needs Work: Responses where this quality was weak, mismatched the prompt, or contradicted other answers.\n"
-        "- Exhibited (2+ Strong, 0 Needs Work)  |  Less Exhibited (1 Strong, 0 Needs Work)  |  Contradicted (Mixed)  |  Shown Poorly  |  Missed",
-        fontsize=8.3,
-        color=MUTED,
-        gap_after=8.0,
-    )
-
     # SECTION 4: OLQ Expression & 4-Factor Conglomerate Bar Graphs
-    pdf.draw_section_heading("Section 4", "OLQ Expression & 4-Factor Conglomerate Bar Graphs", min_follow_space=295.0)
+    pdf.draw_section_heading("Section 4", "Factor groups", min_follow_space=295.0)
     pdf.draw_olq_expression_bar_chart(recurring_olqs)
-
-    sorted_by_strong = sorted(
-        OFFICIAL_15_OLQS,
-        key=lambda q: int(olq_lookup.get(q, {}).get("constructive_count", 0)),
-        reverse=True,
-    )
-    overly_expressed = [q for q in sorted_by_strong if int(olq_lookup.get(q, {}).get("constructive_count", 0)) >= 3][:4]
-    under_expressed = [
-        q for q in OFFICIAL_15_OLQS
-        if int(olq_lookup.get(q, {}).get("constructive_count", 0)) <= 1
-    ]
-    pdf.draw_subheading_with_body(
-        "Overly Expressed vs. Under-Expressed Qualities:",
-        f"Strongly / Overly Expressed: {', '.join(overly_expressed) if overly_expressed else 'None dominant yet'}.\n"
-        f"Under-Expressed / Lacking: {', '.join(under_expressed) if under_expressed else 'None — balanced coverage across all 15 OLQs'}.",
-        title_color=INK,
-        title_size=9.3,
-        body_size=8.8,
-        gap_after=8.0,
-    )
-
     pdf.draw_four_factors_bar_chart(olq_lookup)
     factor_ranked = sorted(
         [
@@ -1060,12 +853,6 @@ def build_report_pdf(
     # SECTION 5: Flags only. The habit and the neutral notes come after this.
     pdf.draw_section_heading("Section 5", "Flags", min_follow_space=70.0)
     if flagged_items:
-        pdf.draw_text(
-            "These answers avoid the situation, turn negative, or were left blank.",
-            fontsize=9.0,
-            color=INK,
-            gap_after=4.0,
-        )
         for b in flagged_items:
             item_tag = item_num_label.get(id(b), str(b.get("test_type") or ""))
             why = str(b.get("observation") or b.get("interpretation") or "").strip()
@@ -1117,12 +904,6 @@ def build_report_pdf(
 
     pdf.draw_section_heading("Section 7", "Improvements from neutral answers", min_follow_space=70.0)
     if neutral_items:
-        pdf.draw_text(
-            "These answers are acceptable, and they do not yet show a quality. Each note stays with that answer.",
-            fontsize=9.0,
-            color=INK,
-            gap_after=4.0,
-        )
         for b in neutral_items:
             item_tag = item_num_label.get(id(b), str(b.get("test_type") or ""))
             advice = advice_for_response(
@@ -1190,8 +971,6 @@ def build_report_pdf(
                 resp_txt = str(bh.get("response_text") or bh.get("full_response") or "[Skipped]")
                 quoted_txt = str(bh.get("quoted_text") or "")
                 obs = str(bh.get("observation") or "").strip()
-                interp = str(bh.get("interpretation") or "").strip()
-                rec = str(bh.get("recommendation") or "").strip()
                 olqs = ", ".join(str(o) for o in (bh.get("potential_olqs") or []))
 
                 img_path: Path | None = None
@@ -1227,12 +1006,6 @@ def build_report_pdf(
                 pdf.draw_marked_sentences(sentences)
 
                 if tt == "TAT":
-                    if words < 100:
-                        length_line = f"Length: {words} words. A story should be 100 to 150 words."
-                    elif words <= 150:
-                        length_line = f"Length: {words} words. This sits inside the 100 to 150 word range."
-                    else:
-                        length_line = f"Length: {words} words. This is past 150 words. Keep the story inside that range."
                     colors = [mark for _sentence, mark in sentences]
                     if words == 0:
                         theme = "Not written"
@@ -1243,13 +1016,13 @@ def build_report_pdf(
                     pdf.draw_text(f"Theme: {theme}", fontsize=9.0, color=INK, fontname="hebo", gap_after=2.0)
                     if obs:
                         pdf.draw_text(f"Action: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
-                    shortcoming = interp if color_key != "green" or words < 100 or words > 150 else ""
-                    if shortcoming:
-                        pdf.draw_text(f"Shortcoming: {shortcoming.strip()}", fontsize=9.0, color=INK, gap_after=2.0)
-                    advice = advice_for_response("TAT", resp_txt if resp_txt != "[Skipped]" else "", rec, color_key)
-                    if advice:
-                        pdf.draw_text(f"Suggestion: {advice}", fontsize=9.0, color=INK, gap_after=2.0)
-                    pdf.draw_text(length_line, fontsize=8.5, color=MUTED, gap_after=2.0)
+                    if words < 100 or words > 150:
+                        length_line = (
+                            f"Length: {words} words. A story should be 100 to 150 words."
+                            if words < 100
+                            else f"Length: {words} words. Keep the story inside 150 words."
+                        )
+                        pdf.draw_text(length_line, fontsize=8.5, color=MUTED, gap_after=2.0)
                     if olqs:
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
                 elif tt == "SDT":
@@ -1257,26 +1030,17 @@ def build_report_pdf(
                         pdf.draw_text(f"Qualities: {olqs}", fontsize=9.0, color=ACCENT, fontname="hebo", gap_after=2.0)
                     if obs:
                         pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
-                    advice = advice_for_response("SDT", resp_txt if resp_txt != "[Skipped]" else "", rec, color_key)
-                    if advice:
-                        pdf.draw_text(f"Improvement: {advice}", fontsize=9.0, color=INK, gap_after=2.0)
                 elif tt == "WAT":
                     mark = thought_mark(resp_txt if resp_txt != "[Skipped]" else "")
                     if obs:
                         pdf.draw_text(f"Thought: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     if olqs and mark == "green":
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
-                    fix = advice_for_response("WAT", resp_txt if resp_txt != "[Skipped]" else "", rec, color_key)
-                    if fix:
-                        pdf.draw_text(f"Improvement: {fix}", fontsize=9.0, color=INK, gap_after=2.0)
                 else:
                     if obs:
                         pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     if olqs and color_key == "green":
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
-                    fix = advice_for_response(tt, resp_txt if resp_txt != "[Skipped]" else "", rec, color_key)
-                    if fix:
-                        pdf.draw_text(f"Improvement: {fix}", fontsize=9.0, color=INK, gap_after=2.0)
 
                 pdf.draw_divider(gap_before=3.0, gap_after=7.0)
 
