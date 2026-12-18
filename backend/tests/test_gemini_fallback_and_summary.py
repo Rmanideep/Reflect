@@ -7,7 +7,7 @@ import uuid
 from app.ai.providers.gemini_models import ordered_models, should_try_next_model
 from app.ai.providers.gemini_provider import GeminiProvider
 from app.evaluation_engine.cross_test import CrossTestAnalysisResult, RecurringOLQ, SkippedStimulusFlag
-from app.evaluation_engine.pdf_report import short_answer_notes
+from app.evaluation_engine.pdf_report import paint_sentences, short_answer_notes
 from app.evaluation_engine.reports import EvidenceHighlight, calling_name, readable_candidate_summary, resolve_candidate_name
 from app.evaluation_engine.schemas import ConfidenceLabel, EvidenceDirection
 
@@ -131,6 +131,13 @@ class ReadableSummaryTest(unittest.TestCase):
         self.assertEqual(resolve_candidate_name("Vana Chanikya", {"name": "Other"}), "Vana Chanikya")
         self.assertEqual(resolve_candidate_name("", {"candidate_name": "Chanikya"}), "Chanikya")
         self.assertEqual(calling_name("Vana Chanikya"), "Chanikya")
+        marks = paint_sentences(
+            "He stayed and called for help. He felt unsure and walked away.",
+            "green",
+            "He stayed and called for help.",
+        )
+        self.assertEqual(marks[0][1], "green")
+        self.assertEqual(marks[1][1], "red")
 
 
 if __name__ == "__main__":

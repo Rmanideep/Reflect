@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 import math
 from pathlib import Path
+import re
 from typing import Any
 
 import pymupdf
@@ -85,6 +86,58 @@ _LENGTH_MINIMUMS: dict[str, tuple[int, str]] = {
     "WAT": (5, "A WAT sentence should be more than 4 words."),
     "SRT": (10, "An SRT reaction should be more than 9 words."),
 }
+
+
+_WEAK_PHRASES = (
+    "hesitat",
+    "afraid",
+    "felt unsure",
+    "said nothing",
+    "walked away",
+    "walked back",
+    "lost confidence",
+    "waited for someone",
+    "huge applause",
+    "one hand",
+)
+
+
+def paint_sentences(text: str, overall: str, quoted: str = "") -> list[tuple[str, str]]:
+    """Mark each sentence green, yellow, or red inside one answer."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return [("[Skipped]", "red")]
+    parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", cleaned) if part.strip()]
+    if not parts:
+        parts = [cleaned]
+    quote = " ".join((quoted or "").lower().split())
+    marks: list[tuple[str, str]] = []
+    for sentence in parts:
+        low = sentence.lower()
+        compact = " ".join(low.split())
+        if any(phrase in low for phrase in _WEAK_PHRASES):
+            marks.append((sentence, "red"))
+        elif quote and (compact in quote or quote in compact):
+            marks.append((sentence, overall if overall in HIGHLIGHT_INK else "yellow"))
+        elif overall == "green":
+            marks.append((sentence, "green"))
+        elif overall == "red" and len(parts) == 1:
+            marks.append((sentence, "red"))
+        else:
+            marks.append((sentence, "yellow"))
+    return marks
+
+
+def theme_rating(color: str, words: int) -> str:
+    if words == 0:
+        return "Not written"
+    if color == "green" and words >= 100:
+        return "Strong"
+    if color == "green":
+        return "Fair"
+    if color == "yellow":
+        return "Ordinary"
+    return "Weak"
 
 
 def short_answer_notes(highlights: list[dict[str, Any]]) -> list[str]:
@@ -470,6 +523,12 @@ class _PdfBuilder:
         trect = pymupdf.Rect(x + 6.0, self.y + 4.0, x + width - 6.0, self.y + box_h + 4.0)
         self.page.insert_textbox(trect, safe, fontsize=fontsize, fontname="helv", color=INK, align=0)
         self.y += box_h + 5.0
+
+    def draw_marked_sentences(self, sentences: list[tuple[str, str]]) -> None:
+        """Paint each sentence with the green, yellow, or red marker."""
+        for sentence, color_key in sentences:
+            ink_bg, _badge, _label = HIGHLIGHT_INK.get(color_key, HIGHLIGHT_INK["yellow"])
+            self.draw_highlighted_content(sentence, ink_bg=ink_bg, fontsize=9.2)
 
     def draw_response_with_marker(
         self,
@@ -1167,26 +1226,53 @@ def build_report_pdf(
                         pdf.draw_text("Picture could not be placed.", fontsize=8.5, color=MUTED, gap_after=4.0)
                     pdf.y += img_h + 8.0
 
-                pdf.draw_text("Written answer", fontsize=8.0, color=MUTED, fontname="hebo", gap_after=2.0)
-                pdf.draw_response_with_marker(
-                    full_response=resp_txt,
-                    quoted_text=quoted_txt,
-                    ink_bg=ink_bg,
-                    badge_col=badge_col,
-                )
+                words = word_count(resp_txt if resp_txt != "[Skipped]" else "")
+                sentences = paint_sentences(resp_txt, color_key, quoted_txt)
+                pdf.draw_marked_sentences(sentences)
 
-                analysis_parts = [p for p in (obs, interp) if p]
-                if analysis_parts:
-                    pdf.draw_text(
-                        f"Analysis: {' '.join(analysis_parts)}",
-                        fontsize=8.5,
-                        color=MUTED,
-                        gap_after=2.0,
+                if tt == "TAT":
+                    length_line = (
+                        f"Length: {words} words. A story should be 100 to 150 words."
+                        if words < 100
+                        else f"Length: {words} words. This sits inside the 100 to 150 word range."
                     )
-                if rec:
-                    pdf.draw_text(f"Suggestion: {rec}", fontsize=8.5, color=INK, gap_after=2.0)
-                if olqs:
-                    pdf.draw_text(f"OLQs: {olqs}", fontsize=8.0, color=ACCENT, fontname="hebo", gap_after=2.0)
+                    pdf.draw_text(f"Theme: {theme_rating(color_key, words)}", fontsize=9.0, color=INK, fontname="hebo", gap_after=2.0)
+                    if obs:
+                        pdf.draw_text(f"Action: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
+                    shortcoming = interp if color_key != "green" or words < 100 else ""
+                    if words < 100 and "100" not in (shortcoming or ""):
+                        shortcoming = (shortcoming + " " if shortcoming else "") + "The story is too short to show a full scene, your action, and an ending."
+                    if shortcoming:
+                        pdf.draw_text(f"Shortcoming: {shortcoming.strip()}", fontsize=9.0, color=INK, gap_after=2.0)
+                    if rec or words < 100:
+                        advice = rec or "Add what you saw, what you did, and how it ended."
+                        pdf.draw_text(f"Suggestion: {advice}", fontsize=9.0, color=INK, gap_after=2.0)
+                    pdf.draw_text(length_line, fontsize=8.5, color=MUTED, gap_after=2.0)
+                    if olqs:
+                        pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
+                elif tt == "SDT":
+                    if olqs:
+                        pdf.draw_text(f"Qualities: {olqs}", fontsize=9.0, color=ACCENT, fontname="hebo", gap_after=2.0)
+                    if color_key == "red" or words == 0:
+                        pdf.draw_text("Flag: this answer is thin, avoidant, or missing.", fontsize=9.0, color=RED_INK, fontname="hebo", gap_after=2.0)
+                    if obs:
+                        pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
+                    if rec and color_key != "green":
+                        pdf.draw_text(f"Improvement: {rec}", fontsize=9.0, color=INK, gap_after=2.0)
+                else:
+                    if obs:
+                        pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
+                    if olqs:
+                        pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
+                    needs_fix = color_key != "green" or (tt == "WAT" and words <= 4) or (tt == "SRT" and words <= 9)
+                    if needs_fix:
+                        if tt == "WAT" and words <= 4:
+                            fix = "Write more than 4 words: who acted, and what they did."
+                        elif tt == "SRT" and words <= 9:
+                            fix = "Write more than 9 words: what you noticed, what you did, and who you informed."
+                        else:
+                            fix = rec or interp or "Make the action specific."
+                        pdf.draw_text(f"Improvement: {fix}", fontsize=9.0, color=INK, gap_after=2.0)
 
                 pdf.draw_divider(gap_before=3.0, gap_after=7.0)
 
