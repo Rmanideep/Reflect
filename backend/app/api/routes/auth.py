@@ -330,7 +330,7 @@ def forgot_password(
     user = db.scalar(select(User).where(User.email == normalized_email))
     if user is None or not user.is_active:
         return {
-            "message": "If an account exists for that email, a 6-digit reset code has been sent.",
+            "message": "No account uses that email.",
             "email_sent": False,
         }
 

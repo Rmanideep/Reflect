@@ -196,6 +196,10 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           method: "POST",
           body: JSON.stringify({ email }),
         });
+        if (!res.email_sent) {
+          setError(res.message || "No account uses that email.");
+          return;
+        }
         setResetMessage(
           res.dev_code
             ? `${res.message} (Code: ${res.dev_code})`
