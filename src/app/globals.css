@@ -259,12 +259,12 @@ section[id] {
 }
 
 .ridge-climber {
-  animation: ridge-walk 40s linear infinite;
+  animation: ridge-walk 64s linear infinite;
 }
 
 .climber-figure {
   transform-origin: 50% 100%;
-  animation: climb-bob 1.6s ease-in-out infinite;
+  animation: climb-bob 2.4s ease-in-out infinite;
 }
 
 @keyframes climb-bob {

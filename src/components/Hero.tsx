@@ -41,7 +41,7 @@ export function Hero({
             fill="url(#ridge-near)"
           />
         </svg>
-        <div className="ridge-climber absolute h-16 w-9 -translate-x-1/2">
+        <div className="ridge-climber absolute h-12 w-7 -translate-x-1/2">
           <svg viewBox="0 0 40 78" className="climber-figure h-full w-full overflow-visible">
             <path d="M10 18 h8 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-8 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z" fill="#1f3522" />
             <path d="M14 16 C11 17 10 24 11 34 C12 37 22 37 23 34 C24 24 22 17 18 16 Z" fill="#1f3522" />
@@ -49,11 +49,11 @@ export function Hero({
             <path d="M14.2 9.2 a4 4 0 0 1 7.6 0" fill="none" stroke="#1f3522" strokeWidth="1.6" strokeLinecap="round" />
             <g transform="translate(20 21)" fill="none" stroke="#1f3522" strokeLinecap="round" strokeLinejoin="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="24;34;24" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                <animateTransform attributeName="transform" type="rotate" values="24;34;24" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
                 <path d="M0 0 L10 10" strokeWidth="3.2" />
                 <g transform="translate(10 10)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="4;22;4" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
+                    <animateTransform attributeName="transform" type="rotate" values="4;22;4" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
                     <path d="M0 -6 L11 44" stroke="#121f14" strokeWidth="2.6" />
                     <circle cx="0" cy="-6" r="1.8" fill="#121f14" stroke="none" />
                     <circle cx="0" cy="0" r="1.7" fill="#1f3522" stroke="none" />
@@ -63,17 +63,17 @@ export function Hero({
             </g>
             <g transform="translate(15 22)" fill="none" stroke="#1f3522" strokeWidth="3.1" strokeLinecap="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="26;-22;26" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+                <animateTransform attributeName="transform" type="rotate" values="26;-22;26" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
                 <path d="M0 0 L-8 10" />
               </g>
             </g>
             <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.5" strokeLinecap="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="22;-16;22" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                <animateTransform attributeName="transform" type="rotate" values="22;-16;22" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
                 <path d="M0 0 L0 13" />
                 <g transform="translate(0 13)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="6;16;6" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                    <animateTransform attributeName="transform" type="rotate" values="6;16;6" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
                     <path d="M0 0 L0 15" />
                     <path d="M0 15 L6 16.2" strokeWidth="3.2" />
                   </g>
@@ -82,11 +82,11 @@ export function Hero({
             </g>
             <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.5" strokeLinecap="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="-16;22;-16" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                <animateTransform attributeName="transform" type="rotate" values="-16;22;-16" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
                 <path d="M0 0 L0 13" />
                 <g transform="translate(0 13)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="14;6;14" dur="1.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                    <animateTransform attributeName="transform" type="rotate" values="14;6;14" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
                     <path d="M0 0 L0 15" />
                     <path d="M0 15 L6 16.2" strokeWidth="3.2" />
                   </g>
