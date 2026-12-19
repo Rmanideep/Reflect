@@ -343,6 +343,34 @@ class ProPracticeFlowTest(unittest.TestCase):
         status, body, _ = call("GET", "/api/v1/billing/entitlement", token=token)
         self.assertEqual(json.loads(body)["pro_full_evaluations_remaining"], 3)
 
+        # Custom test: chosen size, random balanced pick, analysed without a set number
+        status, body, _ = call(
+            "POST",
+            "/api/v1/test-engine/sessions",
+            {"user_id": user_id, "test_type": "WAT", "mode": "practice", "item_count": 20},
+        )
+        self.assertEqual(status, 201, body)
+        custom = json.loads(body)
+        self.assertEqual(len(custom["items"]), 20)
+        custom_answers = {str(i["sequence_order"]): "I keep working calmly" for i in custom["items"]}
+        status, body, _ = call(
+            "POST",
+            f"/api/v1/practice/sessions/{custom['session_id']}/analyze",
+            {"answers": custom_answers, "use_ai": False},
+            token,
+        )
+        self.assertEqual(status, 202, body)
+        status, body, _ = call(
+            "GET", f"/api/v1/practice/analyses/{json.loads(body)['analysis_id']}", token=token
+        )
+        custom_result = json.loads(body)
+        self.assertEqual(custom_result["status"], "completed", custom_result.get("error_message"))
+        self.assertEqual(custom_result["result"]["total"], 20)
+        self.assertIsNone(custom_result["result"]["set_number"])
+
+        status, body, _ = call("GET", "/api/v1/practice/dashboard?test_type=WAT", token=token)
+        self.assertEqual(len(json.loads(body)["analyses"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

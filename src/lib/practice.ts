@@ -103,6 +103,14 @@ export const TEST_NAMES: Record<string, string> = {
   SDT: "Self Description Test",
 };
 
+export type CustomTestCode = "TAT" | "WAT" | "SRT";
+
+export const CUSTOM_COUNT_RANGE: Record<CustomTestCode, { min: number; max: number; step: number }> = {
+  TAT: { min: 3, max: 12, step: 1 },
+  WAT: { min: 10, max: 60, step: 5 },
+  SRT: { min: 10, max: 60, step: 5 },
+};
+
 export const COLOR_STYLES: Record<HighlightColor, { mark: string; dot: string; label: string }> = {
   green: { mark: "bg-[#c8efd4]", dot: "bg-emerald-600", label: "Practical" },
   yellow: { mark: "bg-[#f8e7a0]", dot: "bg-amber-500", label: "Ordinary" },

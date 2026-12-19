@@ -47,7 +47,7 @@ export default function PracticeTestDashboardPage() {
   const answeredPct =
     totals.total ? Math.round(((totals.attempted || 0) / totals.total) * 100) : 0;
   const trend = [...done].reverse().map((a) => ({
-    label: a.set_number ? `S${a.set_number}` : "—",
+    label: a.set_number ? `S${a.set_number}` : "C",
     counts: a.counts,
   }));
 
@@ -186,7 +186,11 @@ export default function PracticeTestDashboardPage() {
                           className="flex items-center justify-between gap-4 py-3 text-sm hover:text-accent"
                         >
                           <span className="text-ink">
-                            {a.set_number ? `Set ${a.set_number}` : "Practice"}
+                            {a.set_number
+                              ? `Set ${a.set_number}`
+                              : code === "SDT"
+                                ? "Practice"
+                                : "Custom test"}
                             <span className="ml-3 text-xs text-muted">
                               {new Date(a.created_at).toLocaleDateString("en-IN", {
                                 day: "numeric",
