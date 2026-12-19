@@ -185,7 +185,8 @@ def _build_personality_paragraph(
 
 
 class _PdfBuilder:
-    def __init__(self) -> None:
+    def __init__(self, footer_label: str = "SSB Psych Evaluation Report") -> None:
+        self.footer_label = footer_label
         self.doc = pymupdf.open()
         self.page = self.doc.new_page(width=PAGE_W, height=PAGE_H)
         self.y = MARGIN_TOP
@@ -620,7 +621,7 @@ class _PdfBuilder:
             footer = pymupdf.Rect(MARGIN_X, PAGE_H - 26.0, PAGE_W - MARGIN_X, PAGE_H - 10.0)
             pg.insert_textbox(
                 footer,
-                f"SSB Psych Evaluation Report  |  Page {i} of {total}",
+                f"{self.footer_label}  |  Page {i} of {total}",
                 fontsize=8.0,
                 fontname="helv",
                 color=MUTED,

@@ -9,6 +9,31 @@ export interface BillingEntitlement {
   price_inr: number;
   razorpay_key_id: string | null;
   razorpay_configured: boolean;
+  pro_active: boolean;
+  pro_expires_at: string | null;
+  pro_price_inr: number;
+  pro_pass_days: number;
+  pro_full_evaluations_per_pass: number;
+  pro_full_evaluations_remaining: number;
+}
+
+export type CheckoutProduct = "credit" | "pro";
+
+const CHECKOUT: Record<CheckoutProduct, { order: string; verify: string; description: string }> = {
+  credit: {
+    order: "/api/v1/billing/orders",
+    verify: "/api/v1/billing/verify",
+    description: "1 Evaluation Credit = 1 Full Psychological Evaluation",
+  },
+  pro: {
+    order: "/api/v1/billing/pro/orders",
+    verify: "/api/v1/billing/pro/verify",
+    description: "Reflect Pro · 30 days of practice analysis",
+  },
+};
+
+export function verifyPathFor(product: CheckoutProduct): string {
+  return CHECKOUT[product].verify;
 }
 
 export interface PaymentOrderOut {
@@ -22,14 +47,18 @@ export interface PaymentOrderOut {
   candidate_email: string;
 }
 
-export async function startRazorpayCheckout(callbacks: {
-  onSandboxOrder: (order: PaymentOrderOut) => void;
-  onSuccess: (updated: BillingEntitlement) => void;
-  onError: (message: string) => void;
-  onDone: () => void;
-}): Promise<void> {
+export async function startRazorpayCheckout(
+  callbacks: {
+    onSandboxOrder: (order: PaymentOrderOut) => void;
+    onSuccess: (updated: BillingEntitlement) => void;
+    onError: (message: string) => void;
+    onDone: () => void;
+  },
+  product: CheckoutProduct = "credit",
+): Promise<void> {
+  const checkout = CHECKOUT[product];
   try {
-    const order = await apiFetch<PaymentOrderOut>("/api/v1/billing/orders", {
+    const order = await apiFetch<PaymentOrderOut>(checkout.order, {
       method: "POST",
     });
 
@@ -66,7 +95,7 @@ export async function startRazorpayCheckout(callbacks: {
       amount: order.amount_paise,
       currency: order.currency,
       name: "Reflect SSB",
-      description: "1 Evaluation Credit = 1 Full Psychological Evaluation",
+      description: checkout.description,
       order_id: order.order_id,
       prefill: {
         name: order.candidate_name,
@@ -79,7 +108,7 @@ export async function startRazorpayCheckout(callbacks: {
         razorpay_signature: string;
       }) => {
         try {
-          const updated = await apiFetch<BillingEntitlement>("/api/v1/billing/verify", {
+          const updated = await apiFetch<BillingEntitlement>(checkout.verify, {
             method: "POST",
             body: JSON.stringify(resp),
           });
