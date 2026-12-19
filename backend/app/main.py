@@ -9,6 +9,7 @@ from app.api.routes.billing import router as billing_router
 from app.api.routes.evaluations import router as evaluations_router
 from app.api.routes.ocr import router as ocr_router
 from app.api.routes.piq import router as piq_router
+from app.api.routes.practice import router as practice_router
 from app.api.routes.reports import router as reports_router
 from app.api.routes.test_engine import router as test_engine_router
 from app.core.config import get_settings
@@ -88,6 +89,7 @@ def create_app() -> FastAPI:
     application.include_router(evaluations_router)
     application.include_router(ocr_router)
     application.include_router(reports_router)
+    application.include_router(practice_router)
 
     logger.info(
         "Initialized %s v%s (%s)",

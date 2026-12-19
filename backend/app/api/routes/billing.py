@@ -1,5 +1,6 @@
 import base64
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import json
@@ -19,33 +20,142 @@ from app.database.connection import get_db
 from app.database.models.billing import PaymentOrder
 from app.database.models.evaluation_engine import Evaluation, Report
 from app.database.models.identity import CandidateProfile, User
+from app.database.models.practice import EvaluationRun, ProPass
 
 router = APIRouter(prefix="/api/v1/billing", tags=["Billing"])
 
 _CREDIT_LOCK = threading.Lock()
-_IN_FLIGHT_EVALS: dict[uuid.UUID, int] = {}
+# user_id -> funding sources ("pro" / "free" / "paid") of evaluations still running.
+_IN_FLIGHT_EVALS: dict[uuid.UUID, list[str]] = {}
+# Per-test Report rows written by one pre-EvaluationRun battery land within this window.
+_LEGACY_RUN_GAP = timedelta(minutes=2)
 
 
-def reserve_in_flight_credit(db: Session, user_id: uuid.UUID, price_inr: int) -> None:
-    """Atomically verify remaining credit (accounting for in-flight async jobs) and reserve 1 slot."""
+@dataclass(frozen=True)
+class CreditReservation:
+    """Which allowance pays for one in-flight full evaluation."""
+
+    user_id: uuid.UUID
+    funded_by: str
+    pro_pass_id: uuid.UUID | None = None
+
+
+def _aware(value: datetime | None) -> datetime | None:
+    """SQLite drops tzinfo; treat stored naive timestamps as UTC."""
+    if value is None:
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def active_pro_pass(db: Session, user_id: uuid.UUID, now: datetime | None = None) -> ProPass | None:
+    """The paid Pro pass covering `now`, if any."""
+    now = now or datetime.now(timezone.utc)
+    for pro_pass in db.scalars(
+        select(ProPass).where(ProPass.user_id == user_id, ProPass.status == "paid")
+    ).all():
+        starts, ends = _aware(pro_pass.starts_at), _aware(pro_pass.ends_at)
+        if starts and ends and starts <= now < ends:
+            return pro_pass
+    return None
+
+
+def pro_expires_at(db: Session, user_id: uuid.UUID, now: datetime | None = None) -> datetime | None:
+    """End of the user's Pro access including renewals queued after the current pass."""
+    now = now or datetime.now(timezone.utc)
+    ends = [
+        _aware(p.ends_at)
+        for p in db.scalars(
+            select(ProPass).where(ProPass.user_id == user_id, ProPass.status == "paid")
+        ).all()
+        if p.ends_at is not None
+    ]
+    future = [e for e in ends if e and e > now]
+    return max(future) if future else None
+
+
+def is_pro_active(db: Session, user_id: uuid.UUID) -> bool:
+    return active_pro_pass(db, user_id) is not None
+
+
+def _legacy_run_count(db: Session, user_id: uuid.UUID) -> int:
+    """Full evaluations finished before runs were recorded, one per burst of Report rows."""
+    tracked: set[str] = set()
+    for report_ids in db.scalars(
+        select(EvaluationRun.report_ids).where(EvaluationRun.user_id == user_id)
+    ).all():
+        tracked.update(str(r) for r in (report_ids or []))
+    stamps = sorted(
+        _aware(created_at)
+        for report_id, created_at in db.execute(
+            select(Report.id, Report.created_at)
+            .join(Evaluation, Report.evaluation_id == Evaluation.id)
+            .where(Evaluation.user_id == user_id)
+        ).all()
+        if str(report_id) not in tracked
+    )
+    runs = 0
+    previous: datetime | None = None
+    for stamp in stamps:
+        if previous is None or stamp - previous > _LEGACY_RUN_GAP:
+            runs += 1
+        previous = stamp
+    return runs
+
+
+def _choose_funding(ent: "EntitlementOut") -> str | None:
+    if ent.pro_full_evaluations_remaining > 0:
+        return "pro"
+    if ent.free_remaining > 0:
+        return "free"
+    if ent.paid_credits > 0:
+        return "paid"
+    return None
+
+
+def reserve_in_flight_credit(db: Session, user_id: uuid.UUID, price_inr: int) -> CreditReservation:
+    """Atomically pick the allowance that pays for one full evaluation and hold it while it runs."""
     with _CREDIT_LOCK:
         ent = compute_entitlement(db, user_id)
-        if not ent.can_start_evaluation:
+        funded_by = _choose_funding(ent)
+        if funded_by is None:
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
-                detail=f"Your 1 free psychological evaluation has been used. Unlock another evaluation for ₹{price_inr}.",
+                detail=(
+                    "You have no full evaluations left. Buy one for "
+                    f"₹{price_inr}, or get Pro for "
+                    f"{get_settings().pro_full_evaluations_per_pass} full evaluations a month."
+                ),
             )
-        _IN_FLIGHT_EVALS[user_id] = _IN_FLIGHT_EVALS.get(user_id, 0) + 1
+        pro_pass = active_pro_pass(db, user_id) if funded_by == "pro" else None
+        _IN_FLIGHT_EVALS.setdefault(user_id, []).append(funded_by)
+        return CreditReservation(
+            user_id=user_id,
+            funded_by=funded_by,
+            pro_pass_id=pro_pass.id if pro_pass else None,
+        )
 
 
-def release_in_flight_credit(user_id: uuid.UUID) -> None:
-    """Release an in-flight evaluation slot after the Report row is committed (or failed)."""
+def release_in_flight_credit(reservation: CreditReservation) -> None:
+    """Release an in-flight slot once its run is recorded (or the evaluation failed)."""
     with _CREDIT_LOCK:
-        cur = _IN_FLIGHT_EVALS.get(user_id, 0)
-        if cur <= 1:
-            _IN_FLIGHT_EVALS.pop(user_id, None)
-        else:
-            _IN_FLIGHT_EVALS[user_id] = cur - 1
+        held = _IN_FLIGHT_EVALS.get(reservation.user_id, [])
+        if reservation.funded_by in held:
+            held.remove(reservation.funded_by)
+        if not held:
+            _IN_FLIGHT_EVALS.pop(reservation.user_id, None)
+
+
+def record_evaluation_run(db: Session, reservation: CreditReservation, report_ids: list[uuid.UUID]) -> None:
+    """Charge one full evaluation to the reserved allowance."""
+    db.add(
+        EvaluationRun(
+            user_id=reservation.user_id,
+            funded_by=reservation.funded_by,
+            pro_pass_id=reservation.pro_pass_id,
+            report_ids=[str(r) for r in report_ids],
+        )
+    )
+    db.commit()
 
 
 class EntitlementOut(BaseModel):
@@ -57,6 +167,12 @@ class EntitlementOut(BaseModel):
     price_inr: int
     razorpay_key_id: str | None
     razorpay_configured: bool
+    pro_active: bool = False
+    pro_expires_at: datetime | None = None
+    pro_price_inr: int = 249
+    pro_pass_days: int = 30
+    pro_full_evaluations_per_pass: int = 3
+    pro_full_evaluations_remaining: int = 0
 
 
 class CreateOrderOut(BaseModel):
@@ -96,19 +212,27 @@ class AdminUserSummaryOut(BaseModel):
     free_remaining: int
     paid_credits: int
     total_available: int
+    pro_expires_at: datetime | None = None
 
 
 def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
-    """Compute remaining free (1) + paid psychological evaluation credits for a user."""
+    """Remaining full evaluations: Pro pass allowance, then the 1 free, then paid credits."""
     settings = get_settings()
 
-    used_evals = int(
-        db.scalar(
-            select(func.count(Report.id))
-            .join(Evaluation, Report.evaluation_id == Evaluation.id)
-            .where(Evaluation.user_id == user_id)
-        )
-        or 0
+    runs = db.scalars(select(EvaluationRun).where(EvaluationRun.user_id == user_id)).all()
+    in_flight = list(_IN_FLIGHT_EVALS.get(user_id, []))
+
+    pro_pass = active_pro_pass(db, user_id)
+    pro_remaining = 0
+    if pro_pass is not None:
+        pro_used = sum(1 for r in runs if r.funded_by == "pro" and r.pro_pass_id == pro_pass.id)
+        pro_used += in_flight.count("pro")
+        pro_remaining = max(0, pro_pass.full_evaluations_included - pro_used)
+
+    used_evals = (
+        _legacy_run_count(db, user_id)
+        + sum(1 for r in runs if r.funded_by != "pro")
+        + sum(1 for source in in_flight if source != "pro")
     )
     paid_credits_total = int(
         db.scalar(
@@ -120,12 +244,10 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
         or 0
     )
 
-    in_flight = _IN_FLIGHT_EVALS.get(user_id, 0)
-    effective_used = used_evals + in_flight
-    free_remaining = max(0, 1 - effective_used)
-    paid_used = max(0, effective_used - 1)
+    free_remaining = max(0, 1 - used_evals)
+    paid_used = max(0, used_evals - 1)
     paid_remaining = max(0, paid_credits_total - paid_used)
-    total_available = free_remaining + paid_remaining
+    total_available = pro_remaining + free_remaining + paid_remaining
 
     razorpay_configured = bool(settings.razorpay_key_id and settings.razorpay_key_secret)
 
@@ -138,6 +260,12 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
         price_inr=settings.evaluation_price_inr,
         razorpay_key_id=settings.razorpay_key_id if razorpay_configured else None,
         razorpay_configured=razorpay_configured,
+        pro_active=pro_pass is not None,
+        pro_expires_at=pro_expires_at(db, user_id),
+        pro_price_inr=settings.pro_price_inr,
+        pro_pass_days=settings.pro_pass_days,
+        pro_full_evaluations_per_pass=settings.pro_full_evaluations_per_pass,
+        pro_full_evaluations_remaining=pro_remaining,
     )
 
 
@@ -150,14 +278,12 @@ def get_billing_entitlement(
     return compute_entitlement(db, current_user.id)
 
 
-@router.post("/orders", response_model=CreateOrderOut, status_code=status.HTTP_201_CREATED)
-def create_payment_order(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> CreateOrderOut:
-    """Create a Razorpay order (or dev sandbox order if keys are not configured) for 1 evaluation."""
+def _create_razorpay_order(amount_paise: int, user_id: uuid.UUID, purpose: str) -> tuple[str, bool]:
+    """Create a Razorpay order, or a dev sandbox order when keys are not configured.
+
+    Returns (order_id, is_sandbox).
+    """
     settings = get_settings()
-    amount_paise = settings.evaluation_price_inr * 100
     if amount_paise < 100:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -173,7 +299,7 @@ def create_payment_order(
                 "amount": amount_paise,
                 "currency": "INR",
                 "receipt": f"reflect_{uuid.uuid4().hex[:12]}",
-                "notes": {"user_id": str(current_user.id), "purpose": "psych_evaluation"},
+                "notes": {"user_id": str(user_id), "purpose": purpose},
             }
         ).encode("utf-8")
         req = urllib.request.Request(
@@ -199,16 +325,65 @@ def create_payment_order(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=f"Unable to reach Razorpay: {exc}",
             ) from exc
-        rzp_order_id = str(rzp_order["id"])
-        is_sandbox = False
-    else:
+        return str(rzp_order["id"]), False
+    if settings.environment == "production":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Payment gateway is not configured.",
+        )
+    return f"order_sandbox_{uuid.uuid4().hex[:14]}", True
+
+
+def _check_payment(
+    order_id: str,
+    is_sandbox: bool,
+    payload: "VerifyPaymentRequest",
+) -> str:
+    """Validate a Razorpay checkout result (or sandbox confirmation) and return the payment id."""
+    settings = get_settings()
+    if is_sandbox:
         if settings.environment == "production":
             raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Payment gateway is not configured.",
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Sandbox orders cannot be verified in production.",
             )
-        rzp_order_id = f"order_sandbox_{uuid.uuid4().hex[:14]}"
-        is_sandbox = True
+        return payload.razorpay_payment_id or f"pay_sandbox_{uuid.uuid4().hex[:12]}"
+    if not settings.razorpay_key_secret or not payload.razorpay_payment_id or not payload.razorpay_signature:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing Razorpay payment signature fields.",
+        )
+    msg = f"{order_id}|{payload.razorpay_payment_id}".encode("utf-8")
+    expected = hmac.new(
+        settings.razorpay_key_secret.encode("utf-8"),
+        msg,
+        hashlib.sha256,
+    ).hexdigest()
+    if not hmac.compare_digest(expected, payload.razorpay_signature):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid Razorpay payment signature.",
+        )
+    return payload.razorpay_payment_id
+
+
+def _candidate_name(db: Session, user: User) -> str:
+    return (
+        db.scalar(select(CandidateProfile.full_name).where(CandidateProfile.user_id == user.id))
+        or user.email
+    )
+
+
+@router.post("/orders", response_model=CreateOrderOut, status_code=status.HTTP_201_CREATED)
+def create_payment_order(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CreateOrderOut:
+    """Create a Razorpay order (or dev sandbox order if keys are not configured) for 1 evaluation."""
+    settings = get_settings()
+    amount_paise = settings.evaluation_price_inr * 100
+    razorpay_configured = bool(settings.razorpay_key_id and settings.razorpay_key_secret)
+    rzp_order_id, is_sandbox = _create_razorpay_order(amount_paise, current_user.id, "psych_evaluation")
 
     order = PaymentOrder(
         user_id=current_user.id,
@@ -222,11 +397,6 @@ def create_payment_order(
     db.add(order)
     db.commit()
 
-    candidate_name = (
-        db.scalar(select(CandidateProfile.full_name).where(CandidateProfile.user_id == current_user.id))
-        or current_user.email
-    )
-
     return CreateOrderOut(
         order_id=rzp_order_id,
         amount_paise=amount_paise,
@@ -234,7 +404,7 @@ def create_payment_order(
         price_inr=settings.evaluation_price_inr,
         razorpay_key_id=settings.razorpay_key_id if razorpay_configured else None,
         is_sandbox=is_sandbox,
-        candidate_name=candidate_name,
+        candidate_name=_candidate_name(db, current_user),
         candidate_email=current_user.email,
     )
 
@@ -246,7 +416,6 @@ def verify_payment(
     db: Session = Depends(get_db),
 ) -> EntitlementOut:
     """Verify Razorpay signature (or sandbox order) and grant 1 evaluation credit."""
-    settings = get_settings()
     order = db.scalar(
         select(PaymentOrder).where(
             PaymentOrder.razorpay_order_id == payload.razorpay_order_id,
@@ -261,36 +430,77 @@ def verify_payment(
     if order.status == "paid":
         return compute_entitlement(db, current_user.id)
 
-    if order.is_sandbox:
-        if settings.environment == "production":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Sandbox orders cannot be verified in production.",
-            )
-        order.razorpay_payment_id = payload.razorpay_payment_id or f"pay_sandbox_{uuid.uuid4().hex[:12]}"
-    else:
-        if not settings.razorpay_key_secret or not payload.razorpay_payment_id or not payload.razorpay_signature:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Missing Razorpay payment signature fields.",
-            )
-        msg = f"{order.razorpay_order_id}|{payload.razorpay_payment_id}".encode("utf-8")
-        expected = hmac.new(
-            settings.razorpay_key_secret.encode("utf-8"),
-            msg,
-            hashlib.sha256,
-        ).hexdigest()
-        if not hmac.compare_digest(expected, payload.razorpay_signature):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid Razorpay payment signature.",
-            )
-        order.razorpay_payment_id = payload.razorpay_payment_id
-
+    order.razorpay_payment_id = _check_payment(order.razorpay_order_id, order.is_sandbox, payload)
     order.status = "paid"
     order.paid_at = datetime.now(timezone.utc)
     db.commit()
 
+    return compute_entitlement(db, current_user.id)
+
+
+def _activate_pro_pass(db: Session, pro_pass: ProPass, now: datetime | None = None) -> None:
+    """Mark a pass paid; it starts now, or when the user's current Pro access ends."""
+    settings = get_settings()
+    now = now or datetime.now(timezone.utc)
+    starts = pro_expires_at(db, pro_pass.user_id, now) or now
+    pro_pass.status = "paid"
+    pro_pass.paid_at = now
+    pro_pass.starts_at = starts
+    pro_pass.ends_at = starts + timedelta(days=settings.pro_pass_days)
+    pro_pass.full_evaluations_included = settings.pro_full_evaluations_per_pass
+
+
+@router.post("/pro/orders", response_model=CreateOrderOut, status_code=status.HTTP_201_CREATED)
+def create_pro_order(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CreateOrderOut:
+    """Create a Razorpay order for one 30-day Pro pass."""
+    settings = get_settings()
+    amount_paise = settings.pro_price_inr * 100
+    razorpay_configured = bool(settings.razorpay_key_id and settings.razorpay_key_secret)
+    rzp_order_id, is_sandbox = _create_razorpay_order(amount_paise, current_user.id, "pro_pass")
+    db.add(
+        ProPass(
+            user_id=current_user.id,
+            razorpay_order_id=rzp_order_id,
+            amount_paise=amount_paise,
+            status="created",
+            is_sandbox=is_sandbox,
+        )
+    )
+    db.commit()
+    return CreateOrderOut(
+        order_id=rzp_order_id,
+        amount_paise=amount_paise,
+        currency="INR",
+        price_inr=settings.pro_price_inr,
+        razorpay_key_id=settings.razorpay_key_id if razorpay_configured else None,
+        is_sandbox=is_sandbox,
+        candidate_name=_candidate_name(db, current_user),
+        candidate_email=current_user.email,
+    )
+
+
+@router.post("/pro/verify", response_model=EntitlementOut)
+def verify_pro_payment(
+    payload: VerifyPaymentRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> EntitlementOut:
+    """Verify a Pro pass payment and activate (or queue) the 30-day pass."""
+    pro_pass = db.scalar(
+        select(ProPass).where(
+            ProPass.razorpay_order_id == payload.razorpay_order_id,
+            ProPass.user_id == current_user.id,
+        )
+    )
+    if pro_pass is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pro order not found.")
+    if pro_pass.status != "paid":
+        pro_pass.razorpay_payment_id = _check_payment(pro_pass.razorpay_order_id, pro_pass.is_sandbox, payload)
+        _activate_pro_pass(db, pro_pass)
+        db.commit()
     return compute_entitlement(db, current_user.id)
 
 
@@ -364,13 +574,8 @@ def admin_list_users(
     results: list[AdminUserSummaryOut] = []
     for u in users:
         ent = compute_entitlement(db, u.id)
-        used_evals = int(
-            db.scalar(
-                select(func.count(Report.id))
-                .join(Evaluation, Report.evaluation_id == Evaluation.id)
-                .where(Evaluation.user_id == u.id)
-            )
-            or 0
+        used_evals = _legacy_run_count(db, u.id) + int(
+            db.scalar(select(func.count(EvaluationRun.id)).where(EvaluationRun.user_id == u.id)) or 0
         )
         results.append(
             AdminUserSummaryOut(
@@ -382,6 +587,51 @@ def admin_list_users(
                 free_remaining=ent.free_remaining,
                 paid_credits=ent.paid_credits,
                 total_available=ent.total_available,
+                pro_expires_at=ent.pro_expires_at,
             )
         )
     return results
+
+
+class AdminGrantProRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+
+
+@router.post("/admin/grant-pro", response_model=AdminGrantCreditsOut)
+def admin_grant_pro(
+    payload: AdminGrantProRequest,
+    x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret"),
+    db: Session = Depends(get_db),
+) -> AdminGrantCreditsOut:
+    """Give a candidate one 30-day Pro pass (requires X-Admin-Secret header)."""
+    settings = get_settings()
+    if not settings.admin_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Admin grants are not configured (set ADMIN_SECRET).",
+        )
+    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, settings.admin_secret):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid admin secret.")
+
+    normalized_email = payload.email.strip().lower()
+    target_user = db.scalar(select(User).where(User.email == normalized_email))
+    if target_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No user found with email {normalized_email}. Ask them to sign up first.",
+        )
+    pro_pass = ProPass(
+        user_id=target_user.id,
+        razorpay_order_id=f"admin_pro_{uuid.uuid4().hex[:14]}",
+        razorpay_payment_id=f"admin_{uuid.uuid4().hex[:12]}",
+        amount_paise=0,
+        is_sandbox=False,
+    )
+    db.add(pro_pass)
+    _activate_pro_pass(db, pro_pass)
+    db.commit()
+    return AdminGrantCreditsOut(
+        email=target_user.email,
+        granted=0,
+        entitlement=compute_entitlement(db, target_user.id),
+    )

@@ -72,7 +72,15 @@ class TestEngineTest(unittest.TestCase):
             user = User(email="aspirant@example.com", consent_accepted=True)
             db.add(user)
             db.flush()
-            db.add(CandidateProfile(user_id=user.id, full_name="Aspirant", gender="Female"))
+            db.add(
+                CandidateProfile(
+                    user_id=user.id,
+                    full_name="Aspirant",
+                    gender="Female",
+                    attempt_status="Fresher",
+                    target_entry="Graduate Entry (CDS, AFCAT, SSC Tech)",
+                )
+            )
             db.commit()
 
             service.create_stimulus(
@@ -217,6 +225,24 @@ class TestEngineTest(unittest.TestCase):
         with Session(self.engine) as db:
             user = User(email="nogender@example.com", consent_accepted=True)
             db.add(user)
+            db.commit()
+            with self.assertRaises(service.ProfileIncompleteError) as ctx:
+                service.create_test_session(
+                    db,
+                    SessionCreateRequest(user_id=user.id, test_type="WAT", mode="practice", item_count=5),
+                )
+            self.assertEqual(
+                ctx.exception.missing_fields, ["full_name", "gender", "attempt_status", "target_entry"]
+            )
+
+            db.add(
+                CandidateProfile(
+                    user_id=user.id,
+                    full_name="No Gender",
+                    attempt_status="Fresher",
+                    target_entry="10+2 Entry (NDA, NA, TES)",
+                )
+            )
             db.commit()
             for code in ("TAT", "SRT"):
                 with self.assertRaises(service.GenderRequiredError):

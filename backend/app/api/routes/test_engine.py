@@ -141,8 +141,12 @@ def start_session(
     _require_session_owner_in_prod(db, credentials, target_user_id=payload.user_id)
     try:
         return service.create_test_session(db, payload)
-    except service.GenderRequiredError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except service.ProfileIncompleteError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+            headers={"X-Missing-Profile-Fields": ",".join(exc.missing_fields)},
+        ) from exc
     except service.TestEngineError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 

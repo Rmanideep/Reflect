@@ -51,8 +51,60 @@ class TestEngineError(ValueError):
     """Domain error raised for invalid Test Engine operations."""
 
 
-class GenderRequiredError(TestEngineError):
+class ProfileIncompleteError(TestEngineError):
+    """Raised when a test is started before the candidate profile details are filled in."""
+
+    def __init__(self, message: str, missing_fields: list[str]) -> None:
+        super().__init__(message)
+        self.missing_fields = missing_fields
+
+
+class GenderRequiredError(ProfileIncompleteError):
     """Raised when a gender-aware test is started without a candidate gender on file."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, ["gender"])
+
+
+REQUIRED_PROFILE_FIELDS: tuple[tuple[str, str], ...] = (
+    ("full_name", "name"),
+    ("gender", "gender"),
+    ("attempt_status", "attempt status"),
+    ("target_entry", "target entry"),
+)
+
+
+def missing_profile_fields(profile: CandidateProfile | None) -> list[str]:
+    """Profile fields a candidate must fill in before starting any test."""
+    missing: list[str] = []
+    for field, _label in REQUIRED_PROFILE_FIELDS:
+        value = getattr(profile, field, None) if profile is not None else None
+        if field == "gender":
+            if normalize_candidate_gender(value) is None:
+                missing.append(field)
+        elif not (value or "").strip():
+            missing.append(field)
+    return missing
+
+
+def require_complete_profile(db: Session, user_id: uuid.UUID) -> CandidateProfile:
+    profile = db.scalar(select(CandidateProfile).where(CandidateProfile.user_id == user_id))
+    missing = missing_profile_fields(profile)
+    if missing == ["gender"]:
+        raise GenderRequiredError(
+            "Please add your gender to your profile before starting this test. "
+            "TAT pictures and SRT situations are matched to male or female candidates."
+        )
+    if missing:
+        labels = dict(REQUIRED_PROFILE_FIELDS)
+        raise ProfileIncompleteError(
+            "Please complete your profile before starting a test. Missing: "
+            + ", ".join(labels[f] for f in missing)
+            + ".",
+            missing,
+        )
+    assert profile is not None
+    return profile
 
 
 def normalize_candidate_gender(raw: str | None) -> str | None:
@@ -525,18 +577,11 @@ def create_test_session(db: Session, payload: SessionCreateRequest) -> SessionOu
     (with annotation_tags set) are eligible.
     """
     test_type = _get_test_type(db, payload.test_type)
-    gender_pref: str | None = None
-    if payload.test_type in GENDER_AWARE_TESTS:
-        gender_pref = normalize_candidate_gender(
-            db.scalar(
-                select(CandidateProfile.gender).where(CandidateProfile.user_id == payload.user_id)
-            )
-        )
-        if gender_pref is None:
-            raise GenderRequiredError(
-                "Please add your gender to your profile before starting this test. "
-                "TAT pictures and SRT situations are matched to male or female candidates."
-            )
+    profile = require_complete_profile(db, payload.user_id)
+    gender_pref = normalize_candidate_gender(profile.gender)
+
+    if payload.practice_set is not None:
+        return _create_practice_set_session(db, payload, test_type, gender_pref)
 
     stmt = (
         select(TestContent)
@@ -553,14 +598,7 @@ def create_test_session(db: Session, payload: SessionCreateRequest) -> SessionOu
 
     candidates = db.scalars(stmt).all()
     if payload.test_type == "TAT":
-        # Restrict TAT sessions strictly to annotated images in annotated/tat/
-        annotated_files = {
-            f"/media/tat/{p.name}"
-            for p in TAT_MEDIA_DIR.iterdir()
-            if p.is_file() and p.suffix.lower() in ALLOWED_IMAGE_EXTENSIONS
-        } if TAT_MEDIA_DIR.is_dir() else set()
-        if annotated_files:
-            candidates = [c for c in candidates if c.media_url in annotated_files]
+        candidates = annotated_tat_candidates(list(candidates))
 
         if payload.item_count >= 2:
             stimuli = _select_balanced_stimuli(
@@ -589,6 +627,30 @@ def create_test_session(db: Session, payload: SessionCreateRequest) -> SessionOu
             f"No active annotated stimuli found for {payload.test_type}. Run the annotation script first."
         )
 
+    session = _store_session(db, payload, test_type, stimuli)
+    db.commit()
+    return get_test_session(db, session.id)
+
+
+def annotated_tat_candidates(candidates: list[TestContent]) -> list[TestContent]:
+    """Restrict TAT stimuli to annotated images present in annotated/tat/."""
+    candidates = [c for c in candidates if c.annotation_tags is not None and c.media_url]
+    annotated_files = {
+        f"/media/tat/{p.name}"
+        for p in TAT_MEDIA_DIR.iterdir()
+        if p.is_file() and p.suffix.lower() in ALLOWED_IMAGE_EXTENSIONS
+    } if TAT_MEDIA_DIR.is_dir() else set()
+    if annotated_files:
+        candidates = [c for c in candidates if c.media_url in annotated_files]
+    return candidates
+
+
+def _store_session(
+    db: Session,
+    payload: SessionCreateRequest,
+    test_type: TestType,
+    stimuli: list[TestContent],
+) -> TestSession:
     now = datetime.now(timezone.utc)
     session = TestSession(
         user_id=payload.user_id,
@@ -609,7 +671,37 @@ def create_test_session(db: Session, payload: SessionCreateRequest) -> SessionOu
                 presented_at=now if idx == 1 else None,
             )
         )
+    return session
 
+
+def _create_practice_set_session(
+    db: Session,
+    payload: SessionCreateRequest,
+    test_type: TestType,
+    gender: str | None,
+) -> SessionOut:
+    from app.database.models.practice import PracticeSessionSet
+    from app.test_engine.practice_sets import load_practice_sets
+
+    sets = load_practice_sets(db, payload.test_type, gender)
+    chosen = next((s for s in sets if s.number == payload.practice_set), None)
+    if chosen is None:
+        raise TestEngineError(
+            f"{payload.test_type} practice set {payload.practice_set} does not exist "
+            f"(there are {len(sets)})."
+        )
+    session = _store_session(
+        db, payload.model_copy(update={"mode": "practice"}), test_type, chosen.items
+    )
+    db.add(
+        PracticeSessionSet(
+            session_id=session.id,
+            user_id=payload.user_id,
+            test_type=payload.test_type,
+            gender=gender if payload.test_type in GENDER_AWARE_TESTS else None,
+            set_number=chosen.number,
+        )
+    )
     db.commit()
     return get_test_session(db, session.id)
 

@@ -27,7 +27,7 @@ export function PricingSection({
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Free Practice Plan */}
             <div className="glass flex flex-col justify-between rounded-[1.75rem] p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
               <div>
@@ -45,8 +45,8 @@ export function PricingSection({
 
                 <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
                   {[
-                    "52 TAT visual prompts + blank slide",
-                    "300+ WAT words & 300+ SRT situations",
+                    "Fixed practice sets, matched to your gender",
+                    "Each set balanced like the real test",
                     "Authentic SSB bell chimes & 15s page-turn gaps",
                     "Timed & untimed practice modes",
                   ].map((item) => (
@@ -76,6 +76,52 @@ export function PricingSection({
                     className="btn-secondary w-full"
                   >
                     Start practising free
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            {/* Pro Plan */}
+            <div className="glass flex flex-col justify-between rounded-[1.75rem] border border-accent/30 p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+              <div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <h3 className="type-card text-ink">Pro</h3>
+                  <div className="text-right">
+                    <span className="type-price text-ink">₹249</span>
+                    <p className="mt-1 text-xs tracking-tight text-muted">per month</p>
+                  </div>
+                </div>
+                <p className="mt-2 text-sm text-muted">
+                  Every practice set marked the same way as the full evaluation.
+                </p>
+
+                <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
+                  {[
+                    "Unlimited practice set analysis",
+                    "Highlights, flags and how to improve",
+                    "OLQ recurrence and a dashboard per test",
+                    "3 full evaluations every month",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
+                      <span className="text-muted">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-8">
+                {onOpenAuth ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuth("signup")}
+                    className="btn-secondary w-full"
+                  >
+                    Get Pro
+                  </button>
+                ) : (
+                  <Link href="/signup" className="btn-secondary w-full">
+                    Get Pro
                   </Link>
                 )}
               </div>

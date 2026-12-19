@@ -1,9 +1,80 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock, Sparkles, Timer, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, Sparkles, Timer, Zap } from "lucide-react";
+import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
+import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
+import { ApiError, apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { PracticeSetInfo, PracticeSetsResponse } from "@/lib/practice";
+
+const COMPOSITION_ORDER = ["normal", "moderate", "positive", "neutral", "negative", "hazy", "blank"];
+
+function compositionLabel(composition: Record<string, number>): string {
+  return COMPOSITION_ORDER.filter((key) => composition[key])
+    .map((key) => `${composition[key]} ${key}`)
+    .join(" · ");
+}
+
+function SetCard({
+  set,
+  href,
+  proActive,
+}: {
+  set: PracticeSetInfo;
+  href: string;
+  proActive: boolean;
+}) {
+  const analysis = set.latest_analysis;
+  const label = compositionLabel(set.composition);
+  return (
+    <li className="flex flex-col justify-between gap-4 rounded-2xl border border-white/70 bg-white/50 p-4">
+      <div>
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="font-serif text-xl font-normal text-ink">Set {set.number}</h3>
+          <span className="font-mono text-[11px] text-muted">{set.size} items</span>
+        </div>
+        {label && <p className="mt-1 text-xs text-muted">{label}</p>}
+        <p className="mt-2 text-xs text-muted">
+          {set.attempts === 0
+            ? "Not attempted"
+            : `Attempted ${set.attempts} ${set.attempts === 1 ? "time" : "times"}`}
+        </p>
+        {analysis && proActive && (
+          <Link
+            href={`/practice/analysis/${analysis.analysis_id}`}
+            className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+          >
+            {analysis.status === "completed" ? (
+              <>
+                <span className="inline-block h-2 w-2 rounded-full bg-emerald-600" />
+                {analysis.counts.green ?? 0}
+                <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
+                {analysis.counts.yellow ?? 0}
+                <span className="inline-block h-2 w-2 rounded-full bg-red-600" />
+                {analysis.counts.red ?? 0}
+                <span className="ml-1">View analysis</span>
+              </>
+            ) : analysis.status === "pending" ? (
+              "Analysis in progress"
+            ) : (
+              "Analysis failed"
+            )}
+          </Link>
+        )}
+      </div>
+      <Link
+        href={href}
+        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1f3522] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
+      >
+        {set.attempts === 0 ? "Start set" : "Practise again"}
+        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+      </Link>
+    </li>
+  );
+}
 
 interface PracticeTest {
   code: string;
@@ -59,9 +130,37 @@ const practiceTests: PracticeTest[] = [
 ];
 
 export default function PracticePage() {
+  const { user } = useAuth();
   const [isTimed, setIsTimed] = useState(true);
   const [activeIdx, setActiveIdx] = useState(0);
   const activeTest = practiceTests[activeIdx];
+  const [setsData, setSetsData] = useState<PracticeSetsResponse | null>(null);
+  const [setsError, setSetsError] = useState<string | null>(null);
+  const [setsLoading, setSetsLoading] = useState(false);
+  const profileComplete = isProfileComplete(user);
+
+  const loadSets = useCallback(async (code: string) => {
+    setSetsLoading(true);
+    setSetsError(null);
+    try {
+      setSetsData(await apiFetch<PracticeSetsResponse>(`/api/v1/practice/sets?test_type=${code}`));
+    } catch (err) {
+      setSetsData(null);
+      setSetsError(err instanceof ApiError ? err.message : "Could not load practice sets.");
+    } finally {
+      setSetsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user || !profileComplete) return;
+    void loadSets(activeTest.code);
+  }, [activeTest.code, loadSets, profileComplete, user]);
+
+  const sets = setsData?.test_type === activeTest.code ? setsData.sets : [];
+  const nextSet = sets.find((s) => s.attempts === 0) ?? sets[0];
+  const setHref = (n: number) =>
+    `/tests/${activeTest.slug}?mode=practice&timed=${isTimed}&set=${n}`;
 
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
@@ -167,16 +266,68 @@ export default function PracticePage() {
             </p>
           </div>
 
-          <div className="shrink-0">
-            <Link
-              href={`/tests/${activeTest.slug}?mode=practice&timed=${isTimed}`}
-              className="inline-flex items-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-xs font-medium text-white transition-all duration-150 hover:bg-[#162718] active:scale-[0.985]"
-            >
-              Start {activeTest.code} Practice
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </Link>
+          <div className="flex shrink-0 flex-col items-stretch gap-2">
+            {nextSet && (
+              <Link
+                href={setHref(nextSet.number)}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-xs font-medium text-white transition-all duration-150 hover:bg-[#162718] active:scale-[0.985]"
+              >
+                Start {activeTest.code} Set {nextSet.number}
+                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </Link>
+            )}
+            {setsData?.pro_active && (
+              <Link
+                href={`/practice/${activeTest.slug}`}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/70 bg-white/60 px-5 py-2.5 text-xs font-medium text-ink transition-colors hover:border-ink/30"
+              >
+                <BarChart3 className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
+                {activeTest.code} dashboard
+              </Link>
+            )}
           </div>
         </section>
+
+        {user && !profileComplete ? (
+          <ProfileDetailsForm onSaved={() => void loadSets(activeTest.code)} />
+        ) : (
+          <section aria-labelledby="practice-sets-heading" className="glass rounded-[1.75rem] p-6 sm:p-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 id="practice-sets-heading" className="font-serif text-2xl font-normal text-ink">
+                {activeTest.code} practice sets
+              </h2>
+              {setsData?.gender && activeTest.code === "TAT" && (
+                <p className="text-xs text-muted">
+                  Pictures for {setsData.gender} candidates. Every set has 1 negative and 1 hazy
+                  picture, like the real test.
+                </p>
+              )}
+            </div>
+            {setsLoading && sets.length === 0 && (
+              <p className="mt-4 text-sm text-muted">Loading sets...</p>
+            )}
+            {setsError && <p className="mt-4 text-sm text-red-700">{setsError}</p>}
+            {sets.length > 0 && (
+              <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {sets.map((s) => (
+                  <SetCard
+                    key={s.number}
+                    set={s}
+                    href={setHref(s.number)}
+                    proActive={Boolean(setsData?.pro_active)}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {setsData && !setsData.pro_active && (
+          <ProUpgradeCard
+            title="Practice is free. Pro analyses every set."
+            onActivated={() => void loadSets(activeTest.code)}
+          />
+        )}
       </div>
     </WorkspaceShell>
   );
