@@ -204,7 +204,7 @@ class ProPracticeFlowTest(unittest.TestCase):
         self.assertEqual(status, 201, body)
         order = json.loads(body)
         self.assertTrue(order["is_sandbox"])
-        self.assertEqual(order["price_inr"], 249)
+        self.assertEqual(order["price_inr"], 299)
         status, body, _ = call(
             "POST", "/api/v1/billing/pro/verify", {"razorpay_order_id": order["order_id"]}, token
         )

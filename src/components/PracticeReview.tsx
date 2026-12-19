@@ -210,13 +210,13 @@ export function PracticeReview({
           </p>
           <Link
             href="/practice"
-            className="mt-6 inline-flex rounded-full border border-white/70 bg-white/60 px-5 py-2.5 text-sm font-medium text-ink hover:border-ink/30"
+            className="mt-6 inline-flex rounded-full bg-[#1f3522] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#162718]"
           >
             Back to practice
           </Link>
         </div>
         <ProUpgradeCard
-          priceInr={entitlement?.pro_price_inr ?? 249}
+          priceInr={entitlement?.pro_price_inr ?? 299}
           title="Get this set analysed"
           onActivated={setEntitlement}
         />

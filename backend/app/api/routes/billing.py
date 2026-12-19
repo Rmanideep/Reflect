@@ -169,7 +169,7 @@ class EntitlementOut(BaseModel):
     razorpay_configured: bool
     pro_active: bool = False
     pro_expires_at: datetime | None = None
-    pro_price_inr: int = 249
+    pro_price_inr: int = 299
     pro_pass_days: int = 30
     pro_full_evaluations_per_pass: int = 3
     pro_full_evaluations_remaining: int = 0
