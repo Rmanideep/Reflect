@@ -11,6 +11,7 @@ import { PracticeReview } from "@/components/PracticeReview";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { CUSTOM_COUNT_RANGE } from "@/lib/practice";
 
 type ValidTest = "TAT" | "WAT" | "SRT" | "SDT";
 
@@ -150,6 +151,24 @@ const WAT_PAGE_TURN_SECONDS = 15;
 const SRT_TOTAL_SECONDS = 1800; // 30 min
 const SDT_TOTAL_SECONDS = 900; // 15 min
 
+const CUSTOM_ITEM_NOUN: Partial<Record<ValidTest, string>> = {
+  TAT: "pictures",
+  WAT: "words",
+  SRT: "situations",
+};
+
+function srtTotalSeconds(itemCount: number): number {
+  return Math.round((SRT_TOTAL_SECONDS / DEFAULT_ITEM_COUNT.SRT) * itemCount);
+}
+
+function parseCustomCount(test: ValidTest | undefined, raw: string | null): number | null {
+  if (!test || test === "SDT" || !raw) return null;
+  const value = Number.parseInt(raw, 10);
+  if (!Number.isFinite(value)) return null;
+  const { min, max } = CUSTOM_COUNT_RANGE[test];
+  return Math.min(max, Math.max(min, value));
+}
+
 function formatClock(totalSeconds: number): string {
   const safe = Math.max(0, totalSeconds);
   const mins = Math.floor(safe / 60);
@@ -214,6 +233,8 @@ export default function TestRunnerPage() {
   const isPaperDisplayOnly = isPracticeDisplayOnly || !isTimed;
   const practiceSet =
     mode === "practice" ? Number.parseInt(searchParams.get("set") || "", 10) || null : null;
+  const customCount =
+    mode === "practice" && !practiceSet ? parseCustomCount(testCode, searchParams.get("count")) : null;
 
   const [session, setSession] = useState<SessionOut | null>(null);
   const [ended, setEnded] = useState(false);
@@ -436,7 +457,7 @@ export default function TestRunnerPage() {
         isTimed && (!saved.phaseDeadlineMs || saved.phaseDeadlineMs <= 0)
           ? (saved.startedAtMs || now) +
             (testCode === "SRT"
-              ? SRT_TOTAL_SECONDS
+              ? srtTotalSeconds(saved.session.items.length)
               : testCode === "SDT"
                 ? SDT_TOTAL_SECONDS
                 : 0) *
@@ -1040,7 +1061,7 @@ export default function TestRunnerPage() {
           user_id: user.user_id,
           test_type: testCode,
           mode,
-          item_count: DEFAULT_ITEM_COUNT[testCode],
+          item_count: customCount ?? DEFAULT_ITEM_COUNT[testCode],
           ...(practiceSet ? { practice_set: practiceSet } : {}),
         }),
       });
@@ -1068,8 +1089,9 @@ export default function TestRunnerPage() {
         setSecondsLeft(WAT_WORD_SECONDS);
         setPhaseDeadlineMs(now + WAT_WORD_SECONDS * 1000);
       } else if (testCode === "SRT") {
-        setSecondsLeft(SRT_TOTAL_SECONDS);
-        setPhaseDeadlineMs(now + SRT_TOTAL_SECONDS * 1000);
+        const srtSeconds = srtTotalSeconds(created.items.length);
+        setSecondsLeft(srtSeconds);
+        setPhaseDeadlineMs(now + srtSeconds * 1000);
       } else if (testCode === "SDT") {
         setSecondsLeft(SDT_TOTAL_SECONDS);
         setPhaseDeadlineMs(now + SDT_TOTAL_SECONDS * 1000);
@@ -2080,7 +2102,11 @@ export default function TestRunnerPage() {
               <div className="flex items-center justify-between">
                 <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
                   Ready to begin {testCode}
-                  {practiceSet ? ` Set ${practiceSet}` : ""}
+                  {practiceSet
+                    ? ` Set ${practiceSet}`
+                    : customCount
+                      ? ` · ${customCount} ${CUSTOM_ITEM_NOUN[testCode] ?? "questions"}`
+                      : ""}
                 </h1>
                 <span className="font-mono text-xs text-muted uppercase">
                   {isTimed ? "Timed" : "Untimed"}

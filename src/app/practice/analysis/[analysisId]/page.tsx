@@ -231,7 +231,12 @@ export default function PracticeAnalysisPage() {
                   })}
                 </p>
                 <h1 className="type-page mt-1 text-ink">
-                  {testType} {analysis.set_number ? `Set ${analysis.set_number}` : "practice"}
+                  {testType}{" "}
+                  {analysis.set_number
+                    ? `Set ${analysis.set_number}`
+                    : testType === "SDT"
+                      ? "practice"
+                      : "custom test"}
                 </h1>
               </div>
               {analysis.status === "completed" && (
@@ -272,10 +277,14 @@ export default function PracticeAnalysisPage() {
                   {analysis.error_message || "This analysis failed."}
                 </p>
                 <Link
-                  href={slug ? `/tests/${slug}?mode=practice&set=${analysis.set_number ?? ""}` : "/practice"}
+                  href={
+                    slug && analysis.set_number
+                      ? `/tests/${slug}?mode=practice&set=${analysis.set_number}`
+                      : "/practice"
+                  }
                   className="mt-4 inline-flex text-xs font-medium text-accent underline"
                 >
-                  Practise this set again
+                  {analysis.set_number ? "Practise this set again" : "Back to practice"}
                 </Link>
               </div>
             )}

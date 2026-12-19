@@ -60,16 +60,13 @@ export function ProUpgradeCard({
     <div className="glass rounded-[1.75rem] border border-accent/30 p-6">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">
-            Pro · ₹{priceInr} for 30 days
-          </p>
-          <h3 className="mt-1 font-serif text-2xl font-normal text-ink">{title}</h3>
+          <h3 className="font-serif text-2xl font-normal text-ink">{title}</h3>
           <ul className="mt-3 space-y-1.5 text-sm text-muted">
             {[
               "Each answer marked green, yellow or red, the same way as the full evaluation",
               "Flags, how to improve, and which OLQs you showed",
               "A dashboard for each test, and PDF export",
-              "3 full evaluations included",
+              `3 full evaluations included, ₹${priceInr} for 30 days`,
             ].map((line) => (
               <li key={line} className="flex items-start gap-2">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />

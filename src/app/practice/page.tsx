@@ -2,20 +2,128 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Sparkles, Timer, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, Clock, Shuffle, Sparkles, Timer } from "lucide-react";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { PracticeSetInfo, PracticeSetsResponse } from "@/lib/practice";
+import {
+  CUSTOM_COUNT_RANGE,
+  CustomTestCode,
+  PracticeSetInfo,
+  PracticeSetsResponse,
+} from "@/lib/practice";
 
-const COMPOSITION_ORDER = ["normal", "moderate", "positive", "neutral", "negative", "hazy", "blank"];
+type BuildMode = "sets" | "custom";
 
-function compositionLabel(composition: Record<string, number>): string {
-  return COMPOSITION_ORDER.filter((key) => composition[key])
-    .map((key) => `${composition[key]} ${key}`)
-    .join(" · ");
+interface PracticeTest {
+  code: "TAT" | "WAT" | "SRT" | "SDT";
+  slug: string;
+  title: string;
+  description: string;
+  timedFormat: string;
+  untimedFormat: string;
+  itemsBadge: string;
+  itemNoun: string;
+  secondsPerItem: number;
+}
+
+const practiceTests: PracticeTest[] = [
+  {
+    code: "TAT",
+    slug: "tat",
+    title: "Thematic Apperception Test",
+    description:
+      "Write structured stories in response to visual cues and examine recurring themes, initiative, and outcomes.",
+    timedFormat: "30s picture · 4 min story",
+    untimedFormat: "Self-paced visual prompt",
+    itemsBadge: "12 Visual Prompts",
+    itemNoun: "pictures",
+    secondsPerItem: 270,
+  },
+  {
+    code: "WAT",
+    slug: "wat",
+    title: "Word Association Test",
+    description:
+      "Write immediate, natural sentences to word stimuli and review thought framing across sets.",
+    timedFormat: "15 sec per word",
+    untimedFormat: "Self-paced word prompt",
+    itemsBadge: "60 Word Cues",
+    itemNoun: "words",
+    secondsPerItem: 15,
+  },
+  {
+    code: "SRT",
+    slug: "srt",
+    title: "Situation Reaction Test",
+    description:
+      "Record practical reactions to everyday dilemmas across 2 pages (30 per page) and evaluate consistency.",
+    timedFormat: "2 pages (30/page) · 30 min total",
+    untimedFormat: "2 pages (30/page) · Self-paced",
+    itemsBadge: "60 Dilemmas",
+    itemNoun: "situations",
+    secondsPerItem: 30,
+  },
+  {
+    code: "SDT",
+    slug: "sdt",
+    title: "Self Description Test",
+    description:
+      "Articulate self-reflections across 5 perspectives to compare self-view with written patterns.",
+    timedFormat: "5 questions · 15 min total",
+    untimedFormat: "5 questions · Self-paced",
+    itemsBadge: "5 Perspectives",
+    itemNoun: "questions",
+    secondsPerItem: 180,
+  },
+];
+
+function formatDuration(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+function SegmentedToggle<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; icon: typeof Timer }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex shrink-0 rounded-full border border-white/70 bg-white/45 p-1"
+    >
+      {options.map(({ value: optionValue, label: optionLabel, icon: Icon }) => {
+        const active = optionValue === value;
+        return (
+          <button
+            key={optionValue}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(optionValue)}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              active ? "bg-[#1f3522] text-white shadow-xs" : "text-muted hover:text-ink"
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+            {optionLabel}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function SetCard({
@@ -28,16 +136,11 @@ function SetCard({
   proActive: boolean;
 }) {
   const analysis = set.latest_analysis;
-  const label = compositionLabel(set.composition);
   return (
-    <li className="flex flex-col justify-between gap-4 rounded-2xl border border-white/70 bg-white/50 p-4">
+    <li className="flex flex-col justify-between gap-5 rounded-2xl border border-white/70 bg-white/50 p-5">
       <div>
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="font-serif text-xl font-normal text-ink">Set {set.number}</h3>
-          <span className="font-mono text-[11px] text-muted">{set.size} items</span>
-        </div>
-        {label && <p className="mt-1 text-xs text-muted">{label}</p>}
-        <p className="mt-2 text-xs text-muted">
+        <h3 className="font-serif text-xl font-normal text-ink">Set {set.number}</h3>
+        <p className="mt-1 text-xs text-muted">
           {set.attempts === 0
             ? "Not attempted"
             : `Attempted ${set.attempts} ${set.attempts === 1 ? "time" : "times"}`}
@@ -50,11 +153,11 @@ function SetCard({
             {analysis.status === "completed" ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-emerald-600" />
-                {analysis.counts.green ?? 0}
+                <span className="tabular-nums">{analysis.counts.green ?? 0}</span>
                 <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
-                {analysis.counts.yellow ?? 0}
+                <span className="tabular-nums">{analysis.counts.yellow ?? 0}</span>
                 <span className="inline-block h-2 w-2 rounded-full bg-red-600" />
-                {analysis.counts.red ?? 0}
+                <span className="tabular-nums">{analysis.counts.red ?? 0}</span>
                 <span className="ml-1">View analysis</span>
               </>
             ) : analysis.status === "pending" ? (
@@ -76,64 +179,79 @@ function SetCard({
   );
 }
 
-interface PracticeTest {
-  code: string;
-  slug: string;
-  title: string;
-  description: string;
-  timedFormat: string;
-  untimedFormat: string;
-  itemsBadge: string;
+function CustomBuilder({
+  test,
+  count,
+  isTimed,
+  onCountChange,
+  href,
+}: {
+  test: PracticeTest & { code: CustomTestCode };
+  count: number;
+  isTimed: boolean;
+  onCountChange: (value: number) => void;
+  href: string;
+}) {
+  const range = CUSTOM_COUNT_RANGE[test.code];
+  const inputId = `custom-count-${test.code}`;
+  return (
+    <div className="mt-6 grid gap-8 rounded-2xl border border-white/70 bg-white/50 p-6 sm:grid-cols-[1fr_auto] sm:items-end sm:p-8">
+      <div>
+        <label htmlFor={inputId} className="text-sm text-ink">
+          Number of {test.itemNoun}
+        </label>
+        <div className="mt-3 flex items-baseline gap-3">
+          <output htmlFor={inputId} className="font-serif text-5xl leading-none text-ink tabular-nums">
+            {count}
+          </output>
+          <span className="text-sm text-muted">
+            {isTimed ? `about ${formatDuration(count * test.secondsPerItem)}` : "self-paced"}
+          </span>
+        </div>
+        <input
+          id={inputId}
+          type="range"
+          min={range.min}
+          max={range.max}
+          step={range.step}
+          value={count}
+          onChange={(e) => onCountChange(Number(e.target.value))}
+          className="mt-6 w-full max-w-md accent-[#1f3522]"
+        />
+        <div className="mt-1 flex max-w-md justify-between text-[11px] text-muted tabular-nums">
+          <span>{range.min}</span>
+          <span>{range.max}</span>
+        </div>
+        <p className="mt-5 max-w-md text-sm leading-relaxed text-muted">
+          {test.code === "TAT"
+            ? "Pictures are picked at random for your gender, and the last one is the blank slide."
+            : `${test.itemNoun[0].toUpperCase()}${test.itemNoun.slice(1)} are picked at random from the bank, with the same balance as the real test.`}{" "}
+          Each start gives you a new mix.
+        </p>
+      </div>
+      <Link
+        href={href}
+        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-xs font-medium text-white transition-all duration-150 hover:bg-[#162718] active:scale-[0.985]"
+      >
+        <Shuffle className="h-3.5 w-3.5" strokeWidth={1.75} />
+        Start custom test
+      </Link>
+    </div>
+  );
 }
-
-const practiceTests: PracticeTest[] = [
-  {
-    code: "TAT",
-    slug: "tat",
-    title: "Thematic Apperception Test",
-    description:
-      "Write structured stories in response to visual cues and examine recurring themes, initiative, and outcomes.",
-    timedFormat: "30s picture · 4 min story",
-    untimedFormat: "Self-paced visual prompt",
-    itemsBadge: "12 Visual Prompts",
-  },
-  {
-    code: "WAT",
-    slug: "wat",
-    title: "Word Association Test",
-    description:
-      "Write immediate, natural sentences to word stimuli and review thought framing across sets.",
-    timedFormat: "15 sec per word",
-    untimedFormat: "Self-paced word prompt",
-    itemsBadge: "60 Word Cues",
-  },
-  {
-    code: "SRT",
-    slug: "srt",
-    title: "Situation Reaction Test",
-    description:
-      "Record practical reactions to everyday dilemmas across 2 pages (30 per page) and evaluate consistency.",
-    timedFormat: "2 pages (30/page) · 30 min total",
-    untimedFormat: "2 pages (30/page) · Self-paced",
-    itemsBadge: "60 Dilemmas",
-  },
-  {
-    code: "SDT",
-    slug: "sdt",
-    title: "Self Description Test",
-    description:
-      "Articulate self-reflections across 5 perspectives to compare self-view with written patterns.",
-    timedFormat: "5 questions · 15 min total",
-    untimedFormat: "5 questions · Self-paced",
-    itemsBadge: "5 Perspectives",
-  },
-];
 
 export default function PracticePage() {
   const { user } = useAuth();
   const [isTimed, setIsTimed] = useState(true);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [buildMode, setBuildMode] = useState<BuildMode>("sets");
+  const [customCounts, setCustomCounts] = useState<Record<CustomTestCode, number>>({
+    TAT: CUSTOM_COUNT_RANGE.TAT.max,
+    WAT: CUSTOM_COUNT_RANGE.WAT.max,
+    SRT: CUSTOM_COUNT_RANGE.SRT.max,
+  });
   const activeTest = practiceTests[activeIdx];
+  const isSdt = activeTest.code === "SDT";
   const [setsData, setSetsData] = useState<PracticeSetsResponse | null>(null);
   const [setsError, setSetsError] = useState<string | null>(null);
   const [setsLoading, setSetsLoading] = useState(false);
@@ -159,51 +277,32 @@ export default function PracticePage() {
 
   const sets = setsData?.test_type === activeTest.code ? setsData.sets : [];
   const nextSet = sets.find((s) => s.attempts === 0) ?? sets[0];
-  const setHref = (n: number) =>
-    `/tests/${activeTest.slug}?mode=practice&timed=${isTimed}&set=${n}`;
+  const baseHref = `/tests/${activeTest.slug}?mode=practice&timed=${isTimed}`;
+  const setHref = (n: number) => `${baseHref}&set=${n}`;
+  const customCount = isSdt ? null : customCounts[activeTest.code as CustomTestCode];
+  const customHref = customCount ? `${baseHref}&count=${customCount}` : baseHref;
+
+  let primary: { href: string; label: string } | null = null;
+  if (isSdt) primary = { href: baseHref, label: "Start SDT" };
+  else if (buildMode === "custom") primary = { href: customHref, label: "Start custom test" };
+  else if (nextSet) primary = { href: setHref(nextSet.number), label: `Start Set ${nextSet.number}` };
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
-      <div className="animate-fade-up space-y-6">
-        <div className="flex flex-col gap-6 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="type-page text-ink">
-              Independent Test Practice
-            </h1>
-          </div>
-
-          {/* Timed vs Untimed Toggle */}
-          <div
-            role="group"
-            aria-label="Practice timing mode"
-            className="inline-flex shrink-0 self-start rounded-full border border-white/70 bg-white/45 p-1 sm:self-auto"
-          >
-            <button
-              type="button"
-              onClick={() => setIsTimed(true)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${isTimed
-                ? "bg-[#1f3522] text-white shadow-xs"
-                : "text-muted hover:text-ink"
-                }`}
-            >
-              <Timer className="h-3.5 w-3.5" />
-              Timed
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsTimed(false)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${!isTimed
-                ? "bg-[#1f3522] text-white shadow-xs"
-                : "text-muted hover:text-ink"
-                }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Untimed
-            </button>
-          </div>
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-10 sm:px-8">
+      <div className="animate-fade-up space-y-5">
+        <div className="flex flex-col gap-5 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <h1 className="type-page text-ink">Independent Test Practice</h1>
+          <SegmentedToggle
+            label="Practice timing mode"
+            value={isTimed ? "timed" : "untimed"}
+            onChange={(v) => setIsTimed(v === "timed")}
+            options={[
+              { value: "timed", label: "Timed", icon: Timer },
+              { value: "untimed", label: "Untimed", icon: Sparkles },
+            ]}
+          />
         </div>
 
-        {/* Slideable Test Selector Bar */}
         <div
           role="tablist"
           aria-label="Select psychology test"
@@ -223,15 +322,13 @@ export default function PracticePage() {
                 type="button"
                 aria-selected={selected}
                 onClick={() => setActiveIdx(idx)}
-                className={`relative z-10 flex flex-col items-center justify-center rounded-lg px-3 py-2.5 text-center transition-colors duration-200 ${selected ? "text-white" : "text-muted hover:text-ink"
-                  }`}
+                className={`relative z-10 flex flex-col items-center justify-center rounded-lg px-3 py-2.5 text-center transition-colors duration-200 ${
+                  selected ? "text-white" : "text-muted hover:text-ink"
+                }`}
               >
-                <span className="font-mono text-xs font-semibold tracking-wider">
-                  {test.code}
-                </span>
+                <span className="text-sm font-semibold">{test.code}</span>
                 <span
-                  className={`mt-0.5 hidden text-[11px] sm:block ${selected ? "text-white/80" : "text-muted"
-                    }`}
+                  className={`mt-0.5 hidden text-[11px] sm:block ${selected ? "text-white/80" : "text-muted"}`}
                 >
                   {test.itemsBadge}
                 </span>
@@ -240,39 +337,29 @@ export default function PracticePage() {
           })}
         </div>
 
-        {/* Focused Selected Test Card */}
         <section
           key={activeTest.code}
           role="tabpanel"
           className="animate-fade-up flex flex-col justify-between gap-8 glass rounded-[1.75rem] p-8 sm:flex-row sm:items-center sm:p-10"
         >
           <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted">
-              <span className="font-semibold text-accent">{activeTest.code}</span>
-              <span>·</span>
-              <span>{activeTest.itemsBadge}</span>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1 text-ink">
-                <Zap className="h-3 w-3 text-accent" strokeWidth={1.75} />
-                {isTimed ? activeTest.timedFormat : activeTest.untimedFormat}
-              </span>
-            </div>
-
-            <h2 className="mt-3 font-serif text-3xl font-normal tracking-tight text-ink">
+            <h2 className="font-serif text-3xl font-normal tracking-tight text-ink">
               {activeTest.title}
             </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-muted">
-              {activeTest.description}
+            <p className="mt-3 text-sm leading-relaxed text-muted">{activeTest.description}</p>
+            <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-ink">
+              <Clock className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
+              {isTimed ? activeTest.timedFormat : activeTest.untimedFormat}
             </p>
           </div>
 
           <div className="flex shrink-0 flex-col items-stretch gap-2">
-            {nextSet && (
+            {primary && (
               <Link
-                href={setHref(nextSet.number)}
+                href={primary.href}
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-xs font-medium text-white transition-all duration-150 hover:bg-[#162718] active:scale-[0.985]"
               >
-                Start {activeTest.code} Set {nextSet.number}
+                {primary.label}
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
             )}
@@ -291,40 +378,65 @@ export default function PracticePage() {
         {user && !profileComplete ? (
           <ProfileDetailsForm onSaved={() => void loadSets(activeTest.code)} />
         ) : (
-          <section aria-labelledby="practice-sets-heading" className="glass rounded-[1.75rem] p-6 sm:p-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 id="practice-sets-heading" className="font-serif text-2xl font-normal text-ink">
-                {activeTest.code} practice sets
-              </h2>
-              {setsData?.gender && activeTest.code === "TAT" && (
-                <p className="text-xs text-muted">
-                  Pictures for {setsData.gender} candidates. Every set has 1 negative and 1 hazy
-                  picture, like the real test.
-                </p>
+          !isSdt && (
+            <section
+              aria-labelledby="practice-build-heading"
+              className="glass rounded-[1.75rem] p-6 sm:p-8"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h2 id="practice-build-heading" className="font-serif text-2xl font-normal text-ink">
+                  {buildMode === "sets"
+                    ? `${activeTest.code} practice sets`
+                    : `Custom ${activeTest.code} test`}
+                </h2>
+                <SegmentedToggle
+                  label="Practice sets or custom test"
+                  value={buildMode}
+                  onChange={setBuildMode}
+                  options={[
+                    { value: "sets", label: "Sets", icon: BarChart3 },
+                    { value: "custom", label: "Custom", icon: Shuffle },
+                  ]}
+                />
+              </div>
+
+              {buildMode === "custom" && customCount ? (
+                <CustomBuilder
+                  test={activeTest as PracticeTest & { code: CustomTestCode }}
+                  count={customCount}
+                  isTimed={isTimed}
+                  href={customHref}
+                  onCountChange={(value) =>
+                    setCustomCounts((prev) => ({ ...prev, [activeTest.code]: value }))
+                  }
+                />
+              ) : (
+                <>
+                  {setsLoading && sets.length === 0 && (
+                    <p className="mt-5 text-sm text-muted">Loading sets...</p>
+                  )}
+                  {setsError && <p className="mt-5 text-sm text-red-700">{setsError}</p>}
+                  {sets.length > 0 && (
+                    <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {sets.map((s) => (
+                        <SetCard
+                          key={s.number}
+                          set={s}
+                          href={setHref(s.number)}
+                          proActive={Boolean(setsData?.pro_active)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </>
               )}
-            </div>
-            {setsLoading && sets.length === 0 && (
-              <p className="mt-4 text-sm text-muted">Loading sets...</p>
-            )}
-            {setsError && <p className="mt-4 text-sm text-red-700">{setsError}</p>}
-            {sets.length > 0 && (
-              <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {sets.map((s) => (
-                  <SetCard
-                    key={s.number}
-                    set={s}
-                    href={setHref(s.number)}
-                    proActive={Boolean(setsData?.pro_active)}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
+            </section>
+          )
         )}
 
         {setsData && !setsData.pro_active && (
           <ProUpgradeCard
-            title="Practice is free. Pro analyses every set."
+            title="Practice is free. Pro analyses every test you practise."
             onActivated={() => void loadSets(activeTest.code)}
           />
         )}
