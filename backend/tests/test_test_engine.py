@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database.base import Base
 import app.database.models  # noqa: F401
-from app.database.models import User
+from app.database.models import CandidateProfile, User
 from app.evaluation_engine.orchestrator import EvaluationOrchestrator
 from app.evaluation_engine.schemas import (
     MultiAgentEvaluationRequest,
@@ -71,6 +71,8 @@ class TestEngineTest(unittest.TestCase):
         with Session(self.engine) as db:
             user = User(email="aspirant@example.com", consent_accepted=True)
             db.add(user)
+            db.flush()
+            db.add(CandidateProfile(user_id=user.id, full_name="Aspirant", gender="Female"))
             db.commit()
 
             service.create_stimulus(
@@ -174,6 +176,84 @@ class TestEngineTest(unittest.TestCase):
         self.assertGreaterEqual(wat_counts["positive"], 19)
         self.assertGreaterEqual(wat_counts["neutral"], 19)
         self.assertEqual(len({item.prompt_text for item in wat_selected}), 59)
+
+    def test_tat_gender_pools_are_strict(self) -> None:
+        from collections import Counter
+        import uuid
+        from app.database.models.test_engine import TestContent
+
+        pool: list[TestContent] = []
+        for gender in ("male", "female", "neutral"):
+            for cat, n in {"negative": 2, "hazy": 2, "normal": 6, "moderate": 6}.items():
+                for i in range(n):
+                    pool.append(
+                        TestContent(
+                            test_type_id=uuid.uuid4(),
+                            media_url=f"/media/tat/{gender}-{cat}-{i}.jpg",
+                            annotation_tags={"category": cat, "gender_focus": gender},
+                            is_active=True,
+                        )
+                    )
+
+        for candidate, excluded in (("male", "female"), ("female", "male")):
+            for _ in range(20):
+                selected = service._select_balanced_stimuli(
+                    list(pool), 11, test_type="TAT", gender_preference=candidate
+                )
+                self.assertEqual(len(selected), 11)
+                self.assertEqual(len({s.media_url for s in selected}), 11)
+                genders = {s.annotation_tags["gender_focus"] for s in selected}
+                self.assertNotIn(excluded, genders)
+                counts = Counter(s.annotation_tags["category"] for s in selected)
+                self.assertTrue(1 <= counts["negative"] <= 2)
+                self.assertTrue(1 <= counts["hazy"] <= 2)
+
+        # A small own-gender pool never falls back to the other gender's pictures
+        tiny = [p for p in pool if p.annotation_tags["gender_focus"] != "neutral"][:20]
+        selected = service._select_balanced_stimuli(tiny, 11, test_type="TAT", gender_preference="female")
+        self.assertTrue(all(s.annotation_tags["gender_focus"] == "female" for s in selected))
+
+    def test_tat_and_srt_sessions_require_candidate_gender(self) -> None:
+        with Session(self.engine) as db:
+            user = User(email="nogender@example.com", consent_accepted=True)
+            db.add(user)
+            db.commit()
+            for code in ("TAT", "SRT"):
+                with self.assertRaises(service.GenderRequiredError):
+                    service.create_test_session(
+                        db,
+                        SessionCreateRequest(user_id=user.id, test_type=code, mode="practice", item_count=5),
+                    )
+
+    def test_tat_catalog_sync_updates_existing_rows(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from sqlalchemy import select
+        from app.database.models.test_engine import TestContent
+
+        with tempfile.TemporaryDirectory() as tmp, Session(self.engine) as db:
+            csv_path = Path(tmp) / "annotated_tat.csv"
+            service.write_tat_catalog(
+                [
+                    {"filename": "tat_001.jpg", "media_url": "/media/tat/tat_001.jpg",
+                     "category": "normal", "gender_focus": "female", "active": "true"},
+                    {"filename": "tat_002.jpg", "media_url": "/media/tat/tat_002.jpg",
+                     "category": "hazy", "gender_focus": "neutral", "active": "true"},
+                ],
+                csv_path,
+            )
+            self.assertEqual(service.sync_tat_catalog(db, csv_path), 2)
+            self.assertEqual(service.sync_tat_catalog(db, csv_path), 0)
+
+            rows = service.read_tat_catalog(csv_path)
+            rows[0]["gender_focus"] = "male"
+            rows[1]["active"] = "false"
+            service.write_tat_catalog(rows, csv_path)
+            self.assertEqual(service.sync_tat_catalog(db, csv_path), 2)
+
+            items = {i.media_url: i for i in db.scalars(select(TestContent)).all()}
+            self.assertEqual(items["/media/tat/tat_001.jpg"].annotation_tags["gender_focus"], "male")
+            self.assertFalse(items["/media/tat/tat_002.jpg"].is_active)
 
 
 if __name__ == "__main__":

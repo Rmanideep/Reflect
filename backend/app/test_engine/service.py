@@ -32,7 +32,12 @@ from app.test_engine.schemas import (
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 TAT_MEDIA_DIR = BACKEND_ROOT / "data" / "annotated" / "tat"
+TAT_CATALOG_CSV = TAT_MEDIA_DIR / "annotated_tat.csv"
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+TAT_GENDER_FOCUS = ("male", "female", "neutral")
+CANDIDATE_GENDERS = ("male", "female")
+# Tests whose stimuli or wording depend on the candidate's gender.
+GENDER_AWARE_TESTS = {"TAT", "SRT"}
 
 DEFAULT_TEST_TYPES: list[tuple[str, str, str]] = [
     ("TAT", "Thematic Apperception Test", "Write structured stories from visual prompts."),
@@ -44,6 +49,16 @@ DEFAULT_TEST_TYPES: list[tuple[str, str, str]] = [
 
 class TestEngineError(ValueError):
     """Domain error raised for invalid Test Engine operations."""
+
+
+class GenderRequiredError(TestEngineError):
+    """Raised when a gender-aware test is started without a candidate gender on file."""
+
+
+def normalize_candidate_gender(raw: str | None) -> str | None:
+    """Map a stored profile gender ("Male", " female ") to "male" / "female", else None."""
+    value = (raw or "").strip().lower()
+    return value if value in CANDIDATE_GENDERS else None
 
 
 def ensure_default_test_types(db: Session) -> dict[str, TestType]:
@@ -68,16 +83,109 @@ def _get_test_type(db: Session, code: TestCode) -> TestType:
     return types_map[code]
 
 
+def read_tat_catalog(csv_path: Path = TAT_CATALOG_CSV) -> list[dict[str, str]]:
+    """Read annotated_tat.csv rows as normalized dicts (filename, media_url, category, gender_focus, active)."""
+    import csv
+
+    if not csv_path.is_file():
+        return []
+    rows: list[dict[str, str]] = []
+    with csv_path.open("r", encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            media_url = (row.get("media_url") or "").strip()
+            if not media_url:
+                continue
+            gender_focus = (row.get("gender_focus") or "").strip().lower()
+            rows.append(
+                {
+                    "filename": (row.get("filename") or Path(media_url).name).strip(),
+                    "media_url": media_url,
+                    "category": (row.get("category") or "").strip().lower(),
+                    "gender_focus": gender_focus if gender_focus in TAT_GENDER_FOCUS else "neutral",
+                    "active": "false" if (row.get("active") or "").strip().lower() == "false" else "true",
+                }
+            )
+    return rows
+
+
+def write_tat_catalog(rows: list[dict[str, str]], csv_path: Path = TAT_CATALOG_CSV) -> None:
+    """Write annotated_tat.csv sorted by filename."""
+    import csv
+
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with csv_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["filename", "media_url", "category", "gender_focus", "active"])
+        for row in sorted(rows, key=lambda r: r["filename"]):
+            writer.writerow(
+                [row["filename"], row["media_url"], row["category"], row["gender_focus"], row["active"]]
+            )
+
+
+def sync_tat_catalog(db: Session, csv_path: Path = TAT_CATALOG_CSV) -> int:
+    """Make TAT rows in test_content match annotated_tat.csv (insert new, update tags and active flag).
+
+    Returns the number of rows inserted or changed.
+    """
+    rows = read_tat_catalog(csv_path)
+    if not rows:
+        return 0
+    tat_type = ensure_default_test_types(db)["TAT"]
+    existing = {
+        item.media_url: item
+        for item in db.scalars(
+            select(TestContent).where(
+                TestContent.test_type_id == tat_type.id,
+                TestContent.media_url.is_not(None),
+            )
+        ).all()
+    }
+
+    changed = 0
+    for row in rows:
+        tags = {"category": row["category"], "gender_focus": row["gender_focus"]}
+        is_active = row["active"] == "true"
+        item = existing.get(row["media_url"])
+        if item is None:
+            db.add(
+                TestContent(
+                    test_type_id=tat_type.id,
+                    media_url=row["media_url"],
+                    default_duration_seconds=240,
+                    annotation_tags=tags,
+                    is_active=is_active,
+                )
+            )
+            changed += 1
+            continue
+        current = item.annotation_tags if isinstance(item.annotation_tags, dict) else {}
+        if {k: current.get(k) for k in tags} != tags or item.is_active != is_active:
+            item.annotation_tags = {**current, **tags}
+            item.is_active = is_active
+            changed += 1
+
+    if changed:
+        db.commit()
+    return changed
+
+
 def seed_annotated_stimuli_if_empty(db: Session) -> dict[str, int]:
-    """Seed test_content from backend/data/annotated/ CSVs for any empty test type."""
+    """Seed test_content from backend/data/annotated/ CSVs.
+
+    TAT is always re-synced from annotated_tat.csv so re-annotations reach existing
+    databases. WAT, SRT and SDT are seeded only when their test type is empty.
+    """
     import csv
 
     types_map = ensure_default_test_types(db)
     annotated_root = BACKEND_ROOT / "data" / "annotated"
     seeded_counts: dict[str, int] = {}
 
+    tat_changed = sync_tat_catalog(db, annotated_root / "tat" / "annotated_tat.csv")
+    if tat_changed:
+        seeded_counts["TAT"] = tat_changed
+
     specs: list[tuple[str, Path, int]] = [
-        ("TAT", annotated_root / "tat" / "annotated_tat.csv", 240),
         ("WAT", annotated_root / "wat" / "annotated_wat.csv", 15),
         ("SRT", annotated_root / "srt" / "annotated_srt.csv", 30),
         ("SDT", annotated_root / "sdt" / "annotated_sdt.csv", 180),
@@ -87,64 +195,30 @@ def seed_annotated_stimuli_if_empty(db: Session) -> dict[str, int]:
         if not csv_path.is_file():
             continue
         test_type = types_map[code]
-        existing_tat_urls: set[str] = set()
-        if code == "TAT":
-            existing_tat_urls = set(
-                db.scalars(
-                    select(TestContent.media_url).where(
-                        TestContent.test_type_id == test_type.id,
-                        TestContent.media_url.is_not(None),
-                    )
-                ).all()
-            )
-        else:
-            has_any = db.scalar(
-                select(TestContent.id).where(TestContent.test_type_id == test_type.id).limit(1)
-            )
-            if has_any is not None:
-                continue
+        has_any = db.scalar(
+            select(TestContent.id).where(TestContent.test_type_id == test_type.id).limit(1)
+        )
+        if has_any is not None:
+            continue
 
         added = 0
+        field = "word" if code == "WAT" else ("situation" if code == "SRT" else "question")
         with csv_path.open("r", encoding="utf-8", newline="") as fh:
-            reader = csv.DictReader(fh)
-            for row in reader:
+            for row in csv.DictReader(fh):
                 category = (row.get("category") or "").strip()
-                if code == "TAT":
-                    media_url = (row.get("media_url") or "").strip()
-                    if not media_url or media_url in existing_tat_urls:
-                        continue
-                    existing_tat_urls.add(media_url)
-                    tags: dict[str, str] = {}
-                    if category:
-                        tags["category"] = category
-                    gender_focus = (row.get("gender_focus") or "").strip()
-                    if gender_focus:
-                        tags["gender_focus"] = gender_focus
-                    db.add(
-                        TestContent(
-                            test_type_id=test_type.id,
-                            media_url=media_url,
-                            default_duration_seconds=duration,
-                            annotation_tags=tags or None,
-                            is_active=True,
-                        )
+                prompt_text = (row.get(field) or "").strip()
+                if not prompt_text:
+                    continue
+                db.add(
+                    TestContent(
+                        test_type_id=test_type.id,
+                        prompt_text=prompt_text,
+                        default_duration_seconds=duration,
+                        annotation_tags={"category": category} if category else None,
+                        is_active=True,
                     )
-                    added += 1
-                else:
-                    field = "word" if code == "WAT" else ("situation" if code == "SRT" else "question")
-                    prompt_text = (row.get(field) or "").strip()
-                    if not prompt_text:
-                        continue
-                    db.add(
-                        TestContent(
-                            test_type_id=test_type.id,
-                            prompt_text=prompt_text,
-                            default_duration_seconds=duration,
-                            annotation_tags={"category": category} if category else None,
-                            is_active=True,
-                        )
-                    )
-                    added += 1
+                )
+                added += 1
 
         if added:
             seeded_counts[code] = added
@@ -282,6 +356,12 @@ def delete_stimulus(db: Session, stimulus_id: uuid.UUID) -> None:
     db.commit()
 
 
+def _tat_gender_focus(item: TestContent) -> str:
+    tags = item.annotation_tags if isinstance(item.annotation_tags, dict) else {}
+    value = str(tags.get("gender_focus", "neutral")).strip().lower()
+    return value if value in TAT_GENDER_FOCUS else "neutral"
+
+
 def _select_balanced_stimuli(
     candidates: list[TestContent],
     item_count: int,
@@ -291,10 +371,16 @@ def _select_balanced_stimuli(
     """Select balanced, randomized stimuli enforcing SSB category quotas.
 
     - TAT: 1-2 negative, 1-2 hazy, remaining slots filled evenly with normal & moderate.
+      With a gender_preference the pool is strict: male candidates only see male +
+      neutral images, female candidates only see female + neutral images.
     - WAT: balanced positive / neutral / negative without excessive negative words.
     - SRT: randomized selection across available situations.
     - SDT: canonical order preserved.
     """
+    if test_type == "TAT" and gender_preference in CANDIDATE_GENDERS:
+        allowed = {gender_preference, "neutral"}
+        candidates = [c for c in candidates if _tat_gender_focus(c) in allowed]
+
     if not candidates or item_count <= 0:
         return []
 
@@ -307,23 +393,6 @@ def _select_balanced_stimuli(
         pool = list(candidates)
         random.shuffle(pool)
         return pool[:target_count]
-
-    if test_type == "TAT":
-        def _gf(item: TestContent) -> str:
-            return (
-                str(item.annotation_tags.get("gender_focus", "neutral")).lower()
-                if isinstance(item.annotation_tags, dict)
-                else "neutral"
-            )
-
-        if gender_preference == "male":
-            non_female = [c for c in candidates if _gf(c) != "female"]
-            if len(non_female) >= target_count:
-                candidates = non_female
-        elif gender_preference == "female":
-            non_male = [c for c in candidates if _gf(c) != "male"]
-            if len(non_male) >= target_count:
-                candidates = non_male
 
     buckets: dict[str, list[TestContent]] = {}
     for item in candidates:
@@ -338,22 +407,6 @@ def _select_balanced_stimuli(
         random.shuffle(items)
 
     if test_type == "TAT":
-        def _gender_rank(item: TestContent) -> int:
-            gf = _gf(item)
-            if gender_preference == "female":
-                return 0 if gf == "female" else (1 if gf == "neutral" else 2)
-            if gender_preference == "male":
-                return 0 if gf == "male" else (1 if gf == "neutral" else 2)
-            return 0 if gf == "neutral" else 1
-
-        for pool_list in (
-            buckets.get("negative", []),
-            buckets.get("hazy", []),
-            buckets.get("normal", []),
-            buckets.get("moderate", []),
-        ):
-            pool_list.sort(key=_gender_rank)
-
         selected: list[TestContent] = []
         neg_pool = buckets.pop("negative", [])
         hazy_pool = buckets.pop("hazy", [])
@@ -369,16 +422,12 @@ def _select_balanced_stimuli(
         selected.extend(neg_pool[:neg_take])
         selected.extend(hazy_pool[:hazy_take])
 
-        # Fill remaining slots evenly from normal and moderate, prioritizing gender_preference first
+        # Fill remaining slots evenly from normal and moderate
         remaining_pools = [normal_pool, moderate_pool]
-        for tier in (0, 1, 2):
-            while len(selected) < target_count and any(
-                any(_gender_rank(x) == tier for x in pool) for pool in remaining_pools
-            ):
-                for pool in remaining_pools:
-                    idx = next((i for i, x in enumerate(pool) if _gender_rank(x) == tier), None)
-                    if idx is not None and len(selected) < target_count:
-                        selected.append(pool.pop(idx))
+        while len(selected) < target_count and any(remaining_pools):
+            for pool in remaining_pools:
+                if pool and len(selected) < target_count:
+                    selected.append(pool.pop(0))
 
         # Backfill only if normal + moderate were exhausted
         leftover_pools = [
@@ -476,6 +525,19 @@ def create_test_session(db: Session, payload: SessionCreateRequest) -> SessionOu
     (with annotation_tags set) are eligible.
     """
     test_type = _get_test_type(db, payload.test_type)
+    gender_pref: str | None = None
+    if payload.test_type in GENDER_AWARE_TESTS:
+        gender_pref = normalize_candidate_gender(
+            db.scalar(
+                select(CandidateProfile.gender).where(CandidateProfile.user_id == payload.user_id)
+            )
+        )
+        if gender_pref is None:
+            raise GenderRequiredError(
+                "Please add your gender to your profile before starting this test. "
+                "TAT pictures and SRT situations are matched to male or female candidates."
+            )
+
     stmt = (
         select(TestContent)
         .where(TestContent.test_type_id == test_type.id, TestContent.is_active.is_(True))
@@ -499,13 +561,6 @@ def create_test_session(db: Session, payload: SessionCreateRequest) -> SessionOu
         } if TAT_MEDIA_DIR.is_dir() else set()
         if annotated_files:
             candidates = [c for c in candidates if c.media_url in annotated_files]
-
-        raw_gender = db.scalar(
-            select(CandidateProfile.gender).where(CandidateProfile.user_id == payload.user_id)
-        )
-        gender_pref = raw_gender.strip().lower() if raw_gender else None
-        if gender_pref not in ("female", "male"):
-            gender_pref = None
 
         if payload.item_count >= 2:
             stimuli = _select_balanced_stimuli(

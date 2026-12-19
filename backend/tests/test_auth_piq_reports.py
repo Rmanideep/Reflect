@@ -165,6 +165,28 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
         )
         self.assertEqual(s_stim, 201)
 
+        # TAT needs the candidate's gender to pick the right picture pool
+        s_no_gender, b_no_gender = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/test-engine/sessions",
+                {"user_id": user1_id, "test_type": "TAT", "mode": "practice", "item_count": 1},
+            )
+        )
+        self.assertEqual(s_no_gender, 409)
+        self.assertIn("gender", json.loads(b_no_gender)["detail"].lower())
+
+        s_gender, b_gender = asyncio.run(
+            _asgi_request(
+                "PATCH",
+                "/api/v1/auth/me",
+                {"full_name": "Aarav Sharma", "gender": "Male", "target_entry": "CDS"},
+                token=token1,
+            )
+        )
+        self.assertEqual(s_gender, 200)
+        self.assertEqual(json.loads(b_gender)["gender"], "Male")
+
         s_sess, b_sess = asyncio.run(
             _asgi_request(
                 "POST",
