@@ -245,6 +245,10 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
       setError("Please accept the consent notice to continue.");
       return;
     }
+    if (mode === "signup" && !gender) {
+      setError("Please select your gender. It decides which TAT pictures and SRT situations you get.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -529,6 +533,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                     id="modal-gender"
                     value={gender}
                     onChange={(e) => setGender(e.target.value)}
+                    required
                     className="field mt-1.5"
                   >
                     <option value="">Select</option>

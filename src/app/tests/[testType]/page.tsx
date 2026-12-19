@@ -38,6 +38,13 @@ const VALID_TESTS: Record<string, ValidTest> = {
   sdt: "SDT",
 };
 
+const GENDER_AWARE_TESTS = new Set<ValidTest>(["TAT", "SRT"]);
+
+function hasCandidateGender(gender: string | null | undefined): boolean {
+  const value = (gender || "").trim().toLowerCase();
+  return value === "male" || value === "female";
+}
+
 const NEXT_EVAL_TEST: Record<ValidTest, string | null> = {
   TAT: "wat",
   WAT: "srt",
@@ -202,7 +209,7 @@ export default function TestRunnerPage() {
   const params = useParams<{ testType: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
 
   const rawSlug = (params.testType || "").toLowerCase();
   const testCode: ValidTest | undefined = VALID_TESTS[rawSlug];
@@ -227,6 +234,8 @@ export default function TestRunnerPage() {
   const [phaseDeadlineMs, setPhaseDeadlineMs] = useState<number>(0);
   const [startedAtMs, setStartedAtMs] = useState<number>(0);
   const [starting, setStarting] = useState(false);
+  const [genderChoice, setGenderChoice] = useState<"" | "Male" | "Female">("");
+  const [genderRejected, setGenderRejected] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeBreak, setActiveBreak] = useState<
@@ -998,8 +1007,17 @@ export default function TestRunnerPage() {
     testCode,
   ]);
 
+  const needsGender =
+    !!testCode &&
+    GENDER_AWARE_TESTS.has(testCode) &&
+    (genderRejected || !hasCandidateGender(user?.gender));
+
   async function handleStartSession() {
     if (!user || !testCode) return;
+    if (needsGender && !genderChoice) {
+      setError("Select your gender to start. It decides which set of pictures and situations you get.");
+      return;
+    }
     setStarting(true);
     setEnded(false);
     setTimeExpired(false);
@@ -1013,6 +1031,19 @@ export default function TestRunnerPage() {
       void document.documentElement.requestFullscreen().catch(() => {});
     }
     try {
+      if (needsGender && genderChoice) {
+        await apiFetch("/api/v1/auth/me", {
+          method: "PATCH",
+          body: JSON.stringify({
+            full_name: user.full_name?.trim() || user.email.split("@")[0],
+            gender: genderChoice,
+            attempt_status: user.attempt_status,
+            target_entry: user.target_entry,
+          }),
+        });
+        await refreshUser();
+        setGenderRejected(false);
+      }
       const created = await apiFetch<SessionOut>("/api/v1/test-engine/sessions", {
         method: "POST",
         body: JSON.stringify({
@@ -1055,6 +1086,9 @@ export default function TestRunnerPage() {
     } catch (err) {
       if (typeof document !== "undefined" && document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
+      }
+      if (err instanceof ApiError && err.status === 409) {
+        setGenderRejected(true);
       }
       setError(
         err instanceof ApiError ? err.message : "Could not start test session.",
@@ -2083,6 +2117,39 @@ export default function TestRunnerPage() {
                 The test opens in fullscreen. Press Esc at any time to exit fullscreen and end the test.
               </p>
 
+              {needsGender && (
+                <fieldset className="mt-6 rounded-lg border border-hairline bg-subtle p-5">
+                  <legend className="sr-only">Your gender</legend>
+                  <p className="text-sm font-medium text-ink">Your gender</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
+                    {testCode === "TAT"
+                      ? "TAT pictures are chosen to match male or female candidates, as in the SSB. We save this to your profile."
+                      : "SRT situations are worded for male or female candidates. We save this to your profile."}
+                  </p>
+                  <div className="mt-4 flex gap-2" role="radiogroup" aria-label="Your gender">
+                    {(["Male", "Female"] as const).map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        role="radio"
+                        aria-checked={genderChoice === option}
+                        onClick={() => {
+                          setGenderChoice(option);
+                          setError(null);
+                        }}
+                        className={`rounded-full border px-5 py-2 text-sm transition-colors ${
+                          genderChoice === option
+                            ? "border-accent bg-accent text-white"
+                            : "border-hairline bg-transparent text-ink hover:border-accent"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
               {error && (
                 <div className="mt-6 border border-hairline bg-subtle p-4 text-xs text-ink">
                   {error}
@@ -2106,7 +2173,7 @@ export default function TestRunnerPage() {
                 ) : (
                   <button
                     type="button"
-                    disabled={starting || authLoading}
+                    disabled={starting || authLoading || (needsGender && !genderChoice)}
                     onClick={handleStartSession}
                     className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                   >

@@ -26,7 +26,9 @@ from app.database.connection import SessionLocal
 from app.database.models.test_engine import TestContent
 from app.test_engine.service import (
     ALLOWED_IMAGE_EXTENSIONS,
+    TAT_GENDER_FOCUS,
     ensure_default_test_types,
+    write_tat_catalog,
 )
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -36,36 +38,147 @@ ANNOTATED_ROOT = BACKEND_ROOT / "data" / "annotated"
 TAT_CATEGORIES = ("normal", "moderate", "negative", "hazy")
 WAT_CATEGORIES = ("positive", "neutral", "negative")
 TAT_STANDARD_SIZE = (1200, 900)
+# dHash distance at or below which two images count as the same picture
+# (re-encodes, resizes, small tone shifts).
+TAT_NEAR_DUPLICATE_DISTANCE = 6
+
+TatTag = str | tuple[str, str]
 
 
-def _normalize_tat_image_size(
-    image_path: Path,
-    target_size: tuple[int, int] = TAT_STANDARD_SIZE,
-) -> bool:
-    """Resize/pad a TAT image to uniform dimensions without cropping or distortion."""
+def _edge_colour(fitted, side: str) -> tuple[int, int, int]:
+    """Paper tone of one outer edge: 80th percentile of the outermost 2% band.
+
+    A high percentile ignores pencil strokes and thin frame lines that touch the edge.
+    """
+    import numpy as np
+
+    arr = np.asarray(fitted)
+    h, w = arr.shape[:2]
+    band = max(2, min(w, h) // 50)
+    strip = {
+        "top": arr[:band],
+        "bottom": arr[h - band :],
+        "left": arr[:, :band],
+        "right": arr[:, w - band :],
+    }[side]
+    return tuple(int(v) for v in np.percentile(strip.reshape(-1, 3), 80, axis=0))  # type: ignore[return-value]
+
+
+def _fit_with_edge_padding(rgb, target_size: tuple[int, int]):
+    """Scale rgb to fit target_size and fill each padded side with the tone of the edge it extends."""
+    from PIL import Image
+
+    tw, th = target_size
+    w, h = rgb.size
+    scale = min(tw / w, th / h)
+    nw, nh = max(1, round(w * scale)), max(1, round(h * scale))
+    fitted = rgb.resize((nw, nh), Image.Resampling.LANCZOS)
+    x, y = (tw - nw) // 2, (th - nh) // 2
+
+    canvas = Image.new("RGB", target_size)
+    if y > 0:
+        canvas.paste(_edge_colour(fitted, "top"), (0, 0, tw, y))
+        canvas.paste(_edge_colour(fitted, "bottom"), (0, y + nh, tw, th))
+    if x > 0:
+        canvas.paste(_edge_colour(fitted, "left"), (0, 0, x, th))
+        canvas.paste(_edge_colour(fitted, "right"), (x + nw, 0, tw, th))
+    canvas.paste(fitted, (x, y))
+    return canvas
+
+
+def _trim_flat_border(rgb, any_tone: bool = False):
+    """Crop textureless bands (letterboxing, scan margins, old padding) from each side.
+
+    By default only near-white or near-black bands are removed, so soft vignettes and
+    tinted paper stay. any_tone=True also strips flat bands of any colour.
+    """
+    import numpy as np
+
+    grey = np.asarray(rgb.convert("L"), dtype=np.float32)
+    h, w = grey.shape
+
+    def flat(line: "np.ndarray") -> bool:
+        if line.std() >= 4:
+            return False
+        mean = line.mean()
+        return any_tone or mean > 236 or mean < 40
+
+    top, bottom, left, right = 0, h, 0, w
+    while top < bottom - 1 and flat(grey[top, left:right]):
+        top += 1
+    while bottom - 1 > top and flat(grey[bottom - 1, left:right]):
+        bottom -= 1
+    while left < right - 1 and flat(grey[top:bottom, left]):
+        left += 1
+    while right - 1 > left and flat(grey[top:bottom, right - 1]):
+        right -= 1
+
+    if (right - left) < w * 0.4 or (bottom - top) < h * 0.4:
+        return rgb
+    if (left, top, right, bottom) == (0, 0, w, h):
+        return rgb
+    return rgb.crop((left, top, right, bottom))
+
+
+def _render_tat_image(src: Path, target_size: tuple[int, int] = TAT_STANDARD_SIZE):
+    """Return src trimmed of flat bars and fitted into target_size (no distortion), or None if unreadable."""
     try:
         from PIL import Image, ImageOps
     except ImportError:
-        return False
+        return None
 
     try:
-        with Image.open(image_path) as img:
-            if img.size == target_size:
-                return False
-            rgb = img.convert("RGB")
-            normalized = ImageOps.pad(
-                rgb,
-                target_size,
-                method=Image.Resampling.LANCZOS,
-                color=(255, 255, 255),
-            )
-            fmt = "PNG" if image_path.suffix.lower() == ".png" else "JPEG"
-            save_kwargs = {"quality": 95} if fmt == "JPEG" else {}
-            normalized.save(image_path, format=fmt, **save_kwargs)
-            return True
+        with Image.open(src) as img:
+            img = ImageOps.exif_transpose(img)
+            if img.mode in ("RGBA", "LA", "P"):
+                rgba = img.convert("RGBA")
+                flat = Image.new("RGB", rgba.size, (255, 255, 255))
+                flat.paste(rgba, mask=rgba.split()[-1])
+                rgb = flat
+            else:
+                rgb = img.convert("RGB")
+            rgb = _trim_flat_border(rgb)
+            if rgb.size == target_size:
+                return rgb.copy()
+            return _fit_with_edge_padding(rgb, target_size)
     except Exception:
-        # Ignore non-image mock bytes in unit tests
-        return False
+        return None
+
+
+def _image_dhash(path: Path) -> int | None:
+    """64-bit difference hash of the picture without its padding; None if unreadable."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    try:
+        with Image.open(path) as img:
+            content = _trim_flat_border(img.convert("RGB"), any_tone=True)
+            small = content.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+    except Exception:
+        return None
+    px = list(small.getdata())
+    bits = 0
+    for row in range(8):
+        for col in range(8):
+            bits = (bits << 1) | (px[row * 9 + col] > px[row * 9 + col + 1])
+    return bits
+
+
+def _is_near_duplicate(h: int | None, known: list[int]) -> bool:
+    return h is not None and any(bin(h ^ k).count("1") <= TAT_NEAR_DUPLICATE_DISTANCE for k in known)
+
+
+def _resolve_tat_tag(tag: TatTag) -> tuple[str, str]:
+    """Accept "category" or (category, gender_focus) and validate both."""
+    category, gender_focus = (tag, "neutral") if isinstance(tag, str) else tag
+    category = category.strip().lower()
+    gender_focus = gender_focus.strip().lower()
+    if category not in TAT_CATEGORIES:
+        raise ValueError(f"Invalid TAT category '{category}'. Allowed: {TAT_CATEGORIES}")
+    if gender_focus not in TAT_GENDER_FOCUS:
+        raise ValueError(f"Invalid TAT gender_focus '{gender_focus}'. Allowed: {TAT_GENDER_FOCUS}")
+    return category, gender_focus
 
 
 def _normalize_text(text: str) -> str:
@@ -167,9 +280,13 @@ def sync_tat_stimuli(
     annotated_tat_dir: Path = ANNOTATED_ROOT / "tat",
     set_label: str = "set-01",
     preview: bool = False,
-    tag_resolver: Callable[[Path], str] | None = None,
+    tag_resolver: Callable[[Path], TatTag] | None = None,
 ) -> int:
-    """Detect new TAT images in tat_dir, tag them, rename serially, and move to annotated/tat/."""
+    """Detect new TAT images in tat_dir, tag them, rename serially, and move to annotated/tat/.
+
+    Exact and near-duplicate images (against annotated/tat/ and within the batch) are
+    discarded. Readable images are fitted to 1200x900 and saved as JPEG.
+    """
     tat_dir.mkdir(parents=True, exist_ok=True)
     annotated_tat_dir.mkdir(parents=True, exist_ok=True)
     types_map = ensure_default_test_types(db)
@@ -184,11 +301,12 @@ def sync_tat_stimuli(
         ).all()
     )
 
-    existing_hashes = {
-        _file_sha256(p)
-        for p in annotated_tat_dir.iterdir()
+    annotated_files = [
+        p for p in annotated_tat_dir.iterdir()
         if p.is_file() and p.suffix.lower() in ALLOWED_IMAGE_EXTENSIONS
-    }
+    ]
+    existing_hashes = {_file_sha256(p) for p in annotated_files}
+    existing_dhashes = [h for h in (_image_dhash(p) for p in annotated_files) if h is not None]
 
     image_files = sorted(
         p for p in tat_dir.iterdir()
@@ -199,7 +317,8 @@ def sync_tat_stimuli(
     added = 0
     for img_path in image_files:
         img_hash = _file_sha256(img_path)
-        if img_hash in existing_hashes:
+        img_dhash = _image_dhash(img_path)
+        if img_hash in existing_hashes or _is_near_duplicate(img_dhash, existing_dhashes):
             img_path.unlink()
             continue
 
@@ -207,24 +326,27 @@ def sync_tat_stimuli(
             subprocess.run(["open", str(img_path)], check=False)
 
         if tag_resolver is not None:
-            category = tag_resolver(img_path)
+            category, gender_focus = _resolve_tat_tag(tag_resolver(img_path))
         else:
             category = prompt_choice(f"TAT Image: {img_path.name}", TAT_CATEGORIES)
+            gender_focus = prompt_choice("Who is the central figure?", TAT_GENDER_FOCUS)
 
-        if category not in TAT_CATEGORIES:
-            raise ValueError(f"Invalid TAT category '{category}'. Allowed: {TAT_CATEGORIES}")
-
-        ext = img_path.suffix.lower()
+        rendered = _render_tat_image(img_path)
+        ext = ".jpg" if rendered is not None else img_path.suffix.lower()
         new_filename = f"tat_{next_serial:03d}{ext}"
-        dest_path = annotated_tat_dir / new_filename
-        while dest_path.exists():
+        while (annotated_tat_dir / new_filename).exists():
             next_serial += 1
             new_filename = f"tat_{next_serial:03d}{ext}"
-            dest_path = annotated_tat_dir / new_filename
+        dest_path = annotated_tat_dir / new_filename
 
-        shutil.move(str(img_path), str(dest_path))
-        _normalize_tat_image_size(dest_path)
+        if rendered is not None:
+            rendered.save(dest_path, format="JPEG", quality=88, optimize=True, progressive=True)
+            img_path.unlink()
+        else:
+            shutil.move(str(img_path), str(dest_path))
         existing_hashes.add(img_hash)
+        if img_dhash is not None:
+            existing_dhashes.append(img_dhash)
         media_url = f"/media/tat/{new_filename}"
 
         if media_url not in existing_urls:
@@ -234,7 +356,7 @@ def sync_tat_stimuli(
                     media_url=media_url,
                     set_label=set_label,
                     default_duration_seconds=240,
-                    annotation_tags={"category": category},
+                    annotation_tags={"category": category, "gender_focus": gender_focus},
                     is_active=True,
                 )
             )
@@ -245,24 +367,34 @@ def sync_tat_stimuli(
 
     if added:
         db.commit()
-        out_csv = annotated_tat_dir / "annotated_tat.csv"
-        all_tat = db.scalars(
-            select(TestContent)
-            .where(TestContent.test_type_id == tat_type.id)
-            .order_by(TestContent.media_url.asc())
-        ).all()
-        with out_csv.open("w", encoding="utf-8", newline="") as fh:
-            writer = csv.writer(fh)
-            writer.writerow(["filename", "media_url", "category"])
-            for row in all_tat:
-                if not row.media_url:
-                    continue
-                fname = Path(row.media_url).name
-                if not (annotated_tat_dir / fname).is_file():
-                    continue
-                cat = (row.annotation_tags or {}).get("category", "")
-                writer.writerow([fname, row.media_url, cat])
+        export_tat_catalog(db, annotated_tat_dir)
     return added
+
+
+def export_tat_catalog(db: Session, annotated_tat_dir: Path = ANNOTATED_ROOT / "tat") -> None:
+    """Write annotated_tat.csv from the database, keeping only rows whose image file exists."""
+    tat_type = ensure_default_test_types(db)["TAT"]
+    rows: list[dict[str, str]] = []
+    for item in db.scalars(
+        select(TestContent).where(
+            TestContent.test_type_id == tat_type.id,
+            TestContent.media_url.is_not(None),
+        )
+    ).all():
+        fname = Path(item.media_url).name
+        if not (annotated_tat_dir / fname).is_file():
+            continue
+        tags = item.annotation_tags if isinstance(item.annotation_tags, dict) else {}
+        rows.append(
+            {
+                "filename": fname,
+                "media_url": item.media_url,
+                "category": str(tags.get("category", "")),
+                "gender_focus": str(tags.get("gender_focus", "neutral")),
+                "active": "true" if item.is_active else "false",
+            }
+        )
+    write_tat_catalog(rows, annotated_tat_dir / "annotated_tat.csv")
 
 
 def sync_wat_stimuli(
