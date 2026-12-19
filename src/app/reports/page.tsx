@@ -96,7 +96,7 @@ export default function ReportsPage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
         <div className="animate-fade-up space-y-6">
-          <div className="glass rounded-[1.75rem] p-6">
+          <div className="glass rounded-2xl p-6">
             <h1 className="type-page text-ink">
               Evaluations
             </h1>
@@ -129,8 +129,8 @@ export default function ReportsPage() {
               {error}
             </div>
           ) : reports.length === 0 ? (
-            <div className="glass rounded-[1.75rem] p-8 sm:p-10">
-              <h2 className="font-serif text-xl font-normal text-ink">
+            <div className="glass rounded-2xl p-8 sm:p-10">
+              <h2 className="type-card text-ink">
                 No evaluations yet
               </h2>
               <p className="mt-2 text-sm text-muted">
@@ -147,7 +147,7 @@ export default function ReportsPage() {
               </div>
             </div>
           ) : (
-            <div className="divide-y divide-hairline overflow-hidden glass rounded-[1.75rem]">
+            <div className="divide-y divide-hairline overflow-hidden glass rounded-2xl">
               {reports.map((item, idx) => {
                 const evalNumber = idx + 1;
                 const formattedDate = new Date(item.created_at).toLocaleString(

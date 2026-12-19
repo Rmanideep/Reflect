@@ -9,11 +9,11 @@ export function CallToAction({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   return (
-    <section id="get-started" className="py-20 sm:py-28">
+    <section id="get-started" className="pt-4 pb-24 sm:pt-8 sm:pb-32">
       <div className="section-shell">
         <Reveal>
-          <div className="glass mx-auto max-w-3xl rounded-[2rem] px-6 py-12 text-center sm:px-12">
-          <h2 className="type-section text-ink">
+          <div className="glass mx-auto max-w-3xl rounded-3xl px-6 py-14 text-center sm:px-12 sm:py-16">
+          <h2 className="type-section mx-auto text-ink">
             Get your psych eval today. Know what you are.
           </h2>
           <p className="type-lede mx-auto">
@@ -25,7 +25,7 @@ export function CallToAction({
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
-                className="btn-primary group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="btn-primary group"
               >
                 Get your psych eval today
                 <ArrowRight

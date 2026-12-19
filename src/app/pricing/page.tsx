@@ -132,7 +132,7 @@ export default function PricingPage() {
     <WorkspaceShell>
       <div className="mx-auto max-w-5xl px-6 py-8 sm:px-8 sm:py-10">
         {/* Header + Credit Balance */}
-        <div className="glass flex flex-col justify-between gap-5 rounded-[1.75rem] p-6 sm:flex-row sm:items-end">
+        <div className="glass flex flex-col justify-between gap-5 rounded-2xl p-6 sm:flex-row sm:items-end">
           <div>
             <h1 className="type-page text-ink">
               Evaluation Pricing
@@ -148,7 +148,7 @@ export default function PricingPage() {
           </div>
 
           {!loading && entitlement && (
-            <div className="flex items-center gap-3 glass rounded-[1.75rem] px-4 py-3">
+            <div className="flex items-center gap-3 glass rounded-2xl px-4 py-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50">
                 <StackedGoldCoins className="h-5 w-5" />
               </span>
@@ -156,7 +156,7 @@ export default function PricingPage() {
                 <p className="text-[11px] font-medium text-muted">
                   Available Credits
                 </p>
-                <p className="font-mono text-sm font-semibold text-ink">
+                <p className="text-sm font-semibold tabular-nums text-ink">
                   {entitlement.total_available}{" "}
                   <span className="font-normal text-muted">
                     ({entitlement.free_remaining} Free · {entitlement.paid_credits} Paid)
@@ -181,7 +181,7 @@ export default function PricingPage() {
         {/* Pricing Cards */}
         <div className="mt-8 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
           {/* Free Practice */}
-          <div className="flex flex-col justify-between glass rounded-[1.75rem] p-7">
+          <div className="flex flex-col justify-between glass rounded-2xl p-7">
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -192,7 +192,7 @@ export default function PricingPage() {
                     Unlimited practice across all 4 SSB tests.
                   </p>
                 </div>
-                <span className="font-mono text-2xl font-semibold text-ink">
+                <span className="type-price text-ink">
                   ₹0
                 </span>
               </div>
@@ -227,7 +227,7 @@ export default function PricingPage() {
           </div>
 
           {/* 1 Credit = 1 Full Psych Evaluation */}
-          <div className="flex flex-col justify-between glass-tint rounded-[1.75rem] p-7 text-white">
+          <div className="flex flex-col justify-between glass-tint rounded-2xl p-7 text-white">
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -240,10 +240,10 @@ export default function PricingPage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono text-2xl font-semibold text-white">
+                  <span className="type-price text-white">
                     ₹{entitlement?.price_inr ?? 199}
                   </span>
-                  <p className="font-mono text-[11px] text-white/70">
+                  <p className="mt-1 text-xs text-white/70">
                     per credit
                   </p>
                 </div>
@@ -298,8 +298,8 @@ export default function PricingPage() {
           aria-label="Razorpay test checkout"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm glass rounded-[1.75rem] p-6 shadow-2xl">
-            <p className="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">
+          <div className="w-full max-w-sm glass rounded-2xl p-6 shadow-2xl">
+            <p className="type-label text-accent">
               Razorpay Test Checkout
             </p>
             <h3 className="mt-1 inline-flex items-center gap-2 font-serif text-2xl font-normal text-ink">

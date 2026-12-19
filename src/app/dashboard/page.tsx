@@ -520,7 +520,7 @@ export default function DashboardPage() {
           {/* Row 1: 3 Visual Hero Cards (Greeting + Auto-Quote, Readiness Ring, Interactive SSB Countdown) */}
           <section className="animate-fade-up grid grid-cols-1 gap-5 md:grid-cols-3">
             {/* Card 1: Soft Sage Greeting & Auto-Rotating Quote */}
-            <div className="glass relative flex flex-col justify-between overflow-hidden rounded-[1.75rem] p-6 transition-all duration-150 hover:shadow-md">
+            <div className="glass relative flex flex-col justify-between overflow-hidden rounded-2xl p-6 transition-all duration-150 hover:shadow-md">
               <div className="relative z-10">
                 <p className="text-base font-medium text-muted">{getTimeGreeting()},</p>
                 <h1 className="type-page mt-1 text-ink">
@@ -552,9 +552,9 @@ export default function DashboardPage() {
             </div>
 
             {/* Card 2: Readiness & Evaluation Ring */}
-            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-6 transition-all duration-150 hover:border-ink/25">
+            <div className="glass flex flex-col justify-between rounded-2xl p-6">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
+                <p className="type-label text-muted">
                   Readiness
                 </p>
 
@@ -566,7 +566,7 @@ export default function DashboardPage() {
                         cy="44"
                         r="36"
                         fill="none"
-                        stroke="#eaeaea"
+                        stroke="#e3e8e1"
                         strokeWidth="6.5"
                       />
                       <circle
@@ -586,7 +586,7 @@ export default function DashboardPage() {
                       <span className="font-mono text-sm font-bold text-ink">
                         {completedReports.length > 0 ? `${activeOlqCount}/15` : "Check"}
                       </span>
-                      <span className="text-[9px] text-muted">
+                      <span className="text-[11px] text-muted">
                         {completedReports.length > 0 ? "Strong OLQs" : "First score"}
                       </span>
                     </div>
@@ -627,11 +627,11 @@ export default function DashboardPage() {
               className="group flex flex-col justify-between rounded-xl bg-accent p-6 text-left text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <div className="flex w-full items-center gap-3">
-                <span className="shrink-0 text-[11px] font-semibold tracking-[0.12em] text-white/70 uppercase">
+                <span className="shrink-0 type-label text-white/75">
                   SSB Countdown
                 </span>
                 <span className="h-px flex-1 bg-white/15" />
-                <Calendar className="h-3.5 w-3.5 text-white/70 transition-transform duration-150 group-hover:scale-110" strokeWidth={1.75} />
+                <Calendar className="h-3.5 w-3.5 text-white/70" strokeWidth={1.75} />
               </div>
 
               <div className="my-auto flex items-baseline gap-3 py-5">
@@ -680,10 +680,10 @@ export default function DashboardPage() {
 
           {/* Test-Wise Filter & Per-Test Breakdown Bar */}
           {activeReport && (
-            <section className="glass rounded-[1.75rem] p-5">
+            <section className="glass rounded-2xl p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-serif text-xl font-normal text-ink">
+                  <h2 className="type-card text-ink">
                     Test-Wise Progress Breakdown
                   </h2>
                   <p className="mt-0.5 text-xs text-muted">
@@ -759,10 +759,10 @@ export default function DashboardPage() {
           {/* Row 2: OLQs Bar Graph (with Test Attempt Switcher) + Progress Trend */}
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Left (7 cols): Interactive Animated OLQ Bar Graph */}
-            <div className="glass rounded-[1.75rem] p-6 lg:col-span-7">
+            <div className="glass rounded-2xl p-6 lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-serif text-xl font-normal text-ink">
+                  <h2 className="type-card text-ink">
                     OLQ Exhibitions Bar Graph
                   </h2>
                   <p className="mt-0.5 text-xs text-muted">
@@ -849,7 +849,7 @@ export default function DashboardPage() {
                     {olqBars.map((bar) => (
                       <span
                         key={bar.name}
-                        className="flex-1 truncate text-center font-mono text-[9px] text-muted"
+                        className="flex-1 truncate text-center font-mono text-[10px] text-muted"
                         title={bar.name}
                       >
                         {bar.short}
@@ -861,8 +861,8 @@ export default function DashboardPage() {
             </div>
 
             {/* Right (5 cols): Attempt Progress Line Chart */}
-            <div className="glass rounded-[1.75rem] p-6 lg:col-span-5">
-              <h2 className="font-serif text-xl font-normal text-ink">
+            <div className="glass rounded-2xl p-6 lg:col-span-5">
+              <h2 className="type-card text-ink">
                 Attempt Progress Trend
               </h2>
               <p className="mt-0.5 text-xs text-muted">
@@ -910,7 +910,7 @@ export default function DashboardPage() {
                               y1={y}
                               x2={w - pad}
                               y2={y}
-                              stroke="#eaeaea"
+                              stroke="#e3e8e1"
                               strokeWidth={1}
                             />
                           );
@@ -966,10 +966,10 @@ export default function DashboardPage() {
 
           {/* Row 2.5: 4 Official OLQ Factor Conglomerates (from Selected Evaluation Report) */}
           {activeReport && (
-            <section className="glass rounded-[1.75rem] p-6">
+            <section className="glass rounded-2xl p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-serif text-xl font-normal text-ink">
+                  <h2 className="type-card text-ink">
                     4 Official OLQ Factor Groups
                   </h2>
                   <p className="mt-0.5 text-xs text-muted">
@@ -1028,9 +1028,9 @@ export default function DashboardPage() {
           )}
 
           {/* Row 3: Recent Attempted Tests Table */}
-          <section className="glass rounded-[1.75rem] p-6">
+          <section className="glass rounded-2xl p-6">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-xl font-normal text-ink">
+              <h2 className="type-card text-ink">
                 Attempted Evaluations
               </h2>
               <Link

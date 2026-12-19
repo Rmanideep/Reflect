@@ -217,7 +217,7 @@ export default function EvaluationPage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
       <div className="animate-fade-up space-y-6">
-        <div className="flex flex-col gap-6 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-6 glass rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
             <h1 className="type-page text-ink">
               Comprehensive Assessment Overview
@@ -257,12 +257,12 @@ export default function EvaluationPage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
           {/* Test Sections */}
-          <div className="overflow-hidden glass rounded-[1.75rem] lg:col-span-7">
+          <div className="overflow-hidden glass rounded-2xl lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent bg-accent px-7 py-5 text-white">
-              <h2 className="text-lg font-semibold tracking-tight text-white sm:text-xl">
+              <h2 className="type-card text-white">
                 Test Sections
               </h2>
-              <span className="font-mono text-xs font-medium text-white/90">
+              <span className="type-label text-white/80">
                 Total Duration: 2 hrs 30 mins
               </span>
             </div>
@@ -273,10 +273,10 @@ export default function EvaluationPage() {
                   key={sec.code}
                   className="px-7 py-6"
                 >
-                  <span className="text-xs font-bold tracking-[0.14em] text-accent uppercase">
+                  <span className="type-kicker text-accent tabular-nums">
                     {sec.code}
                   </span>
-                  <h3 className="mt-1.5 font-serif text-xl font-medium tracking-tight text-ink sm:text-2xl">
+                  <h3 className="mt-1.5 type-card text-ink">
                     {sec.name}
                   </h3>
                 </div>
@@ -286,8 +286,8 @@ export default function EvaluationPage() {
 
           {/* Guidelines, PIQ Requirement & Begin */}
           <div className="space-y-6 lg:col-span-5">
-            <div className="glass rounded-[1.75rem] p-6">
-              <h2 className="font-serif text-xl font-normal tracking-tight text-ink">
+            <div className="glass rounded-2xl p-6">
+              <h2 className="type-card text-ink">
                 Instructions &amp; Guidelines
               </h2>
               <ul className="mt-4 space-y-2.5 text-[13px] leading-relaxed text-muted">
@@ -318,7 +318,7 @@ export default function EvaluationPage() {
               </div>
             </div>
 
-            <div className="glass rounded-[1.75rem] p-6">
+            <div className="glass rounded-2xl p-6">
               {authLoading || checkingPiq ? (
                 <p className="mt-3 text-xs text-muted">
                   Checking PIQ status...
@@ -439,8 +439,8 @@ export default function EvaluationPage() {
           aria-label="Razorpay test checkout"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-sm glass rounded-[1.75rem] p-6 shadow-2xl">
-            <p className="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">
+          <div className="w-full max-w-sm glass rounded-2xl p-6 shadow-2xl">
+            <p className="type-label text-accent">
               Razorpay Test Checkout
             </p>
             <h3 className="mt-1 font-serif text-2xl font-normal text-ink">

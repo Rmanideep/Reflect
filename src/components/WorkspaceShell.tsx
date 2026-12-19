@@ -132,7 +132,7 @@ export function WorkspaceShell({
     <div className="flex min-h-screen text-ink print:block print:bg-white">
       {/* Persistent glass left sidebar */}
       <aside
-        className="glass-sidebar sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col justify-between overflow-hidden rounded-[1.75rem] text-white lg:flex print:hidden"
+        className="glass-sidebar sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col justify-between overflow-hidden rounded-2xl text-white lg:flex print:hidden"
         style={{ viewTransitionName: "workspace-sidebar" }}
       >
         <div>
@@ -141,14 +141,14 @@ export function WorkspaceShell({
               href="/dashboard"
               className="group inline-flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-2xl border border-white/25 bg-white/90 shadow-xs transition-transform duration-200 group-hover:scale-105">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/25 bg-white/90 shadow-xs">
                 <Logo className="h-5 w-5 text-ink" />
               </span>
               <span className="flex flex-col leading-none">
                 <span className="wordmark text-[1.25rem] text-white">
                   Reflect
                 </span>
-                <span className="mt-0.5 text-[9px] font-semibold tracking-[0.16em] text-accent-mist uppercase">
+                <span className="mt-1 text-[11px] font-medium text-accent-mist/80">
                   SSB Prep
                 </span>
               </span>
@@ -168,7 +168,7 @@ export function WorkspaceShell({
                   className={`group flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm transition-all duration-150 ${
                     isActive
                       ? "bg-accent font-medium text-white shadow-xs"
-                      : "text-white/70 hover:translate-x-0.5 hover:bg-white/8 hover:text-white"
+                      : "text-white/70 hover:bg-white/8 hover:text-white"
                   }`}
                 >
                   <span className="flex items-center gap-3">
@@ -176,7 +176,7 @@ export function WorkspaceShell({
                       className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
                         isActive
                           ? "text-[#d4a024]"
-                          : "text-white/60 group-hover:scale-110 group-hover:text-white"
+                          : "text-white/60 group-hover:text-white"
                       }`}
                       strokeWidth={1.75}
                     />
@@ -335,9 +335,9 @@ export function WorkspaceShell({
           aria-label="Send feedback or suggestion"
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1c1e]/35 px-4 backdrop-blur-md print:hidden"
         >
-          <div className="glass-modal w-full max-w-md rounded-[1.75rem] p-8">
+          <div className="glass-modal w-full max-w-md rounded-2xl p-8">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="font-serif text-3xl font-normal tracking-tight text-ink">
+              <h2 className="type-page text-ink">
                 Feedback
               </h2>
               <button

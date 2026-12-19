@@ -66,7 +66,7 @@ export default function PracticePage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
       <div className="animate-fade-up space-y-6">
-        <div className="flex flex-col gap-6 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-6 glass rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="type-page text-ink">
               Independent Test Practice
@@ -108,7 +108,7 @@ export default function PracticePage() {
         <div
           role="tablist"
           aria-label="Select psychology test"
-          className="relative grid grid-cols-4 glass rounded-[1.75rem] p-1.5"
+          className="relative grid grid-cols-4 glass rounded-2xl p-1.5"
         >
           <div
             aria-hidden="true"
@@ -127,7 +127,7 @@ export default function PracticePage() {
                 className={`relative z-10 flex flex-col items-center justify-center rounded-lg px-3 py-2.5 text-center transition-colors duration-200 ${selected ? "text-white" : "text-muted hover:text-ink"
                   }`}
               >
-                <span className="font-mono text-xs font-semibold tracking-wider">
+                <span className="text-xs font-semibold tracking-wide">
                   {test.code}
                 </span>
                 <span
@@ -145,10 +145,10 @@ export default function PracticePage() {
         <section
           key={activeTest.code}
           role="tabpanel"
-          className="animate-fade-up flex flex-col justify-between gap-8 glass rounded-[1.75rem] p-8 sm:flex-row sm:items-center sm:p-10"
+          className="animate-fade-up flex flex-col justify-between gap-8 glass rounded-2xl p-8 sm:flex-row sm:items-center sm:p-10"
         >
           <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-muted">
+            <div className="flex flex-wrap items-center gap-3 type-label text-muted">
               <span className="font-semibold text-accent">{activeTest.code}</span>
               <span>·</span>
               <span>{activeTest.itemsBadge}</span>
@@ -159,7 +159,7 @@ export default function PracticePage() {
               </span>
             </div>
 
-            <h2 className="mt-3 font-serif text-3xl font-normal tracking-tight text-ink">
+            <h2 className="mt-3 type-page text-ink">
               {activeTest.title}
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-muted">

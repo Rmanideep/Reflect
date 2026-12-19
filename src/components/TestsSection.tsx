@@ -84,7 +84,7 @@ export function TestsSection() {
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="type-section text-ink">
-              Four tests, analysed together—never in isolation.
+              Four tests, analysed <span className="whitespace-nowrap">together—never</span> in isolation.
             </h2>
             <p className="type-lede">
               Each test captures a different angle of how you think. Reflect connects
@@ -95,7 +95,7 @@ export function TestsSection() {
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="glass mt-12 grid grid-cols-1 overflow-hidden rounded-[1.75rem] lg:grid-cols-12">
+          <div className="glass mt-12 grid grid-cols-1 overflow-hidden rounded-2xl lg:grid-cols-12">
             <div className="divide-y divide-hairline lg:col-span-7 lg:border-r lg:border-white/40">
               {psychologyTests.map((test) => {
                 const isSelected = test.code === selectedCode;
@@ -134,13 +134,13 @@ export function TestsSection() {
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold tracking-[0.14em] text-accent uppercase">
+                  <span className="type-label text-accent">
                     {activeTest.code} Focus
                   </span>
                   <span className="text-xs text-muted">{activeTest.format}</span>
                 </div>
 
-                <h3 className="mt-4 font-serif text-2xl font-normal tracking-tight text-ink">
+                <h3 className="type-card mt-4 text-ink">
                   {activeTest.name}
                 </h3>
 
@@ -148,8 +148,8 @@ export function TestsSection() {
                   {activeTest.focus}
                 </p>
 
-                <div className="mt-5 rounded-2xl border-l-2 border-accent/40 bg-white/55 px-4 py-3">
-                  <p className="text-xs leading-relaxed text-ink">
+                <div className="mt-5 rounded-xl border border-accent/15 bg-accent/[0.04] px-4 py-3">
+                  <p className="font-serif text-[15px] leading-relaxed text-ink italic">
                     {activeTest.signalExample}
                   </p>
                 </div>
@@ -183,7 +183,7 @@ export function TestsSection() {
                           y1={node.y}
                           x2={160}
                           y2={46}
-                          stroke={highlighted ? "#1f3522" : "#e5e5e5"}
+                          stroke={highlighted ? "#1f3522" : "#d9dfd6"}
                           strokeWidth={isActive ? 2 : isLinked ? 1.5 : 1}
                           strokeDasharray={isLinked ? "4 3" : undefined}
                           className="transition-all duration-300"
@@ -199,7 +199,7 @@ export function TestsSection() {
                             height={24}
                             rx={8}
                             fill={isActive ? "#1f3522" : "#ffffff"}
-                            stroke={highlighted ? "#1f3522" : "#e5e5e5"}
+                            stroke={highlighted ? "#1f3522" : "#d9dfd6"}
                             strokeWidth={1.25}
                             className="transition-all duration-200"
                           />
@@ -208,9 +208,9 @@ export function TestsSection() {
                             y={node.y + 4}
                             textAnchor="middle"
                             fontSize={10}
-                            fontFamily="var(--font-mono)"
+                            fontFamily="var(--font-sans)"
                             fontWeight={600}
-                            fill={isActive ? "#ffffff" : highlighted ? "#1f3522" : "#666666"}
+                            fill={isActive ? "#ffffff" : highlighted ? "#1f3522" : "#63666a"}
                           >
                             {node.code}
                           </text>
@@ -231,7 +231,7 @@ export function TestsSection() {
                     y={49}
                     textAnchor="middle"
                     fontSize={10}
-                    fontFamily="var(--font-mono)"
+                    fontFamily="var(--font-sans)"
                     fontWeight={600}
                     fill="#ffffff"
                   >

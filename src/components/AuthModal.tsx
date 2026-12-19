@@ -283,7 +283,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-modal animate-fade-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-[1.75rem] p-8 sm:p-9"
+        className="glass-modal animate-fade-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl p-8 sm:p-9"
       >
         <button
           type="button"

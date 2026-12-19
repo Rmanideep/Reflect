@@ -69,7 +69,7 @@ export function Navbar({
       <div className="glass-nav relative mx-auto flex h-14 max-w-7xl items-center justify-between overflow-hidden rounded-full px-4 sm:h-16 sm:px-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-accent/80 transition-[width] duration-75"
+          className="pointer-events-none absolute bottom-0 left-0 h-px bg-accent/45 transition-[width] duration-75"
           style={{ width: `${scrollProgress}%` }}
         />
         <div className="flex items-center gap-8 lg:gap-10">
@@ -83,14 +83,14 @@ export function Navbar({
 
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-7 md:flex"
+            className="hidden items-center gap-1 md:flex"
           >
             {navLinks.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={(event) => moveToSection(event)}
-                className="text-sm font-medium text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                className="rounded-full px-3 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-white/60 hover:text-ink"
               >
                 {link.label}
               </a>
@@ -143,7 +143,7 @@ export function Navbar({
       </div>
 
       {mobileOpen && (
-        <div className="glass-strong mx-auto mt-2 max-w-7xl rounded-[1.5rem] px-5 py-5 md:hidden">
+        <div className="glass-strong mx-auto mt-2 max-w-7xl rounded-2xl px-5 py-5 md:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-4">
             {navLinks.map((link) => (
               <a

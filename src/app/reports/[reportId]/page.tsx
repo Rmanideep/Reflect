@@ -192,7 +192,7 @@ function OlqSpiderChart({ recurringOlqs }: { recurringOlqs: RecurringOLQ[] }) {
     .join(" ");
 
   return (
-    <div className="glass rounded-[1.75rem] p-6">
+    <div className="glass rounded-2xl p-6">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">
           Strong OLQ Exhibitions Spider Profile
@@ -392,7 +392,7 @@ export default function ReportDetailPage() {
             <p className="mt-8 text-sm text-muted">Sign in to view this report.</p>
           ) : (
             <div className="mt-8 space-y-10">
-              <div className="glass rounded-[1.75rem] p-6 sm:p-8">
+              <div className="glass rounded-2xl p-6 sm:p-8">
                 <p className="type-kicker text-accent">Evaluation</p>
                 <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
                   <h1 className="type-page text-ink">Your reflection report</h1>
@@ -775,7 +775,7 @@ export default function ReportDetailPage() {
 
                   return (
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                      <div className="glass rounded-[1.75rem] p-5 space-y-3">
+                      <div className="glass rounded-2xl p-5 space-y-3">
                         <div>
                           <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">
                             15 OLQ Expression Profile
@@ -814,7 +814,7 @@ export default function ReportDetailPage() {
                         </div>
                       </div>
 
-                      <div className="glass rounded-[1.75rem] p-5 flex flex-col justify-between space-y-4">
+                      <div className="glass rounded-2xl p-5 flex flex-col justify-between space-y-4">
                         <div className="space-y-4">
                           <div>
                             <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">
@@ -865,7 +865,7 @@ export default function ReportDetailPage() {
 
                 {/* Cross-Test Contradictions & Negating Signals */}
                 {(report.contradictions ?? []).length > 0 && (
-                  <div className="glass rounded-[1.75rem] p-5 space-y-2.5">
+                  <div className="glass rounded-2xl p-5 space-y-2.5">
                     <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-red-800">
                       Negating Signals &amp; Cross-Test Contradictions
                     </h3>
@@ -1219,7 +1219,7 @@ export default function ReportDetailPage() {
 
               {/* Conclusion & Motivational Quote */}
               <section aria-label="Conclusion" className="rounded-xl border border-hairline bg-subtle p-6 space-y-3">
-                <h2 className="font-serif text-xl font-normal text-ink">
+                <h2 className="type-card text-ink">
                   Conclusion: Your Path Forward
                 </h2>
                 {(() => {
@@ -1234,7 +1234,7 @@ export default function ReportDetailPage() {
                         ? "Developing / Mixed Signals (Trainable)"
                         : "Needs Foundational Work";
                   return (
-                    <div className="glass rounded-[1.5rem] px-4 py-3 text-xs text-ink">
+                    <div className="glass rounded-2xl px-4 py-3 text-xs text-ink">
                       <span className="font-semibold text-accent">Overall Psychological Standing:</span>{" "}
                       <span className="font-medium">{standing}</span>
                     </div>

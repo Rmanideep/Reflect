@@ -1326,11 +1326,11 @@ export default function TestRunnerPage() {
       <div className="flex min-h-screen flex-col text-ink">
         <DashboardNav />
         <main className="flex flex-1 items-center justify-center px-6 py-14 sm:px-8">
-          <div className="glass w-full max-w-xl rounded-[1.75rem] p-8 sm:p-10">
+          <div className="glass w-full max-w-xl rounded-2xl p-8 sm:p-10">
             <p className="text-xs font-medium tracking-[0.14em] text-accent uppercase">
               Evaluation Submitted
             </p>
-            <h1 className="mt-3 font-serif text-3xl font-normal tracking-tight text-ink">
+            <h1 className="mt-3 type-page text-ink">
               Your Report Will Be Ready Soon
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted">
@@ -1382,7 +1382,7 @@ export default function TestRunnerPage() {
         <main className="mx-auto w-full max-w-[210mm] flex-1 px-4 py-10 sm:px-0 print:max-w-none print:px-0 print:py-0">
           <div className="print:hidden">
             <div>
-              <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
+              <h1 className="type-page text-ink">
                 Review &amp; Edit Your Answer Booklet
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
@@ -1508,7 +1508,7 @@ export default function TestRunnerPage() {
           </button>
         </header>
         <main className="flex flex-1 items-center justify-center px-6 py-14 sm:px-8">
-          <div className="glass w-full max-w-2xl rounded-[1.75rem] p-8 sm:p-10">
+          <div className="glass w-full max-w-2xl rounded-2xl p-8 sm:p-10">
             <div className="flex items-center justify-between gap-4">
               <p className="text-xs font-medium tracking-[0.14em] text-accent uppercase">
                 Next Section · {activeBreak.nextCode}
@@ -1519,7 +1519,7 @@ export default function TestRunnerPage() {
               </span>
             </div>
 
-            <h1 className="mt-4 font-serif text-3xl font-normal tracking-tight text-ink">
+            <h1 className="mt-4 type-page text-ink">
               {activeBreak.title}
             </h1>
             <p className="mt-2.5 text-sm leading-relaxed text-muted">
@@ -1578,8 +1578,8 @@ export default function TestRunnerPage() {
       aria-label="End evaluation confirmation"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-sm glass rounded-[1.75rem] p-6 text-ink shadow-2xl">
-        <h3 className="font-serif text-xl font-normal text-ink">
+      <div className="w-full max-w-sm glass rounded-2xl p-6 text-ink shadow-2xl">
+        <h3 className="type-card text-ink">
           End Evaluation?
         </h3>
         <p className="mt-2 text-xs leading-relaxed text-muted">
@@ -1658,7 +1658,7 @@ export default function TestRunnerPage() {
                   />
                 </div>
               ) : (
-                <div className="flex h-[62vh] w-full flex-col items-center justify-center rounded-[1.5rem] border border-white/15 bg-white text-center text-[#0A0A0A]">
+                <div className="flex h-[62vh] w-full flex-col items-center justify-center rounded-2xl border border-white/15 bg-white text-center text-[#0A0A0A]">
                   <p className="text-xs font-semibold tracking-[0.16em] text-neutral-500 uppercase">
                     Slide {currentItem.sequence_order} · Blank Slide
                   </p>
@@ -2039,12 +2039,12 @@ export default function TestRunnerPage() {
               </div>
             </div>
           ) : (
-            <div className="glass mt-8 rounded-[1.75rem] p-8 sm:p-10">
+            <div className="glass mt-8 rounded-2xl p-8 sm:p-10">
               <div className="flex items-center justify-between">
-                <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
+                <h1 className="type-page text-ink">
                   Ready to begin {testCode}
                 </h1>
-                <span className="font-mono text-xs text-muted uppercase">
+                <span className="type-label rounded-full border border-hairline px-2.5 py-1 text-muted">
                   {isTimed ? "Timed" : "Untimed"}
                 </span>
               </div>
@@ -2074,7 +2074,7 @@ export default function TestRunnerPage() {
                 </p>
               )}
 
-              <div className="mt-6 border-l-2 border-accent bg-subtle px-4 py-3 text-xs leading-relaxed text-ink">
+              <div className="mt-6 rounded-lg border border-accent/15 bg-accent/[0.04] px-4 py-3 text-[13px] leading-relaxed text-ink">
                 <strong className="text-accent">Approach Tip:</strong>{" "}
                 {TEST_APPROACH_DETAILS[testCode].tip}
               </div>

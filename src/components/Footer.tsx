@@ -9,7 +9,7 @@ export function Footer({
 }) {
   return (
     <footer className="px-3 pb-4 sm:px-5 sm:pb-6">
-      <div className="glass mx-auto flex max-w-7xl flex-col gap-6 rounded-[1.75rem] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <div className="glass mx-auto flex max-w-7xl flex-col gap-6 rounded-2xl px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <Link
           href="/"
           className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"

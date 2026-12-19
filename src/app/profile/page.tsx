@@ -245,7 +245,7 @@ export default function ProfilePage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
         <div className="animate-fade-up space-y-6">
-          <div className="flex flex-col gap-4 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 glass rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="type-page text-ink">
               My Profile
             </h1>
@@ -293,8 +293,8 @@ export default function ProfilePage() {
               )}
 
               {/* Candidate Details */}
-              <section className="glass rounded-[1.75rem] p-6 sm:p-8">
-                <h2 className="text-base font-medium text-ink">
+              <section className="glass rounded-2xl p-6 sm:p-8">
+                <h2 className="type-card text-ink">
                   Candidate Details
                 </h2>
 
@@ -436,9 +436,9 @@ export default function ProfilePage() {
               </section>
 
               {/* PIQ PDF Upload */}
-              <section className="glass rounded-[1.75rem] p-6 sm:p-8">
+              <section className="glass rounded-2xl p-6 sm:p-8">
                 <div className="flex flex-col gap-1 border-b border-hairline pb-4">
-                  <h2 className="text-base font-medium text-ink">
+                  <h2 className="type-card text-ink">
                     PIQ Form (PDF)
                   </h2>
                   <p className="text-xs text-muted">

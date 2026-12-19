@@ -111,16 +111,16 @@ export function PrinciplesSection() {
           <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5">
               <h2 className="type-section text-ink">
-                Built for honest self-review, not shortcuts.
+                Built for honest <span className="whitespace-nowrap">self-review</span>, not shortcuts.
               </h2>
 
               {/* Interactive 4-Factor OLQ Profile SVG Diagram */}
-              <div className="glass mt-8 rounded-[1.75rem] p-6">
+              <div className="glass mt-8 rounded-2xl p-6">
                 <div className="flex items-center justify-between border-b border-hairline pb-3">
-                  <span className="font-mono text-[11px] font-medium text-ink">
+                  <span className="type-label text-ink">
                     4-Factor OLQ Profile
                   </span>
-                  <span className="font-mono text-[11px] text-accent">
+                  <span className="type-label text-accent">
                     Sample Report
                   </span>
                 </div>
@@ -145,7 +145,7 @@ export function PrinciplesSection() {
                             <span className={isActive ? "font-medium text-accent" : "text-ink"}>
                               {row.label}
                             </span>
-                            <span className="font-mono text-[11px] text-muted">
+                            <span className="type-label text-muted">
                               {row.val}
                             </span>
                           </div>
@@ -166,7 +166,7 @@ export function PrinciplesSection() {
               </div>
             </div>
 
-            <div className="glass rounded-[1.75rem] px-5 lg:col-span-7">
+            <div className="glass rounded-2xl px-5 lg:col-span-7">
               {principles.map((item) => (
                 <div
                   key={item.title}

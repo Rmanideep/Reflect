@@ -29,7 +29,7 @@ export function PricingSection({
         <Reveal delay={100}>
           <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Free Practice Plan */}
-            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+            <div className="glass flex flex-col justify-between rounded-2xl p-7 sm:p-8">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="type-card text-ink">
@@ -39,7 +39,7 @@ export function PricingSection({
                     ₹0
                   </span>
                 </div>
-                <p className="mt-2 text-sm text-muted">
+                <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">
                   Unlimited timed and untimed SSB practice across all 4 tests.
                 </p>
 
@@ -82,7 +82,7 @@ export function PricingSection({
             </div>
 
             {/* Full Evaluation Plan */}
-            <div className="glass-tint flex flex-col justify-between rounded-[1.75rem] p-8 text-white transition-all duration-300 hover:-translate-y-1">
+            <div className="glass-tint flex flex-col justify-between rounded-2xl p-7 text-white sm:p-8">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="type-card text-white">
@@ -97,7 +97,7 @@ export function PricingSection({
                     </p>
                   </div>
                 </div>
-                <p className="mt-2 text-sm text-white/80">
+                <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/80">
                   Complete 4-test battery evaluation anchored in your own booklet and PIQ.
                 </p>
 

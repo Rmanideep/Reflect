@@ -41,16 +41,16 @@ export function Reveal({
 
   const hiddenTransform =
     direction === "left"
-      ? "-translate-x-6 opacity-0"
+      ? "-translate-x-4 opacity-0"
       : direction === "right"
-        ? "translate-x-6 opacity-0"
-        : "translate-y-7 scale-[0.99] opacity-0";
+        ? "translate-x-4 opacity-0"
+        : "translate-y-4 opacity-0";
 
   return (
     <div
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transform-none motion-reduce:opacity-100 motion-reduce:transition-none ${
+      className={`transition-[opacity,translate] duration-600 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transform-none motion-reduce:opacity-100 motion-reduce:transition-none ${
         visible ? "translate-x-0 translate-y-0 scale-100 opacity-100" : hiddenTransform
       } ${className}`}
     >

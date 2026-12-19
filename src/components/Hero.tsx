@@ -97,20 +97,20 @@ export function Hero({
         </div>
       </div>
 
-      <div className="section-shell relative z-10 pt-16 pb-24 sm:pt-20 sm:pb-28">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
+      <div className="section-shell relative z-10 pt-14 pb-28 sm:pt-20 sm:pb-36">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="animate-fade-up lg:col-span-6">
-            <h1 className="type-display text-ink">
+            <h1 className="type-display max-w-[12ch] text-ink">
               You are what you think you are.
             </h1>
 
-            <p className="type-lede max-w-xl">
+            <p className="type-lede mt-6">
               One test never tells you the full story. Reflect reads your TAT,
               WAT, SRT, and SDT together, in your own words. The report follows
               the pattern across those answers. Your first evaluation is free.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 sm:mt-10">
               {onOpenAuth ? (
                 <button
                   type="button"
@@ -143,16 +143,16 @@ export function Hero({
           </div>
 
           <div className="animate-fade-up relative lg:col-span-6">
-            <div className="glass relative rounded-[1.75rem] p-5 sm:p-7">
-              <div className="glass-strong mb-4 flex items-center gap-3 rounded-[1.25rem] px-4 py-3 transition-transform duration-300 hover:-translate-y-0.5">
-                <div className="flex h-9 w-12 shrink-0 items-center justify-center rounded-xl border border-white/70 bg-white/50">
+            <div className="glass relative rounded-2xl p-5 sm:p-7">
+              <div className="glass-strong mb-3 flex items-center gap-3 rounded-xl px-4 py-3">
+                <div className="flex h-9 w-12 shrink-0 items-center justify-center rounded-lg border border-white/70 bg-white/50">
                   <div className="flex items-end gap-1">
                     <span className="h-4 w-1.5 rounded-t-full bg-ink/25" />
                     <span className="h-5 w-1.5 rounded-t-full bg-ink/35" />
                   </div>
                 </div>
                 <div>
-                  <p className="font-mono text-[11px] font-medium tracking-tight text-accent">
+                  <p className="type-label tabular-nums text-accent">
                     TAT · Slide 04
                   </p>
                   <p className="text-xs text-muted">
@@ -161,7 +161,7 @@ export function Hero({
                 </div>
               </div>
 
-              <div className="glass-strong rounded-[1.35rem] p-5 sm:p-6">
+              <div className="glass-strong rounded-xl p-5 sm:p-6">
                 <p className="text-sm leading-relaxed text-ink">
                   Asha noticed her teammate was overwhelmed before the deadline.{" "}
                   <span
@@ -229,7 +229,7 @@ export function Hero({
                 </div>
               </div>
 
-              <div className="glass-strong mt-4 rounded-[1.35rem] p-5">
+              <div className="glass-strong mt-3 rounded-xl p-5">
                 <div className="space-y-3 text-xs">
                   <div className="flex items-center gap-3">
                     <span
@@ -246,7 +246,7 @@ export function Hero({
                         }`}
                       />
                     </div>
-                    <span className="w-14 text-right font-mono text-[11px] text-accent">
+                    <span className="type-label w-14 text-right text-accent">
                       Clear
                     </span>
                   </div>
@@ -265,7 +265,7 @@ export function Hero({
                         }`}
                       />
                     </div>
-                    <span className="w-14 text-right font-mono text-[11px] text-ink">
+                    <span className="type-label w-14 text-right text-ink">
                       Steady
                     </span>
                   </div>
@@ -284,7 +284,7 @@ export function Hero({
                         }`}
                       />
                     </div>
-                    <span className="w-14 text-right font-mono text-[11px] text-muted">
+                    <span className="type-label w-14 text-right text-muted">
                       Thin
                     </span>
                   </div>

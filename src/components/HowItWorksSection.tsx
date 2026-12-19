@@ -23,7 +23,7 @@ const steps = [
 
 export function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="py-20 sm:py-28">
+    <section id="how-it-works" className="py-20 sm:py-32">
       <div className="section-shell">
         <Reveal>
           <div className="max-w-xl">
@@ -34,16 +34,16 @@ export function HowItWorksSection() {
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-8">
+          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
             {steps.map((item) => (
               <div
                 key={item.step}
-                className="glass group relative rounded-[1.75rem] p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+                className="glass relative rounded-2xl p-7"
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-accent/25 bg-accent/5 font-mono text-xs font-semibold text-accent transition-colors duration-200 group-hover:bg-accent group-hover:text-white">
-                  {item.step}
+                <span className="type-label tabular-nums text-accent">
+                  Step {Number(item.step)}
                 </span>
-                <h3 className="type-card mt-5 text-ink">
+                <h3 className="type-card mt-3 text-ink">
                   {item.title}
                 </h3>
                 <p className="mt-3 text-[15px] leading-relaxed text-muted">

@@ -121,7 +121,7 @@ export default function AdminPage() {
       <div className="mx-auto max-w-5xl">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-5">
           <div>
-            <h1 className="font-serif text-3xl font-normal text-ink">
+            <h1 className="type-page text-ink">
               Admin · Users &amp; Credits
             </h1>
             <p className="mt-1 text-xs text-muted">
@@ -138,7 +138,7 @@ export default function AdminPage() {
 
         <form
           onSubmit={loadUsers}
-          className="mt-6 flex flex-wrap items-end gap-3 glass rounded-[1.75rem] p-5"
+          className="mt-6 flex flex-wrap items-end gap-3 glass rounded-2xl p-5"
         >
           <div className="min-w-[240px] flex-1">
             <label className="block text-xs font-medium text-muted">
@@ -186,8 +186,8 @@ export default function AdminPage() {
         )}
 
         {feedback.length > 0 && (
-          <div className="mt-6 glass rounded-[1.75rem] p-5">
-            <h2 className="font-serif text-xl font-normal text-ink">Feedback</h2>
+          <div className="mt-6 glass rounded-2xl p-5">
+            <h2 className="type-card text-ink">Feedback</h2>
             <ul className="mt-4 space-y-4">
               {feedback.map((note) => (
                 <li key={note.id} className="border-t border-hairline pt-4 first:border-t-0 first:pt-0">
@@ -207,7 +207,7 @@ export default function AdminPage() {
         )}
 
         {users.length > 0 && (
-          <div className="mt-6 overflow-x-auto glass rounded-[1.75rem]">
+          <div className="mt-6 overflow-x-auto glass rounded-2xl">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-hairline bg-subtle text-[11px] font-medium text-muted uppercase">
                 <tr>
