@@ -23,6 +23,7 @@ class DatabaseSchemaTest(unittest.TestCase):
     def test_expected_tables_registered(self) -> None:
         expected = {
             "users",
+            "user_phones",
             "candidate_profiles",
             "piq_profiles",
             "test_types",

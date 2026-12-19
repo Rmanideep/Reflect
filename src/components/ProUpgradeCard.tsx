@@ -11,7 +11,7 @@ import {
 } from "@/lib/razorpay";
 
 export function ProUpgradeCard({
-  priceInr = 249,
+  priceInr = 299,
   title = "Get every practice set analysed",
   onActivated,
 }: {

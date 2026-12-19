@@ -2,7 +2,13 @@
 
 from app.database.models.billing import PaymentOrder
 from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
-from app.database.models.identity import CandidateProfile, FeedbackMessage, PIQProfile, User
+from app.database.models.identity import (
+    CandidateProfile,
+    FeedbackMessage,
+    PIQProfile,
+    User,
+    UserPhone,
+)
 from app.database.models.practice import EvaluationRun, PracticeAnalysis, PracticeSessionSet, ProPass
 from app.database.models.test_engine import (
     CandidateResponse,
@@ -30,4 +36,5 @@ __all__ = [
     "TestSessionItem",
     "TestType",
     "User",
+    "UserPhone",
 ]
