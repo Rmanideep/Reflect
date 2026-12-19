@@ -8,9 +8,16 @@ import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   BillingEntitlement,
+  CheckoutProduct,
   PaymentOrderOut,
   startRazorpayCheckout,
+  verifyPathFor,
 } from "@/lib/razorpay";
+
+function formatDate(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
 
 function StackedGoldCoins({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -80,6 +87,7 @@ export default function PricingPage() {
   const [payError, setPayError] = useState<string | null>(null);
   const [paySuccess, setPaySuccess] = useState<string | null>(null);
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
+  const [checkoutProduct, setCheckoutProduct] = useState<CheckoutProduct>("credit");
 
   useEffect(() => {
     if (authLoading) return;
@@ -93,20 +101,31 @@ export default function PricingPage() {
       .finally(() => setLoading(false));
   }, [authLoading, user]);
 
-  async function handleBuyCredit() {
+  function successMessage(product: CheckoutProduct, updated: BillingEntitlement): string {
+    if (product === "pro") {
+      return `Pro is active until ${formatDate(updated.pro_expires_at)}.`;
+    }
+    return "1 evaluation credit added to your account.";
+  }
+
+  async function handleBuy(product: CheckoutProduct) {
     if (payLoading) return;
+    setCheckoutProduct(product);
     setPayLoading(true);
     setPayError(null);
     setPaySuccess(null);
-    await startRazorpayCheckout({
-      onSandboxOrder: (order) => setSandboxOrder(order),
-      onSuccess: (updated) => {
-        setEntitlement(updated);
-        setPaySuccess("1 evaluation credit added to your account.");
+    await startRazorpayCheckout(
+      {
+        onSandboxOrder: (order) => setSandboxOrder(order),
+        onSuccess: (updated) => {
+          setEntitlement(updated);
+          setPaySuccess(successMessage(product, updated));
+        },
+        onError: (msg) => setPayError(msg),
+        onDone: () => setPayLoading(false),
       },
-      onError: (msg) => setPayError(msg),
-      onDone: () => setPayLoading(false),
-    });
+      product,
+    );
   }
 
   async function handleConfirmSandboxPayment() {
@@ -114,13 +133,13 @@ export default function PricingPage() {
     setPayLoading(true);
     setPayError(null);
     try {
-      const updated = await apiFetch<BillingEntitlement>("/api/v1/billing/verify", {
+      const updated = await apiFetch<BillingEntitlement>(verifyPathFor(checkoutProduct), {
         method: "POST",
         body: JSON.stringify({ razorpay_order_id: sandboxOrder.order_id }),
       });
       setEntitlement(updated);
       setSandboxOrder(null);
-      setPaySuccess("1 evaluation credit added to your account.");
+      setPaySuccess(successMessage(checkoutProduct, updated));
     } catch (err) {
       setPayError(err instanceof ApiError ? err.message : "Payment verification failed.");
     } finally {
@@ -159,9 +178,18 @@ export default function PricingPage() {
                 <p className="font-mono text-sm font-semibold text-ink">
                   {entitlement.total_available}{" "}
                   <span className="font-normal text-muted">
-                    ({entitlement.free_remaining} Free · {entitlement.paid_credits} Paid)
+                    ({entitlement.free_remaining} Free · {entitlement.paid_credits} Paid
+                    {entitlement.pro_active
+                      ? ` · ${entitlement.pro_full_evaluations_remaining} Pro`
+                      : ""}
+                    )
                   </span>
                 </p>
+                {entitlement.pro_active && (
+                  <p className="text-[11px] text-accent">
+                    Pro until {formatDate(entitlement.pro_expires_at)}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -179,7 +207,7 @@ export default function PricingPage() {
         )}
 
         {/* Pricing Cards */}
-        <div className="mt-8 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
           {/* Free Practice */}
           <div className="flex flex-col justify-between glass rounded-[1.75rem] p-7">
             <div>
@@ -199,8 +227,8 @@ export default function PricingPage() {
 
               <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-muted">
                 {[
-                  "91 TAT visual prompts + blank slide",
-                  "300+ WAT words & 300+ SRT situations",
+                  "Fixed practice sets for every test, matched to your gender",
+                  "Each set balanced like the real test",
                   "Timed and untimed practice modes",
                   "SSB bell cues & 15s page-turn intervals",
                 ].map((item) => (
@@ -223,6 +251,63 @@ export default function PricingPage() {
                 Open Practice
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </Link>
+            </div>
+          </div>
+
+          {/* Pro: practice analysis + monthly full evaluations */}
+          <div className="flex flex-col justify-between glass rounded-[1.75rem] border border-accent/30 p-7">
+            <div>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="font-serif text-2xl font-normal text-ink">Pro</h2>
+                  <p className="mt-1.5 text-sm text-muted">
+                    Every practice set analysed, with a dashboard per test.
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="font-mono text-2xl font-semibold text-ink">
+                    ₹{entitlement?.pro_price_inr ?? 249}
+                  </span>
+                  <p className="font-mono text-[11px] text-muted">
+                    {entitlement?.pro_pass_days ?? 30} days
+                  </p>
+                </div>
+              </div>
+
+              <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-muted">
+                {[
+                  "Unlimited practice set analysis",
+                  "Highlighted answers, flags and how to improve",
+                  "OLQ recurrence per set and a dashboard per test",
+                  `${entitlement?.pro_full_evaluations_per_pass ?? 3} full evaluations included`,
+                  "Download any analysis as PDF",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-8 space-y-2.5 pt-2">
+              <button
+                type="button"
+                disabled={payLoading || !user}
+                onClick={() => handleBuy("pro")}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#162718] disabled:opacity-60"
+              >
+                {payLoading && checkoutProduct === "pro"
+                  ? "Opening Razorpay..."
+                  : entitlement?.pro_active
+                    ? `Add 30 days · ₹${entitlement.pro_price_inr}`
+                    : `Get Pro · ₹${entitlement?.pro_price_inr ?? 249}`}
+              </button>
+              {entitlement?.pro_active && (
+                <p className="text-center text-[11px] text-muted">
+                  Renewing adds 30 days after {formatDate(entitlement.pro_expires_at)}.
+                </p>
+              )}
             </div>
           </div>
 
@@ -271,11 +356,11 @@ export default function PricingPage() {
               <button
                 type="button"
                 disabled={payLoading || !user}
-                onClick={handleBuyCredit}
+                onClick={() => handleBuy("credit")}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90 disabled:opacity-60"
               >
                 <StackedGoldCoins className="h-4 w-4" />
-                {payLoading
+                {payLoading && checkoutProduct === "credit"
                   ? "Opening Razorpay..."
                   : `Buy 1 Credit · ₹${entitlement?.price_inr ?? 199}`}
               </button>
@@ -302,13 +387,27 @@ export default function PricingPage() {
             <p className="font-mono text-[10px] font-semibold tracking-wider text-accent uppercase">
               Razorpay Test Checkout
             </p>
-            <h3 className="mt-1 inline-flex items-center gap-2 font-serif text-2xl font-normal text-ink">
-              <StackedGoldCoins className="h-5 w-5" />
-              Buy 1 Credit · ₹{sandboxOrder.price_inr}
-            </h3>
-            <p className="mt-2 text-xs leading-relaxed text-muted">
-              1 Credit = 1 Full Psychological Evaluation (TAT, WAT, SRT, SDT + AI Dossier PDF).
-            </p>
+            {checkoutProduct === "pro" ? (
+              <>
+                <h3 className="mt-1 font-serif text-2xl font-normal text-ink">
+                  Get Pro · ₹{sandboxOrder.price_inr}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  30 days of practice analysis and test dashboards, with{" "}
+                  {entitlement?.pro_full_evaluations_per_pass ?? 3} full evaluations.
+                </p>
+              </>
+            ) : (
+              <>
+                <h3 className="mt-1 inline-flex items-center gap-2 font-serif text-2xl font-normal text-ink">
+                  <StackedGoldCoins className="h-5 w-5" />
+                  Buy 1 Credit · ₹{sandboxOrder.price_inr}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted">
+                  1 Credit = 1 Full Psychological Evaluation (TAT, WAT, SRT, SDT + AI Dossier PDF).
+                </p>
+              </>
+            )}
             {payError && <p className="mt-3 text-xs text-red-700">{payError}</p>}
             <div className="mt-5 flex items-center gap-3">
               <button

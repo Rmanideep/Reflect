@@ -7,6 +7,8 @@ import { ArrowLeft, ArrowRight, Clock, Printer, Upload, Volume2, X } from "lucid
 import { DashboardNav } from "@/components/DashboardNav";
 import { EditableAnswerBooklet } from "@/components/EditableAnswerBooklet";
 import { Logo } from "@/components/Logo";
+import { PracticeReview } from "@/components/PracticeReview";
+import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -37,13 +39,6 @@ const VALID_TESTS: Record<string, ValidTest> = {
   srt: "SRT",
   sdt: "SDT",
 };
-
-const GENDER_AWARE_TESTS = new Set<ValidTest>(["TAT", "SRT"]);
-
-function hasCandidateGender(gender: string | null | undefined): boolean {
-  const value = (gender || "").trim().toLowerCase();
-  return value === "male" || value === "female";
-}
 
 const NEXT_EVAL_TEST: Record<ValidTest, string | null> = {
   TAT: "wat",
@@ -209,7 +204,7 @@ export default function TestRunnerPage() {
   const params = useParams<{ testType: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const rawSlug = (params.testType || "").toLowerCase();
   const testCode: ValidTest | undefined = VALID_TESTS[rawSlug];
@@ -217,6 +212,8 @@ export default function TestRunnerPage() {
   const isPracticeDisplayOnly = mode === "practice";
   const isTimed = searchParams.get("timed") !== "false";
   const isPaperDisplayOnly = isPracticeDisplayOnly || !isTimed;
+  const practiceSet =
+    mode === "practice" ? Number.parseInt(searchParams.get("set") || "", 10) || null : null;
 
   const [session, setSession] = useState<SessionOut | null>(null);
   const [ended, setEnded] = useState(false);
@@ -234,8 +231,11 @@ export default function TestRunnerPage() {
   const [phaseDeadlineMs, setPhaseDeadlineMs] = useState<number>(0);
   const [startedAtMs, setStartedAtMs] = useState<number>(0);
   const [starting, setStarting] = useState(false);
-  const [genderChoice, setGenderChoice] = useState<"" | "Male" | "Female">("");
-  const [genderRejected, setGenderRejected] = useState(false);
+  const [profileRejected, setProfileRejected] = useState(false);
+  const [practiceReview, setPracticeReview] = useState<{
+    session: SessionOut;
+    answers: Record<number, string>;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeBreak, setActiveBreak] = useState<
@@ -607,15 +607,21 @@ export default function TestRunnerPage() {
       setSubmitting(true);
       setError(null);
 
-      // Practice mode is display-only (writing on paper)
+      // Practice is written on paper; answers are typed or uploaded on the review screen
       if (isPracticeDisplayOnly) {
+        const typed: Record<number, string> = {};
+        for (const item of activeSession.items) {
+          const text = (answersRef.current[item.session_item_id] || "").trim();
+          if (text) typed[item.sequence_order] = text;
+        }
         setEnded(true);
         setSession(null);
         clearPersistedSession();
         if (typeof document !== "undefined" && document.fullscreenElement) {
           void document.exitFullscreen().catch(() => {});
         }
-        router.push("/practice");
+        setPracticeReview({ session: activeSession, answers: typed });
+        setSubmitting(false);
         return;
       }
 
@@ -1007,15 +1013,12 @@ export default function TestRunnerPage() {
     testCode,
   ]);
 
-  const needsGender =
-    !!testCode &&
-    GENDER_AWARE_TESTS.has(testCode) &&
-    (genderRejected || !hasCandidateGender(user?.gender));
+  const needsProfile = !!user && (profileRejected || !isProfileComplete(user));
 
   async function handleStartSession() {
     if (!user || !testCode) return;
-    if (needsGender && !genderChoice) {
-      setError("Select your gender to start. It decides which set of pictures and situations you get.");
+    if (needsProfile) {
+      setError("Complete your profile to start.");
       return;
     }
     setStarting(true);
@@ -1031,19 +1034,6 @@ export default function TestRunnerPage() {
       void document.documentElement.requestFullscreen().catch(() => {});
     }
     try {
-      if (needsGender && genderChoice) {
-        await apiFetch("/api/v1/auth/me", {
-          method: "PATCH",
-          body: JSON.stringify({
-            full_name: user.full_name?.trim() || user.email.split("@")[0],
-            gender: genderChoice,
-            attempt_status: user.attempt_status,
-            target_entry: user.target_entry,
-          }),
-        });
-        await refreshUser();
-        setGenderRejected(false);
-      }
       const created = await apiFetch<SessionOut>("/api/v1/test-engine/sessions", {
         method: "POST",
         body: JSON.stringify({
@@ -1051,6 +1041,7 @@ export default function TestRunnerPage() {
           test_type: testCode,
           mode,
           item_count: DEFAULT_ITEM_COUNT[testCode],
+          ...(practiceSet ? { practice_set: practiceSet } : {}),
         }),
       });
       // Unlock audio & signal start
@@ -1088,7 +1079,7 @@ export default function TestRunnerPage() {
         void document.exitFullscreen().catch(() => {});
       }
       if (err instanceof ApiError && err.status === 409) {
-        setGenderRejected(true);
+        setProfileRejected(true);
       }
       setError(
         err instanceof ApiError ? err.message : "Could not start test session.",
@@ -1111,6 +1102,18 @@ export default function TestRunnerPage() {
             Return to Practice
           </Link>
         </main>
+      </div>
+    );
+  }
+
+  if (practiceReview) {
+    return (
+      <div className="min-h-screen text-ink">
+        <PracticeReview
+          session={practiceReview.session}
+          initialAnswers={practiceReview.answers}
+          setNumber={practiceSet}
+        />
       </div>
     );
   }
@@ -2077,6 +2080,7 @@ export default function TestRunnerPage() {
               <div className="flex items-center justify-between">
                 <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
                   Ready to begin {testCode}
+                  {practiceSet ? ` Set ${practiceSet}` : ""}
                 </h1>
                 <span className="font-mono text-xs text-muted uppercase">
                   {isTimed ? "Timed" : "Untimed"}
@@ -2117,37 +2121,15 @@ export default function TestRunnerPage() {
                 The test opens in fullscreen. Press Esc at any time to exit fullscreen and end the test.
               </p>
 
-              {needsGender && (
-                <fieldset className="mt-6 rounded-lg border border-hairline bg-subtle p-5">
-                  <legend className="sr-only">Your gender</legend>
-                  <p className="text-sm font-medium text-ink">Your gender</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">
-                    {testCode === "TAT"
-                      ? "TAT pictures are chosen to match male or female candidates, as in the SSB. We save this to your profile."
-                      : "SRT situations are worded for male or female candidates. We save this to your profile."}
-                  </p>
-                  <div className="mt-4 flex gap-2" role="radiogroup" aria-label="Your gender">
-                    {(["Male", "Female"] as const).map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        role="radio"
-                        aria-checked={genderChoice === option}
-                        onClick={() => {
-                          setGenderChoice(option);
-                          setError(null);
-                        }}
-                        className={`rounded-full border px-5 py-2 text-sm transition-colors ${
-                          genderChoice === option
-                            ? "border-accent bg-accent text-white"
-                            : "border-hairline bg-transparent text-ink hover:border-accent"
-                        }`}
-                      >
-                        {option}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
+              {needsProfile && (
+                <div className="mt-6">
+                  <ProfileDetailsForm
+                    onSaved={() => {
+                      setProfileRejected(false);
+                      setError(null);
+                    }}
+                  />
+                </div>
               )}
 
               {error && (
@@ -2173,7 +2155,7 @@ export default function TestRunnerPage() {
                 ) : (
                   <button
                     type="button"
-                    disabled={starting || authLoading || (needsGender && !genderChoice)}
+                    disabled={starting || authLoading || needsProfile}
                     onClick={handleStartSession}
                     className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                   >

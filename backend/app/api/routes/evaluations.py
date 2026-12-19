@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProviderError
 from app.api.routes.billing import (
+    CreditReservation,
     compute_entitlement,
+    record_evaluation_run,
     release_in_flight_credit,
     reserve_in_flight_credit,
 )
@@ -92,19 +94,23 @@ def _run_with_optional_fallback(
     request: MultiAgentEvaluationRequest,
     db: Session,
     fallback_to_deterministic: bool,
+    reservation: CreditReservation | None = None,
 ) -> CandidateReport:
+    orchestrator = EvaluationOrchestrator()
     try:
-        report = EvaluationOrchestrator().run(request, db=db)
-        return report
+        report = orchestrator.run(request, db=db)
     except LLMProviderError as exc:
-        if request.use_ai and fallback_to_deterministic:
-            logger.warning("AI evaluation failed (%s); falling back to deterministic baseline.", exc)
-            fallback_req = request.model_copy(update={"use_ai": False})
-            return EvaluationOrchestrator().run(fallback_req, db=db)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
+        if not (request.use_ai and fallback_to_deterministic):
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=str(exc),
+            ) from exc
+        logger.warning("AI evaluation failed (%s); falling back to deterministic baseline.", exc)
+        orchestrator = EvaluationOrchestrator()
+        report = orchestrator.run(request.model_copy(update={"use_ai": False}), db=db)
+    if reservation is not None:
+        record_evaluation_run(db, reservation, getattr(orchestrator, "persisted_report_ids", []))
+    return report
 
 
 @router.post("/run", response_model=CandidateReport)
@@ -135,9 +141,9 @@ def _lookup_tat_media_url(db: Session, stimulus_id: str | None) -> str | None:
     return db.scalar(select(TestContent.media_url).where(TestContent.id == sid_uuid))
 
 
-def _require_evaluation_credit(db: Session, user_id: uuid.UUID) -> None:
+def _require_evaluation_credit(db: Session, user_id: uuid.UUID) -> CreditReservation:
     ent = compute_entitlement(db, user_id)
-    reserve_in_flight_credit(db, user_id, ent.price_inr)
+    return reserve_in_flight_credit(db, user_id, ent.price_inr)
 
 
 @router.post("/sessions/{session_id}/evaluate", response_model=CandidateReport)
@@ -149,7 +155,7 @@ def evaluate_saved_session(
     db: Session = Depends(get_db),
 ) -> CandidateReport:
     """Load a completed test session + candidate PIQ from DB, evaluate, and persist report."""
-    _require_evaluation_credit(db, current_user.id)
+    reservation = _require_evaluation_credit(db, current_user.id)
     try:
         session = db.get(TestSession, session_id)
         if session is None or session.user_id != current_user.id:
@@ -191,25 +197,28 @@ def evaluate_saved_session(
             piq_context=_load_piq_context(db, current_user.id),
             use_ai=use_ai,
         )
-        return _run_with_optional_fallback(request, db, fallback_to_deterministic)
+        return _run_with_optional_fallback(request, db, fallback_to_deterministic, reservation)
     finally:
-        release_in_flight_credit(current_user.id)
+        release_in_flight_credit(reservation)
 
 
 def _run_battery_background(
     request: MultiAgentEvaluationRequest,
     recipient_email: str,
     fallback_to_deterministic: bool,
+    reservation: CreditReservation,
 ) -> None:
     with _EVAL_SEMAPHORE:
         with SessionLocal() as bg_db:
             try:
-                report = _run_with_optional_fallback(request, bg_db, fallback_to_deterministic)
+                report = _run_with_optional_fallback(
+                    request, bg_db, fallback_to_deterministic, reservation
+                )
                 send_report_ready_email(recipient_email, str(report.report_id))
             except Exception as exc:  # pragma: no cover - background safety net
                 logger.exception("Background battery evaluation failed: %s", exc)
             finally:
-                release_in_flight_credit(request.user_id)
+                release_in_flight_credit(reservation)
                 gc.collect()
 
 
@@ -221,7 +230,7 @@ def evaluate_test_battery(
     db: Session = Depends(get_db),
 ) -> CandidateReport | dict[str, str]:
     """Evaluate multiple completed test sessions (e.g. TAT+WAT+SRT+SDT) together with cross-test analysis."""
-    _require_evaluation_credit(db, current_user.id)
+    reservation = _require_evaluation_credit(db, current_user.id)
     try:
         submissions: list[TestSessionSubmission] = []
         seen_ids: set[uuid.UUID] = set()
@@ -340,7 +349,7 @@ def evaluate_test_battery(
             use_ai=payload.use_ai,
         )
     except Exception:
-        release_in_flight_credit(current_user.id)
+        release_in_flight_credit(reservation)
         raise
     if payload.async_mode:
         background_tasks.add_task(
@@ -348,12 +357,15 @@ def evaluate_test_battery(
             request,
             current_user.email,
             payload.fallback_to_deterministic,
+            reservation,
         )
         return {
             "status": "submitted",
             "message": f"Responses submitted. We will notify you at {current_user.email} when your report is ready.",
         }
     try:
-        return _run_with_optional_fallback(request, db, payload.fallback_to_deterministic)
+        return _run_with_optional_fallback(
+            request, db, payload.fallback_to_deterministic, reservation
+        )
     finally:
-        release_in_flight_credit(current_user.id)
+        release_in_flight_credit(reservation)

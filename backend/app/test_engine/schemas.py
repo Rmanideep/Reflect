@@ -69,6 +69,7 @@ class SessionCreateRequest(BaseModel):
     mode: Literal["practice", "evaluation"] = "practice"
     item_count: int = Field(default=12, ge=1, le=100)
     set_label: str | None = None
+    practice_set: int | None = Field(default=None, ge=1)
 
 
 class SessionItemOut(BaseModel):

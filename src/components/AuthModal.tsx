@@ -249,6 +249,10 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
       setError("Please select your gender. It decides which TAT pictures and SRT situations you get.");
       return;
     }
+    if (mode === "signup" && (!attemptStatus || !targetEntry.trim())) {
+      setError("Please select your attempt status and target entry.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -553,6 +557,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                     id="modal-attempt"
                     value={attemptStatus}
                     onChange={(e) => setAttemptStatus(e.target.value)}
+                    required
                     className="field mt-1.5"
                   >
                     <option value="">Select</option>
@@ -567,12 +572,13 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                   htmlFor="modal-entry"
                   className="block text-xs font-medium text-ink"
                 >
-                  Target entry (optional)
+                  Target entry
                 </label>
                 <select
                   id="modal-entry"
                   value={targetEntry}
                   onChange={(e) => setTargetEntry(e.target.value)}
+                  required
                   className="field mt-1.5"
                 >
                   <option value="">Select entry</option>

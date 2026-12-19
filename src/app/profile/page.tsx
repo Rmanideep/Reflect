@@ -102,7 +102,10 @@ export default function ProfilePage() {
 
   async function handleSaveDetails(e: React.FormEvent) {
     e.preventDefault();
-    if (!fullName.trim()) return;
+    if (!fullName.trim() || !gender || !attemptStatus || !targetEntry.trim()) {
+      setError("Name, gender, attempt status and target entry are all required to take tests.");
+      return;
+    }
     setSavingProfile(true);
     setProfileSaved(false);
     setError(null);
@@ -355,6 +358,7 @@ export default function ProfilePage() {
                       disabled={!editingProfile}
                       value={gender}
                       onChange={(e) => setGender(e.target.value)}
+                      required
                       className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
                     >
                       <option value="">Select</option>
@@ -375,6 +379,7 @@ export default function ProfilePage() {
                       disabled={!editingProfile}
                       value={attemptStatus}
                       onChange={(e) => setAttemptStatus(e.target.value)}
+                      required
                       className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
                     >
                       <option value="">Select</option>
@@ -395,6 +400,7 @@ export default function ProfilePage() {
                       disabled={!editingProfile}
                       value={targetEntry}
                       onChange={(e) => setTargetEntry(e.target.value)}
+                      required
                       className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
                     >
                       <option value="">Select entry</option>

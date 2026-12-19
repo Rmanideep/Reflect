@@ -269,6 +269,7 @@ class EvaluationOrchestrator:
         personality_narrative: str | None = None,
     ) -> None:
         approved_ids = set(report.critical_review.approved_evidence_ids)
+        self.persisted_report_ids: list[uuid.UUID] = []
         for out in evaluator_outputs:
             evaluation = Evaluation(
                 session_id=out.session_id,
@@ -318,6 +319,7 @@ class EvaluationOrchestrator:
             db.add(db_report)
             db.flush()
             report.report_id = db_report.id
+            self.persisted_report_ids.append(db_report.id)
         db.commit()
 
         # Persist full color-coded booklet highlights & recurring OLQ breakdown for report rendering
