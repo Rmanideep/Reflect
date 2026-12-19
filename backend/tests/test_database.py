@@ -35,6 +35,8 @@ class DatabaseSchemaTest(unittest.TestCase):
             "payment_orders",
             "reports",
             "feedback_messages",
+            "free_report_phones",
+            "phone_otp_challenges",
         }
         self.assertEqual(set(Base.metadata.tables.keys()), expected)
 

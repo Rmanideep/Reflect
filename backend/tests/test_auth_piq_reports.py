@@ -115,7 +115,17 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
             )
         )
         self.assertEqual(s1, 201)
-        u1 = json.loads(b1)
+        pending1 = json.loads(b1)
+        self.assertTrue(pending1["verification_required"])
+        s_verify1, b_verify1 = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/verify-email",
+                {"email": "aspirant1@example.com", "code": pending1["dev_code"]},
+            )
+        )
+        self.assertEqual(s_verify1, 200)
+        u1 = json.loads(b_verify1)
         token1 = u1["access_token"]
         user1_id = u1["user"]["user_id"]
 
@@ -217,6 +227,26 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
         )
         self.assertEqual(s_comp, 200)
 
+        s_otp, b_otp = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/billing/phone/send",
+                {"phone": "9876543210"},
+                token=token1,
+            )
+        )
+        self.assertEqual(s_otp, 200)
+        otp = json.loads(b_otp)["dev_otp"]
+        s_phone, _ = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/billing/phone/verify",
+                {"phone": "9876543210", "code": otp},
+                token=token1,
+            )
+        )
+        self.assertEqual(s_phone, 200)
+
         # 5. Evaluate saved session & fetch report history
         s_eval, b_eval = asyncio.run(
             _asgi_request(
@@ -254,7 +284,31 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
                 },
             )
         )
-        token2 = json.loads(b2)["access_token"]
+        pending2 = json.loads(b2)
+        _, b_verify2 = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/verify-email",
+                {"email": "aspirant2@example.com", "code": pending2["dev_code"]},
+            )
+        )
+        token2 = json.loads(b_verify2)["access_token"]
+        _, b_otp2 = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/billing/phone/send",
+                {"phone": "9988776655"},
+                token=token2,
+            )
+        )
+        asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/billing/phone/verify",
+                {"phone": "9988776655", "code": json.loads(b_otp2)["dev_otp"]},
+                token=token2,
+            )
+        )
 
         s_iso_eval, _ = asyncio.run(
             _asgi_request(

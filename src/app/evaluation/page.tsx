@@ -69,6 +69,12 @@ export default function EvaluationPage() {
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpMessage, setOtpMessage] = useState<string | null>(null);
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpAction, setOtpAction] = useState<"send" | "verify" | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -214,6 +220,49 @@ export default function EvaluationPage() {
     }
   }
 
+  async function handleSendOtp() {
+    setOtpLoading(true);
+    setOtpAction("send");
+    setPayError(null);
+    try {
+      const res = await apiFetch<{
+        message: string;
+        phone_e164: string;
+        dev_otp?: string;
+      }>("/api/v1/billing/phone/send", {
+        method: "POST",
+        body: JSON.stringify({ phone }),
+      });
+      setOtpSent(true);
+      setOtpMessage(res.dev_otp ? `${res.message} (Code: ${res.dev_otp})` : res.message);
+    } catch (err) {
+      setPayError(err instanceof ApiError ? err.message : "Could not send the OTP.");
+    } finally {
+      setOtpLoading(false);
+      setOtpAction(null);
+    }
+  }
+
+  async function handleVerifyOtp() {
+    setOtpLoading(true);
+    setOtpAction("verify");
+    setPayError(null);
+    try {
+      const updated = await apiFetch<BillingEntitlement>("/api/v1/billing/phone/verify", {
+        method: "POST",
+        body: JSON.stringify({ phone, code: otp }),
+      });
+      setEntitlement(updated);
+      setOtp("");
+      setOtpMessage(null);
+    } catch (err) {
+      setPayError(err instanceof ApiError ? err.message : "Could not verify that OTP.");
+    } finally {
+      setOtpLoading(false);
+      setOtpAction(null);
+    }
+  }
+
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
       <div className="animate-fade-up space-y-6">
@@ -351,15 +400,97 @@ export default function EvaluationPage() {
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
                 </div>
+              ) : entitlement?.phone_verification_required ? (
+                <div className="mt-3 space-y-4">
+                  <div className="rounded-lg border border-hairline bg-subtle p-4">
+                    <p className="text-xs font-semibold text-ink">
+                      Verify your mobile number
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                      The first full evaluation is free, once per Indian mobile number. Login and paid evaluations do not need another OTP.
+                    </p>
+                  </div>
+                  <div>
+                    <label htmlFor="free-phone" className="block text-xs font-medium text-ink">
+                      Mobile number
+                    </label>
+                    <input
+                      id="free-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="10-digit Indian mobile"
+                      className="field mt-1.5"
+                    />
+                  </div>
+                  {otpSent && (
+                    <div>
+                      <label htmlFor="free-otp" className="block text-xs font-medium text-ink">
+                        OTP
+                      </label>
+                      <input
+                        id="free-otp"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="Enter the code"
+                        className={`field mt-1.5 text-center font-mono ${otp ? "tracking-[0.45em]" : ""}`}
+                      />
+                    </div>
+                  )}
+                  {otpMessage && (
+                    <p className="text-xs leading-relaxed text-muted">{otpMessage}</p>
+                  )}
+                  {payError && (
+                    <p className="text-xs text-red-700">{payError}</p>
+                  )}
+                  {!otpSent ? (
+                    <button
+                      type="button"
+                      disabled={otpLoading || phone.replace(/\D/g, "").length < 10}
+                      onClick={() => void handleSendOtp()}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                    >
+                      {otpAction === "send" ? "Sending..." : "Send OTP"}
+                    </button>
+                  ) : (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        disabled={otpLoading || otp.length !== 6}
+                        onClick={() => void handleVerifyOtp()}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                      >
+                        {otpAction === "verify" ? "Verifying..." : "Verify and continue"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={otpLoading}
+                        onClick={() => void handleSendOtp()}
+                        className="inline-flex w-full items-center justify-center rounded-full px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-subtle disabled:opacity-60"
+                      >
+                        {otpAction === "send" ? "Sending..." : "Resend code"}
+                      </button>
+                    </div>
+                  )}
+                </div>
               ) : entitlement && !entitlement.can_start_evaluation ? (
                 <div className="mt-3 space-y-4">
                   <div className="rounded-lg border border-hairline bg-subtle p-4">
                     <div className="flex items-center gap-2 text-xs font-semibold text-ink">
                       <Lock className="h-3.5 w-3.5 text-accent" />
-                      1 Free Evaluation Used
+                      {entitlement.free_blocked_reason
+                        ? "Free evaluation unavailable"
+                        : "1 Free Evaluation Used"}
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                      Your first full psychological evaluation was free. Unlock another full evaluation (TAT, WAT, SRT, SDT + PDF dossier) for{" "}
+                      {entitlement.free_blocked_reason
+                        ? `${entitlement.free_blocked_reason} Unlock a full evaluation (TAT, WAT, SRT, SDT + PDF dossier) for `
+                        : "Your first full psychological evaluation was free. Unlock another full evaluation (TAT, WAT, SRT, SDT + PDF dossier) for "}
                       <span className="font-mono font-semibold text-ink">
                         ₹{entitlement.price_inr}
                       </span>

@@ -149,6 +149,36 @@ def _reset_code_html(code: str) -> str:
 </html>"""
 
 
+def send_email_verification_email(recipient_email: str, code: str) -> bool:
+    """Send a 6-digit signup verification code, if SMTP is configured."""
+    settings = get_settings()
+    if not settings.smtp_host or not settings.smtp_from:
+        logger.info("SMTP not configured; skipping verification email to %s.", recipient_email)
+        return False
+
+    sent = _transmit(
+        to=recipient_email,
+        subject="Your Reflect email verification code",
+        text=(
+            "Use this code to verify your email and finish creating your Reflect account. "
+            "It expires in 15 minutes.\n\n"
+            f"{code}\n\n"
+            "If you didn't create an account, you can ignore this email.\n\n"
+            "Reflect"
+        ),
+        html=_reset_code_html(code).replace(
+            "Use this code to choose a new password. It expires in 15 minutes.",
+            "Use this code to verify your email. It expires in 15 minutes.",
+        ).replace(
+            "If you didn't ask for this, you can ignore the email. Your password will stay the same.",
+            "If you didn't create an account, you can ignore this email.",
+        ),
+    )
+    if sent:
+        logger.info("Sent email verification code to %s", recipient_email)
+    return sent
+
+
 def send_password_reset_email(recipient_email: str, code: str) -> bool:
     """Send a 6-digit password reset code, if SMTP is configured."""
     settings = get_settings()

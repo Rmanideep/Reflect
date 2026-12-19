@@ -13,7 +13,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from datetime import datetime, timedelta, timezone
+
 from app.core.config import get_settings
+from app.core.identity import find_user_by_email, hash_one_time_code, normalize_email
 from app.core.security import (
     create_access_token,
     get_current_user,
@@ -23,7 +26,11 @@ from app.core.security import (
 )
 from app.database.connection import SessionLocal, get_db
 from app.database.models.identity import CandidateProfile, FeedbackMessage, User
-from app.notifications.email import send_feedback_email, send_password_reset_email
+from app.notifications.email import (
+    send_email_verification_email,
+    send_feedback_email,
+    send_password_reset_email,
+)
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication & Account"])
 
@@ -65,6 +72,8 @@ class UserOut(BaseModel):
     attempt_status: str | None = None
     target_entry: str | None = None
     consent_accepted: bool
+    email_verified: bool = True
+    phone_verified: bool = False
 
 
 class AuthResponse(BaseModel):
@@ -73,17 +82,84 @@ class AuthResponse(BaseModel):
     user: UserOut
 
 
-@router.post("/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> AuthResponse:
-    """Register a candidate account after explicit consent."""
+class SignupPendingOut(BaseModel):
+    verification_required: bool = True
+    email: str
+    message: str
+    email_sent: bool
+    dev_code: str | None = None
+
+
+class VerifyEmailRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+    code: str = Field(..., min_length=6, max_length=6)
+
+
+class ResendVerificationRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+
+
+def _user_out(user: User, profile: CandidateProfile | None) -> UserOut:
+    return UserOut(
+        user_id=user.id,
+        email=user.email,
+        full_name=profile.full_name if profile else "",
+        gender=profile.gender if profile else None,
+        attempt_status=profile.attempt_status if profile else None,
+        target_entry=profile.target_entry if profile else None,
+        consent_accepted=user.consent_accepted,
+        email_verified=bool(user.email_verified),
+        phone_verified=bool(user.phone_verified_at and user.phone_e164),
+    )
+
+
+def _auth_response(user: User, profile: CandidateProfile | None) -> AuthResponse:
+    return AuthResponse(
+        access_token=create_access_token(user.id, user.email),
+        user=_user_out(user, profile),
+    )
+
+
+def _issue_email_verification(user: User) -> tuple[str, bool]:
+    code = str(secrets.randbelow(900000) + 100000)
+    user.email_verify_code_hash = hash_one_time_code(code)
+    user.email_verify_expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
+    sent = send_email_verification_email(user.email, code)
+    return code, sent
+
+
+def _verification_pending(user: User, code: str, sent: bool) -> SignupPendingOut:
+    settings = get_settings()
+    local, _, domain = user.email.partition("@")
+    masked = local if len(local) <= 4 else f"****{local[-4:]}"
+    ending = f"{masked or '****'}@{domain or 'gmail.com'}"
+    payload = SignupPendingOut(
+        email=user.email,
+        message=(
+            f"A verification code was sent to your email ending with {ending}."
+            if sent
+            else "We could not email the verification code. Try again in a minute."
+        ),
+        email_sent=sent,
+    )
+    if not sent and settings.environment == "development":
+        payload.dev_code = code
+        payload.message = "Enter the development verification code to finish creating your account."
+        payload.email_sent = True
+    return payload
+
+
+@router.post("/signup", response_model=SignupPendingOut, status_code=status.HTTP_201_CREATED)
+def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> SignupPendingOut:
+    """Register a candidate account after explicit consent, then require email verification."""
     if not payload.consent_accepted:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Consent must be accepted before creating an account.",
         )
 
-    normalized_email = payload.email.strip().lower()
-    existing = db.scalar(select(User).where(User.email == normalized_email))
+    canonical_email = normalize_email(payload.email)
+    existing = find_user_by_email(db, payload.email)
     if existing is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -91,10 +167,12 @@ def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> AuthRespons
         )
 
     user = User(
-        email=normalized_email,
+        email=canonical_email,
+        email_canonical=canonical_email,
         hashed_password=hash_password(payload.password),
         is_active=True,
         consent_accepted=True,
+        email_verified=False,
     )
     db.add(user)
     db.flush()
@@ -107,29 +185,68 @@ def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> AuthRespons
         target_entry=payload.target_entry,
     )
     db.add(profile)
+    code, sent = _issue_email_verification(user)
     db.commit()
     db.refresh(user)
+    return _verification_pending(user, code, sent)
 
-    token = create_access_token(user.id, user.email)
-    return AuthResponse(
-        access_token=token,
-        user=UserOut(
-            user_id=user.id,
-            email=user.email,
-            full_name=profile.full_name,
-            gender=profile.gender,
-            attempt_status=profile.attempt_status,
-            target_entry=profile.target_entry,
-            consent_accepted=user.consent_accepted,
-        ),
-    )
+
+@router.post("/verify-email", response_model=AuthResponse)
+def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)) -> AuthResponse:
+    """Confirm the signup code and issue a session."""
+    user = find_user_by_email(db, payload.email)
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired verification code.",
+        )
+    if user.email_verified:
+        return _auth_response(user, user.profile)
+
+    expires_at = user.email_verify_expires_at
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if (
+        not user.email_verify_code_hash
+        or expires_at is None
+        or datetime.now(timezone.utc) > expires_at
+        or hash_one_time_code(payload.code) != user.email_verify_code_hash
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired verification code.",
+        )
+
+    user.email_verified = True
+    user.email_verify_code_hash = None
+    user.email_verify_expires_at = None
+    db.commit()
+    db.refresh(user)
+    return _auth_response(user, user.profile)
+
+
+@router.post("/resend-verification", response_model=SignupPendingOut)
+def resend_verification(
+    payload: ResendVerificationRequest,
+    db: Session = Depends(get_db),
+) -> SignupPendingOut:
+    """Send a fresh signup verification code."""
+    user = find_user_by_email(db, payload.email)
+    if user is None or not user.is_active or user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This account does not need email verification.",
+        )
+    code, sent = _issue_email_verification(user)
+    db.commit()
+    db.refresh(user)
+    return _verification_pending(user, code, sent)
 
 
 @router.post("/login", response_model=AuthResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     """Authenticate an existing candidate and issue a bearer token."""
-    normalized_email = payload.email.strip().lower()
-    user = db.scalar(select(User).where(User.email == normalized_email))
+    user = find_user_by_email(db, payload.email)
     if user is None or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -143,21 +260,13 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is inactive.",
         )
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Verify your email before signing in.",
+        )
 
-    profile = user.profile
-    token = create_access_token(user.id, user.email)
-    return AuthResponse(
-        access_token=token,
-        user=UserOut(
-            user_id=user.id,
-            email=user.email,
-            full_name=profile.full_name if profile else "",
-            gender=profile.gender if profile else None,
-            attempt_status=profile.attempt_status if profile else None,
-            target_entry=profile.target_entry if profile else None,
-            consent_accepted=user.consent_accepted,
-        ),
-    )
+    return _auth_response(user, user.profile)
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -173,16 +282,7 @@ class ResetPasswordRequest(BaseModel):
 @router.get("/me", response_model=UserOut)
 def get_me(current_user: User = Depends(get_current_user)) -> UserOut:
     """Return the authenticated candidate's profile summary."""
-    profile = current_user.profile
-    return UserOut(
-        user_id=current_user.id,
-        email=current_user.email,
-        full_name=profile.full_name if profile else "",
-        gender=profile.gender if profile else None,
-        attempt_status=profile.attempt_status if profile else None,
-        target_entry=profile.target_entry if profile else None,
-        consent_accepted=current_user.consent_accepted,
-    )
+    return _user_out(current_user, current_user.profile)
 
 
 @router.patch("/me", response_model=UserOut)
@@ -210,15 +310,7 @@ def update_me(
 
     db.commit()
     db.refresh(profile)
-    return UserOut(
-        user_id=current_user.id,
-        email=current_user.email,
-        full_name=profile.full_name,
-        gender=profile.gender,
-        attempt_status=profile.attempt_status,
-        target_entry=profile.target_entry,
-        consent_accepted=current_user.consent_accepted,
-    )
+    return _user_out(current_user, profile)
 
 
 @router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
@@ -265,21 +357,23 @@ def google_auth(payload: GoogleAuthRequest, db: Session = Depends(get_db)) -> Au
             detail="Google email is not verified.",
         )
 
-    email = str(token_info.get("email", "")).strip().lower()
+    email = normalize_email(str(token_info.get("email", "")))
     if not email:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Google token did not include an email address.",
         )
 
-    user = db.scalar(select(User).where(User.email == email))
+    user = find_user_by_email(db, email)
     if user is None:
         full_name = str(token_info.get("name") or email.split("@")[0]).strip()
         user = User(
             email=email,
+            email_canonical=email,
             hashed_password=None,
             is_active=True,
             consent_accepted=True,
+            email_verified=True,
         )
         db.add(user)
         db.flush()
@@ -293,21 +387,14 @@ def google_auth(payload: GoogleAuthRequest, db: Session = Depends(get_db)) -> Au
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Account is inactive.",
             )
+        if not user.email_verified:
+            user.email_verified = True
+            user.email_verify_code_hash = None
+            user.email_verify_expires_at = None
+            db.commit()
         profile = user.profile
 
-    token = create_access_token(user.id, user.email)
-    return AuthResponse(
-        access_token=token,
-        user=UserOut(
-            user_id=user.id,
-            email=user.email,
-            full_name=profile.full_name if profile else "",
-            gender=profile.gender if profile else None,
-            attempt_status=profile.attempt_status if profile else None,
-            target_entry=profile.target_entry if profile else None,
-            consent_accepted=user.consent_accepted,
-        ),
-    )
+    return _auth_response(user, profile)
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -326,14 +413,14 @@ def forgot_password(
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     """Generate a 15-minute 6-digit reset code and email it if SMTP is configured."""
-    normalized_email = payload.email.strip().lower()
-    user = db.scalar(select(User).where(User.email == normalized_email))
+    user = find_user_by_email(db, payload.email)
     if user is None or not user.is_active:
         return {
             "message": "No account uses that email.",
             "email_sent": False,
         }
 
+    normalized_email = user.email
     code = str(secrets.randbelow(900000) + 100000)
     _RESET_CODES[normalized_email] = (code, time.time() + 900.0)
     sent = send_password_reset_email(normalized_email, code)
@@ -360,7 +447,8 @@ def reset_password(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Verify the 6-digit reset code and update the user's password."""
-    normalized_email = payload.email.strip().lower()
+    user = find_user_by_email(db, payload.email)
+    normalized_email = user.email if user is not None else normalize_email(payload.email)
     entry = _RESET_CODES.get(normalized_email)
     if entry is None:
         raise HTTPException(
@@ -374,7 +462,6 @@ def reset_password(
             detail="Invalid or expired reset code.",
         )
 
-    user = db.scalar(select(User).where(User.email == normalized_email))
     if user is None or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

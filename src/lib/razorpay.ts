@@ -9,6 +9,9 @@ export interface BillingEntitlement {
   price_inr: number;
   razorpay_key_id: string | null;
   razorpay_configured: boolean;
+  phone_verified?: boolean;
+  phone_verification_required?: boolean;
+  free_blocked_reason?: string | null;
 }
 
 export interface PaymentOrderOut {

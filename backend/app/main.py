@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.database.base import Base
 from app.database.connection import SessionLocal, engine
+from app.database.schema import ensure_abuse_schema
 import app.database.models  # noqa: F401
 from app.test_engine.service import seed_annotated_stimuli_if_empty
 
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     logger = configure_logging(settings.log_level)
     Base.metadata.create_all(bind=engine)
+    ensure_abuse_schema(engine)
     with SessionLocal() as db:
         seeded = seed_annotated_stimuli_if_empty(db)
         if seeded:

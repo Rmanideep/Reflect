@@ -17,6 +17,8 @@ export interface AuthUser {
   attempt_status: string | null;
   target_entry: string | null;
   consent_accepted: boolean;
+  email_verified?: boolean;
+  phone_verified?: boolean;
   avatar_url?: string | null;
 }
 
@@ -59,11 +61,21 @@ interface SignupPayload {
   consent_accepted: boolean;
 }
 
+interface SignupPending {
+  verification_required: boolean;
+  email: string;
+  message: string;
+  email_sent: boolean;
+  dev_code?: string;
+}
+
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signup: (payload: SignupPayload) => Promise<void>;
+  signup: (payload: SignupPayload) => Promise<SignupPending>;
+  verifyEmail: (email: string, code: string) => Promise<void>;
+  resendVerification: (email: string) => Promise<SignupPending>;
   loginWithGoogle: (credential: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -158,12 +170,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signup = useCallback(async (payload: SignupPayload) => {
-    const res = await apiFetch<AuthResponse>("/api/v1/auth/signup", {
+    return apiFetch<SignupPending>("/api/v1/auth/signup", {
       method: "POST",
       body: JSON.stringify(payload),
     });
+  }, []);
+
+  const verifyEmail = useCallback(async (email: string, code: string) => {
+    const res = await apiFetch<AuthResponse>("/api/v1/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+    });
     setStoredToken(res.access_token);
     setUser(rememberUser(res.user));
+  }, []);
+
+  const resendVerification = useCallback(async (email: string) => {
+    return apiFetch<SignupPending>("/api/v1/auth/resend-verification", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
   }, []);
 
   const loginWithGoogle = useCallback(async (credential: string) => {
@@ -195,7 +221,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, signup, loginWithGoogle, logout, refreshUser }}
+      value={{
+        user,
+        loading,
+        login,
+        signup,
+        verifyEmail,
+        resendVerification,
+        loginWithGoogle,
+        logout,
+        refreshUser,
+      }}
     >
       {children}
     </AuthContext.Provider>
