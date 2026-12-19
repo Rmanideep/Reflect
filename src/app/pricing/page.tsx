@@ -255,7 +255,10 @@ export default function PricingPage() {
           </div>
 
           {/* Pro: practice analysis + monthly full evaluations */}
-          <div className="flex flex-col justify-between glass rounded-[1.75rem] border border-accent/30 p-7">
+          <div className="relative flex flex-col justify-between glass rounded-[1.75rem] border border-accent/30 p-7">
+            <span className="absolute -top-3 left-7 rounded-full bg-accent px-3 py-1 text-[11px] font-medium text-white">
+              Best value
+            </span>
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>

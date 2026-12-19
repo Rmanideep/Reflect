@@ -10,14 +10,6 @@ import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PracticeSetInfo, PracticeSetsResponse } from "@/lib/practice";
 
-const COMPOSITION_ORDER = ["normal", "moderate", "positive", "neutral", "negative", "hazy", "blank"];
-
-function compositionLabel(composition: Record<string, number>): string {
-  return COMPOSITION_ORDER.filter((key) => composition[key])
-    .map((key) => `${composition[key]} ${key}`)
-    .join(" · ");
-}
-
 function SetCard({
   set,
   href,
@@ -28,16 +20,11 @@ function SetCard({
   proActive: boolean;
 }) {
   const analysis = set.latest_analysis;
-  const label = compositionLabel(set.composition);
   return (
     <li className="flex flex-col justify-between gap-4 rounded-2xl border border-white/70 bg-white/50 p-4">
       <div>
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 className="font-serif text-xl font-normal text-ink">Set {set.number}</h3>
-          <span className="font-mono text-[11px] text-muted">{set.size} items</span>
-        </div>
-        {label && <p className="mt-1 text-xs text-muted">{label}</p>}
-        <p className="mt-2 text-xs text-muted">
+        <h3 className="font-serif text-xl font-normal text-ink">Set {set.number}</h3>
+        <p className="mt-1 text-xs text-muted">
           {set.attempts === 0
             ? "Not attempted"
             : `Attempted ${set.attempts} ${set.attempts === 1 ? "time" : "times"}`}
@@ -296,12 +283,6 @@ export default function PracticePage() {
               <h2 id="practice-sets-heading" className="font-serif text-2xl font-normal text-ink">
                 {activeTest.code} practice sets
               </h2>
-              {setsData?.gender && activeTest.code === "TAT" && (
-                <p className="text-xs text-muted">
-                  Pictures for {setsData.gender} candidates. Every set has 1 negative and 1 hazy
-                  picture, like the real test.
-                </p>
-              )}
             </div>
             {setsLoading && sets.length === 0 && (
               <p className="mt-4 text-sm text-muted">Loading sets...</p>

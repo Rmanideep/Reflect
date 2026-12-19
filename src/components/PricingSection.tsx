@@ -82,7 +82,10 @@ export function PricingSection({
             </div>
 
             {/* Pro Plan */}
-            <div className="glass flex flex-col justify-between rounded-[1.75rem] border border-accent/30 p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+            <div className="glass relative flex flex-col justify-between rounded-[1.75rem] border border-accent/30 p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
+              <span className="absolute -top-3 left-8 rounded-full bg-accent px-3 py-1 text-[11px] font-medium text-white">
+                Best value
+              </span>
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="type-card text-ink">Pro</h3>
