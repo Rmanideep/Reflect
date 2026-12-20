@@ -133,6 +133,25 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
         s_me, _ = asyncio.run(_asgi_request("GET", "/api/v1/auth/me", token=token1))
         self.assertEqual(s_me, 200)
 
+        s_phone, b_phone = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/phone/send-code",
+                {"phone": "9876543210"},
+                token=token1,
+            )
+        )
+        self.assertEqual(s_phone, 200, b_phone)
+        s_verify, b_verify = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/phone/verify",
+                {"phone": "9876543210", "code": json.loads(b_phone)["dev_code"]},
+                token=token1,
+            )
+        )
+        self.assertEqual(s_verify, 200, b_verify)
+
         # 3. Upsert PIQ & verify self-reported/unverified flags
         s_piq, b_piq = asyncio.run(
             _asgi_request(
@@ -260,6 +279,24 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
             )
         )
         token2 = json.loads(b2)["access_token"]
+        s_phone2, b_phone2 = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/phone/send-code",
+                {"phone": "9876543211"},
+                token=token2,
+            )
+        )
+        self.assertEqual(s_phone2, 200, b_phone2)
+        s_verify2, _ = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/phone/verify",
+                {"phone": "9876543211", "code": json.loads(b_phone2)["dev_code"]},
+                token=token2,
+            )
+        )
+        self.assertEqual(s_verify2, 200)
 
         s_iso_eval, _ = asyncio.run(
             _asgi_request(

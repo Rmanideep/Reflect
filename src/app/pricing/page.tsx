@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
+import { needsPhoneForCreditPurchase, PhoneVerify } from "@/components/PhoneVerify";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -88,6 +89,7 @@ export default function PricingPage() {
   const [paySuccess, setPaySuccess] = useState<string | null>(null);
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
   const [checkoutProduct, setCheckoutProduct] = useState<CheckoutProduct>("credit");
+  const [phoneGate, setPhoneGate] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -108,8 +110,12 @@ export default function PricingPage() {
     return "1 evaluation credit added to your account.";
   }
 
-  async function handleBuy(product: CheckoutProduct) {
+  async function handleBuy(product: CheckoutProduct, skipPhoneCheck = false) {
     if (payLoading) return;
+    if (!skipPhoneCheck && product === "credit" && needsPhoneForCreditPurchase(entitlement)) {
+      setPhoneGate(true);
+      return;
+    }
     setCheckoutProduct(product);
     setPayLoading(true);
     setPayError(null);
@@ -432,6 +438,19 @@ export default function PricingPage() {
             </div>
           </div>
         </div>
+      )}
+      {phoneGate && (
+        <PhoneVerify
+          reason="Verify your mobile number once before buying evaluation credits. Each number can be used on one account."
+          onClose={() => setPhoneGate(false)}
+          onVerified={() => {
+            setPhoneGate(false);
+            apiFetch<BillingEntitlement>("/api/v1/billing/entitlement")
+              .then((res) => setEntitlement(res))
+              .catch(() => undefined);
+            void handleBuy("credit", true);
+          }}
+        />
       )}
     </WorkspaceShell>
   );

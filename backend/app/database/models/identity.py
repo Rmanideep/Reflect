@@ -38,7 +38,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 class UserPhone(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """Verified mobile number used for OTP sign-in (one per account)."""
+    """Verified mobile number linked once per account, used to stop repeat free evaluations."""
 
     __tablename__ = "user_phones"
 

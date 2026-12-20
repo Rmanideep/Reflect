@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Clock, Printer, Upload, Volume2, X } from "lucid
 import { DashboardNav } from "@/components/DashboardNav";
 import { EditableAnswerBooklet } from "@/components/EditableAnswerBooklet";
 import { Logo } from "@/components/Logo";
+import { PhoneVerify } from "@/components/PhoneVerify";
 import { PracticeReview } from "@/components/PracticeReview";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
@@ -280,6 +281,7 @@ export default function TestRunnerPage() {
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [showEscEndPrompt, setShowEscEndPrompt] = useState(false);
   const [evalLockedPrice, setEvalLockedPrice] = useState<number | null>(null);
+  const [phoneGate, setPhoneGate] = useState(false);
 
   useEffect(() => {
     if (mode !== "evaluation" || authLoading || !user) {
@@ -1102,6 +1104,9 @@ export default function TestRunnerPage() {
       }
       if (err instanceof ApiError && err.status === 409) {
         setProfileRejected(true);
+      }
+      if (err instanceof ApiError && err.status === 403 && mode === "evaluation") {
+        setPhoneGate(true);
       }
       setError(
         err instanceof ApiError ? err.message : "Could not start test session.",
@@ -2194,6 +2199,16 @@ export default function TestRunnerPage() {
           )}
         </div>
       </main>
+      {phoneGate && (
+        <PhoneVerify
+          reason="Verify your mobile number once before the free evaluation. Each number can be used on one account."
+          onClose={() => setPhoneGate(false)}
+          onVerified={() => {
+            setPhoneGate(false);
+            void handleStartSession();
+          }}
+        />
+      )}
     </div>
   );
 }
