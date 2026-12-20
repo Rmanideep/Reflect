@@ -112,12 +112,19 @@ class GeminiProvider:
                 return self.fallback_provider.generate_json(system_prompt, user_prompt)  # type: ignore[attr-defined]
             raise LLMProviderError("Unexpected response format from Gemini API") from exc
 
+        candidate_tokens = usage.get("candidatesTokenCount")
+        thinking_tokens = usage.get("thoughtsTokenCount")
+        output_tokens = (
+            None
+            if candidate_tokens is None and thinking_tokens is None
+            else (candidate_tokens or 0) + (thinking_tokens or 0)
+        )
         return LLMResponse(
             content=content,
             model_provider=self.provider_name,
             model_identifier=model_used,
             model_version=model_used,
             input_tokens=usage.get("promptTokenCount"),
-            output_tokens=usage.get("candidatesTokenCount"),
+            output_tokens=output_tokens,
             processing_time_ms=elapsed_ms,
         )

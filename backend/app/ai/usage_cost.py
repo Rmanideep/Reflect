@@ -11,20 +11,27 @@ class ModelRates:
     output_per_million: float
 
 
-# Flash-Lite family — primary Reflect eval models. Rates are estimates; override via env in estimator.
-_DEFAULT_FLASH_LITE = ModelRates(input_per_million=0.10, output_per_million=0.40)
-_FLASH = ModelRates(input_per_million=0.30, output_per_million=2.50)
+# List prices checked December 2026. Output rates also apply to thinking tokens.
+_DEFAULT_FLASH_LITE = ModelRates(input_per_million=0.30, output_per_million=2.50)
+_LEGACY_FLASH_LITE = ModelRates(input_per_million=0.10, output_per_million=0.40)
+_FLASH = ModelRates(input_per_million=0.75, output_per_million=3.75)
 
+# Longer prefixes first so "gemini-3.5-flash-lite" never matches "gemini-3.5-flash".
 _MODEL_RATE_PREFIXES: tuple[tuple[str, ModelRates], ...] = (
+    ("gemini-4-hydrogen", ModelRates(input_per_million=1.50, output_per_million=7.50)),
+    ("gemini-4-neon", ModelRates(input_per_million=3.00, output_per_million=15.00)),
+    ("gemini-4-carbon", ModelRates(input_per_million=4.00, output_per_million=20.00)),
+    ("gemini-4-argon", ModelRates(input_per_million=4.00, output_per_million=20.00)),
     ("gemini-3.5-flash-lite", _DEFAULT_FLASH_LITE),
     ("gemini-3.1-flash-lite", _DEFAULT_FLASH_LITE),
-    ("gemini-2.5-flash-lite", _DEFAULT_FLASH_LITE),
-    ("gemini-3.8-flash", _FLASH),
+    ("gemini-2.5-flash-lite", _LEGACY_FLASH_LITE),
+    ("gemini-3.8-flash", ModelRates(input_per_million=0.825, output_per_million=4.125)),
+    ("gemini-3.7-flash", _FLASH),
     ("gemini-3.6-flash", _FLASH),
-    ("gemini-3.5-flash", _FLASH),
-    ("gemini-3-flash", _FLASH),
-    ("gemini-2.5-flash", _FLASH),
-    ("gemma-", ModelRates(input_per_million=0.10, output_per_million=0.40)),
+    ("gemini-3.5-flash", ModelRates(input_per_million=1.50, output_per_million=9.00)),
+    ("gemini-3-flash", ModelRates(input_per_million=0.50, output_per_million=3.00)),
+    ("gemini-2.5-flash", ModelRates(input_per_million=0.30, output_per_million=2.50)),
+    ("gemma-", _LEGACY_FLASH_LITE),
 )
 
 
