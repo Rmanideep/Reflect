@@ -150,9 +150,10 @@ class MultiAgentPipelineTest(unittest.TestCase):
         self.assertTrue(report.piq_context_used)
         self.assertEqual(len(report.evidence_highlights), 4)
         self.assertTrue(report.critical_review.review_passed)
-        self.assertTrue(
-            any("expression_clarity" in p.dimension for p in report.cross_test_insights.dimension_patterns)
-        )
+        # One answer per test is not a pattern: patterns need at least two directional items.
+        patterns = report.cross_test_insights.dimension_patterns
+        self.assertTrue(patterns)
+        self.assertTrue(all(p.status.value == "insufficient_evidence" for p in patterns))
 
     def test_critical_review_flags_ungrounded_quote_and_forbidden_claims(self) -> None:
         resp = ResponseInput(response_text="He helped his friend study for the test.")

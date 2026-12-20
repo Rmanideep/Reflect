@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 import gc
+import hashlib
+import json
 import logging
 import threading
 import uuid
@@ -7,6 +9,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProviderError
@@ -21,6 +24,7 @@ from app.core.config import get_settings
 from app.core.security import get_current_user
 from app.database.connection import SessionLocal, get_db
 from app.database.models.identity import PIQProfile, User
+from app.database.models.practice import EvaluationRequest
 from app.database.models.test_engine import CandidateResponse, TestContent, TestSession
 from app.evaluation_engine.orchestrator import EvaluationOrchestrator
 from app.evaluation_engine.reports import CandidateReport
@@ -39,6 +43,8 @@ router = APIRouter(prefix="/api/v1/evaluations", tags=["Evaluation Engine"])
 
 # Cap concurrent background AI evaluations to protect memory and AI provider rate limits under bursts
 _EVAL_SEMAPHORE = threading.Semaphore(2)
+# Serialises the check-then-insert in _claim_request; the unique constraint covers other processes.
+_CLAIM_LOCK = threading.Lock()
 
 
 class BatteryEvaluationRequest(BaseModel):
@@ -125,6 +131,89 @@ def _require_evaluation_credit(db: Session, user_id: uuid.UUID) -> CreditReserva
     return reserve_in_flight_credit(db, user_id, ent.price_inr)
 
 
+_RUNNING_MESSAGE = (
+    "This evaluation is already running. Your report will appear under Reports "
+    "and we will email you when it is ready."
+)
+_DONE_MESSAGE = "This evaluation is already done, so no new credit was used. Open it under Reports."
+
+
+def _request_fingerprint(
+    session_ids: list[uuid.UUID],
+    ocr_supplements: dict[str, str],
+    booklet_responses: dict[str, dict[int, str]],
+    use_ai: bool,
+) -> str:
+    """Same sessions and same uploaded answers give the same fingerprint, whatever the order."""
+    data = {
+        "sessions": sorted({str(sid) for sid in session_ids}),
+        "ocr": {k: v.strip() for k, v in sorted(ocr_supplements.items()) if (v or "").strip()},
+        "booklet": {
+            test: {str(n): t.strip() for n, t in sorted(answers.items()) if (t or "").strip()}
+            for test, answers in sorted(booklet_responses.items())
+            if answers
+        },
+        "use_ai": use_ai,
+    }
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _claim_request(
+    db: Session, user_id: uuid.UUID, fingerprint: str
+) -> tuple[uuid.UUID | None, dict[str, str | None] | None]:
+    """Return (request id, None) when this call should run, or (None, reply) to send back instead."""
+    with _CLAIM_LOCK:
+        row = db.scalar(
+            select(EvaluationRequest).where(
+                EvaluationRequest.user_id == user_id,
+                EvaluationRequest.fingerprint == fingerprint,
+            )
+        )
+        if row is not None and row.status == "completed":
+            return None, {"status": "completed", "report_id": row.report_id, "message": _DONE_MESSAGE}
+        if row is not None and row.status == "pending":
+            return None, {"status": "submitted", "report_id": None, "message": _RUNNING_MESSAGE}
+        if row is None:
+            row = EvaluationRequest(user_id=user_id, fingerprint=fingerprint, status="pending")
+            db.add(row)
+        else:
+            row.status = "pending"
+            row.error_message = None
+            row.completed_at = None
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            return None, {"status": "submitted", "report_id": None, "message": _RUNNING_MESSAGE}
+        return row.id, None
+
+
+def _finish_request(
+    db: Session,
+    request_id: uuid.UUID,
+    *,
+    report_id: uuid.UUID | None = None,
+    error: BaseException | None = None,
+) -> None:
+    try:
+        db.rollback()
+        row = db.get(EvaluationRequest, request_id)
+        if row is None:
+            return
+        if error is None:
+            row.status = "completed"
+            row.report_id = str(report_id) if report_id else None
+            row.error_message = None
+        else:
+            row.status = "failed"
+            row.error_message = str(getattr(error, "detail", None) or error)[:500]
+        row.completed_at = datetime.now(timezone.utc)
+        db.commit()
+    except Exception:  # pragma: no cover - status bookkeeping must never hide the real result
+        logger.exception("Could not update evaluation request %s", request_id)
+        db.rollback()
+
+
 @router.post("/sessions/{session_id}/evaluate", response_model=CandidateReport)
 def evaluate_saved_session(
     session_id: uuid.UUID,
@@ -134,7 +223,17 @@ def evaluate_saved_session(
     db: Session = Depends(get_db),
 ) -> CandidateReport:
     """Load a completed test session + candidate PIQ from DB, evaluate, and persist report."""
-    reservation = _require_evaluation_credit(db, current_user.id)
+    request_id, duplicate = _claim_request(
+        db, current_user.id, _request_fingerprint([session_id], {}, {}, use_ai)
+    )
+    if duplicate is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=duplicate["message"])
+    assert request_id is not None
+    try:
+        reservation = _require_evaluation_credit(db, current_user.id)
+    except Exception as exc:
+        _finish_request(db, request_id, error=exc)
+        raise
     try:
         session = db.get(TestSession, session_id)
         if session is None or session.user_id != current_user.id:
@@ -176,7 +275,12 @@ def evaluate_saved_session(
             piq_context=_load_piq_context(db, current_user.id),
             use_ai=use_ai,
         )
-        return _run_with_optional_fallback(request, db, fallback_to_deterministic, reservation)
+        report = _run_with_optional_fallback(request, db, fallback_to_deterministic, reservation)
+        _finish_request(db, request_id, report_id=report.report_id)
+        return report
+    except BaseException as exc:
+        _finish_request(db, request_id, error=exc)
+        raise
     finally:
         release_in_flight_credit(reservation)
 
@@ -186,6 +290,7 @@ def _run_battery_background(
     recipient_email: str,
     fallback_to_deterministic: bool,
     reservation: CreditReservation,
+    request_id: uuid.UUID | None = None,
 ) -> None:
     with _EVAL_SEMAPHORE:
         with SessionLocal() as bg_db:
@@ -193,9 +298,13 @@ def _run_battery_background(
                 report = _run_with_optional_fallback(
                     request, bg_db, fallback_to_deterministic, reservation
                 )
+                if request_id is not None:
+                    _finish_request(bg_db, request_id, report_id=report.report_id)
                 send_report_ready_email(recipient_email, str(report.report_id))
             except Exception as exc:  # pragma: no cover - background safety net
                 logger.exception("Background battery evaluation failed: %s", exc)
+                if request_id is not None:
+                    _finish_request(bg_db, request_id, error=exc)
             finally:
                 release_in_flight_credit(reservation)
                 gc.collect()
@@ -209,7 +318,21 @@ def evaluate_test_battery(
     db: Session = Depends(get_db),
 ) -> CandidateReport | dict[str, str]:
     """Evaluate multiple completed test sessions (e.g. TAT+WAT+SRT+SDT) together with cross-test analysis."""
-    reservation = _require_evaluation_credit(db, current_user.id)
+    request_id, duplicate = _claim_request(
+        db,
+        current_user.id,
+        _request_fingerprint(
+            payload.session_ids, payload.ocr_supplements, payload.booklet_responses, payload.use_ai
+        ),
+    )
+    if duplicate is not None:
+        return duplicate
+    assert request_id is not None
+    try:
+        reservation = _require_evaluation_credit(db, current_user.id)
+    except Exception as exc:
+        _finish_request(db, request_id, error=exc)
+        raise
     try:
         submissions: list[TestSessionSubmission] = []
         seen_ids: set[uuid.UUID] = set()
@@ -327,8 +450,9 @@ def evaluate_test_battery(
             piq_context=_load_piq_context(db, current_user.id),
             use_ai=payload.use_ai,
         )
-    except Exception:
+    except Exception as exc:
         release_in_flight_credit(reservation)
+        _finish_request(db, request_id, error=exc)
         raise
     if payload.async_mode:
         background_tasks.add_task(
@@ -337,14 +461,20 @@ def evaluate_test_battery(
             current_user.email,
             payload.fallback_to_deterministic,
             reservation,
+            request_id,
         )
         return {
             "status": "submitted",
             "message": f"Responses submitted. We will notify you at {current_user.email} when your report is ready.",
         }
     try:
-        return _run_with_optional_fallback(
+        report = _run_with_optional_fallback(
             request, db, payload.fallback_to_deterministic, reservation
         )
+        _finish_request(db, request_id, report_id=report.report_id)
+        return report
+    except BaseException as exc:
+        _finish_request(db, request_id, error=exc)
+        raise
     finally:
         release_in_flight_credit(reservation)

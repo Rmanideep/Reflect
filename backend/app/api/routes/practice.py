@@ -1,5 +1,6 @@
 from collections import Counter
 from datetime import datetime, timezone
+import threading
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
@@ -21,6 +22,9 @@ from app.test_engine.practice_sets import load_practice_sets
 from app.test_engine.schemas import TestCode
 
 router = APIRouter(prefix="/api/v1/practice", tags=["Practice"])
+
+# Two quick clicks must not both pass the "already analysed?" check and pay for two runs.
+_ANALYZE_LOCK = threading.Lock()
 
 
 def _pro_required_detail() -> str:
@@ -184,6 +188,18 @@ def analyze_practice_session(
     db: Session = Depends(get_db),
 ) -> AnalysisOut:
     """Save a finished practice set's answers and queue its Pro analysis."""
+    with _ANALYZE_LOCK:
+        return _start_practice_analysis(session_id, payload, background_tasks, current_user, db)
+
+
+def _start_practice_analysis(
+    session_id: uuid.UUID,
+    payload: AnalyzeRequest,
+    background_tasks: BackgroundTasks,
+    current_user: User,
+    db: Session,
+) -> AnalysisOut:
+    """Reuse a pending or finished analysis of this session; otherwise queue a new one."""
     _require_pro(db, current_user)
     session = db.get(TestSession, session_id)
     if session is None or session.user_id != current_user.id:

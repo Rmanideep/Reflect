@@ -1,7 +1,17 @@
 from datetime import datetime
 import uuid
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, JSON, String, Text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    JSON,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -54,6 +64,25 @@ class EvaluationRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     primary_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
     estimated_cost_usd_micros: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     usage_detail: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+
+class EvaluationRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One distinct full-evaluation request, so repeated clicks reuse it instead of paying again."""
+
+    __tablename__ = "evaluation_requests"
+    __table_args__ = (UniqueConstraint("user_id", "fingerprint", name="uq_evaluation_requests_user_fp"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # Hash of the session ids and any uploaded booklet/OCR answers.
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    # "pending", "completed" or "failed"
+    status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)
+    report_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class PracticeSessionSet(UUIDPrimaryKeyMixin, TimestampMixin, Base):

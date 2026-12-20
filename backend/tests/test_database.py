@@ -36,6 +36,7 @@ class DatabaseSchemaTest(unittest.TestCase):
             "reports",
             "feedback_messages",
             "pro_passes",
+            "evaluation_requests",
             "evaluation_runs",
             "practice_session_sets",
             "practice_analyses",

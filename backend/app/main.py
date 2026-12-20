@@ -1,6 +1,9 @@
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -17,7 +20,24 @@ from app.core.logging import configure_logging
 from app.database.base import Base
 from app.database.connection import SessionLocal, engine
 import app.database.models  # noqa: F401
+from app.database.models.practice import EvaluationRequest, PracticeAnalysis
 from app.test_engine.service import seed_annotated_stimuli_if_empty
+
+
+def fail_interrupted_jobs(db: Session) -> int:
+    """Background jobs die with the process, so anything still pending at startup will never finish."""
+    now = datetime.now(timezone.utc)
+    message = "The server restarted while this was running. Please submit again; no credit was used."
+    count = 0
+    for model in (EvaluationRequest, PracticeAnalysis):
+        result = db.execute(
+            update(model)
+            .where(model.status == "pending")
+            .values(status="failed", error_message=message, completed_at=now)
+        )
+        count += result.rowcount or 0
+    db.commit()
+    return count
 
 
 def create_app() -> FastAPI:
@@ -29,6 +49,9 @@ def create_app() -> FastAPI:
         seeded = seed_annotated_stimuli_if_empty(db)
         if seeded:
             logger.info("Seeded annotated stimuli on startup: %s", seeded)
+        interrupted = fail_interrupted_jobs(db)
+        if interrupted:
+            logger.warning("Marked %s interrupted evaluation/practice job(s) as failed.", interrupted)
 
     # Hide the schema and interactive docs on the public production host.
     docs_urls = (

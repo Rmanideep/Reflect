@@ -277,6 +277,7 @@ export default function TestRunnerPage() {
   const [chestNo, setChestNo] = useState("");
   const [batchNo, setBatchNo] = useState("");
   const [evaluatingBattery, setEvaluatingBattery] = useState(false);
+  const batterySubmitRef = useRef(false);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [showEscEndPrompt, setShowEscEndPrompt] = useState(false);
   const [evalLockedPrice, setEvalLockedPrice] = useState<number | null>(null);
@@ -621,7 +622,7 @@ export default function TestRunnerPage() {
     };
   }, [isTestLocked]);
 
-  const finalizeSession = useCallback(
+  const finalizeSessionOnce = useCallback(
     async (activeSession: SessionOut) => {
       if (submitting) return;
       setSubmitting(true);
@@ -774,6 +775,21 @@ export default function TestRunnerPage() {
       }
     },
     [isPracticeDisplayOnly, mode, router, submitting, testCode],
+  );
+
+  // State updates land after the next render, so a ref stops a second click in the same frame.
+  const finalizingRef = useRef(false);
+  const finalizeSession = useCallback(
+    async (activeSession: SessionOut) => {
+      if (finalizingRef.current) return;
+      finalizingRef.current = true;
+      try {
+        await finalizeSessionOnce(activeSession);
+      } finally {
+        finalizingRef.current = false;
+      }
+    },
+    [finalizeSessionOnce],
   );
 
   const goToPreviousSequentialItem = useCallback(() => {
@@ -1342,7 +1358,8 @@ export default function TestRunnerPage() {
   }
 
   async function handleRunBatteryEvaluation() {
-    if (evaluatingBattery) return;
+    if (evaluatingBattery || batterySubmitRef.current) return;
+    batterySubmitRef.current = true;
     setEvaluatingBattery(true);
     setError(null);
     try {
@@ -1376,6 +1393,7 @@ export default function TestRunnerPage() {
         err instanceof ApiError ? err.message : "Failed to submit responses.",
       );
       setEvaluatingBattery(false);
+      batterySubmitRef.current = false;
     }
   }
 

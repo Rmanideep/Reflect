@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
@@ -61,6 +61,7 @@ export function PracticeReview({
   const [uploading, setUploading] = useState(false);
   const [uploadNote, setUploadNote] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -174,11 +175,12 @@ export function PracticeReview({
   }
 
   async function handleSubmit() {
-    if (submitting) return;
+    if (submitting || submitRef.current) return;
     if (filled === 0) {
       setError("Add at least one answer before you submit.");
       return;
     }
+    submitRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
@@ -192,6 +194,7 @@ export function PracticeReview({
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not submit your answers.");
       setSubmitting(false);
+      submitRef.current = false;
     }
   }
 
