@@ -80,6 +80,11 @@ def is_pro_active(db: Session, user_id: uuid.UUID) -> bool:
 
 def _legacy_run_count(db: Session, user_id: uuid.UUID) -> int:
     """Full evaluations finished before runs were recorded, one per burst of Report rows."""
+    return len(_legacy_run_starts(db, user_id))
+
+
+def _legacy_run_starts(db: Session, user_id: uuid.UUID) -> list[datetime]:
+    """Start time of each full evaluation finished before runs were recorded."""
     tracked: set[str] = set()
     for report_ids in db.scalars(
         select(EvaluationRun.report_ids).where(EvaluationRun.user_id == user_id)
@@ -94,13 +99,13 @@ def _legacy_run_count(db: Session, user_id: uuid.UUID) -> int:
         ).all()
         if str(report_id) not in tracked
     )
-    runs = 0
+    starts: list[datetime] = []
     previous: datetime | None = None
     for stamp in stamps:
         if previous is None or stamp - previous > _LEGACY_RUN_GAP:
-            runs += 1
+            starts.append(stamp)
         previous = stamp
-    return runs
+    return starts
 
 
 def _choose_funding(ent: "EntitlementOut") -> str | None:
@@ -280,9 +285,16 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
         pro_used += in_flight.count("pro")
         pro_remaining = max(0, pro_pass.full_evaluations_included - pro_used)
 
-    used_evals = (
-        _legacy_run_count(db, user_id)
-        + sum(1 for r in runs if r.funded_by != "pro")
+    reset_at = settings.free_eval_reset_at
+    non_pro_starts = _legacy_run_starts(db, user_id) + [
+        _aware(r.created_at) for r in runs if r.funded_by != "pro"
+    ]
+    used_before_reset = sum(
+        1 for stamp in non_pro_starts if reset_at is not None and stamp is not None and stamp < reset_at
+    )
+    used_since_reset = (
+        len(non_pro_starts)
+        - used_before_reset
         + sum(1 for source in in_flight if source != "pro")
     )
     paid_credits_total = int(
@@ -295,8 +307,9 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
         or 0
     )
 
-    free_remaining = max(0, 1 - used_evals)
-    paid_used = max(0, used_evals - 1)
+    # Before the reset the first evaluation was the free one; paid credits spent then stay spent.
+    free_remaining = max(0, 1 - used_since_reset)
+    paid_used = max(0, used_before_reset - 1) + max(0, used_since_reset - 1)
     paid_remaining = max(0, paid_credits_total - paid_used)
     total_available = pro_remaining + free_remaining + paid_remaining
 
