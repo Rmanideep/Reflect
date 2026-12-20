@@ -11,7 +11,7 @@ from app.core.config import _load_model_config, _load_routing, get_settings
 from app.evaluation_engine.evaluators.tat import TATEvaluator, TATInput
 from app.evaluation_engine.evaluators.wat import WATEvaluator, WATInput
 from app.evaluation_engine.orchestrator import EvaluationOrchestrator
-from app.evaluation_engine.schemas import EvidenceDirection, ResponseInput
+from app.evaluation_engine.schemas import EvidenceDirection, ResponseInput, TestTypeCode
 
 _ROUTED_ENV = {
     "AI_PROVIDER": "openrouter",
@@ -30,8 +30,13 @@ _ROUTED_ENV = {
 def _routing(env: dict[str, str]):
     with mock.patch.dict(os.environ, env, clear=True):
         ai = _load_model_config("AI_")
-        stages, escalation = _load_routing(ai)
+        stages, escalation, _practice = _load_routing(ai)
     return ai, stages, escalation
+
+
+def _practice(env: dict[str, str]):
+    with mock.patch.dict(os.environ, env, clear=True):
+        return _load_routing(_load_model_config("AI_"))[2]
 
 
 class _ScriptedProvider:
@@ -108,6 +113,24 @@ class RoutingConfigTest(unittest.TestCase):
         self.assertEqual(get_escalation_provider(cfg).model, "qwen/qwen4-max")
         no_escalation = dataclasses.replace(cfg, escalation=None)
         self.assertIsNone(get_escalation_provider(no_escalation))
+
+    def test_practice_model_is_separate_and_optional(self) -> None:
+        self.assertIsNone(_practice(_ROUTED_ENV))
+        practice = _practice({**_ROUTED_ENV, "AI_PRACTICE_MODEL": "qwen/qwen4-35b-a3b"})
+        self.assertEqual((practice.provider, practice.model, practice.api_key), ("openrouter", "qwen/qwen4-35b-a3b", "sk-or"))
+
+    def test_practice_evaluators_use_the_practice_model(self) -> None:
+        env = {**_ROUTED_ENV, "AI_PRACTICE_MODEL": "qwen/qwen4-35b-a3b"}
+        ai, stages, escalation = _routing(env)
+        cfg = dataclasses.replace(
+            get_settings(), ai=ai, stage_models=stages, escalation=escalation, practice=_practice(env)
+        )
+        with mock.patch("app.ai.providers.registry.get_settings", return_value=cfg):
+            practice = EvaluationOrchestrator()._build_evaluators(use_ai=True, practice=True)
+            full = EvaluationOrchestrator()._build_evaluators(use_ai=True)
+        self.assertEqual({e.provider.model for e in practice.values()}, {"qwen/qwen4-35b-a3b"})
+        self.assertEqual(full[TestTypeCode.TAT].provider.model, "qwen/qwen4-max")
+        self.assertEqual(practice[TestTypeCode.TAT].escalation_provider.model, "qwen/qwen4-max")
 
 
 class EscalationTest(unittest.TestCase):

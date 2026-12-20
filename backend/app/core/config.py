@@ -139,16 +139,22 @@ def _load_model_config(prefix: str, inherit: ModelConfig | None = None) -> Model
 ROUTED_STAGES: tuple[str, ...] = ("tat", "wat", "srt", "sdt", "synthesis")
 
 
-def _load_routing(ai_model: ModelConfig) -> tuple[dict[str, ModelConfig], ModelConfig | None]:
-    """Per-stage models (unset fields inherit AI_*) and the optional AI_ESCALATION_* model."""
+def _optional_model_config(prefix: str, ai_model: ModelConfig) -> ModelConfig | None:
+    """A model block that exists only when at least one of its variables is set."""
+    is_set = any(key.startswith(prefix) and value.strip() for key, value in os.environ.items())
+    return _load_model_config(prefix, inherit=ai_model) if is_set else None
+
+
+def _load_routing(
+    ai_model: ModelConfig,
+) -> tuple[dict[str, ModelConfig], ModelConfig | None, ModelConfig | None]:
+    """Per-stage models (unset fields inherit AI_*), then the optional escalation and practice models."""
     stages = {
         stage: _load_model_config(f"AI_{stage.upper()}_", inherit=ai_model) for stage in ROUTED_STAGES
     }
-    has_escalation = any(
-        key.startswith("AI_ESCALATION_") and value.strip() for key, value in os.environ.items()
-    )
-    escalation = _load_model_config("AI_ESCALATION_", inherit=ai_model) if has_escalation else None
-    return stages, escalation
+    escalation = _optional_model_config("AI_ESCALATION_", ai_model)
+    practice = _optional_model_config("AI_PRACTICE_", ai_model)
+    return stages, escalation, practice
 
 
 @dataclass(frozen=True)
@@ -171,6 +177,7 @@ class Settings:
     ocr: ModelConfig
     stage_models: dict[str, ModelConfig]
     escalation: ModelConfig | None
+    practice: ModelConfig | None
     smtp_host: str | None
     smtp_port: int
     smtp_user: str | None
@@ -203,7 +210,7 @@ def get_settings() -> Settings:
 
     ai_model = _load_model_config("AI_")
     ocr_model = _load_model_config("OCR_", inherit=ai_model)
-    stage_models, escalation_model = _load_routing(ai_model)
+    stage_models, escalation_model, practice_model = _load_routing(ai_model)
 
     return Settings(
         app_name=os.getenv("APP_NAME", "Reflect API"),
@@ -225,6 +232,7 @@ def get_settings() -> Settings:
         ocr=ocr_model,
         stage_models=stage_models,
         escalation=escalation_model,
+        practice=practice_model,
         smtp_host=os.getenv("SMTP_HOST", "").strip() or None,
         smtp_port=int(os.getenv("SMTP_PORT", "587")),
         smtp_user=os.getenv("SMTP_USER", "").strip() or None,

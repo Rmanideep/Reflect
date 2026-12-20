@@ -118,7 +118,7 @@ def _evaluate(
 ) -> tuple[EvaluatorOutput, bool]:
     code = TestTypeCode(test_type)
     try:
-        evaluator = EvaluationOrchestrator()._build_evaluators(use_ai=use_ai)[code]
+        evaluator = EvaluationOrchestrator()._build_evaluators(use_ai=use_ai, practice=True)[code]
         return evaluator.evaluate(session_id=session_id, responses=responses, use_ai=use_ai), use_ai
     except LLMProviderError as exc:
         if not use_ai:

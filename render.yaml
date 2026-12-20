@@ -33,7 +33,11 @@ services:
         sync: false
       - key: AI_SRT_MODEL
         sync: false
+      - key: AI_PRACTICE_MODEL
+        sync: false
       - key: AI_ESCALATION_MODEL
+        sync: false
+      - key: OCR_FALLBACK_MODELS
         sync: false
       - key: OCR_PROVIDER
         sync: false

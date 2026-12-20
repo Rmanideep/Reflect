@@ -7,7 +7,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProvider
-from app.ai.providers.registry import get_escalation_provider, get_stage_provider
+from app.ai.providers.registry import (
+    get_escalation_provider,
+    get_practice_provider,
+    get_stage_provider,
+)
 from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
 from app.database.models.identity import CandidateProfile, PIQProfile
 from app.evaluation_engine.critical_review import CriticalReviewAgent
@@ -52,7 +56,9 @@ class EvaluationOrchestrator:
     def _escalation(self) -> LLMProvider | None:
         return None if self._provider is not None else get_escalation_provider()
 
-    def _build_evaluators(self, use_ai: bool) -> dict[TestTypeCode, BaseTestEvaluator]:
+    def _build_evaluators(
+        self, use_ai: bool, practice: bool = False
+    ) -> dict[TestTypeCode, BaseTestEvaluator]:
         classes: dict[TestTypeCode, type[BaseTestEvaluator]] = {
             TestTypeCode.TAT: TATEvaluator,
             TestTypeCode.WAT: WATEvaluator,
@@ -62,9 +68,12 @@ class EvaluationOrchestrator:
         if not use_ai:
             return {code: cls() for code, cls in classes.items()}
         escalation = self._escalation()
+        practice_provider = (
+            get_practice_provider() if practice and self._provider is None else None
+        )
         return {
             code: cls(
-                provider=self._stage_provider(code.value.lower()),
+                provider=practice_provider or self._stage_provider(code.value.lower()),
                 escalation_provider=escalation,
             )
             for code, cls in classes.items()

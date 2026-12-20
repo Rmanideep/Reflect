@@ -43,8 +43,7 @@ def _env_override(cleaned_model: str) -> ModelRates | None:
 
     settings = get_settings()
     configs = [settings.ai, settings.ocr, *settings.stage_models.values()]
-    if settings.escalation is not None:
-        configs.append(settings.escalation)
+    configs.extend(cfg for cfg in (settings.escalation, settings.practice) if cfg is not None)
     for cfg in configs:
         configured = (cfg.model or "").strip().lower()
         if not configured or not cleaned_model.startswith(configured):
