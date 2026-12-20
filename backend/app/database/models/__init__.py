@@ -8,7 +8,13 @@ from app.database.models.identity import (
     PIQProfile,
     User,
 )
-from app.database.models.practice import EvaluationRun, PracticeAnalysis, PracticeSessionSet, ProPass
+from app.database.models.practice import (
+    EvaluationRequest,
+    EvaluationRun,
+    PracticeAnalysis,
+    PracticeSessionSet,
+    ProPass,
+)
 from app.database.models.test_engine import (
     CandidateResponse,
     TestContent,
@@ -21,6 +27,7 @@ __all__ = [
     "CandidateProfile",
     "CandidateResponse",
     "Evaluation",
+    "EvaluationRequest",
     "EvaluationRun",
     "FeedbackMessage",
     "EvidenceItem",
