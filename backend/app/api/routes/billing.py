@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.routes.phone_auth import require_verified_phone, user_has_verified_phone
+from app.api.routes.phone_auth import user_has_verified_phone
 from app.core.config import get_settings
 from app.core.security import get_current_user
 from app.database.connection import get_db
@@ -118,8 +118,6 @@ def reserve_in_flight_credit(db: Session, user_id: uuid.UUID, price_inr: int) ->
     with _CREDIT_LOCK:
         ent = compute_entitlement(db, user_id)
         funded_by = _choose_funding(ent)
-        if funded_by == "free":
-            require_verified_phone(db, user_id, "starting your free evaluation")
         if funded_by is None:
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
