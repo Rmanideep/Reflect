@@ -9,7 +9,6 @@ from app.api.routes.billing import router as billing_router
 from app.api.routes.evaluations import router as evaluations_router
 from app.api.routes.ocr import router as ocr_router
 from app.api.routes.piq import router as piq_router
-from app.api.routes.phone_auth import router as phone_auth_router
 from app.api.routes.practice import router as practice_router
 from app.api.routes.reports import router as reports_router
 from app.api.routes.test_engine import router as test_engine_router
@@ -84,7 +83,6 @@ def create_app() -> FastAPI:
         return {"status": "healthy"}
 
     application.include_router(auth_router)
-    application.include_router(phone_auth_router)
     application.include_router(billing_router)
     application.include_router(piq_router)
     application.include_router(test_engine_router)

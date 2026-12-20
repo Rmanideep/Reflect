@@ -15,7 +15,6 @@ export interface BillingEntitlement {
   pro_pass_days: number;
   pro_full_evaluations_per_pass: number;
   pro_full_evaluations_remaining: number;
-  phone_verified: boolean;
 }
 
 export type CheckoutProduct = "credit" | "pro";

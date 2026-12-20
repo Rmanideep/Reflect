@@ -7,7 +7,6 @@ from app.database.models.identity import (
     FeedbackMessage,
     PIQProfile,
     User,
-    UserPhone,
 )
 from app.database.models.practice import EvaluationRun, PracticeAnalysis, PracticeSessionSet, ProPass
 from app.database.models.test_engine import (
@@ -36,5 +35,4 @@ __all__ = [
     "TestSessionItem",
     "TestType",
     "User",
-    "UserPhone",
 ]
