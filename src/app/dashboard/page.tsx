@@ -490,10 +490,20 @@ export default function DashboardPage() {
 
   async function handleDownloadPdf(reportId: string) {
     const token = getStoredToken();
-    const res = await fetch(`${API_BASE}/api/v1/reports/${reportId}/pdf`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    });
-    if (!res.ok) return;
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}/api/v1/reports/${reportId}/pdf`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+    } catch {
+      window.alert("Couldn't download the PDF. Check your connection and try again.");
+      return;
+    }
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      window.alert(body?.detail || "Couldn't download the PDF. Please try again in a moment.");
+      return;
+    }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

@@ -29,37 +29,85 @@ export function setStoredToken(token: string | null): void {
   }
 }
 
+export const AUTH_EXPIRED_EVENT = "reflect:auth-expired";
+
+// The free Render instance can take about a minute to wake, so normal calls get headroom.
+const DEFAULT_TIMEOUT_MS = 75_000;
+
+type ApiFetchOptions = RequestInit & { timeoutMs?: number };
+
+function errorDetail(data: unknown): string | null {
+  if (typeof data !== "object" || data === null || !("detail" in data)) return null;
+  const detail = (data as { detail: unknown }).detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((entry) =>
+        typeof entry === "object" && entry !== null && "msg" in entry
+          ? String((entry as { msg: unknown }).msg)
+          : null,
+      )
+      .filter(Boolean);
+    if (messages.length) return messages.join(" ");
+  }
+  return null;
+}
+
 export async function apiFetch<T>(
   path: string,
-  options: RequestInit = {},
+  options: ApiFetchOptions = {},
 ): Promise<T> {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...init } = options;
   const token = getStoredToken();
-  const headers = new Headers(options.headers);
-  if (!headers.has("Content-Type") && options.body) {
+  const headers = new Headers(init.headers);
+  if (!headers.has("Content-Type") && init.body) {
     headers.set("Content-Type", "application/json");
   }
   if (token && !headers.has("Authorization")) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const callerSignal = init.signal;
+  const forwardAbort = () => controller.abort();
+  if (callerSignal?.aborted) controller.abort();
+  callerSignal?.addEventListener("abort", forwardAbort, { once: true });
+
   let response: Response;
+  let text: string;
   try {
     response = await fetch(`${API_BASE}${path}`, {
-      ...options,
+      ...init,
       headers,
+      signal: controller.signal,
     });
-  } catch {
+    text = response.status === 204 ? "" : await response.text();
+  } catch (err) {
+    if (timedOut) {
+      throw new ApiError(
+        "The server is taking too long to respond. Please check your connection and try again.",
+        0,
+      );
+    }
+    if (callerSignal?.aborted) throw err;
     throw new ApiError(
-      "Unable to reach the Reflect backend. Ensure the API rewrite is configured.",
+      "We couldn't reach Reflect. Check your internet connection and try again.",
       0,
     );
+  } finally {
+    clearTimeout(timer);
+    callerSignal?.removeEventListener("abort", forwardAbort);
   }
 
   if (response.status === 204) {
     return undefined as T;
   }
 
-  const text = await response.text();
   let data: unknown = null;
   if (text) {
     try {
@@ -70,13 +118,17 @@ export async function apiFetch<T>(
   }
 
   if (!response.ok) {
+    if (response.status === 401 && token && typeof window !== "undefined") {
+      setStoredToken(null);
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    }
     const detail =
-      typeof data === "object" &&
-      data !== null &&
-      "detail" in data &&
-      typeof (data as { detail: unknown }).detail === "string"
-        ? (data as { detail: string }).detail
-        : `Request failed with status ${response.status}`;
+      errorDetail(data) ??
+      (response.status === 401
+        ? "Your session has expired. Please sign in again."
+        : response.status >= 502 && response.status <= 504
+          ? "The server is waking up or busy. Please try again in a moment."
+          : `Something went wrong (error ${response.status}). Please try again.`);
     throw new ApiError(detail, response.status);
   }
 

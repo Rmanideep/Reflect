@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.auth import router as auth_router
@@ -18,7 +19,8 @@ from app.api.routes.test_engine import router as test_engine_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.database.base import Base
-from app.database.connection import SessionLocal, engine
+from app.database.connection import SessionLocal, check_database_connection, engine
+from app.database.schema_sync import add_missing_columns
 import app.database.models  # noqa: F401
 from app.database.models.practice import EvaluationRequest, PracticeAnalysis
 from app.test_engine.service import seed_annotated_stimuli_if_empty
@@ -45,6 +47,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     logger = configure_logging(settings.log_level)
     Base.metadata.create_all(bind=engine)
+    add_missing_columns(engine)
     with SessionLocal() as db:
         seeded = seed_annotated_stimuli_if_empty(db)
         if seeded:
@@ -102,8 +105,13 @@ def create_app() -> FastAPI:
         }
 
     @application.get("/health", tags=["System"])
-    def health_check() -> dict[str, str]:
-        return {"status": "healthy"}
+    def health_check() -> JSONResponse:
+        try:
+            check_database_connection()
+        except Exception:
+            logger.exception("Health check could not reach the database")
+            return JSONResponse(status_code=503, content={"status": "unhealthy", "database": "unreachable"})
+        return JSONResponse(content={"status": "healthy", "database": "ok"})
 
     application.include_router(auth_router)
     application.include_router(billing_router)

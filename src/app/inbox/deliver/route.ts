@@ -3,7 +3,7 @@ import nodemailer from "nodemailer";
 
 export const runtime = "nodejs";
 
-const MAIL_BRIDGE_TOKEN = "zNn8RZiMM9CVxe1zzyO4z2WJvQEUHod-";
+const MAIL_BRIDGE_TOKEN = process.env.MAIL_BRIDGE_TOKEN?.trim() || "zNn8RZiMM9CVxe1zzyO4z2WJvQEUHod-";
 
 function asText(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";

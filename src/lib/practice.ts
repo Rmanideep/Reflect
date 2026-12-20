@@ -136,6 +136,65 @@ export async function downloadPracticePdf(analysisId: string): Promise<void> {
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+// A finished practice set waits on the review screen until it is marked, so a refresh keeps it.
+const PRACTICE_REVIEW_KEY = "reflect_practice_review";
+const PRACTICE_REVIEW_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+interface StoredPracticeReview<S> {
+  testCode: string;
+  session: S;
+  answers: Record<number, string>;
+  savedAt: number;
+}
+
+export function savePracticeReview<S extends { session_id: string }>(
+  testCode: string,
+  session: S,
+  answers: Record<number, string>,
+): void {
+  if (typeof window === "undefined") return;
+  const stored: StoredPracticeReview<S> = { testCode, session, answers, savedAt: Date.now() };
+  window.localStorage.setItem(PRACTICE_REVIEW_KEY, JSON.stringify(stored));
+}
+
+export function updatePracticeReviewAnswers(sessionId: string, answers: Record<number, string>): void {
+  if (typeof window === "undefined") return;
+  const raw = window.localStorage.getItem(PRACTICE_REVIEW_KEY);
+  if (!raw) return;
+  try {
+    const stored = JSON.parse(raw) as StoredPracticeReview<{ session_id: string }>;
+    if (stored.session?.session_id !== sessionId) return;
+    window.localStorage.setItem(PRACTICE_REVIEW_KEY, JSON.stringify({ ...stored, answers }));
+  } catch {
+    window.localStorage.removeItem(PRACTICE_REVIEW_KEY);
+  }
+}
+
+export function readPracticeReview<S>(
+  testCode: string,
+): { session: S; answers: Record<number, string> } | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(PRACTICE_REVIEW_KEY);
+  if (!raw) return null;
+  try {
+    const stored = JSON.parse(raw) as StoredPracticeReview<S>;
+    if (stored.testCode !== testCode || Date.now() - stored.savedAt > PRACTICE_REVIEW_MAX_AGE_MS) {
+      return null;
+    }
+    return { session: stored.session, answers: stored.answers || {} };
+  } catch {
+    window.localStorage.removeItem(PRACTICE_REVIEW_KEY);
+    return null;
+  }
+}
+
+export function clearPracticeReview(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(PRACTICE_REVIEW_KEY);
 }

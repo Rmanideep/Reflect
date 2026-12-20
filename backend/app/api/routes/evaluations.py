@@ -80,10 +80,12 @@ def _run_with_optional_fallback(
     try:
         report = orchestrator.run(request, db=db)
     except LLMProviderError as exc:
-        if not (request.use_ai and fallback_to_deterministic):
+        # A paid run must not be charged for the rule-based baseline; the user retries instead.
+        if reservation is not None or not (request.use_ai and fallback_to_deterministic):
+            logger.warning("AI evaluation failed: %s", exc)
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=str(exc),
+                detail=_AI_UNAVAILABLE_MESSAGE,
             ) from exc
         logger.warning("AI evaluation failed (%s); falling back to deterministic baseline.", exc)
         orchestrator = EvaluationOrchestrator()
@@ -134,6 +136,10 @@ def _require_evaluation_credit(db: Session, user_id: uuid.UUID) -> CreditReserva
 _RUNNING_MESSAGE = (
     "This evaluation is already running. Your report will appear under Reports "
     "and we will email you when it is ready."
+)
+_AI_UNAVAILABLE_MESSAGE = (
+    "The AI evaluator is busy right now, so your evaluation did not run and no credit was used. "
+    "Please try again in a few minutes."
 )
 _DONE_MESSAGE = "This evaluation is already done, so no new credit was used. Open it under Reports."
 
@@ -206,7 +212,12 @@ def _finish_request(
             row.error_message = None
         else:
             row.status = "failed"
-            row.error_message = str(getattr(error, "detail", None) or error)[:500]
+            detail = error.detail if isinstance(error, HTTPException) else None
+            row.error_message = (
+                str(detail)[:500]
+                if detail
+                else "Something went wrong while marking your evaluation, so no credit was used. Please try again."
+            )
         row.completed_at = datetime.now(timezone.utc)
         db.commit()
     except Exception:  # pragma: no cover - status bookkeeping must never hide the real result
@@ -308,6 +319,35 @@ def _run_battery_background(
             finally:
                 release_in_flight_credit(reservation)
                 gc.collect()
+
+
+class EvaluationStatusOut(BaseModel):
+    status: str
+    report_id: str | None = None
+    message: str | None = None
+    submitted_at: datetime | None = None
+
+
+@router.get("/latest-status", response_model=EvaluationStatusOut | None)
+def latest_evaluation_status(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> EvaluationStatusOut | None:
+    """Most recent full evaluation request, so the UI can show running / ready / failed."""
+    row = db.scalar(
+        select(EvaluationRequest)
+        .where(EvaluationRequest.user_id == current_user.id)
+        .order_by(EvaluationRequest.updated_at.desc())
+        .limit(1)
+    )
+    if row is None:
+        return None
+    return EvaluationStatusOut(
+        status=row.status,
+        report_id=row.report_id,
+        message=row.error_message if row.status == "failed" else None,
+        submitted_at=row.created_at,
+    )
 
 
 @router.post("/battery")

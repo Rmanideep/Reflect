@@ -99,3 +99,18 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     reflection_prompts: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
 
     evaluation: Mapped["Evaluation"] = relationship(back_populates="report")
+
+
+class ReportDetail(TimestampMixin, Base):
+    """Booklet highlights, OLQ recurrence and the personality overview for one report.
+
+    Kept in Postgres because the host's local disk is wiped on every restart.
+    """
+
+    __tablename__ = "report_details"
+
+    report_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("reports.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    data: Mapped[dict] = mapped_column(JSON, nullable=False)

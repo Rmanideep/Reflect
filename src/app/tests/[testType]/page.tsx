@@ -6,12 +6,18 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Clock, Printer, Upload, Volume2, X } from "lucide-react";
 import { DashboardNav } from "@/components/DashboardNav";
 import { EditableAnswerBooklet } from "@/components/EditableAnswerBooklet";
+import { EvaluationJobStatus, PENDING_SUBMISSION_KEY } from "@/components/EvaluationJobStatus";
 import { Logo } from "@/components/Logo";
 import { PracticeReview } from "@/components/PracticeReview";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { CUSTOM_COUNT_RANGE } from "@/lib/practice";
+import {
+  CUSTOM_COUNT_RANGE,
+  clearPracticeReview,
+  readPracticeReview,
+  savePracticeReview,
+} from "@/lib/practice";
 
 type ValidTest = "TAT" | "WAT" | "SRT" | "SDT";
 
@@ -423,6 +429,14 @@ export default function TestRunnerPage() {
         }
       }
     }
+    if (mode !== "evaluation" && testCode) {
+      const savedReview = readPracticeReview<SessionOut>(testCode);
+      if (savedReview) {
+        setEnded(true);
+        setPracticeReview(savedReview);
+        return;
+      }
+    }
     if (testCode) {
       const rawBreak = window.localStorage.getItem(`reflect_eval_active_break_${testCode}`);
       if (rawBreak) {
@@ -571,6 +585,16 @@ export default function TestRunnerPage() {
     router.push(mode === "evaluation" ? "/evaluation" : "/practice");
   }, [clearAllEvaluationState, clearPersistedSession, mode, router]);
 
+  // All four sessions are already saved on the server here, so leaving must not discard them.
+  const handleLeaveOcrStep = useCallback(() => {
+    setEnded(true);
+    setShowOcrStep(false);
+    if (typeof document !== "undefined" && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    }
+    router.push("/evaluation");
+  }, [router]);
+
   // Show "End Test" prompt when exiting fullscreen (evaluation) or pressing Escape during an active test
   useEffect(() => {
     if (!session || ended || submittedNotice) return;
@@ -622,6 +646,9 @@ export default function TestRunnerPage() {
     };
   }, [isTestLocked]);
 
+  const advancedKeyRef = useRef<string | null>(null);
+  const pendingSavesRef = useRef<Promise<unknown>[]>([]);
+
   const finalizeSessionOnce = useCallback(
     async (activeSession: SessionOut) => {
       if (submitting) return;
@@ -642,25 +669,29 @@ export default function TestRunnerPage() {
           void document.exitFullscreen().catch(() => {});
         }
         setPracticeReview({ session: activeSession, answers: typed });
+        if (testCode) savePracticeReview(testCode, activeSession, typed);
         setSubmitting(false);
         return;
       }
 
       try {
-        for (const item of activeSession.items) {
-          const text = (answersRef.current[item.session_item_id] || "").trim();
-          if (text) {
-            await apiFetch(
-              `/api/v1/test-engine/sessions/${activeSession.session_id}/responses`,
-              {
+        await Promise.allSettled(pendingSavesRef.current);
+        pendingSavesRef.current = [];
+        const answered = activeSession.items.filter((item) =>
+          (answersRef.current[item.session_item_id] || "").trim(),
+        );
+        for (let start = 0; start < answered.length; start += 6) {
+          await Promise.all(
+            answered.slice(start, start + 6).map((item) =>
+              apiFetch(`/api/v1/test-engine/sessions/${activeSession.session_id}/responses`, {
                 method: "POST",
                 body: JSON.stringify({
                   session_item_id: item.session_item_id,
-                  response_text: text,
+                  response_text: (answersRef.current[item.session_item_id] || "").trim(),
                 }),
-              },
-            );
-          }
+              }),
+            ),
+          );
         }
 
         await apiFetch(
@@ -753,7 +784,7 @@ export default function TestRunnerPage() {
             body: JSON.stringify({
               session_ids: sessionIds,
               use_ai: true,
-              fallback_to_deterministic: true,
+              async_mode: true,
             }),
           },
         );
@@ -761,12 +792,7 @@ export default function TestRunnerPage() {
         if (typeof window !== "undefined") {
           window.localStorage.removeItem(batteryKey);
         }
-
-        if (evalRes.report_id) {
-          router.push(`/reports/${evalRes.report_id}`);
-        } else {
-          router.push("/reports");
-        }
+        router.push(evalRes.report_id ? `/reports/${evalRes.report_id}` : "/reports");
       } catch (err) {
         setError(
           err instanceof ApiError ? err.message : "Failed to complete session.",
@@ -800,6 +826,7 @@ export default function TestRunnerPage() {
       return;
     }
     if (currentIndex <= 0) return;
+    advancedKeyRef.current = null;
     playTransitionTone();
     setTatPhase(testCode === "TAT" ? "write" : "picture");
     setCurrentIndex((prev) => Math.max(0, prev - 1));
@@ -817,31 +844,32 @@ export default function TestRunnerPage() {
         return;
       }
 
-      if (!isPracticeDisplayOnly) {
+      const isLast = idx >= activeSession.items.length - 1;
+      // A second timer tick can fire before the index update renders; it must not skip an item.
+      const advanceKey = `${activeSession.session_id}:${idx}`;
+      if (!isLast) {
+        if (advancedKeyRef.current === advanceKey) return;
+        advancedKeyRef.current = advanceKey;
+      }
+      if (!isPracticeDisplayOnly && !isLast) {
         const text = (answersRef.current[item.session_item_id] || "").trim();
         if (text) {
-          try {
-            await apiFetch(
-              `/api/v1/test-engine/sessions/${activeSession.session_id}/responses`,
-              {
-                method: "POST",
-                body: JSON.stringify({
-                  session_item_id: item.session_item_id,
-                  response_text: text,
-                  response_duration_seconds: elapsedSeconds,
-                }),
-              },
-            );
-          } catch (err) {
-            setError(
-              err instanceof ApiError ? err.message : "Failed to save response.",
-            );
-            return;
-          }
+          // The timer must not wait on the network; the final submit re-sends every answer.
+          const save = apiFetch(
+            `/api/v1/test-engine/sessions/${activeSession.session_id}/responses`,
+            {
+              method: "POST",
+              body: JSON.stringify({
+                session_item_id: item.session_item_id,
+                response_text: text,
+                response_duration_seconds: elapsedSeconds,
+              }),
+            },
+          ).catch(() => undefined);
+          pendingSavesRef.current.push(save);
         }
       }
 
-      const isLast = idx >= activeSession.items.length - 1;
       if (!isLast) {
         playTransitionTone();
         const now = Date.now();
@@ -1069,6 +1097,7 @@ export default function TestRunnerPage() {
     ) {
       void document.documentElement.requestFullscreen().catch(() => {});
     }
+    clearPracticeReview();
     try {
       const created = await apiFetch<SessionOut>("/api/v1/test-engine/sessions", {
         method: "POST",
@@ -1215,6 +1244,11 @@ export default function TestRunnerPage() {
   }
 
   async function handleFullBookletPdfUpload(file: File) {
+    if (bookletUploading) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setError("That PDF is larger than 25 MB. Scan at a lower resolution or in black and white, then upload again.");
+      return;
+    }
     setBookletUploading(true);
     setError(null);
     try {
@@ -1268,6 +1302,7 @@ export default function TestRunnerPage() {
         SDT: {},
       };
       let totalPages = 0;
+      let unreadablePages: number[] = [];
 
       if (res.body) {
         const reader = res.body.getReader();
@@ -1291,7 +1326,13 @@ export default function TestRunnerPage() {
               total_pages?: number;
               section?: ValidTest;
               items?: Record<string, string>;
+              done?: boolean;
+              unreadable_pages?: number[];
             };
+            if (event.done) {
+              unreadablePages = event.unreadable_pages ?? [];
+              continue;
+            }
             if (event.status === "queued") {
               setBookletMeta(
                 "High traffic — you are in the OCR queue. Please keep this page open; your test is safe and will process automatically...",
@@ -1337,7 +1378,9 @@ export default function TestRunnerPage() {
       }
 
       setBookletMeta(
-        `Extracted ${totalPages} page(s). Please review and fix any spelling mistakes below before submitting.`,
+        unreadablePages.length > 0
+          ? `Extracted ${totalPages} page(s), but we couldn't read page(s) ${unreadablePages.join(", ")}. Type those answers in the boxes below, then review the rest before submitting.`
+          : `Extracted ${totalPages} page(s). Please review and fix any spelling mistakes below before submitting.`,
       );
       if (typeof window !== "undefined") {
         window.localStorage.setItem(
@@ -1368,25 +1411,23 @@ export default function TestRunnerPage() {
         const val = (ocrTexts[code] || "").trim();
         if (val) supplements[code] = val;
       }
+      const body = JSON.stringify({
+        session_ids: ocrSessionIds,
+        ocr_supplements: supplements,
+        booklet_responses: bookletResponses,
+        use_ai: true,
+        async_mode: true,
+      });
+      window.localStorage.setItem(PENDING_SUBMISSION_KEY, body);
       const evalRes = await apiFetch<{ status?: string; message?: string; report_id?: string }>(
         "/api/v1/evaluations/battery",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            session_ids: ocrSessionIds,
-            ocr_supplements: supplements,
-            booklet_responses: bookletResponses,
-            use_ai: true,
-            fallback_to_deterministic: true,
-            async_mode: true,
-          }),
-        },
+        { method: "POST", body },
       );
       clearAllEvaluationState();
       setShowOcrStep(false);
       setSubmittedNotice(
         evalRes.message ||
-          `Responses submitted. Your report will be ready soon — we will notify you through email (${user?.email || "your registered email"}) and you can check it anytime under Reports.`,
+          `Responses submitted. We will email you at ${user?.email || "your registered email"} when the report is ready, and you can open it anytime under Evaluations.`,
       );
     } catch (err) {
       setError(
@@ -1412,6 +1453,9 @@ export default function TestRunnerPage() {
             <p className="mt-3 text-sm leading-relaxed text-muted">
               {submittedNotice}
             </p>
+            <div className="mt-6">
+              <EvaluationJobStatus variant="submitted" />
+            </div>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/reports"
@@ -1448,11 +1492,12 @@ export default function TestRunnerPage() {
           </span>
           <button
             type="button"
-            onClick={handleEndTest}
+            onClick={handleLeaveOcrStep}
+            title="All four tests are saved. Resume from the Evaluation page to submit."
             className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
-            End Test
+            Save &amp; exit
           </button>
         </header>
         <main className="mx-auto w-full max-w-[210mm] flex-1 px-4 py-10 sm:px-0 print:max-w-none print:px-0 print:py-0">

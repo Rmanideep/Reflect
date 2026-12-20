@@ -70,6 +70,15 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [consentAccepted, setConsentAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [slowSubmit, setSlowSubmit] = useState(false);
+  useEffect(() => {
+    if (!submitting) return;
+    const timer = window.setTimeout(() => setSlowSubmit(true), 5000);
+    return () => {
+      window.clearTimeout(timer);
+      setSlowSubmit(false);
+    };
+  }, [submitting]);
   const [error, setError] = useState<string | null>(null);
   const [forgotStep, setForgotStep] = useState<"none" | "request" | "reset">("none");
   const [resetCode, setResetCode] = useState("");
@@ -618,6 +627,11 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 ? "Sign in"
                 : "Create account"}
           </button>
+          {submitting && slowSubmit ? (
+            <p role="status" className="mt-2 text-center text-xs text-muted">
+              Waking the server. The first sign-in can take up to a minute.
+            </p>
+          ) : null}
         </form>
         )}
 

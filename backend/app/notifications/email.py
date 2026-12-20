@@ -1,3 +1,4 @@
+import os
 from email.message import EmailMessage
 from html import escape
 import json
@@ -12,7 +13,7 @@ logger = logging.getLogger(__name__)
 # Render's free plan cannot open Gmail's mail ports. Production mail is handed
 # to the website over HTTPS, and the website sends it.
 _MAIL_BRIDGE_URL = "https://www.reflectssb.in/inbox/deliver"
-_MAIL_BRIDGE_TOKEN = "zNn8RZiMM9CVxe1zzyO4z2WJvQEUHod-"
+_MAIL_BRIDGE_TOKEN = os.getenv("MAIL_BRIDGE_TOKEN", "").strip() or "zNn8RZiMM9CVxe1zzyO4z2WJvQEUHod-"
 
 
 def _app_password(raw: str | None) -> str:

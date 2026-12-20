@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -26,6 +26,8 @@ from app.database.models.practice import EvaluationRun, ProPass
 router = APIRouter(prefix="/api/v1/billing", tags=["Billing"])
 
 _CREDIT_LOCK = threading.Lock()
+# Browser verification and the Razorpay webhook can arrive together for one payment.
+_PAYMENT_LOCK = threading.Lock()
 # user_id -> funding sources ("pro" / "free" / "paid") of evaluations still running.
 _IN_FLIGHT_EVALS: dict[uuid.UUID, list[str]] = {}
 # Per-test Report rows written by one pre-EvaluationRun battery land within this window.
@@ -480,13 +482,22 @@ def verify_payment(
         )
     if order.status == "paid":
         return compute_entitlement(db, current_user.id)
-
-    order.razorpay_payment_id = _check_payment(order.razorpay_order_id, order.is_sandbox, payload)
-    order.status = "paid"
-    order.paid_at = datetime.now(timezone.utc)
-    db.commit()
+    payment_id = _check_payment(order.razorpay_order_id, order.is_sandbox, payload)
+    with _PAYMENT_LOCK:
+        db.refresh(order)
+        _mark_order_paid(order, payment_id)
+        db.commit()
 
     return compute_entitlement(db, current_user.id)
+
+
+def _mark_order_paid(order: PaymentOrder, payment_id: str | None) -> bool:
+    if order.status == "paid":
+        return False
+    order.razorpay_payment_id = payment_id
+    order.status = "paid"
+    order.paid_at = datetime.now(timezone.utc)
+    return True
 
 
 def _activate_pro_pass(db: Session, pro_pass: ProPass, now: datetime | None = None) -> None:
@@ -549,10 +560,59 @@ def verify_pro_payment(
     if pro_pass is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pro order not found.")
     if pro_pass.status != "paid":
-        pro_pass.razorpay_payment_id = _check_payment(pro_pass.razorpay_order_id, pro_pass.is_sandbox, payload)
-        _activate_pro_pass(db, pro_pass)
-        db.commit()
+        payment_id = _check_payment(pro_pass.razorpay_order_id, pro_pass.is_sandbox, payload)
+        with _PAYMENT_LOCK:
+            db.refresh(pro_pass)
+            if pro_pass.status != "paid":
+                pro_pass.razorpay_payment_id = payment_id
+                _activate_pro_pass(db, pro_pass)
+                db.commit()
     return compute_entitlement(db, current_user.id)
+
+
+@router.post("/razorpay/webhook")
+async def razorpay_webhook(
+    request: Request,
+    x_razorpay_signature: str | None = Header(default=None, alias="X-Razorpay-Signature"),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Credit a payment Razorpay captured even if the browser never confirmed it."""
+    settings = get_settings()
+    if not settings.razorpay_webhook_secret:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Webhook not configured.")
+    body = await request.body()
+    expected = hmac.new(settings.razorpay_webhook_secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    if not x_razorpay_signature or not hmac.compare_digest(expected, x_razorpay_signature):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid webhook signature.")
+
+    try:
+        event = json.loads(body)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid webhook body.")
+    if event.get("event") not in {"payment.captured", "order.paid"}:
+        return {"status": "ignored"}
+    payment = ((event.get("payload") or {}).get("payment") or {}).get("entity") or {}
+    order_id = payment.get("order_id") or (
+        ((event.get("payload") or {}).get("order") or {}).get("entity") or {}
+    ).get("id")
+    if not order_id:
+        return {"status": "ignored"}
+    payment_id = payment.get("id")
+
+    with _PAYMENT_LOCK:
+        order = db.scalar(select(PaymentOrder).where(PaymentOrder.razorpay_order_id == order_id))
+        if order is not None:
+            _mark_order_paid(order, payment_id)
+            db.commit()
+            return {"status": "ok"}
+        pro_pass = db.scalar(select(ProPass).where(ProPass.razorpay_order_id == order_id))
+        if pro_pass is not None:
+            if pro_pass.status != "paid":
+                pro_pass.razorpay_payment_id = payment_id
+                _activate_pro_pass(db, pro_pass)
+                db.commit()
+            return {"status": "ok"}
+    return {"status": "unknown_order"}
 
 
 @router.post("/admin/grant-credits", response_model=AdminGrantCreditsOut)

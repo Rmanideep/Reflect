@@ -16,6 +16,12 @@ class OCREngineError(RuntimeError):
     """Raised when no OCR backend is able to extract text from an uploaded sheet."""
 
 
+_UNREADABLE_MESSAGE = (
+    "We couldn't read any text from this upload. Try a clearer, well-lit photo or scan, "
+    "or type your answers in the boxes instead."
+)
+
+
 def _vision_engine_label() -> str:
     return f"{get_settings().ocr.provider}_vision"
 
@@ -263,6 +269,7 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
     tat_seen_max = 0
     previous_section: str | None = None
     total_pages = len(doc)
+    unreadable_pages: list[int] = []
 
     for idx, page in enumerate(doc, start=1):
         pix = page.get_pixmap(dpi=180)
@@ -340,6 +347,8 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
                         tat_seen_max = max(tat_seen_max, int(k))
 
         previous_section = resolved_section
+        if not filtered_items:
+            unreadable_pages.append(idx)
         yield {
             "page": idx,
             "total_pages": total_pages,
@@ -347,6 +356,10 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
             "items": filtered_items,
             "engine": page_engine,
         }
+
+    if len(unreadable_pages) == total_pages:
+        raise OCREngineError(_UNREADABLE_MESSAGE)
+    yield {"done": True, "total_pages": total_pages, "unreadable_pages": unreadable_pages}
 
 
 def extract_text_from_pdf(
@@ -383,7 +396,7 @@ def extract_text_from_pdf(
                 page_texts.append(txt)
 
     if not page_texts:
-        raise OCREngineError("Could not extract any text from the uploaded PDF.")
+        raise OCREngineError(_UNREADABLE_MESSAGE)
 
     engine = engines_used[0] if engines_used else _vision_engine_label()
     return {
@@ -525,6 +538,8 @@ def extract_text_from_image(
 
     try:
         text = _extract_with_tesseract(image_bytes, suffix=suffix)
-        return {"extracted_text": text, "engine": "tesseract"}
     except (OSError, subprocess.SubprocessError, OCREngineError) as exc:
-        raise OCREngineError(f"OCR extraction failed: {exc}") from exc
+        raise OCREngineError(_UNREADABLE_MESSAGE) from exc
+    if not text:
+        raise OCREngineError(_UNREADABLE_MESSAGE)
+    return {"extracted_text": text, "engine": "tesseract"}

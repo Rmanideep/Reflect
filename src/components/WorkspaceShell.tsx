@@ -53,7 +53,7 @@ export function WorkspaceShell({
 
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/");
+      router.replace("/login");
     }
   }, [loading, router, user]);
 

@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -191,6 +191,7 @@ class Settings:
     pro_full_evaluations_per_pass: int
     admin_secret: str | None
     frontend_url: str | None
+    razorpay_webhook_secret: str | None = None
 
 
 @lru_cache(maxsize=1)
@@ -210,6 +211,9 @@ def get_settings() -> Settings:
 
     ai_model = _load_model_config("AI_")
     ocr_model = _load_model_config("OCR_", inherit=ai_model)
+    if not _env("OCR_TIMEOUT"):
+        # Booklet pages stream through a 300s proxy, so one slow page must not eat the window.
+        ocr_model = replace(ocr_model, timeout_seconds=min(ocr_model.timeout_seconds, 90.0))
     stage_models, escalation_model, practice_model = _load_routing(ai_model)
 
     return Settings(
@@ -246,4 +250,5 @@ def get_settings() -> Settings:
         pro_full_evaluations_per_pass=int(os.getenv("PRO_FULL_EVALUATIONS_PER_PASS", "3")),
         admin_secret=os.getenv("ADMIN_SECRET", "").strip() or None,
         frontend_url=os.getenv("FRONTEND_URL", "").strip().rstrip("/") or None,
+        razorpay_webhook_secret=os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip() or None,
     )

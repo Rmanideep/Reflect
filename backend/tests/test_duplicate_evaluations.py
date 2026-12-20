@@ -13,7 +13,9 @@ from app.database.base import Base
 from app.database.models import (
     CandidateResponse,
     EvaluationRequest,
+    EvidenceItem,
     PracticeAnalysis,
+    ReportDetail,
     TestContent,
     TestSession,
     TestSessionItem,
@@ -129,6 +131,43 @@ class ClaimTest(unittest.TestCase):
                 routes.evaluate_test_battery(payload, BackgroundTasks(), self.user, self.db)
         row = self.db.query(EvaluationRequest).one()
         self.assertEqual(row.status, "failed")
+
+    def test_paid_run_is_not_charged_for_a_rule_based_fallback(self) -> None:
+        payload = routes.BatteryEvaluationRequest(session_ids=[self.session.id])
+        failing = mock.Mock()
+        failing.run.side_effect = routes.LLMProviderError("openrouter 503")
+        with (
+            mock.patch.object(routes, "EvaluationOrchestrator", return_value=failing),
+            mock.patch.object(routes, "_require_evaluation_credit", return_value=object()),
+            mock.patch.object(routes, "release_in_flight_credit"),
+            mock.patch.object(routes, "record_evaluation_run") as charge,
+        ):
+            with self.assertRaises(routes.HTTPException) as ctx:
+                routes.evaluate_test_battery(payload, BackgroundTasks(), self.user, self.db)
+        self.assertEqual(ctx.exception.status_code, 503)
+        self.assertIn("no credit was used", ctx.exception.detail)
+        self.assertEqual(failing.run.call_count, 1)
+        charge.assert_not_called()
+        self.assertEqual(self.db.query(EvaluationRequest).one().status, "failed")
+
+    def test_answer_sheet_ocr_text_does_not_break_saving_the_report(self) -> None:
+        payload = routes.BatteryEvaluationRequest(
+            session_ids=[self.session.id],
+            ocr_supplements={"TAT": "Ravi repaired the bridge with the villagers before the rain."},
+            use_ai=False,
+        )
+        with (
+            mock.patch.object(routes, "_require_evaluation_credit", return_value=object()),
+            mock.patch.object(routes, "release_in_flight_credit"),
+            mock.patch.object(routes, "record_evaluation_run"),
+        ):
+            report = routes.evaluate_test_battery(payload, BackgroundTasks(), self.user, self.db)
+        stored = {row.response_id for row in self.db.query(EvidenceItem).all()}
+        saved = {row.id for row in self.db.query(CandidateResponse).all()}
+        self.assertTrue(stored <= saved)
+        detail = self.db.get(ReportDetail, report.report_id)
+        self.assertIsNotNone(detail)
+        self.assertTrue(detail.data["booklet_highlights"])
 
     def test_startup_fails_jobs_left_pending_by_a_restart(self) -> None:
         routes._claim_request(self.db, self.user.id, "fp")

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
-import { PracticeAnalysis } from "@/lib/practice";
+import { PracticeAnalysis, clearPracticeReview, updatePracticeReviewAnswers } from "@/lib/practice";
 import { BillingEntitlement } from "@/lib/razorpay";
 
 export interface ReviewSessionItem {
@@ -40,6 +40,31 @@ function parseNumberedText(text: string, max: number): Record<number, string> {
   return out;
 }
 
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+// A sleeping server answers the first upload with a 502-504 or a dropped connection.
+async function postWithWakeRetry(url: string, token: string | null, form: FormData): Promise<Response> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      if (res.status >= 502 && res.status <= 504 && attempt < 3) {
+        await new Promise((r) => setTimeout(r, 4000));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      if (attempt >= 3) {
+        throw new Error("We couldn't reach Reflect. Check your connection and try again.", { cause: err });
+      }
+      await new Promise((r) => setTimeout(r, 4000));
+    }
+  }
+}
+
 function itemLabel(testType: ReviewSession["test_type"], item: ReviewSessionItem): string {
   if (testType === "TAT") return item.media_url ? `Picture ${item.sequence_order}` : "Blank slide";
   return item.prompt_text || `Item ${item.sequence_order}`;
@@ -66,10 +91,17 @@ export function PracticeReview({
 
   useEffect(() => {
     apiFetch<BillingEntitlement>("/api/v1/billing/entitlement")
-      .then(setEntitlement)
+      .then((ent) => {
+        setEntitlement(ent);
+        if (!ent.pro_active) clearPracticeReview();
+      })
       .catch(() => setEntitlement(null))
       .finally(() => setLoadingEnt(false));
   }, []);
+
+  useEffect(() => {
+    updatePracticeReviewAnswers(session.session_id, answers);
+  }, [answers, session.session_id]);
 
   const items = useMemo(
     () => [...session.items].sort((a, b) => a.sequence_order - b.sequence_order),
@@ -92,11 +124,7 @@ export function PracticeReview({
     const token = getStoredToken();
     const form = new FormData();
     form.append("file", file);
-    const res = await fetch(`${API_BASE}/api/v1/ocr/extract-booklet-stream`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: form,
-    });
+    const res = await postWithWakeRetry(`${API_BASE}/api/v1/ocr/extract-booklet-stream`, token, form);
     if (!res.ok || !res.body) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.detail || "Could not read that PDF.");
@@ -143,11 +171,7 @@ export function PracticeReview({
     const form = new FormData();
     form.append("file", file);
     form.append("test_type", session.test_type);
-    const res = await fetch(`${API_BASE}/api/v1/ocr/extract`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: form,
-    });
+    const res = await postWithWakeRetry(`${API_BASE}/api/v1/ocr/extract`, token, form);
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       throw new Error(body.detail || "Could not read that image.");
@@ -157,6 +181,11 @@ export function PracticeReview({
   }
 
   async function handleUpload(file: File) {
+    if (uploading) return;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError("That file is larger than 25 MB. Upload a smaller scan or fewer pages.");
+      return;
+    }
     setUploading(true);
     setError(null);
     setUploadNote("Reading your answer sheet...");
@@ -190,6 +219,7 @@ export function PracticeReview({
         `/api/v1/practice/sessions/${session.session_id}/analyze`,
         { method: "POST", body: JSON.stringify({ answers: payload }) },
       );
+      clearPracticeReview();
       router.push(`/practice/analysis/${analysis.analysis_id}`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not submit your answers.");

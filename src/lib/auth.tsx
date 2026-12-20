@@ -7,7 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { ApiError, apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
+import { ApiError, AUTH_EXPIRED_EVENT, apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
 
 export interface AuthUser {
   user_id: string;
@@ -144,7 +144,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") warmBackend();
     }, 4 * 60 * 1000);
-    return () => window.clearInterval(timer);
+    const handleExpired = () => {
+      writeCachedUser(null);
+      setUser(null);
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+    };
   }, [refreshUser]);
 
   const login = useCallback(async (email: string, password: string) => {

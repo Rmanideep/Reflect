@@ -18,6 +18,8 @@ import {
 } from "@/lib/practice";
 
 const POLL_MS = 3000;
+const MAX_POLL_FAILURES = 10;
+const SLOW_PENDING_MS = 3 * 60 * 1000;
 
 function AnalysisBody({ result }: { result: AnalysisResult }) {
   return (
@@ -160,21 +162,37 @@ export default function PracticeAnalysisPage() {
   const [needsPro, setNeedsPro] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [slowPending, setSlowPending] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
+    let failures = 0;
+    setError(null);
     async function load() {
       try {
         const data = await apiFetch<PracticeAnalysis>(`/api/v1/practice/analyses/${analysisId}`);
         if (cancelled) return;
+        failures = 0;
         setAnalysis(data);
         setNeedsPro(false);
+        setSlowPending(
+          data.status === "pending" && Date.now() - new Date(data.created_at).getTime() > SLOW_PENDING_MS,
+        );
         if (data.status === "pending") timer = window.setTimeout(load, POLL_MS);
       } catch (err) {
         if (cancelled) return;
-        if (err instanceof ApiError && err.status === 402) setNeedsPro(true);
-        else setError(err instanceof ApiError ? err.message : "Could not load this analysis.");
+        if (err instanceof ApiError && err.status === 402) {
+          setNeedsPro(true);
+          return;
+        }
+        const transient = !(err instanceof ApiError) || err.status === 0 || err.status >= 500;
+        failures += 1;
+        if (transient && failures <= MAX_POLL_FAILURES) {
+          timer = window.setTimeout(load, POLL_MS * Math.min(failures + 1, 5));
+          return;
+        }
+        setError(err instanceof ApiError ? err.message : "Could not load this analysis.");
       }
     }
     void load();
@@ -215,7 +233,16 @@ export default function PracticeAnalysisPage() {
             onActivated={() => setReloadKey((k) => k + 1)}
           />
         ) : error ? (
-          <p className="glass rounded-[1.75rem] p-6 text-sm text-red-700">{error}</p>
+          <div className="glass rounded-[1.75rem] p-6">
+            <p className="text-sm text-red-700">{error}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="mt-4 inline-flex rounded-full border border-white/70 bg-white/60 px-4 py-2 text-xs font-medium text-ink hover:border-ink/30"
+            >
+              Try again
+            </button>
+          </div>
         ) : !analysis ? (
           <p className="text-sm text-muted">Loading...</p>
         ) : (
@@ -267,7 +294,9 @@ export default function PracticeAnalysisPage() {
               <div className="glass rounded-[1.75rem] p-8 text-center">
                 <p className="font-serif text-xl text-ink">Marking your answers...</p>
                 <p className="mt-2 text-sm text-muted">
-                  This usually takes under a minute. The page updates by itself.
+                  {slowPending
+                    ? "This is taking longer than usual. It is still running, and the page updates by itself. You can leave and open it later from your practice dashboard."
+                    : "This usually takes under a minute. The page updates by itself."}
                 </p>
               </div>
             )}

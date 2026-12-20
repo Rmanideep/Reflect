@@ -26,6 +26,7 @@ async def _asgi_request(
     if token:
         headers.append((b"authorization", f"Bearer {token}".encode("ascii")))
 
+    path, _, query = path.partition("?")
     scope = {
         "type": "http",
         "asgi": {"version": "3.0"},
@@ -34,7 +35,7 @@ async def _asgi_request(
         "scheme": "http",
         "path": path,
         "raw_path": path.encode("ascii"),
-        "query_string": b"",
+        "query_string": query.encode("ascii"),
         "headers": headers,
         "server": ("127.0.0.1", 8000),
     }
@@ -227,7 +228,7 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
         s_eval, b_eval = asyncio.run(
             _asgi_request(
                 "POST",
-                f"/api/v1/evaluations/sessions/{session_id}/evaluate",
+                f"/api/v1/evaluations/sessions/{session_id}/evaluate?use_ai=false",
                 token=token1,
             )
         )

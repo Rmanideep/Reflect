@@ -57,5 +57,11 @@ services:
         sync: false
       - key: RAZORPAY_KEY_SECRET
         sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: MAIL_BRIDGE_TOKEN
+        sync: false
+      - key: ADMIN_SECRET
+        sync: false
       - key: FRONTEND_URL
-        value: https://reflect-inky.vercel.app
+        value: https://www.reflectssb.in

@@ -7,7 +7,13 @@ import { ArrowRight, CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { BillingEntitlement, PaymentOrderOut } from "@/lib/razorpay";
+import {
+  BillingEntitlement,
+  PAID_BUT_UNCONFIRMED,
+  PaymentOrderOut,
+  loadRazorpayScript,
+  verifyPayment,
+} from "@/lib/razorpay";
 
 interface SectionInfo {
   code: string;
@@ -116,6 +122,7 @@ export default function EvaluationPage() {
   }
 
   async function handleStartPayment() {
+    if (payLoading) return;
     setPayLoading(true);
     setPayError(null);
     try {
@@ -128,18 +135,7 @@ export default function EvaluationPage() {
         return;
       }
 
-      // Load Razorpay Checkout script dynamically
-      await new Promise<void>((resolve, reject) => {
-        if ((window as unknown as { Razorpay?: unknown }).Razorpay) {
-          resolve();
-          return;
-        }
-        const script = document.createElement("script");
-        script.src = "https://checkout.razorpay.com/v1/checkout.js";
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error("Failed to load Razorpay Checkout."));
-        document.body.appendChild(script);
-      });
+      await loadRazorpayScript();
 
       const RazorpayCtor = (window as unknown as {
         Razorpay: new (opts: Record<string, unknown>) => {
@@ -169,15 +165,9 @@ export default function EvaluationPage() {
           razorpay_signature: string;
         }) => {
           try {
-            const updated = await apiFetch<BillingEntitlement>("/api/v1/billing/verify", {
-              method: "POST",
-              body: JSON.stringify(resp),
-            });
-            setEntitlement(updated);
+            setEntitlement(await verifyPayment("/api/v1/billing/verify", resp));
           } catch (err) {
-            setPayError(
-              err instanceof ApiError ? err.message : "Payment verification failed.",
-            );
+            setPayError(err instanceof Error ? err.message : PAID_BUT_UNCONFIRMED);
           } finally {
             setPayLoading(false);
           }

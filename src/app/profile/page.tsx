@@ -134,7 +134,12 @@ export default function ProfilePage() {
 
   async function handlePiqUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || uploadingPiq) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setError("That PDF is larger than 10 MB. Please upload a smaller scan.");
+      e.target.value = "";
+      return;
+    }
 
     setUploadingPiq(true);
     setPiqNotice(null);
@@ -152,9 +157,20 @@ export default function ProfilePage() {
       });
 
       const text = await res.text();
-      const parsed = text ? JSON.parse(text) : null;
+      let parsed: { detail?: unknown } | null = null;
+      try {
+        parsed = text ? JSON.parse(text) : null;
+      } catch {
+        parsed = null;
+      }
       if (!res.ok) {
-        throw new Error(parsed?.detail || `Upload failed (${res.status})`);
+        throw new Error(
+          typeof parsed?.detail === "string"
+            ? parsed.detail
+            : res.status >= 502
+              ? "The server is waking up. Please try the upload again in a moment."
+              : `Upload failed (${res.status}). Please try again.`,
+        );
       }
 
       const uploaded = parsed as PIQProfileOut;

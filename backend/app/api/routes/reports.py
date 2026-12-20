@@ -10,12 +10,26 @@ from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
 from app.database.connection import get_db
-from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
+from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report, ReportDetail
 from app.database.models.identity import CandidateProfile, PIQProfile, User
 from app.evaluation_engine.pdf_report import build_report_pdf
 from app.evaluation_engine.reports import ReportHistoryItem, list_user_reports, resolve_candidate_name
 
 router = APIRouter(prefix="/api/v1/reports", tags=["Reports & History"])
+
+
+def _report_detail(db: Session, report_id: uuid.UUID) -> dict[str, object]:
+    """Report detail from Postgres; older reports may still only have the local JSON file."""
+    row = db.get(ReportDetail, report_id)
+    if row is not None and isinstance(row.data, dict):
+        return row.data
+    sidecar_path = Path(__file__).resolve().parents[3] / "data" / "reports" / f"{report_id}.json"
+    if sidecar_path.is_file():
+        try:
+            return json.loads(sidecar_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {}
+    return {}
 
 
 class StoredEvidenceOut(BaseModel):
@@ -85,13 +99,7 @@ def get_report_detail(
         select(EvidenceItem).where(EvidenceItem.evaluation_id == evaluation.id)
     ).all()
 
-    sidecar_path = Path(__file__).resolve().parents[3] / "data" / "reports" / f"{report.id}.json"
-    sidecar: dict[str, object] = {}
-    if sidecar_path.is_file():
-        try:
-            sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            sidecar = {}
+    sidecar = _report_detail(db, report.id)
 
     return ReportDetailOut(
         report_id=report.id,
@@ -142,13 +150,7 @@ def download_report_pdf(
             detail="Report not found.",
         )
 
-    sidecar_path = Path(__file__).resolve().parents[3] / "data" / "reports" / f"{report.id}.json"
-    sidecar: dict[str, object] = {}
-    if sidecar_path.is_file():
-        try:
-            sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            sidecar = {}
+    sidecar = _report_detail(db, report.id)
 
     piq = db.scalar(select(PIQProfile).where(PIQProfile.user_id == current_user.id))
     candidate_full_name = resolve_candidate_name(

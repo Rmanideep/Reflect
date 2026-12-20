@@ -12,7 +12,8 @@ from app.ai.providers.registry import (
     get_practice_provider,
     get_stage_provider,
 )
-from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
+from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report, ReportDetail
+from app.database.models.test_engine import CandidateResponse
 from app.database.models.identity import CandidateProfile, PIQProfile
 from app.evaluation_engine.critical_review import CriticalReviewAgent
 from app.evaluation_engine.cross_test import CrossTestAnalysisEngine, normalize_olq
@@ -383,6 +384,14 @@ class EvaluationOrchestrator:
     ) -> None:
         approved_ids = set(report.critical_review.approved_evidence_ids)
         self.persisted_report_ids: list[uuid.UUID] = []
+        # Whole-sheet OCR text has no saved answer row; its findings stay in the report detail only.
+        stored_response_ids = set(
+            db.scalars(
+                select(CandidateResponse.id).where(
+                    CandidateResponse.id.in_(list(responses_by_id.keys()))
+                )
+            ).all()
+        )
         for out in evaluator_outputs:
             evaluation = Evaluation(
                 session_id=out.session_id,
@@ -400,7 +409,7 @@ class EvaluationOrchestrator:
             db.flush()
 
             for item in out.evidence_items:
-                if item.evidence_id not in approved_ids:
+                if item.evidence_id not in approved_ids or item.response_id not in stored_response_ids:
                     continue
                 db.add(
                     EvidenceItem(
@@ -490,7 +499,12 @@ class EvaluationOrchestrator:
                 for d in cross_test_result.duplicate_word_checks  # type: ignore[attr-defined]
             ],
         }
-        (reports_dir / f"{report.report_id}.json").write_text(
-            json.dumps(sidecar, indent=2),
-            encoding="utf-8",
-        )
+        db.merge(ReportDetail(report_id=report.report_id, data=sidecar))
+        db.commit()
+        try:
+            (reports_dir / f"{report.report_id}.json").write_text(
+                json.dumps(sidecar, indent=2),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass

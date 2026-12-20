@@ -12,11 +12,15 @@ def build_engine():
     is_sqlite = settings.database_url.startswith("sqlite")
     connect_args = {"check_same_thread": False} if is_sqlite else {}
 
+    # One uvicorn worker on a small managed Postgres: a few pooled connections, recycled
+    # before the server drops idle ones.
+    pool_args = {} if is_sqlite else {"pool_size": 5, "max_overflow": 5, "pool_recycle": 300}
     eng = create_engine(
         settings.database_url,
         echo=settings.sql_echo,
         pool_pre_ping=not is_sqlite,
         connect_args=connect_args,
+        **pool_args,
     )
 
     if is_sqlite:

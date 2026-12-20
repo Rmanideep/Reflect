@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileText } from "lucide-react";
+import { EvaluationJobStatus } from "@/components/EvaluationJobStatus";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -53,7 +54,7 @@ export default function ReportsPage() {
   }, [authLoading, user, loadReports]);
 
   // Poll silently while any evaluation is still being assessed
-  const hasPending = reports.some((r) => !r.report_id);
+  const hasPending = reports.some((r) => !r.report_id && r.status !== "failed");
   useEffect(() => {
     if (!user || !hasPending) return;
     const timer = window.setInterval(() => {
@@ -101,6 +102,10 @@ export default function ReportsPage() {
               Evaluations
             </h1>
           </div>
+
+          {user ? (
+            <EvaluationJobStatus variant="banner" onCompleted={() => void loadReports(false)} />
+          ) : null}
 
           {!authLoading && !user ? (
             <div className="mt-10 max-w-lg border border-hairline bg-subtle p-8">
@@ -199,7 +204,7 @@ export default function ReportsPage() {
                       </div>
                     ) : (
                       <span className="shrink-0 font-mono text-xs text-muted">
-                        Being assessed...
+                        {item.status === "failed" ? "Did not finish" : "Being assessed..."}
                       </span>
                     )}
                   </div>
