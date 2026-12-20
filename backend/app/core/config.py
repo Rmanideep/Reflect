@@ -55,6 +55,8 @@ class Settings:
     pro_full_evaluations_per_pass: int
     admin_secret: str | None
     frontend_url: str | None
+    msg91_auth_key: str | None = None
+    msg91_template_id: str | None = None
 
 
 @lru_cache(maxsize=1)
@@ -105,9 +107,11 @@ def get_settings() -> Settings:
         razorpay_key_id=os.getenv("RAZORPAY_KEY_ID", "").strip() or None,
         razorpay_key_secret=os.getenv("RAZORPAY_KEY_SECRET", "").strip() or None,
         evaluation_price_inr=int(os.getenv("EVALUATION_PRICE_INR", "199")),
-        pro_price_inr=int(os.getenv("PRO_PRICE_INR", "249")),
+        pro_price_inr=int(os.getenv("PRO_PRICE_INR", "299")),
         pro_pass_days=int(os.getenv("PRO_PASS_DAYS", "30")),
         pro_full_evaluations_per_pass=int(os.getenv("PRO_FULL_EVALUATIONS_PER_PASS", "3")),
         admin_secret=os.getenv("ADMIN_SECRET", "").strip() or None,
         frontend_url=os.getenv("FRONTEND_URL", "").strip().rstrip("/") or None,
+        msg91_auth_key=os.getenv("MSG91_AUTH_KEY", "").strip() or None,
+        msg91_template_id=os.getenv("MSG91_TEMPLATE_ID", "").strip() or None,
     )

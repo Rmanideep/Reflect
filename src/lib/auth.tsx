@@ -43,7 +43,7 @@ function extractGooglePicture(credential: string): string | null {
   }
 }
 
-interface AuthResponse {
+export interface AuthResponse {
   access_token: string;
   token_type: string;
   user: AuthUser;
@@ -65,6 +65,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   signup: (payload: SignupPayload) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
+  completeAuth: (res: AuthResponse) => void;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -187,6 +188,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const completeAuth = useCallback((res: AuthResponse) => {
+    setStoredToken(res.access_token);
+    const savedAvatar = res.user.avatar_url || readSavedGoogleAvatar(res.user.email);
+    setUser(rememberUser({ ...res.user, avatar_url: savedAvatar }));
+  }, []);
+
   const logout = useCallback(() => {
     setStoredToken(null);
     writeCachedUser(null);
@@ -195,7 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, signup, loginWithGoogle, logout, refreshUser }}
+      value={{ user, loading, login, signup, loginWithGoogle, completeAuth, logout, refreshUser }}
     >
       {children}
     </AuthContext.Provider>

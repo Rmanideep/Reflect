@@ -90,7 +90,7 @@ export function PricingSection({
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="type-card text-ink">Pro</h3>
                   <div className="text-right">
-                    <span className="type-price text-ink">₹249</span>
+                    <span className="type-price text-ink">₹299</span>
                     <p className="mt-1 text-xs tracking-tight text-muted">per month</p>
                   </div>
                 </div>

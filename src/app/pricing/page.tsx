@@ -269,7 +269,7 @@ export default function PricingPage() {
                 </div>
                 <div className="text-right">
                   <span className="font-mono text-2xl font-semibold text-ink">
-                    ₹{entitlement?.pro_price_inr ?? 249}
+                    ₹{entitlement?.pro_price_inr ?? 299}
                   </span>
                   <p className="font-mono text-[11px] text-muted">
                     {entitlement?.pro_pass_days ?? 30} days
@@ -304,7 +304,7 @@ export default function PricingPage() {
                   ? "Opening Razorpay..."
                   : entitlement?.pro_active
                     ? `Add 30 days · ₹${entitlement.pro_price_inr}`
-                    : `Get Pro · ₹${entitlement?.pro_price_inr ?? 249}`}
+                    : `Get Pro · ₹${entitlement?.pro_price_inr ?? 299}`}
               </button>
               {entitlement?.pro_active && (
                 <p className="text-center text-[11px] text-muted">
