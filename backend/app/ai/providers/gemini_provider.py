@@ -5,7 +5,11 @@ import urllib.error
 import urllib.request
 
 from app.ai.providers.base import LLMProviderError, LLMResponse
-from app.ai.providers.gemini_models import ordered_models, should_try_next_model
+from app.ai.providers.gemini_models import (
+    FREE_TIER_MODEL_PRIORITY,
+    ordered_models,
+    should_try_next_model,
+)
 
 UrlOpen = Callable[..., object]
 
@@ -16,17 +20,18 @@ def call_gemini(
     primary_model: str,
     payload: dict,
     timeout_seconds: float,
+    fallback_models: tuple[str, ...] | list[str] = FREE_TIER_MODEL_PRIORITY,
     opener: UrlOpen | None = None,
 ) -> tuple[dict, str]:
-    """POST generateContent, moving to the next free-tier model on quota or unavailability."""
+    """POST generateContent, moving to the next fallback model on quota or unavailability."""
     if not api_key or api_key.startswith("YOUR_"):
         raise LLMProviderError(
-            "GEMINI_API_KEY is not configured. Set it in backend/.env to use Gemini."
+            "AI_API_KEY (or GEMINI_API_KEY) is not configured. Set it in backend/.env to use Gemini."
         )
     open_url = opener or urllib.request.urlopen
     failures: list[str] = []
     last_error: Exception | None = None
-    for model in ordered_models(primary_model):
+    for model in ordered_models(primary_model, fallback_models):
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
             f"{model}:generateContent?key={api_key}"
@@ -62,7 +67,7 @@ def call_gemini(
 
 
 class GeminiProvider:
-    """Google AI Studio provider that walks the free-tier model list when one is exhausted."""
+    """Google AI Studio provider that walks the fallback model list when one is exhausted."""
 
     provider_name = "gemini"
 
@@ -71,46 +76,64 @@ class GeminiProvider:
         api_key: str | None,
         model: str = "",
         timeout_seconds: float = 120.0,
-        fallback_provider: object | None = None,
+        fallback_models: tuple[str, ...] | list[str] = FREE_TIER_MODEL_PRIORITY,
+        temperature: float = 0.2,
         opener: UrlOpen | None = None,
     ) -> None:
         self.api_key = (api_key or "").strip()
         self.model = (model or "").strip()
         self.timeout_seconds = timeout_seconds
-        self.fallback_provider = fallback_provider
+        self.fallback_models = tuple(fallback_models)
+        self.temperature = temperature
         self.opener = opener
 
     def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+        return self._generate(system_prompt, [{"text": user_prompt}], json_mode=True)
+
+    def generate_vision(
+        self,
+        system_prompt: str,
+        user_text: str,
+        images_b64: list[str],
+        json_mode: bool = False,
+    ) -> LLMResponse:
+        parts: list[dict[str, object]] = [{"text": user_text}]
+        parts.extend({"inlineData": {"mimeType": "image/png", "data": b64}} for b64 in images_b64)
+        return self._generate(system_prompt, parts, json_mode=json_mode)
+
+    def _generate(
+        self,
+        system_prompt: str,
+        parts: list[dict[str, object]],
+        json_mode: bool,
+    ) -> LLMResponse:
+        generation_config: dict[str, object] = {"temperature": self.temperature}
+        if json_mode:
+            generation_config["responseMimeType"] = "application/json"
         payload = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {
-                "responseMimeType": "application/json",
-                "temperature": 0.2,
-            },
+            "contents": [{"role": "user", "parts": parts}],
+            "generationConfig": generation_config,
         }
         started = perf_counter()
-        try:
-            parsed, model_used = call_gemini(
-                api_key=self.api_key,
-                primary_model=self.model,
-                payload=payload,
-                timeout_seconds=self.timeout_seconds,
-                opener=self.opener,
-            )
-        except LLMProviderError:
-            if self.fallback_provider is not None:
-                return self.fallback_provider.generate_json(system_prompt, user_prompt)  # type: ignore[attr-defined]
-            raise
+        parsed, model_used = call_gemini(
+            api_key=self.api_key,
+            primary_model=self.model,
+            payload=payload,
+            timeout_seconds=self.timeout_seconds,
+            fallback_models=self.fallback_models,
+            opener=self.opener,
+        )
 
         elapsed_ms = max(1, int((perf_counter() - started) * 1000))
         try:
-            content = parsed["candidates"][0]["content"]["parts"][0]["text"]
+            reply_parts = parsed["candidates"][0]["content"]["parts"]
+            content = "".join(str(p.get("text", "")) for p in reply_parts)
             usage = parsed.get("usageMetadata", {})
         except (KeyError, IndexError, TypeError) as exc:
-            if self.fallback_provider is not None:
-                return self.fallback_provider.generate_json(system_prompt, user_prompt)  # type: ignore[attr-defined]
             raise LLMProviderError("Unexpected response format from Gemini API") from exc
+        if not content.strip():
+            raise LLMProviderError("Gemini returned an empty reply.")
 
         candidate_tokens = usage.get("candidatesTokenCount")
         thinking_tokens = usage.get("thoughtsTokenCount")

@@ -37,7 +37,7 @@ from app.test_engine import service as test_engine_service
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/evaluations", tags=["Evaluation Engine"])
 
-# Cap concurrent background AI evaluations to protect memory and Gemini rate limits under bursts
+# Cap concurrent background AI evaluations to protect memory and AI provider rate limits under bursts
 _EVAL_SEMAPHORE = threading.Semaphore(2)
 
 

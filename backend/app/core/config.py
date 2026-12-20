@@ -21,6 +21,106 @@ def _load_env_file(env_path: Path) -> None:
 
 
 @dataclass(frozen=True)
+class ModelConfig:
+    """One AI model endpoint (evaluation or OCR), read entirely from environment variables."""
+
+    provider: str
+    model: str
+    api_key: str | None
+    base_url: str | None
+    fallback_models: tuple[str, ...]
+    timeout_seconds: float
+    temperature: float | None
+    enable_thinking: bool | None
+    input_price_per_million: float | None
+    output_price_per_million: float | None
+
+
+# Older per-provider variable names, still read so existing deployments keep working.
+_LEGACY_ENV: dict[str, dict[str, tuple[str, ...]]] = {
+    "gemini": {"model": ("GEMINI_MODEL",), "api_key": ("GEMINI_API_KEY",)},
+    "qwen": {
+        "model": ("QWEN_MODEL",),
+        "api_key": ("QWEN_API_KEY", "DASHSCOPE_API_KEY"),
+        "base_url": ("QWEN_BASE_URL",),
+        "timeout": ("QWEN_TIMEOUT",),
+        "enable_thinking": ("QWEN_ENABLE_THINKING",),
+    },
+    "openai": {"api_key": ("OPENAI_API_KEY",)},
+    "openrouter": {"api_key": ("OPENROUTER_API_KEY",)},
+    "deepseek": {"api_key": ("DEEPSEEK_API_KEY",)},
+}
+
+_DEFAULT_MODELS: dict[str, str] = {"qwen": "qwen4-max"}
+
+
+def _env(name: str) -> str:
+    return os.getenv(name, "").strip()
+
+
+def _first_env(*names: str) -> str:
+    for name in names:
+        value = _env(name)
+        if value:
+            return value
+    return ""
+
+
+def _optional_float(raw: str) -> float | None:
+    return float(raw) if raw else None
+
+
+def _optional_bool(raw: str) -> bool | None:
+    if not raw:
+        return None
+    return raw.lower() in {"1", "true", "yes", "on"}
+
+
+def _model_list(raw: str) -> tuple[str, ...]:
+    if raw.lower() == "none":
+        return ()
+    return tuple(name.strip() for name in raw.split(",") if name.strip())
+
+
+def _load_model_config(prefix: str, inherit: ModelConfig | None = None) -> ModelConfig:
+    """Read {prefix}PROVIDER, {prefix}MODEL, ... falling back to `inherit` when it is the same provider."""
+    provider = _env(f"{prefix}PROVIDER").lower() or (inherit.provider if inherit else "gemini")
+    base = inherit if inherit is not None and inherit.provider == provider else None
+    legacy = _LEGACY_ENV.get(provider, {})
+
+    def pick(field: str, inherited: str = "") -> str:
+        return _first_env(f"{prefix}{field.upper()}", *legacy.get(field, ())) or inherited
+
+    raw_fallbacks = os.getenv(f"{prefix}FALLBACK_MODELS")
+    if raw_fallbacks is not None:
+        fallback_models = _model_list(raw_fallbacks.strip())
+    elif base is not None:
+        fallback_models = base.fallback_models
+    elif provider == "gemini":
+        from app.ai.providers.gemini_models import FREE_TIER_MODEL_PRIORITY
+
+        fallback_models = FREE_TIER_MODEL_PRIORITY
+    else:
+        fallback_models = ()
+
+    default_timeout = "120" if provider == "gemini" else "600"
+    return ModelConfig(
+        provider=provider,
+        model=pick("model", base.model if base else _DEFAULT_MODELS.get(provider, "")),
+        api_key=pick("api_key", (base.api_key or "") if base else "") or None,
+        base_url=pick("base_url", (base.base_url or "") if base else "") or None,
+        fallback_models=fallback_models,
+        timeout_seconds=float(
+            pick("timeout", str(base.timeout_seconds) if base else default_timeout)
+        ),
+        temperature=_optional_float(_env(f"{prefix}TEMPERATURE")),
+        enable_thinking=_optional_bool(pick("enable_thinking")),
+        input_price_per_million=_optional_float(_env(f"{prefix}PRICE_INPUT_PER_MILLION")),
+        output_price_per_million=_optional_float(_env(f"{prefix}PRICE_OUTPUT_PER_MILLION")),
+    )
+
+
+@dataclass(frozen=True)
 class Settings:
     """Application configuration loaded from environment variables."""
 
@@ -36,14 +136,8 @@ class Settings:
     google_client_id: str | None
     database_url: str
     sql_echo: bool
-    ai_provider: str
-    gemini_api_key: str | None
-    gemini_model: str
-    qwen_api_key: str | None
-    qwen_model: str
-    qwen_base_url: str
-    qwen_timeout_seconds: float
-    qwen_enable_thinking: bool
+    ai: ModelConfig
+    ocr: ModelConfig
     smtp_host: str | None
     smtp_port: int
     smtp_user: str | None
@@ -74,6 +168,9 @@ def get_settings() -> Settings:
     elif raw_db_url.startswith("postgresql://"):
         raw_db_url = "postgresql+psycopg://" + raw_db_url[len("postgresql://") :]
 
+    ai_model = _load_model_config("AI_")
+    ocr_model = _load_model_config("OCR_", inherit=ai_model)
+
     return Settings(
         app_name=os.getenv("APP_NAME", "Reflect API"),
         app_description=os.getenv(
@@ -90,21 +187,8 @@ def get_settings() -> Settings:
         google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip() or None,
         database_url=raw_db_url,
         sql_echo=os.getenv("SQL_ECHO", "false").lower() == "true",
-        ai_provider=os.getenv("AI_PROVIDER", "gemini"),
-        gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip() or None,
-        gemini_model=os.getenv("GEMINI_MODEL", "").strip(),
-        qwen_api_key=(
-            os.getenv("QWEN_API_KEY", "").strip()
-            or os.getenv("DASHSCOPE_API_KEY", "").strip()
-            or None
-        ),
-        qwen_model=os.getenv("QWEN_MODEL", "").strip() or "qwen4-max",
-        qwen_base_url=(
-            os.getenv("QWEN_BASE_URL", "").strip()
-            or "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
-        ),
-        qwen_timeout_seconds=float(os.getenv("QWEN_TIMEOUT", "600")),
-        qwen_enable_thinking=os.getenv("QWEN_ENABLE_THINKING", "true").strip().lower() != "false",
+        ai=ai_model,
+        ocr=ocr_model,
         smtp_host=os.getenv("SMTP_HOST", "").strip() or None,
         smtp_port=int(os.getenv("SMTP_PORT", "587")),
         smtp_user=os.getenv("SMTP_USER", "").strip() or None,

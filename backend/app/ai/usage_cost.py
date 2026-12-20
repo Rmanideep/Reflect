@@ -1,4 +1,4 @@
-"""Estimate Gemini (and related) inference cost from token counts for billing analysis."""
+"""Estimate AI inference cost from token counts for billing analysis."""
 
 from dataclasses import dataclass
 
@@ -37,11 +37,42 @@ _MODEL_RATE_PREFIXES: tuple[tuple[str, ModelRates], ...] = (
 )
 
 
+def _env_override(cleaned_model: str) -> ModelRates | None:
+    """AI_PRICE_* / OCR_PRICE_* from .env win for their configured model (and dated variants of it)."""
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    for cfg in (settings.ai, settings.ocr):
+        configured = (cfg.model or "").strip().lower()
+        if not configured or not cleaned_model.startswith(configured):
+            continue
+        if cfg.input_price_per_million is None and cfg.output_price_per_million is None:
+            continue
+        listed = _listed_rates(cleaned_model)
+        return ModelRates(
+            input_per_million=(
+                cfg.input_price_per_million
+                if cfg.input_price_per_million is not None
+                else listed.input_per_million
+            ),
+            output_per_million=(
+                cfg.output_price_per_million
+                if cfg.output_price_per_million is not None
+                else listed.output_per_million
+            ),
+        )
+    return None
+
+
 def rates_for_model(model: str | None) -> ModelRates:
-    """Pick list rates from model id; default to Flash-Lite pricing."""
+    """Rates from .env when set for this model, else the built-in list; default to Flash-Lite pricing."""
     cleaned = (model or "").strip().lower()
     if not cleaned or cleaned in {"rule_v1", "deterministic"}:
         return ModelRates(input_per_million=0.0, output_per_million=0.0)
+    return _env_override(cleaned) or _listed_rates(cleaned)
+
+
+def _listed_rates(cleaned: str) -> ModelRates:
     for prefix, rates in _MODEL_RATE_PREFIXES:
         if cleaned.startswith(prefix) or prefix.rstrip("-") in cleaned:
             return rates

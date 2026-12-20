@@ -25,3 +25,17 @@ class LLMProvider(Protocol):
     provider_name: str
 
     def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse: ...
+
+
+class VisionProvider(Protocol):
+    """Provider that can read images (used for handwriting OCR)."""
+
+    provider_name: str
+
+    def generate_vision(
+        self,
+        system_prompt: str,
+        user_text: str,
+        images_b64: list[str],
+        json_mode: bool = False,
+    ) -> LLMResponse: ...

@@ -156,5 +156,5 @@ class MultiAgentEvaluationRequest(BaseModel):
     piq_context: PIQContextInput | None = None
     use_ai: bool = Field(
         default=False,
-        description="When true, uses the configured AI provider (Gemini or Qwen); otherwise uses deterministic baseline.",
+        description="When true, uses the AI model configured by AI_* variables; otherwise uses deterministic baseline.",
     )
