@@ -110,7 +110,7 @@ export function EditableAnswerBooklet({
   return (
     <div className="space-y-6 print:space-y-0">
       {/* Sticky Time Tracker */}
-      <div className="sticky top-20 z-10 mx-auto flex w-full max-w-[210mm] justify-end">
+      <div className="sticky top-20 z-10 mx-auto flex w-full max-w-[210mm] lg:top-4 justify-end">
         <div className="flex items-center gap-2 rounded-full bg-accent/90 px-4 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-sm">
           <span>Session Time:</span>
           <span className="font-mono tabular-nums">{formatTime(timeElapsed)}</span>
