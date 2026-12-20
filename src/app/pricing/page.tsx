@@ -10,6 +10,8 @@ import {
   BillingEntitlement,
   CheckoutProduct,
   PaymentOrderOut,
+  evaluationsAvailableLabel,
+  evaluationsBreakdown,
   startRazorpayCheckout,
   verifyPathFor,
 } from "@/lib/razorpay";
@@ -198,16 +200,15 @@ export default function PricingPage() {
               ) : (
                 <>
                   <p className="font-mono text-2xl font-semibold leading-tight text-ink">
-                    {entitlement.total_available}
+                    {entitlement.pro_unlimited ? "Unlimited" : entitlement.total_available}
                     <span className="ml-1.5 font-sans text-xs font-normal text-muted">
-                      {entitlement.total_available === 1 ? "evaluation" : "evaluations"} available
+                      {entitlement.pro_unlimited
+                        ? "full evaluations with Pro"
+                        : `${entitlement.total_available === 1 ? "evaluation" : "evaluations"} available`}
                     </span>
                   </p>
                   <p className="mt-1 text-[11px] text-muted">
-                    {entitlement.free_remaining} free · {entitlement.paid_credits} paid
-                    {entitlement.pro_active
-                      ? ` · ${entitlement.pro_full_evaluations_remaining} Pro`
-                      : ""}
+                    {evaluationsBreakdown(entitlement)}
                   </p>
                   {entitlement.pro_active && (
                     <p className="text-[11px] text-accent">
@@ -279,7 +280,7 @@ export default function PricingPage() {
             </div>
           </div>
 
-          {/* Pro: practice analysis + monthly full evaluations */}
+          {/* Pro: practice analysis + unlimited full evaluations */}
           <div className="relative flex flex-col justify-between glass rounded-[1.75rem] border border-accent/30 p-7">
             <span className="absolute -top-3 left-7 rounded-full bg-accent px-3 py-1 text-[11px] font-medium text-white">
               Best value
@@ -307,7 +308,7 @@ export default function PricingPage() {
                   "Unlimited practice set analysis",
                   "Highlighted answers, flags and how to improve",
                   "OLQ recurrence per set and a dashboard per test",
-                  `${entitlement?.pro_full_evaluations_per_pass ?? 3} full evaluations included`,
+                  "Unlimited full evaluations",
                   "Download any analysis as PDF",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
@@ -394,8 +395,8 @@ export default function PricingPage() {
               </button>
               {entitlement && (
                 <p className="text-center text-[11px] text-white/80">
-                  You have {entitlement.total_available}{" "}
-                  {entitlement.total_available === 1 ? "evaluation" : "evaluations"} available.
+                  You have {evaluationsAvailableLabel(entitlement).toLowerCase()}
+                  {entitlement.pro_unlimited ? " full evaluations with Pro." : " available."}
                 </p>
               )}
               <Link
@@ -427,8 +428,7 @@ export default function PricingPage() {
                   Get Pro · ₹{sandboxOrder.price_inr}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
-                  30 days of practice analysis and test dashboards, with{" "}
-                  {entitlement?.pro_full_evaluations_per_pass ?? 3} full evaluations.
+                  30 days of practice analysis and test dashboards, with unlimited full evaluations.
                 </p>
               </>
             ) : (

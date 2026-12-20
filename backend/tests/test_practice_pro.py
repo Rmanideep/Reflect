@@ -166,7 +166,14 @@ class ProPracticeFlowTest(unittest.TestCase):
                 db.close()
 
         app.dependency_overrides[get_db] = override_get_db
-        sandbox = dataclasses.replace(get_settings(), razorpay_key_id=None, razorpay_key_secret=None)
+        sandbox = dataclasses.replace(
+            get_settings(),
+            razorpay_key_id=None,
+            razorpay_key_secret=None,
+            pro_full_evaluations_per_pass=0,
+            pro_daily_evaluation_limit=5,
+        )
+        self.sandbox = sandbox
         patcher = mock.patch.object(billing, "get_settings", return_value=sandbox)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -225,23 +232,30 @@ class ProPracticeFlowTest(unittest.TestCase):
         status, _, _ = call("GET", "/api/v1/practice/sets?test_type=WAT", token=token)
         self.assertEqual(status, 409)
 
-    def test_pro_pass_grants_three_evaluations_and_renewal_queues(self) -> None:
+    def test_unlimited_pro_runs_one_at_a_time_and_renewal_queues(self) -> None:
         token, user_id = self._signup("pro@example.com", full_name="Pro User")
         ent = self._buy_pro(token)
         self.assertTrue(ent["pro_active"])
-        self.assertEqual(ent["pro_full_evaluations_remaining"], 3)
+        self.assertTrue(ent["pro_unlimited"])
+        self.assertTrue(ent["can_start_evaluation"])
         self.assertEqual(ent["free_remaining"], 1)
-        self.assertEqual(ent["total_available"], 4)
 
         with self.Session() as db:
             uid = uuid.UUID(user_id)
-            reservation = billing.reserve_in_flight_credit(db, uid, 99)
-            self.assertEqual(reservation.funded_by, "pro")
-            self.assertEqual(billing.compute_entitlement(db, uid).pro_full_evaluations_remaining, 2)
-            billing.record_evaluation_run(db, reservation, [uuid.uuid4(), uuid.uuid4()])
-            billing.release_in_flight_credit(reservation)
+            for _ in range(4):
+                reservation = billing.reserve_in_flight_credit(db, uid, 99)
+                self.assertEqual(reservation.funded_by, "pro")
+                running = billing.compute_entitlement(db, uid)
+                self.assertFalse(running.can_start_evaluation)
+                self.assertIn("still running", running.pro_block_reason or "")
+                with self.assertRaises(billing.HTTPException) as blocked:
+                    billing.reserve_in_flight_credit(db, uid, 99)
+                self.assertEqual(blocked.exception.status_code, 429)
+                billing.record_evaluation_run(db, reservation, [uuid.uuid4()])
+                billing.release_in_flight_credit(reservation)
             ent_after = billing.compute_entitlement(db, uid)
-            self.assertEqual(ent_after.pro_full_evaluations_remaining, 2)
+            self.assertTrue(ent_after.can_start_evaluation)
+            # Pro pays first, so the free evaluation and paid credits are kept.
             self.assertEqual(ent_after.free_remaining, 1)
 
         self._buy_pro(token)
@@ -255,6 +269,39 @@ class ProPracticeFlowTest(unittest.TestCase):
             self.assertEqual(
                 billing._aware(passes[1].ends_at) - first_end, timedelta(days=30)
             )
+
+    def test_unlimited_pro_fair_use_cap_does_not_spend_paid_credits(self) -> None:
+        token, user_id = self._signup("cap@example.com", full_name="Cap User")
+        self._buy_pro(token)
+        capped = dataclasses.replace(self.sandbox, pro_daily_evaluation_limit=2)
+        with mock.patch.object(billing, "get_settings", return_value=capped), self.Session() as db:
+            uid = uuid.UUID(user_id)
+            for _ in range(2):
+                reservation = billing.reserve_in_flight_credit(db, uid, 99)
+                billing.record_evaluation_run(db, reservation, [uuid.uuid4()])
+                billing.release_in_flight_credit(reservation)
+            ent = billing.compute_entitlement(db, uid)
+            self.assertFalse(ent.can_start_evaluation)
+            self.assertIn("fair-use", ent.pro_block_reason or "")
+            self.assertEqual(ent.free_remaining, 1)
+            with self.assertRaises(billing.HTTPException) as blocked:
+                billing.reserve_in_flight_credit(db, uid, 99)
+            self.assertEqual(blocked.exception.status_code, 429)
+
+    def test_limited_pro_still_counts_down_when_configured(self) -> None:
+        token, user_id = self._signup("limited@example.com", full_name="Limited User")
+        limited = dataclasses.replace(self.sandbox, pro_full_evaluations_per_pass=3)
+        with mock.patch.object(billing, "get_settings", return_value=limited):
+            self._buy_pro(token)
+            with self.Session() as db:
+                uid = uuid.UUID(user_id)
+                ent = billing.compute_entitlement(db, uid)
+                self.assertFalse(ent.pro_unlimited)
+                self.assertEqual(ent.pro_full_evaluations_remaining, 3)
+                reservation = billing.reserve_in_flight_credit(db, uid, 99)
+                billing.record_evaluation_run(db, reservation, [uuid.uuid4()])
+                billing.release_in_flight_credit(reservation)
+                self.assertEqual(billing.compute_entitlement(db, uid).pro_full_evaluations_remaining, 2)
 
     def test_practice_set_analysis_dashboard_and_pdf(self) -> None:
         profile = {
@@ -341,7 +388,7 @@ class ProPracticeFlowTest(unittest.TestCase):
 
         # Practice analysis does not use up full evaluations
         status, body, _ = call("GET", "/api/v1/billing/entitlement", token=token)
-        self.assertEqual(json.loads(body)["pro_full_evaluations_remaining"], 3)
+        self.assertTrue(json.loads(body)["can_start_evaluation"])
 
         # Custom test: chosen size, random balanced pick, analysed without a set number
         status, body, _ = call(
