@@ -83,6 +83,7 @@ export default function PricingPage() {
   const { user, loading: authLoading } = useAuth();
   const [entitlement, setEntitlement] = useState<BillingEntitlement | null>(null);
   const [loading, setLoading] = useState(true);
+  const [balanceError, setBalanceError] = useState(false);
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [paySuccess, setPaySuccess] = useState<string | null>(null);
@@ -96,8 +97,14 @@ export default function PricingPage() {
       return;
     }
     apiFetch<BillingEntitlement>("/api/v1/billing/entitlement")
-      .then((res) => setEntitlement(res))
-      .catch(() => setEntitlement(null))
+      .then((res) => {
+        setEntitlement(res);
+        setBalanceError(false);
+      })
+      .catch(() => {
+        setEntitlement(null);
+        setBalanceError(true);
+      })
       .finally(() => setLoading(false));
   }, [authLoading, user]);
 
@@ -166,33 +173,51 @@ export default function PricingPage() {
             </p>
           </div>
 
-          {!loading && entitlement && (
-            <div className="flex items-center gap-3 glass rounded-[1.75rem] px-4 py-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50">
-                <StackedGoldCoins className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-[11px] font-medium text-muted">
-                  Available Credits
+          <div className="flex min-w-[15rem] items-center gap-3 glass rounded-[1.75rem] px-4 py-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50">
+              <StackedGoldCoins className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-muted">Your credits</p>
+              {authLoading || (user && loading) ? (
+                <div className="mt-1 space-y-1.5" aria-label="Loading your credits">
+                  <div className="h-5 w-10 animate-pulse rounded bg-ink/10" />
+                  <div className="h-3 w-32 animate-pulse rounded bg-ink/10" />
+                </div>
+              ) : !user ? (
+                <p className="mt-0.5 text-sm text-ink">
+                  <Link href="/login" className="font-medium text-accent hover:underline">
+                    Sign in
+                  </Link>{" "}
+                  to see your balance.
                 </p>
-                <p className="font-mono text-sm font-semibold text-ink">
-                  {entitlement.total_available}{" "}
-                  <span className="font-normal text-muted">
-                    ({entitlement.free_remaining} Free · {entitlement.paid_credits} Paid
+              ) : balanceError || !entitlement ? (
+                <p className="mt-0.5 text-sm text-muted">
+                  Couldn&apos;t load your balance. Refresh to try again.
+                </p>
+              ) : (
+                <>
+                  <p className="font-mono text-2xl font-semibold leading-tight text-ink">
+                    {entitlement.total_available}
+                    <span className="ml-1.5 font-sans text-xs font-normal text-muted">
+                      {entitlement.total_available === 1 ? "evaluation" : "evaluations"} available
+                    </span>
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    {entitlement.free_remaining} free · {entitlement.paid_credits} paid
                     {entitlement.pro_active
                       ? ` · ${entitlement.pro_full_evaluations_remaining} Pro`
                       : ""}
-                    )
-                  </span>
-                </p>
-                {entitlement.pro_active && (
-                  <p className="text-[11px] text-accent">
-                    Pro until {formatDate(entitlement.pro_expires_at)}
                   </p>
-                )}
-              </div>
+                  {entitlement.pro_active && (
+                    <p className="text-[11px] text-accent">
+                      Pro until {formatDate(entitlement.pro_expires_at)}
+                    </p>
+                  )}
+                </>
+              )}
             </div>
-          )}
+          </div>
         </div>
 
         {payError && (
@@ -367,6 +392,12 @@ export default function PricingPage() {
                   ? "Opening Razorpay..."
                   : `Buy 1 Credit · ₹${entitlement?.price_inr ?? 199}`}
               </button>
+              {entitlement && (
+                <p className="text-center text-[11px] text-white/80">
+                  You have {entitlement.total_available}{" "}
+                  {entitlement.total_available === 1 ? "evaluation" : "evaluations"} available.
+                </p>
+              )}
               <Link
                 href="/evaluation"
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white/90 transition-colors hover:bg-white/10"
