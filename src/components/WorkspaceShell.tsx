@@ -8,6 +8,7 @@ import {
   BookOpen,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   ClipboardCheck,
   CreditCard,
   FileText,
@@ -58,8 +59,11 @@ export function WorkspaceShell({
   const [feedbackCategory, setFeedbackCategory] = useState("Suggestion");
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [sideMenuOpen, setSideMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
+  const sideMenuRef = useRef<HTMLDivElement>(null);
+  const sideMenuPanelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -74,16 +78,18 @@ export function WorkspaceShell({
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
       const target = e.target as Node;
-      if (
-        menuRef.current?.contains(target) ||
-        menuPanelRef.current?.contains(target)
-      ) {
-        return;
+      if (!menuRef.current?.contains(target) && !menuPanelRef.current?.contains(target)) {
+        setMenuOpen(false);
       }
-      setMenuOpen(false);
+      if (!sideMenuRef.current?.contains(target) && !sideMenuPanelRef.current?.contains(target)) {
+        setSideMenuOpen(false);
+      }
     }
     function handleEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setSideMenuOpen(false);
+      }
     }
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("keydown", handleEsc);
@@ -98,8 +104,14 @@ export function WorkspaceShell({
     return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : "Candidate";
   }, [user]);
 
+  function openFeedback() {
+    setFeedbackError(null);
+    setFeedbackOpen(true);
+  }
+
   function handleSignOut() {
     setMenuOpen(false);
+    setSideMenuOpen(false);
     logout();
     router.push("/");
   }
@@ -138,6 +150,47 @@ export function WorkspaceShell({
       });
   }
 
+  const avatar =
+    user?.avatar_url && !avatarFailed ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={user.avatar_url}
+        alt={user.full_name || user.email}
+        referrerPolicy="no-referrer"
+        onError={() => setAvatarFailed(true)}
+        className="h-8 w-8 shrink-0 rounded-full border border-hairline object-cover"
+      />
+    ) : (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1f3522] text-xs font-semibold text-white">
+        {firstName.charAt(0).toUpperCase()}
+      </span>
+    );
+
+  function accountMenuItems(close: () => void) {
+    return (
+      <>
+        <Link
+          role="menuitem"
+          href="/profile"
+          onClick={close}
+          className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-sm text-ink transition-colors hover:bg-ink/5"
+        >
+          <span>My Profile</span>
+          <User className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.75} />
+        </Link>
+        <button
+          role="menuitem"
+          type="button"
+          onClick={handleSignOut}
+          className="flex w-full items-center justify-between gap-4 px-3.5 py-2.5 text-left text-sm text-ink transition-colors hover:bg-ink/5"
+        >
+          <span>Sign out</span>
+          <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+        </button>
+      </>
+    );
+  }
+
   return (
     <div className="flex min-h-screen text-ink print:block print:bg-white">
       {/* Persistent glass left sidebar */}
@@ -145,8 +198,8 @@ export function WorkspaceShell({
         className="glass-sidebar sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col justify-between overflow-hidden rounded-[1.75rem] text-white lg:flex print:hidden"
         style={{ viewTransitionName: "workspace-sidebar" }}
       >
-        <div>
-          <div className="flex h-16 items-center border-b border-white/10 px-5">
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex h-16 shrink-0 items-center border-b border-white/10 px-5">
             <Link
               href="/dashboard"
               className="group inline-flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70"
@@ -165,7 +218,7 @@ export function WorkspaceShell({
             </Link>
           </div>
 
-          <nav aria-label="Workspace navigation" className="space-y-1.5 px-3 py-5">
+          <nav aria-label="Workspace navigation" className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-3 py-5">
             {WORKSPACE_LINKS.map((item) => {
               const Icon = item.icon;
               const isActive =
@@ -221,13 +274,64 @@ export function WorkspaceShell({
             ))}
           </nav>
         </div>
+
+        {user && (
+          <div className="shrink-0 space-y-1 border-t border-white/10 p-3">
+            <button
+              type="button"
+              onClick={openFeedback}
+              className="group flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm text-white/70 transition-colors hover:bg-white/8 hover:text-white"
+            >
+              <MessageSquare
+                className="h-4 w-4 shrink-0 text-white/60 group-hover:text-white"
+                strokeWidth={1.75}
+              />
+              Feedback
+            </button>
+            <div ref={sideMenuRef}>
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={sideMenuOpen}
+                onClick={() => setSideMenuOpen((v) => !v)}
+                className={`flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition-colors ${
+                  sideMenuOpen ? "bg-white/10" : "hover:bg-white/8"
+                }`}
+              >
+                {avatar}
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-sm font-medium text-white">
+                    <span className="truncate">{firstName}</span>
+                    {user.pro_active && <ProBadge tone="dark" />}
+                  </span>
+                  <span className="block truncate text-[11px] text-white/50">{user.email}</span>
+                </span>
+                <ChevronUp
+                  className={`h-3.5 w-3.5 shrink-0 text-white/50 transition-transform duration-150 ${
+                    sideMenuOpen ? "" : "rotate-180"
+                  }`}
+                  strokeWidth={1.75}
+                />
+              </button>
+              <AnchoredMenu
+                open={sideMenuOpen}
+                anchorRef={sideMenuRef}
+                panelRef={sideMenuPanelRef}
+                label="Account menu"
+                placement="above"
+              >
+                {accountMenuItems(() => setSideMenuOpen(false))}
+              </AnchoredMenu>
+            </div>
+          </div>
+        )}
       </aside>
 
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
         <header
-          className="sticky top-0 z-30 px-3 pt-3 sm:px-4 print:hidden"
+          className="sticky top-0 z-30 px-3 pt-3 sm:px-4 lg:hidden print:hidden"
           style={{ viewTransitionName: "workspace-topbar" }}
         >
           <div className="glass-nav flex h-14 items-center justify-between rounded-full px-4 sm:h-16 sm:px-5">
@@ -249,10 +353,7 @@ export function WorkspaceShell({
             {user && (
               <button
                 type="button"
-                onClick={() => {
-                  setFeedbackError(null);
-                  setFeedbackOpen(true);
-                }}
+                onClick={openFeedback}
                 aria-label="Send feedback or suggestion"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent"
               >
@@ -271,20 +372,7 @@ export function WorkspaceShell({
                     menuOpen ? "bg-subtle" : "hover:bg-subtle/80"
                   }`}
                 >
-                  {user.avatar_url && !avatarFailed ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={user.avatar_url}
-                      alt={user.full_name || user.email}
-                      referrerPolicy="no-referrer"
-                      onError={() => setAvatarFailed(true)}
-                      className="h-8 w-8 rounded-full border border-hairline object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1f3522] text-xs font-semibold text-white">
-                      {firstName.charAt(0).toUpperCase()}
-                    </span>
-                  )}
+                  {avatar}
                   <span className="hidden text-xs font-medium text-ink sm:inline">
                     {firstName}
                   </span>
@@ -302,24 +390,7 @@ export function WorkspaceShell({
                   panelRef={menuPanelRef}
                   label="Account menu"
                 >
-                  <Link
-                    role="menuitem"
-                    href="/profile"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-sm text-ink transition-colors hover:bg-ink/5"
-                  >
-                    <span>My Profile</span>
-                    <User className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.75} />
-                  </Link>
-                  <button
-                    role="menuitem"
-                    type="button"
-                    onClick={handleSignOut}
-                    className="flex w-full items-center justify-between gap-4 px-3.5 py-2.5 text-left text-sm text-ink transition-colors hover:bg-ink/5"
-                  >
-                    <span>Sign out</span>
-                    <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                  </button>
+                  {accountMenuItems(() => setMenuOpen(false))}
                 </AnchoredMenu>
               </div>
             )}
