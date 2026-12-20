@@ -81,6 +81,23 @@ class GeminiFallbackTest(unittest.TestCase):
         self.assertEqual(result.model_identifier, "gemini-3.8-flash")
         self.assertEqual(result.content, '{"ok":true}')
 
+    def test_thinking_tokens_count_as_output(self) -> None:
+        def opener(request: urllib.request.Request, timeout: float) -> _Body:
+            payload = {
+                "candidates": [{"content": {"parts": [{"text": "{}"}]}}],
+                "usageMetadata": {
+                    "promptTokenCount": 100,
+                    "candidatesTokenCount": 40,
+                    "thoughtsTokenCount": 60,
+                },
+            }
+            return _Body(json.dumps(payload).encode("utf-8"))
+
+        provider = GeminiProvider(api_key="test-key", model="gemini-3.5-flash-lite", opener=opener)
+        result = provider.generate_json("system", "user")
+        self.assertEqual(result.input_tokens, 100)
+        self.assertEqual(result.output_tokens, 100)
+
 
 class ReadableSummaryTest(unittest.TestCase):
     def test_summary_names_only_supported_qualities(self) -> None:

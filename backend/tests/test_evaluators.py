@@ -147,5 +147,38 @@ class EvaluatorsTest(unittest.TestCase):
                 use_ai=True,
             )
 
+    def test_retried_attempts_keep_their_tokens(self) -> None:
+        response = ResponseInput(response_text="He planned the hike carefully with his friends.")
+        valid = json.dumps(
+            {
+                "evidence_items": [
+                    {
+                        "response_id": str(response.response_id),
+                        "quoted_text": "planned the hike carefully",
+                        "observation": "He planned the hike.",
+                        "evidence_direction": "constructive",
+                        "confidence_label": "low",
+                    }
+                ]
+            }
+        )
+
+        class _FlakyProvider(_MockProvider):
+            def __init__(self) -> None:
+                self.replies = ["{not valid json", valid]
+
+            def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+                self.raw_content = self.replies.pop(0)
+                return super().generate_json(system_prompt, user_prompt)
+
+        out = TATEvaluator(provider=_FlakyProvider(), max_retries=1).evaluate_tat(
+            TATInput(responses=[response]),
+            use_ai=True,
+        )
+        self.assertEqual(out.retry_count, 1)
+        self.assertEqual(out.input_tokens, 200)
+        self.assertEqual(out.output_tokens, 100)
+
+
 if __name__ == "__main__":
     unittest.main()

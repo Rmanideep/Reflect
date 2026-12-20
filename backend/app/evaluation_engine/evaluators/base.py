@@ -180,8 +180,12 @@ class BaseTestEvaluator:
 
         last_error: Exception | None = None
         retries = 0
+        billed_input_tokens = 0
+        billed_output_tokens = 0
         for attempt in range(self.max_retries + 1):
             raw = self.provider.generate_json(prompt.system_prompt, user_prompt)
+            billed_input_tokens += raw.input_tokens or 0
+            billed_output_tokens += raw.output_tokens or 0
             try:
                 cleaned_json = re.sub(r",\s*([\]}])", r"\1", raw.content)
                 parsed = _LLMTestOutputPayload.model_validate(json.loads(cleaned_json))
@@ -215,8 +219,8 @@ class BaseTestEvaluator:
                     prompt_version=prompt.version,
                     model_provider=raw.model_provider,
                     model_identifier=raw.model_identifier,
-                    input_tokens=raw.input_tokens,
-                    output_tokens=raw.output_tokens,
+                    input_tokens=billed_input_tokens,
+                    output_tokens=billed_output_tokens,
                     processing_duration_ms=max(1, int((perf_counter() - started) * 1000)),
                     retry_count=retries,
                 )
