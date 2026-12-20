@@ -32,6 +32,8 @@ _MODEL_RATE_PREFIXES: tuple[tuple[str, ModelRates], ...] = (
     ("gemini-3-flash", ModelRates(input_per_million=0.50, output_per_million=3.00)),
     ("gemini-2.5-flash", ModelRates(input_per_million=0.30, output_per_million=2.50)),
     ("gemma-", _LEGACY_FLASH_LITE),
+    ("qwen4-max", ModelRates(input_per_million=1.425, output_per_million=4.275)),
+    ("qwen4-35b-a3b", ModelRates(input_per_million=0.02, output_per_million=0.15)),
 )
 
 
