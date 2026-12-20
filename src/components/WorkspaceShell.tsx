@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageSquare,
+  Sparkles,
   User,
   X,
 } from "lucide-react";
@@ -194,6 +195,19 @@ export function WorkspaceShell({
                 </Link>
               );
             })}
+            <div
+              aria-disabled="true"
+              title="Profile Builder is coming soon"
+              className="flex cursor-default items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm text-white/45"
+            >
+              <span className="flex items-center gap-3">
+                <Sparkles className="h-4 w-4 shrink-0 text-white/40" strokeWidth={1.75} />
+                <span>Profile Builder</span>
+              </span>
+              <span className="rounded-full bg-white/10 px-1.5 py-px text-[9px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-[#d4a024]">
+                Soon
+              </span>
+            </div>
           </nav>
         </div>
       </aside>
@@ -323,6 +337,9 @@ export function WorkspaceShell({
               </Link>
             );
           })}
+          <span aria-disabled="true" className="shrink-0 cursor-default text-xs text-muted/70">
+            Profile Builder <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-accent">Soon</span>
+          </span>
         </nav>
 
         <main className={mainClassName ?? "mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8"}>
