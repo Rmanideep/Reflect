@@ -82,7 +82,7 @@ function StackedGoldCoins({ className = "h-5 w-5" }: { className?: string }) {
 }
 
 export default function PricingPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
   const [entitlement, setEntitlement] = useState<BillingEntitlement | null>(null);
   const [loading, setLoading] = useState(true);
   const [balanceError, setBalanceError] = useState(false);
@@ -129,6 +129,7 @@ export default function PricingPage() {
         onSuccess: (updated) => {
           setEntitlement(updated);
           setPaySuccess(successMessage(product, updated));
+          if (product === "pro") void refreshUser();
         },
         onError: (msg) => setPayError(msg),
         onDone: () => setPayLoading(false),
@@ -149,6 +150,7 @@ export default function PricingPage() {
       setEntitlement(updated);
       setSandboxOrder(null);
       setPaySuccess(successMessage(checkoutProduct, updated));
+      if (checkoutProduct === "pro") void refreshUser();
     } catch (err) {
       setPayError(err instanceof ApiError ? err.message : "Payment verification failed.");
     } finally {
@@ -175,49 +177,34 @@ export default function PricingPage() {
             </p>
           </div>
 
-          <div className="flex min-w-[15rem] items-center gap-3 glass rounded-[1.75rem] px-4 py-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50">
-              <StackedGoldCoins className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-muted">Your credits</p>
-              {authLoading || (user && loading) ? (
-                <div className="mt-1 space-y-1.5" aria-label="Loading your credits">
-                  <div className="h-5 w-10 animate-pulse rounded bg-ink/10" />
-                  <div className="h-3 w-32 animate-pulse rounded bg-ink/10" />
-                </div>
-              ) : !user ? (
-                <p className="mt-0.5 text-sm text-ink">
-                  <Link href="/login" className="font-medium text-accent hover:underline">
-                    Sign in
-                  </Link>{" "}
-                  to see your balance.
+          <div className="min-w-[11rem] sm:text-right">
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">Credits</p>
+            {authLoading || (user && loading) ? (
+              <div className="mt-2 space-y-1.5 sm:ml-auto sm:w-fit" aria-label="Loading your credits">
+                <div className="h-7 w-12 animate-pulse rounded bg-ink/10 sm:ml-auto" />
+                <div className="h-3 w-24 animate-pulse rounded bg-ink/10" />
+              </div>
+            ) : !user ? (
+              <p className="mt-1 text-sm text-muted">
+                <Link href="/login" className="font-medium text-accent hover:underline">
+                  Sign in
+                </Link>{" "}
+                to see yours
+              </p>
+            ) : balanceError || !entitlement ? (
+              <p className="mt-1 text-sm text-muted">Couldn&apos;t load. Refresh to retry.</p>
+            ) : (
+              <>
+                <p className="mt-1 text-3xl font-semibold leading-none tracking-tight text-ink tabular-nums">
+                  {entitlement.pro_unlimited ? "Unlimited" : entitlement.total_available}
                 </p>
-              ) : balanceError || !entitlement ? (
-                <p className="mt-0.5 text-sm text-muted">
-                  Couldn&apos;t load your balance. Refresh to try again.
+                <p className="mt-1.5 text-xs text-muted">
+                  {entitlement.pro_active
+                    ? `Pro until ${formatDate(entitlement.pro_expires_at)}`
+                    : evaluationsBreakdown(entitlement)}
                 </p>
-              ) : (
-                <>
-                  <p className="font-mono text-2xl font-semibold leading-tight text-ink">
-                    {entitlement.pro_unlimited ? "Unlimited" : entitlement.total_available}
-                    <span className="ml-1.5 font-sans text-xs font-normal text-muted">
-                      {entitlement.pro_unlimited
-                        ? "full evaluations with Pro"
-                        : `${entitlement.total_available === 1 ? "evaluation" : "evaluations"} available`}
-                    </span>
-                  </p>
-                  <p className="mt-1 text-[11px] text-muted">
-                    {evaluationsBreakdown(entitlement)}
-                  </p>
-                  {entitlement.pro_active && (
-                    <p className="text-[11px] text-accent">
-                      Pro until {formatDate(entitlement.pro_expires_at)}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
+              </>
+            )}
           </div>
         </div>
 

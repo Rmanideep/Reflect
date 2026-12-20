@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, LogOut, User } from "lucide-react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { Logo } from "@/components/Logo";
+import { ProBadge } from "@/components/ProBadge";
 import { useAuth } from "@/lib/auth";
 
 const dashboardLinks = [
@@ -108,6 +109,7 @@ export function DashboardNav() {
                 <span className="hidden font-serif text-[15px] italic capitalize tracking-tight text-ink sm:inline">
                   {user.full_name || user.email}
                 </span>
+                {user.pro_active && <ProBadge />}
                 <span
                   className={`inline-flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
                     menuOpen || pathname === "/profile"

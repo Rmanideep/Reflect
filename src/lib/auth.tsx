@@ -17,6 +17,7 @@ export interface AuthUser {
   attempt_status: string | null;
   target_entry: string | null;
   consent_accepted: boolean;
+  pro_active?: boolean;
   avatar_url?: string | null;
 }
 

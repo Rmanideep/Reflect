@@ -20,6 +20,7 @@ import {
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { Logo } from "@/components/Logo";
 import { ApiError, getStoredToken } from "@/lib/api";
+import { ProBadge } from "@/components/ProBadge";
 import { useAuth } from "@/lib/auth";
 
 const WORKSPACE_LINKS = [
@@ -262,6 +263,7 @@ export function WorkspaceShell({
                   <span className="hidden text-xs font-medium text-ink sm:inline">
                     {firstName}
                   </span>
+                  {user.pro_active && <ProBadge />}
                   <ChevronDown
                     className={`h-3.5 w-3.5 text-muted transition-transform duration-150 ${
                       menuOpen ? "rotate-180 text-ink" : ""
