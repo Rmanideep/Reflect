@@ -4,11 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
-import {
-  needsPhoneForCreditPurchase,
-  needsPhoneForFreeEvaluation,
-  PhoneVerify,
-} from "@/components/PhoneVerify";
+import { needsPhoneForFreeEvaluation, PhoneVerify } from "@/components/PhoneVerify";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -76,7 +72,7 @@ export default function EvaluationPage() {
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
-  const [phoneGate, setPhoneGate] = useState<"free" | "credit" | null>(null);
+  const [phoneGate, setPhoneGate] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -126,17 +122,13 @@ export default function EvaluationPage() {
 
   function handleBeginEvaluation() {
     if (needsPhoneForFreeEvaluation(entitlement)) {
-      setPhoneGate("free");
+      setPhoneGate(true);
       return;
     }
     router.push(`/tests/tat?mode=evaluation&timed=${isTimed}`);
   }
 
-  async function handleStartPayment(skipPhoneCheck = false) {
-    if (!skipPhoneCheck && needsPhoneForCreditPurchase(entitlement)) {
-      setPhoneGate("credit");
-      return;
-    }
+  async function handleStartPayment() {
     setPayLoading(true);
     setPayError(null);
     try {
@@ -502,21 +494,12 @@ export default function EvaluationPage() {
       )}
       {phoneGate && (
         <PhoneVerify
-          reason={
-            phoneGate === "free"
-              ? "Verify your mobile number once before the free evaluation. Each number can be used on one account."
-              : "Verify your mobile number once before buying evaluation credits. Each number can be used on one account."
-          }
-          onClose={() => setPhoneGate(null)}
+          reason="We send a WhatsApp code once before the free evaluation. Each number can be used on one account."
+          onClose={() => setPhoneGate(false)}
           onVerified={() => {
-            const next = phoneGate;
-            setPhoneGate(null);
+            setPhoneGate(false);
             refreshEntitlement();
-            if (next === "free") {
-              router.push(`/tests/tat?mode=evaluation&timed=${isTimed}`);
-              return;
-            }
-            void handleStartPayment(true);
+            router.push(`/tests/tat?mode=evaluation&timed=${isTimed}`);
           }}
         />
       )}

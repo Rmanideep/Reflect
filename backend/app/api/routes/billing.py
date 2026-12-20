@@ -385,7 +385,6 @@ def create_payment_order(
     db: Session = Depends(get_db),
 ) -> CreateOrderOut:
     """Create a Razorpay order (or dev sandbox order if keys are not configured) for 1 evaluation."""
-    require_verified_phone(db, current_user.id, "buying evaluation credits")
     settings = get_settings()
     amount_paise = settings.evaluation_price_inr * 100
     razorpay_configured = bool(settings.razorpay_key_id and settings.razorpay_key_secret)

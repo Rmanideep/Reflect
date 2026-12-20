@@ -55,8 +55,10 @@ class Settings:
     pro_full_evaluations_per_pass: int
     admin_secret: str | None
     frontend_url: str | None
-    twofactor_api_key: str | None = None
-    twofactor_template_name: str | None = None
+    whatsapp_access_token: str | None = None
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_otp_template_name: str | None = None
+    whatsapp_otp_template_lang: str | None = None
 
 
 @lru_cache(maxsize=1)
@@ -112,6 +114,8 @@ def get_settings() -> Settings:
         pro_full_evaluations_per_pass=int(os.getenv("PRO_FULL_EVALUATIONS_PER_PASS", "3")),
         admin_secret=os.getenv("ADMIN_SECRET", "").strip() or None,
         frontend_url=os.getenv("FRONTEND_URL", "").strip().rstrip("/") or None,
-        twofactor_api_key=os.getenv("TWOFACTOR_API_KEY", "").strip() or None,
-        twofactor_template_name=os.getenv("TWOFACTOR_TEMPLATE_NAME", "").strip() or None,
+        whatsapp_access_token=os.getenv("WHATSAPP_ACCESS_TOKEN", "").strip() or None,
+        whatsapp_phone_number_id=os.getenv("WHATSAPP_PHONE_NUMBER_ID", "").strip() or None,
+        whatsapp_otp_template_name=os.getenv("WHATSAPP_OTP_TEMPLATE_NAME", "").strip() or None,
+        whatsapp_otp_template_lang=os.getenv("WHATSAPP_OTP_TEMPLATE_LANG", "").strip() or None,
     )
