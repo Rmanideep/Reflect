@@ -20,6 +20,10 @@ services:
         value: gemini
       - key: GEMINI_API_KEY
         sync: false
+      - key: QWEN_API_KEY
+        sync: false
+      - key: QWEN_MODEL
+        value: qwen4-max
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL

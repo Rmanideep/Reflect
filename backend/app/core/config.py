@@ -39,6 +39,11 @@ class Settings:
     ai_provider: str
     gemini_api_key: str | None
     gemini_model: str
+    qwen_api_key: str | None
+    qwen_model: str
+    qwen_base_url: str
+    qwen_timeout_seconds: float
+    qwen_enable_thinking: bool
     smtp_host: str | None
     smtp_port: int
     smtp_user: str | None
@@ -88,6 +93,18 @@ def get_settings() -> Settings:
         ai_provider=os.getenv("AI_PROVIDER", "gemini"),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip() or None,
         gemini_model=os.getenv("GEMINI_MODEL", "").strip(),
+        qwen_api_key=(
+            os.getenv("QWEN_API_KEY", "").strip()
+            or os.getenv("DASHSCOPE_API_KEY", "").strip()
+            or None
+        ),
+        qwen_model=os.getenv("QWEN_MODEL", "").strip() or "qwen4-max",
+        qwen_base_url=(
+            os.getenv("QWEN_BASE_URL", "").strip()
+            or "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+        ),
+        qwen_timeout_seconds=float(os.getenv("QWEN_TIMEOUT", "600")),
+        qwen_enable_thinking=os.getenv("QWEN_ENABLE_THINKING", "true").strip().lower() != "false",
         smtp_host=os.getenv("SMTP_HOST", "").strip() or None,
         smtp_port=int(os.getenv("SMTP_PORT", "587")),
         smtp_user=os.getenv("SMTP_USER", "").strip() or None,
