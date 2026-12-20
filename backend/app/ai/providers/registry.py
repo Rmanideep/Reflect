@@ -4,7 +4,11 @@ from app.ai.providers.openai_compatible_provider import OpenAICompatibleProvider
 from app.core.config import ModelConfig, Settings, get_settings
 
 
-def build_provider(cfg: ModelConfig, default_temperature: float) -> GeminiProvider | OpenAICompatibleProvider:
+def build_provider(
+    cfg: ModelConfig,
+    default_temperature: float,
+    app_url: str | None = None,
+) -> GeminiProvider | OpenAICompatibleProvider:
     """Create the provider described by one ModelConfig (AI_* or OCR_* variables)."""
     provider = (cfg.provider or "").strip().lower()
     if not provider:
@@ -28,16 +32,20 @@ def build_provider(cfg: ModelConfig, default_temperature: float) -> GeminiProvid
         fallback_models=cfg.fallback_models,
         temperature=cfg.temperature,
         enable_thinking=cfg.enable_thinking,
+        # OpenRouter uses these optional headers to attribute requests to the app.
+        extra_headers={"X-Title": "Reflect", "HTTP-Referer": app_url or ""}
+        if provider == "openrouter"
+        else None,
     )
 
 
 def get_llm_provider(settings: Settings | None = None) -> LLMProvider:
     """Provider for evaluations, configured by the AI_* variables."""
     cfg = settings or get_settings()
-    return build_provider(cfg.ai, default_temperature=0.2)
+    return build_provider(cfg.ai, default_temperature=0.2, app_url=cfg.frontend_url)
 
 
 def get_ocr_provider(settings: Settings | None = None) -> VisionProvider:
     """Provider for handwriting OCR, configured by OCR_* (falling back to AI_*)."""
     cfg = settings or get_settings()
-    return build_provider(cfg.ocr, default_temperature=0.1)
+    return build_provider(cfg.ocr, default_temperature=0.1, app_url=cfg.frontend_url)

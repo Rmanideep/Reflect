@@ -40,6 +40,7 @@ class OpenAICompatibleProvider:
         fallback_models: tuple[str, ...] | list[str] = (),
         temperature: float | None = None,
         enable_thinking: bool | None = None,
+        extra_headers: dict[str, str] | None = None,
         opener: UrlOpen | None = None,
     ) -> None:
         self.provider_name = provider_name
@@ -61,6 +62,8 @@ class OpenAICompatibleProvider:
         self.fallback_models = tuple(fallback_models)
         self.temperature = temperature
         self.enable_thinking = enable_thinking
+        self.extra_headers = {k: v for k, v in (extra_headers or {}).items() if v}
+        self.is_openrouter = provider_name == "openrouter" or "openrouter.ai" in self.base_url
         self.opener = opener
 
     def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
@@ -97,7 +100,10 @@ class OpenAICompatibleProvider:
             if self.temperature is not None:
                 payload["temperature"] = self.temperature
             if self.enable_thinking is not None:
-                payload["enable_thinking"] = self.enable_thinking
+                if self.is_openrouter:
+                    payload["reasoning"] = {"enabled": self.enable_thinking}
+                else:
+                    payload["enable_thinking"] = self.enable_thinking
 
             try:
                 raw_body = self._post(payload)
@@ -116,9 +122,22 @@ class OpenAICompatibleProvider:
             elapsed_ms = max(1, int((perf_counter() - started) * 1000))
             try:
                 parsed = json.loads(raw_body)
+            except json.JSONDecodeError as exc:
+                raise LLMProviderError(
+                    f"Unexpected response format from {self.provider_name} API"
+                ) from exc
+            error = parsed.get("error") if isinstance(parsed, dict) else None
+            if error:
+                code = error.get("code") if isinstance(error, dict) else None
+                message = error.get("message") if isinstance(error, dict) else str(error)
+                if isinstance(code, int) and should_try_next_model(code, str(message)):
+                    failures.append(f"{model} error {code}")
+                    continue
+                raise LLMProviderError(f"{self.provider_name} returned an error ({code}): {message}")
+            try:
                 choice = parsed["choices"][0]
                 content = choice["message"]["content"] or ""
-            except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+            except (KeyError, IndexError, TypeError) as exc:
                 raise LLMProviderError(
                     f"Unexpected response format from {self.provider_name} API"
                 ) from exc
@@ -151,6 +170,7 @@ class OpenAICompatibleProvider:
             headers={
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {self.api_key}",
+                **self.extra_headers,
             },
             method="POST",
         )

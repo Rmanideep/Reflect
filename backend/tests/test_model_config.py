@@ -224,6 +224,70 @@ class OpenAICompatibleProviderTest(unittest.TestCase):
             OpenAICompatibleProvider(provider_name="qwen", api_key="", model="qwen4-max")
 
 
+class OpenRouterTest(unittest.TestCase):
+    def test_qwen_via_openrouter_from_env(self) -> None:
+        ai, _ = _configs({"AI_PROVIDER": "openrouter", "AI_MODEL": "qwen/qwen4-max", "OPENROUTER_API_KEY": "sk-or"})
+        cfg = dataclasses.replace(get_settings(), ai=ai, ocr=ai, frontend_url="https://reflect.example")
+        provider = get_llm_provider(cfg)
+        self.assertEqual(provider.base_url, "https://openrouter.ai/api/v1")
+        self.assertEqual(provider.extra_headers, {"X-Title": "Reflect", "HTTP-Referer": "https://reflect.example"})
+        rates = rates_for_model("qwen/qwen4-max")
+        self.assertEqual((rates.input_per_million, rates.output_per_million), (1.425, 4.275))
+
+    def test_reasoning_flag_and_headers(self) -> None:
+        sent: dict[str, object] = {}
+
+        def opener(request: urllib.request.Request, timeout: float) -> _Body:
+            sent["body"] = json.loads(request.data.decode("utf-8"))
+            sent["title"] = request.get_header("X-title")
+            return _Body(_chat_reply("{}", model="qwen/qwen4-max"))
+
+        provider = OpenAICompatibleProvider(
+            provider_name="openrouter",
+            api_key="sk-or",
+            model="qwen/qwen4-max",
+            enable_thinking=False,
+            extra_headers={"X-Title": "Reflect", "HTTP-Referer": ""},
+            opener=opener,
+        )
+        provider.generate_json("JSON", "u")
+        self.assertEqual(sent["body"]["reasoning"], {"enabled": False})
+        self.assertNotIn("enable_thinking", sent["body"])
+        self.assertEqual(sent["title"], "Reflect")
+
+    def test_error_in_ok_response(self) -> None:
+        def busy_then_ok(models: list[str]):
+            def opener(request: urllib.request.Request, timeout: float) -> _Body:
+                model = json.loads(request.data.decode("utf-8"))["model"]
+                models.append(model)
+                if model == "qwen/qwen4-max":
+                    return _Body(json.dumps({"error": {"code": 429, "message": "rate limited"}}).encode("utf-8"))
+                return _Body(_chat_reply("{}", model=model))
+
+            return opener
+
+        seen: list[str] = []
+        provider = OpenAICompatibleProvider(
+            provider_name="openrouter",
+            api_key="sk-or",
+            model="qwen/qwen4-max",
+            fallback_models=("google/gemini-4-hydrogen",),
+            opener=busy_then_ok(seen),
+        )
+        self.assertEqual(provider.generate_json("JSON", "u").model_identifier, "google/gemini-4-hydrogen")
+        self.assertEqual(seen, ["qwen/qwen4-max", "google/gemini-4-hydrogen"])
+
+        bad = OpenAICompatibleProvider(
+            provider_name="openrouter",
+            api_key="sk-or",
+            model="qwen/qwen4-max",
+            opener=lambda r, timeout: _Body(b'{"error": {"code": 402, "message": "Insufficient credits"}}'),
+        )
+        with self.assertRaises(LLMProviderError) as ctx:
+            bad.generate_json("JSON", "u")
+        self.assertIn("Insufficient credits", str(ctx.exception))
+
+
 class GeminiVisionTest(unittest.TestCase):
     def test_vision_sends_inline_images(self) -> None:
         sent: dict[str, object] = {}
