@@ -7,7 +7,6 @@ import { ArrowLeft, ArrowRight, Clock, Printer, Upload, Volume2, X } from "lucid
 import { DashboardNav } from "@/components/DashboardNav";
 import { EditableAnswerBooklet } from "@/components/EditableAnswerBooklet";
 import { EvaluationJobStatus, PENDING_SUBMISSION_KEY } from "@/components/EvaluationJobStatus";
-import { Logo } from "@/components/Logo";
 import { PracticeReview } from "@/components/PracticeReview";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
@@ -272,9 +271,6 @@ export default function TestRunnerPage() {
   const [timeExpired, setTimeExpired] = useState(false);
   const [showOcrStep, setShowOcrStep] = useState(false);
   const [ocrSessionIds, setOcrSessionIds] = useState<string[]>([]);
-  const [ocrTexts, setOcrTexts] = useState<Partial<Record<ValidTest, string>>>({});
-  const [ocrEngines, setOcrEngines] = useState<Partial<Record<ValidTest, string>>>({});
-  const [ocrLoading, setOcrLoading] = useState<Partial<Record<ValidTest, boolean>>>({});
   const [bookletResponses, setBookletResponses] = useState<
     Record<ValidTest, Record<number, string>>
   >({ TAT: {}, WAT: {}, SRT: {}, SDT: {} });
@@ -342,24 +338,6 @@ export default function TestRunnerPage() {
     }
   }, [mode, rawSlug, router]);
 
-  // Prevent accidental browser-back navigation during an active evaluation
-  useEffect(() => {
-    if (
-      mode !== "evaluation" ||
-      submittedNotice ||
-      (!session && !activeBreak && !showOcrStep) ||
-      typeof window === "undefined"
-    ) {
-      return;
-    }
-    window.history.pushState(null, "", window.location.href);
-    const onPopState = () => {
-      window.history.pushState(null, "", window.location.href);
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, [activeBreak, mode, session, showOcrStep, submittedNotice]);
-
   // Keep screen awake during active tests & timed breaks (prevents phone/laptop sleep)
   useEffect(() => {
     if (
@@ -411,14 +389,10 @@ export default function TestRunnerPage() {
         try {
           const parsedOcr = JSON.parse(rawOcr) as {
             ocrSessionIds: string[];
-            ocrTexts: Partial<Record<ValidTest, string>>;
-            ocrEngines: Partial<Record<ValidTest, string>>;
             bookletResponses?: Record<ValidTest, Record<number, string>>;
           };
           setEnded(true);
           setOcrSessionIds(parsedOcr.ocrSessionIds || []);
-          setOcrTexts(parsedOcr.ocrTexts || {});
-          setOcrEngines(parsedOcr.ocrEngines || {});
           if (parsedOcr.bookletResponses) {
             setBookletResponses(parsedOcr.bookletResponses);
           }
@@ -762,11 +736,7 @@ export default function TestRunnerPage() {
             );
             window.localStorage.setItem(
               "reflect_eval_ocr_state",
-              JSON.stringify({
-                ocrSessionIds: sessionIds,
-                ocrTexts: {},
-                ocrEngines: {},
-              }),
+              JSON.stringify({ ocrSessionIds: sessionIds }),
             );
           }
           setEnded(true);
@@ -1190,59 +1160,6 @@ export default function TestRunnerPage() {
   // ---------------------------------------------------------------------------
   // POST-SDT OCR ENGINE & FINAL EVALUATION TRIGGER
   // ---------------------------------------------------------------------------
-  async function handleOcrUpload(targetTest: ValidTest, file: File) {
-    setOcrLoading((prev) => ({ ...prev, [targetTest]: true }));
-    setError(null);
-    try {
-      const token = getStoredToken();
-      if (!token) {
-        throw new Error(
-          "Authentication required: please sign in again so your session token is attached.",
-        );
-      }
-      const form = new FormData();
-      form.append("file", file);
-      form.append("test_type", targetTest);
-      const res = await fetch(`${API_BASE}/api/v1/ocr/extract`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: form,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.detail || "OCR extraction failed.");
-      }
-      const data = (await res.json()) as { extracted_text: string; engine: string };
-      setOcrTexts((prev) => {
-        const nextTexts = {
-          ...prev,
-          [targetTest]: prev[targetTest]
-            ? `${prev[targetTest]}\n\n${data.extracted_text}`
-            : data.extracted_text,
-        };
-        setOcrEngines((prevEng) => {
-          const nextEng = { ...prevEng, [targetTest]: data.engine };
-          if (typeof window !== "undefined") {
-            window.localStorage.setItem(
-              "reflect_eval_ocr_state",
-              JSON.stringify({
-                ocrSessionIds,
-                ocrTexts: nextTexts,
-                ocrEngines: nextEng,
-              }),
-            );
-          }
-          return nextEng;
-        });
-        return nextTexts;
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "OCR extraction failed.");
-    } finally {
-      setOcrLoading((prev) => ({ ...prev, [targetTest]: false }));
-    }
-  }
-
   async function handleFullBookletPdfUpload(file: File) {
     if (bookletUploading) return;
     if (file.size > 25 * 1024 * 1024) {
@@ -1364,12 +1281,7 @@ export default function TestRunnerPage() {
               if (typeof window !== "undefined") {
                 window.localStorage.setItem(
                   "reflect_eval_ocr_state",
-                  JSON.stringify({
-                    ocrSessionIds,
-                    ocrTexts,
-                    ocrEngines,
-                    bookletResponses: nextBooklet,
-                  }),
+                  JSON.stringify({ ocrSessionIds, bookletResponses: nextBooklet }),
                 );
               }
             }
@@ -1385,12 +1297,7 @@ export default function TestRunnerPage() {
       if (typeof window !== "undefined") {
         window.localStorage.setItem(
           "reflect_eval_ocr_state",
-          JSON.stringify({
-            ocrSessionIds,
-            ocrTexts,
-            ocrEngines,
-            bookletResponses: nextBooklet,
-          }),
+          JSON.stringify({ ocrSessionIds, bookletResponses: nextBooklet }),
         );
       }
     } catch (err) {
@@ -1406,14 +1313,8 @@ export default function TestRunnerPage() {
     setEvaluatingBattery(true);
     setError(null);
     try {
-      const supplements: Record<string, string> = {};
-      for (const code of ["TAT", "WAT", "SRT", "SDT"] as ValidTest[]) {
-        const val = (ocrTexts[code] || "").trim();
-        if (val) supplements[code] = val;
-      }
       const body = JSON.stringify({
         session_ids: ocrSessionIds,
-        ocr_supplements: supplements,
         booklet_responses: bookletResponses,
         use_ai: true,
         async_mode: true,
@@ -1579,12 +1480,7 @@ export default function TestRunnerPage() {
                   if (typeof window !== "undefined") {
                     window.localStorage.setItem(
                       "reflect_eval_ocr_state",
-                      JSON.stringify({
-                        ocrSessionIds,
-                        ocrTexts,
-                        ocrEngines,
-                        bookletResponses: next,
-                      }),
+                      JSON.stringify({ ocrSessionIds, bookletResponses: next }),
                     );
                   }
                   return next;

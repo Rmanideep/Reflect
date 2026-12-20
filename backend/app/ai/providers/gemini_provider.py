@@ -53,7 +53,7 @@ def call_gemini(
             raise LLMProviderError(
                 f"Gemini API request failed (HTTP {exc.code}): {detail}"
             ) from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
+        except (urllib.error.URLError, TimeoutError):
             failures.append(f"{model} connection")
             continue
         try:

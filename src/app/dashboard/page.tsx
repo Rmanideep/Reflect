@@ -2,13 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  BarChart3,
-  Calendar,
-  ClipboardCheck,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Calendar, X } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { API_BASE, apiFetch, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -443,7 +437,6 @@ export default function DashboardPage() {
   }, [activeReport, selectedTestFilter]);
 
   const greenCount = activeHighlights.filter((b) => b.color === "green").length;
-  const yellowCount = activeHighlights.filter((b) => b.color === "yellow").length;
   const redCount = activeHighlights.filter((b) => b.color === "red").length;
   const activeOlqCount = olqBars.filter((o) => o.strong > 0).length;
 

@@ -160,16 +160,6 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     )
 
 
-class ForgotPasswordRequest(BaseModel):
-    email: str = Field(..., min_length=5, max_length=320)
-
-
-class ResetPasswordRequest(BaseModel):
-    email: str = Field(..., min_length=5, max_length=320)
-    code: str = Field(..., min_length=6, max_length=6)
-    new_password: str = Field(..., min_length=8, max_length=128)
-
-
 @router.get("/me", response_model=UserOut)
 def get_me(current_user: User = Depends(get_current_user)) -> UserOut:
     """Return the authenticated candidate's profile summary."""

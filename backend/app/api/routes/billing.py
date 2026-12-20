@@ -622,17 +622,7 @@ def admin_grant_credits(
     db: Session = Depends(get_db),
 ) -> AdminGrantCreditsOut:
     """Grant evaluation credits to a candidate account (requires X-Admin-Secret header)."""
-    settings = get_settings()
-    if not settings.admin_secret:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Admin credit grants are not configured (set ADMIN_SECRET).",
-        )
-    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, settings.admin_secret):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Invalid admin secret.",
-        )
+    _require_admin_secret(x_admin_secret)
 
     normalized_email = payload.email.strip().lower()
     target_user = db.scalar(select(User).where(User.email == normalized_email))
@@ -669,17 +659,7 @@ def admin_list_users(
     db: Session = Depends(get_db),
 ) -> list[AdminUserSummaryOut]:
     """List all registered users with their evaluation usage and credit balances."""
-    settings = get_settings()
-    if not settings.admin_secret:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Admin endpoints are not configured (set ADMIN_SECRET).",
-        )
-    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, settings.admin_secret):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Invalid admin secret.",
-        )
+    _require_admin_secret(x_admin_secret)
 
     users = db.scalars(select(User).order_by(User.created_at.desc())).all()
     results: list[AdminUserSummaryOut] = []
@@ -832,14 +812,7 @@ def admin_grant_pro(
     db: Session = Depends(get_db),
 ) -> AdminGrantCreditsOut:
     """Give a candidate one 30-day Pro pass (requires X-Admin-Secret header)."""
-    settings = get_settings()
-    if not settings.admin_secret:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Admin grants are not configured (set ADMIN_SECRET).",
-        )
-    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, settings.admin_secret):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid admin secret.")
+    _require_admin_secret(x_admin_secret)
 
     normalized_email = payload.email.strip().lower()
     target_user = db.scalar(select(User).where(User.email == normalized_email))

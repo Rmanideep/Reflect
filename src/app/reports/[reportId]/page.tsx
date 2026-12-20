@@ -293,8 +293,6 @@ export default function ReportDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [sectionFilter, setSectionFilter] = useState<BookletSectionFilter>("ALL");
   const [colorFilter, setColorFilter] = useState<BookletColorFilter>("ALL");
-  const [showAllSkipped, setShowAllSkipped] = useState(false);
-
   async function handleDownloadPdf() {
     if (!report || downloadingPdf) return;
     setDownloadingPdf(true);
