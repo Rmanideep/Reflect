@@ -148,6 +148,14 @@ def _in_flight_sources(db: Session, user_id: uuid.UUID) -> list[str]:
     ]
 
 
+def _pro_offer(ent: "EntitlementOut") -> str:
+    if ent.pro_active:
+        return ""
+    included = ent.pro_full_evaluations_per_pass
+    what = "unlimited full evaluations" if included <= 0 else f"{included} full evaluations a month"
+    return f", or get Pro for {what}"
+
+
 def reserve_in_flight_credit(
     db: Session, user_id: uuid.UUID, price_inr: int, request_id: uuid.UUID
 ) -> CreditReservation:
@@ -164,7 +172,7 @@ def reserve_in_flight_credit(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
                 detail=(
                     "You have no full evaluations left. Buy one for "
-                    f"₹{price_inr}, or get Pro for unlimited full evaluations."
+                    f"₹{price_inr}{_pro_offer(ent)}."
                 ),
             )
         pro_pass = active_pro_pass(db, user_id) if funded_by == "pro" else None
@@ -338,7 +346,8 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
 
     pro_pass = active_pro_pass(db, user_id)
     pro_remaining = 0
-    pro_unlimited = pro_pass is not None and settings.pro_full_evaluations_per_pass <= 0
+    # Each pass keeps what it was sold with: 0 included means it was bought as unlimited.
+    pro_unlimited = pro_pass is not None and pro_pass.full_evaluations_included <= 0
     pro_block_reason: str | None = None
     if pro_unlimited:
         since = datetime.now(timezone.utc) - timedelta(hours=24)
