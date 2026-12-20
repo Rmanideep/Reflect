@@ -32,12 +32,16 @@ class PhoneVerifyTest(unittest.TestCase):
                 db.close()
 
         app.dependency_overrides[get_db] = override_get_db
-        self._use_settings(environment="development", twofactor_api_key=None, twofactor_template_name=None)
+        self._use_settings(
+            environment="development",
+            whatsapp_access_token=None,
+            whatsapp_phone_number_id=None,
+            whatsapp_otp_template_name=None,
+        )
         for store in (
             phone_auth._send_log,
             phone_auth._failed_checks,
             phone_auth._local_codes,
-            phone_auth._sessions,
         ):
             store.clear()
 
@@ -95,10 +99,11 @@ class PhoneVerifyTest(unittest.TestCase):
         status, _, _ = call("POST", "/api/v1/auth/phone/send-code", {"phone": "9876543210"})
         self.assertEqual(status, 401)
 
-    def test_link_phone_then_buy_credits(self) -> None:
+    def test_credit_purchase_does_not_need_a_phone(self) -> None:
         token = self._signup("buyer@example.com")
-        status, body, _ = call("POST", "/api/v1/billing/orders", token=token)
-        self.assertEqual(status, 403, body)
+        with mock.patch.object(billing, "_create_razorpay_order", return_value=("order_test", True)):
+            status, body, _ = call("POST", "/api/v1/billing/orders", token=token)
+        self.assertEqual(status, 201, body)
 
         linked = self._link(token, "+91 98765 43210")
         self.assertTrue(linked["verified"])
@@ -106,9 +111,6 @@ class PhoneVerifyTest(unittest.TestCase):
 
         status, body, _ = call("GET", "/api/v1/billing/entitlement", token=token)
         self.assertTrue(json.loads(body)["phone_verified"])
-        with mock.patch.object(billing, "_create_razorpay_order", return_value=("order_test", True)):
-            status, body, _ = call("POST", "/api/v1/billing/orders", token=token)
-        self.assertEqual(status, 201, body)
 
     def test_same_phone_cannot_unlock_a_second_account(self) -> None:
         first = self._signup("one@example.com")
@@ -169,34 +171,41 @@ class PhoneVerifyTest(unittest.TestCase):
 
     def test_production_without_keys_is_unavailable(self) -> None:
         token = self._signup("prod@example.com")
-        self._use_settings(environment="production", twofactor_api_key=None)
+        self._use_settings(
+            environment="production",
+            whatsapp_access_token=None,
+            whatsapp_phone_number_id=None,
+            whatsapp_otp_template_name=None,
+        )
         status, body = self._send(token, "9876543214")
         self.assertEqual(status, 503, body)
 
-    def test_twofactor_is_called_when_configured(self) -> None:
+    def test_whatsapp_is_called_when_configured(self) -> None:
         token = self._signup("sms@example.com")
-        self._use_settings(twofactor_api_key="key", twofactor_template_name="ReflectOTP")
-        calls: list[str] = []
+        self._use_settings(
+            whatsapp_access_token="token",
+            whatsapp_phone_number_id="12345",
+            whatsapp_otp_template_name="reflect_otp",
+            whatsapp_otp_template_lang="en",
+        )
+        sent_codes: list[tuple[str, str]] = []
 
-        def fake_twofactor(path: str) -> dict:
-            calls.append(path)
-            if path.startswith("SMS/VERIFY/"):
-                return {"Status": "Success", "Details": "OTP Matched"}
-            return {"Status": "Success", "Details": "sess-123"}
+        def fake_whatsapp(phone: str, code: str) -> None:
+            sent_codes.append((phone, code))
 
-        with mock.patch.object(phone_auth, "_twofactor", side_effect=fake_twofactor):
+        with mock.patch.object(phone_auth, "_send_whatsapp_otp", side_effect=fake_whatsapp):
             status, sent = self._send(token, "9876543215")
             self.assertEqual(status, 200, sent)
             self.assertIsNone(sent["dev_code"])
+            self.assertEqual(len(sent_codes), 1)
+            self.assertEqual(sent_codes[0][0], "919876543215")
             status, body, _ = call(
                 "POST",
                 "/api/v1/auth/phone/verify",
-                {"phone": "9876543215", "code": "123456"},
+                {"phone": "9876543215", "code": sent_codes[0][1]},
                 token=token,
             )
             self.assertEqual(status, 200, body)
-        self.assertEqual(calls[0], "SMS/919876543215/AUTOGEN/ReflectOTP")
-        self.assertEqual(calls[1], "SMS/VERIFY/sess-123/123456")
 
 
 if __name__ == "__main__":

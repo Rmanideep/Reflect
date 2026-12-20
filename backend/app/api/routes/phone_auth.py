@@ -1,10 +1,10 @@
 """Link a verified Indian mobile number to a signed-in account.
 
-OTP is sent only when a candidate claims the free evaluation or buys evaluation
-credits. Sign-in itself never sends an SMS. Codes go through 2Factor.
+OTP is sent only when a candidate claims the free evaluation. Sign-in and paid
+credit purchases never send a code. Codes go through Meta WhatsApp Cloud API.
 
-Without a 2Factor key outside production, codes are generated locally and returned
-in the response so the flow can be tried before DLT approval.
+Without WhatsApp keys outside production, codes are generated locally and returned
+in the response so the flow can be tried before the WhatsApp template is approved.
 """
 
 from collections import deque
@@ -16,7 +16,6 @@ import secrets
 import threading
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -33,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/auth/phone", tags=["Authentication & Account"])
 
-TWOFACTOR_BASE = "https://2factor.in/API/V1"
+WHATSAPP_GRAPH_VERSION = "v21.0"
 CODE_TTL_SECONDS = 600
 RESEND_GAP_SECONDS = 30
 MAX_SENDS_PER_HOUR = 5
@@ -42,9 +41,7 @@ MAX_FAILED_CHECKS = 5
 _lock = threading.Lock()
 _send_log: dict[str, deque[float]] = {}
 _failed_checks: dict[str, int] = {}
-# Test mode: {phone: (code, expires_at)}. Live mode: {phone: (session_id, expires_at)}.
 _local_codes: dict[str, tuple[str, float]] = {}
-_sessions: dict[str, tuple[str, float]] = {}
 
 
 class SendCodeRequest(BaseModel):
@@ -94,11 +91,19 @@ def require_verified_phone(db: Session, user_id, action: str) -> None:
         )
 
 
-def _use_twofactor() -> bool:
+def _whatsapp_ready() -> bool:
     settings = get_settings()
-    if settings.twofactor_api_key:
+    return bool(
+        settings.whatsapp_access_token
+        and settings.whatsapp_phone_number_id
+        and settings.whatsapp_otp_template_name
+    )
+
+
+def _use_whatsapp() -> bool:
+    if _whatsapp_ready():
         return True
-    if settings.environment.lower() == "production":
+    if get_settings().environment.lower() == "production":
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Phone verification is not available yet. Try again later.",
@@ -106,24 +111,73 @@ def _use_twofactor() -> bool:
     return False
 
 
-def _twofactor(path: str) -> dict:
+def _send_whatsapp_otp(phone: str, code: str) -> None:
     settings = get_settings()
-    url = f"{TWOFACTOR_BASE}/{settings.twofactor_api_key}/{path}"
-    request = urllib.request.Request(url, method="GET")
+    url = (
+        f"https://graph.facebook.com/{WHATSAPP_GRAPH_VERSION}/"
+        f"{settings.whatsapp_phone_number_id}/messages"
+    )
+    payload = {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": phone,
+        "type": "template",
+        "template": {
+            "name": settings.whatsapp_otp_template_name,
+            "language": {"code": settings.whatsapp_otp_template_lang or "en"},
+            "components": [
+                {
+                    "type": "body",
+                    "parameters": [{"type": "text", "text": code}],
+                },
+                {
+                    "type": "button",
+                    "sub_type": "url",
+                    "index": "0",
+                    "parameters": [{"type": "text", "text": code}],
+                },
+            ],
+        },
+    }
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {settings.whatsapp_access_token}",
+            "Content-Type": "application/json",
+        },
+    )
     try:
         with urllib.request.urlopen(request, timeout=10) as resp:
-            return json.loads(resp.read().decode("utf-8") or "{}")
+            result = json.loads(resp.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as exc:
         try:
-            return json.loads(exc.read().decode("utf-8") or "{}")
+            result = json.loads(exc.read().decode("utf-8") or "{}")
         except json.JSONDecodeError:
-            return {"Status": "Error", "Details": f"HTTP {exc.code}"}
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-        logger.warning("2Factor request failed: %s", exc)
+            result = {"error": {"message": f"HTTP {exc.code}"}}
+        logger.warning(
+            "WhatsApp send failed for ...%s: %s",
+            phone[-4:],
+            (result.get("error") or {}).get("message"),
+        )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Could not reach the SMS service. Try again in a minute.",
+            detail="Could not send the WhatsApp code. Try again in a minute.",
         ) from exc
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        logger.warning("WhatsApp request failed: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not reach WhatsApp. Try again in a minute.",
+        ) from exc
+
+    if not result.get("messages"):
+        logger.warning("WhatsApp send returned no message id for ...%s: %s", phone[-4:], result)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not send the WhatsApp code. Try again in a minute.",
+        )
 
 
 def _check_send_allowed(phone: str, now: float) -> None:
@@ -147,22 +201,6 @@ def _check_send_allowed(phone: str, now: float) -> None:
 
 
 def _code_is_valid(phone: str, code: str) -> bool:
-    if _use_twofactor():
-        with _lock:
-            stored = _sessions.get(phone)
-        if stored is None or stored[1] < time.time():
-            return False
-        session_id = urllib.parse.quote(stored[0], safe="")
-        otp = urllib.parse.quote(code, safe="")
-        result = _twofactor(f"SMS/VERIFY/{session_id}/{otp}")
-        matched = (
-            str(result.get("Status", "")).lower() == "success"
-            and "matched" in str(result.get("Details", "")).lower()
-        )
-        if matched:
-            with _lock:
-                _sessions.pop(phone, None)
-        return matched
     with _lock:
         stored = _local_codes.get(phone)
         if stored is None or stored[1] < time.time():
@@ -191,7 +229,7 @@ def send_code(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> SendCodeResponse:
-    """Text a 6-digit code so this signed-in account can link a mobile number."""
+    """Send a 6-digit WhatsApp code so this account can claim the free evaluation."""
     phone = normalize_indian_mobile(payload.phone)
     existing_for_user = db.scalar(select(UserPhone).where(UserPhone.user_id == current_user.id))
     if existing_for_user is not None:
@@ -206,28 +244,16 @@ def send_code(
             detail="This mobile number is already linked to another account.",
         )
 
-    use_live = _use_twofactor()
+    use_live = _use_whatsapp()
     _check_send_allowed(phone, time.time())
 
+    code = f"{secrets.randbelow(1_000_000):06d}"
     if use_live:
-        settings = get_settings()
-        encoded_phone = urllib.parse.quote(phone, safe="")
-        path = f"SMS/{encoded_phone}/AUTOGEN"
-        if settings.twofactor_template_name:
-            path += f"/{urllib.parse.quote(settings.twofactor_template_name, safe='')}"
-        result = _twofactor(path)
-        session_id = str(result.get("Details") or "")
-        if str(result.get("Status", "")).lower() != "success" or not session_id:
-            logger.warning("2Factor send failed for ...%s: %s", phone[-4:], result.get("Details"))
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Could not send the code. Try again in a minute.",
-            )
+        _send_whatsapp_otp(phone, code)
         with _lock:
-            _sessions[phone] = (session_id, time.time() + CODE_TTL_SECONDS)
+            _local_codes[phone] = (code, time.time() + CODE_TTL_SECONDS)
         return SendCodeResponse(phone=phone)
 
-    code = f"{secrets.randbelow(1_000_000):06d}"
     with _lock:
         _local_codes[phone] = (code, time.time() + CODE_TTL_SECONDS)
     logger.info("Phone verify test code for ...%s: %s", phone[-4:], code)

@@ -142,13 +142,13 @@ export function PhoneVerify({
               </div>
             </div>
             <button type="submit" disabled={busy} className="btn-primary w-full disabled:opacity-50">
-              {busy ? "Sending code..." : "Send code"}
+              {busy ? "Sending code..." : "Send WhatsApp code"}
             </button>
           </form>
         ) : (
           <form onSubmit={verify} className="mt-6 space-y-4">
             <p className="text-sm text-muted">
-              {devCode ? "Enter the code for" : "We sent a 6-digit code to"}{" "}
+              {devCode ? "Enter the code for" : "We sent a 6-digit WhatsApp code to"}{" "}
               <span className="font-medium text-ink">{displayPhone(sentTo)}</span>.{" "}
               <button
                 type="button"
@@ -160,7 +160,7 @@ export function PhoneVerify({
             </p>
             {devCode && (
               <p className="rounded-2xl border border-accent/25 bg-accent-mist/70 px-4 py-3 text-xs text-ink">
-                Test mode, no SMS sent. Your code is{" "}
+                Test mode, no WhatsApp message sent. Your code is{" "}
                 <span className="font-mono font-semibold tracking-widest">{devCode}</span>
               </p>
             )}
@@ -212,6 +212,3 @@ export function needsPhoneForFreeEvaluation(ent: {
   return ent.pro_full_evaluations_remaining === 0 && ent.free_remaining > 0;
 }
 
-export function needsPhoneForCreditPurchase(ent: { phone_verified?: boolean } | null): boolean {
-  return Boolean(ent && !ent.phone_verified);
-}
