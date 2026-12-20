@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
+import {
+  needsPhoneForCreditPurchase,
+  needsPhoneForFreeEvaluation,
+  PhoneVerify,
+} from "@/components/PhoneVerify";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -60,6 +66,7 @@ const guidelines = [
 ];
 
 export default function EvaluationPage() {
+  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [piqReady, setPiqReady] = useState(false);
   const [checkingPiq, setCheckingPiq] = useState(true);
@@ -69,6 +76,7 @@ export default function EvaluationPage() {
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
+  const [phoneGate, setPhoneGate] = useState<"free" | "credit" | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -110,7 +118,25 @@ export default function EvaluationPage() {
     };
   }, [authLoading, user]);
 
-  async function handleStartPayment() {
+  function refreshEntitlement() {
+    apiFetch<BillingEntitlement>("/api/v1/billing/entitlement")
+      .then((res) => setEntitlement(res))
+      .catch(() => undefined);
+  }
+
+  function handleBeginEvaluation() {
+    if (needsPhoneForFreeEvaluation(entitlement)) {
+      setPhoneGate("free");
+      return;
+    }
+    router.push(`/tests/tat?mode=evaluation&timed=${isTimed}`);
+  }
+
+  async function handleStartPayment(skipPhoneCheck = false) {
+    if (!skipPhoneCheck && needsPhoneForCreditPurchase(entitlement)) {
+      setPhoneGate("credit");
+      return;
+    }
     setPayLoading(true);
     setPayError(null);
     try {
@@ -372,7 +398,7 @@ export default function EvaluationPage() {
                   <button
                     type="button"
                     disabled={payLoading}
-                    onClick={handleStartPayment}
+                    onClick={() => void handleStartPayment()}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
                   >
                     {payLoading
@@ -405,18 +431,19 @@ export default function EvaluationPage() {
                   {payError && (
                     <p className="text-xs text-red-700">{payError}</p>
                   )}
-                  <Link
-                    href={`/tests/tat?mode=evaluation&timed=${isTimed}`}
+                  <button
+                    type="button"
+                    onClick={handleBeginEvaluation}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                   >
                     Begin Evaluation
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-                  </Link>
+                  </button>
                   {entitlement && (
                     <button
                       type="button"
                       disabled={payLoading}
-                      onClick={handleStartPayment}
+                      onClick={() => void handleStartPayment()}
                       className="inline-flex w-full items-center justify-center rounded-md border border-accent/25 bg-canvas px-4 py-2 text-xs font-medium text-accent transition-colors hover:border-accent hover:bg-accent/5 disabled:opacity-60"
                     >
                       {payLoading
@@ -472,6 +499,26 @@ export default function EvaluationPage() {
             </div>
           </div>
         </div>
+      )}
+      {phoneGate && (
+        <PhoneVerify
+          reason={
+            phoneGate === "free"
+              ? "Verify your mobile number once before the free evaluation. Each number can be used on one account."
+              : "Verify your mobile number once before buying evaluation credits. Each number can be used on one account."
+          }
+          onClose={() => setPhoneGate(null)}
+          onVerified={() => {
+            const next = phoneGate;
+            setPhoneGate(null);
+            refreshEntitlement();
+            if (next === "free") {
+              router.push(`/tests/tat?mode=evaluation&timed=${isTimed}`);
+              return;
+            }
+            void handleStartPayment(true);
+          }}
+        />
       )}
     </WorkspaceShell>
   );

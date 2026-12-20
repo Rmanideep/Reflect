@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.routes.phone_auth import require_verified_phone, user_has_verified_phone
 from app.core.config import get_settings
 from app.core.security import get_current_user
 from app.database.connection import get_db
@@ -117,6 +118,8 @@ def reserve_in_flight_credit(db: Session, user_id: uuid.UUID, price_inr: int) ->
     with _CREDIT_LOCK:
         ent = compute_entitlement(db, user_id)
         funded_by = _choose_funding(ent)
+        if funded_by == "free":
+            require_verified_phone(db, user_id, "starting your free evaluation")
         if funded_by is None:
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
@@ -173,6 +176,7 @@ class EntitlementOut(BaseModel):
     pro_pass_days: int = 30
     pro_full_evaluations_per_pass: int = 3
     pro_full_evaluations_remaining: int = 0
+    phone_verified: bool = False
 
 
 class CreateOrderOut(BaseModel):
@@ -266,6 +270,7 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
         pro_pass_days=settings.pro_pass_days,
         pro_full_evaluations_per_pass=settings.pro_full_evaluations_per_pass,
         pro_full_evaluations_remaining=pro_remaining,
+        phone_verified=user_has_verified_phone(db, user_id),
     )
 
 
@@ -380,6 +385,7 @@ def create_payment_order(
     db: Session = Depends(get_db),
 ) -> CreateOrderOut:
     """Create a Razorpay order (or dev sandbox order if keys are not configured) for 1 evaluation."""
+    require_verified_phone(db, current_user.id, "buying evaluation credits")
     settings = get_settings()
     amount_paise = settings.evaluation_price_inr * 100
     razorpay_configured = bool(settings.razorpay_key_id and settings.razorpay_key_secret)

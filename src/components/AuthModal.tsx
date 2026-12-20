@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, Eye, EyeOff, Smartphone } from "lucide-react";
-import { PhoneLogin } from "@/components/PhoneLogin";
+import { X, Eye, EyeOff } from "lucide-react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -78,14 +77,12 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
-  const [phoneMode, setPhoneMode] = useState(false);
   const googleButtonRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setError(null);
     setForgotStep("none");
     setResetMessage(null);
-    setPhoneMode(false);
   }, [mode]);
 
   const handleGoogleCredential = useCallback(
@@ -306,9 +303,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         </button>
 
         <h2 className="font-serif text-2xl font-normal tracking-tight text-ink sm:text-3xl">
-          {phoneMode
-            ? "Continue with your phone."
-            : forgotStep !== "none"
+          {forgotStep !== "none"
             ? "Recover your account."
             : mode === "login"
               ? "Welcome back."
@@ -330,15 +325,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           </div>
         )}
 
-        {phoneMode ? (
-          <PhoneLogin
-            onBack={() => setPhoneMode(false)}
-            onDone={() => {
-              onClose();
-              router.push("/dashboard");
-            }}
-          />
-        ) : forgotStep !== "none" ? (
+        {forgotStep !== "none" ? (
           <form onSubmit={handleForgotSubmit} className="mt-6 space-y-5">
             {forgotStep === "request" ? (
               <div>
@@ -634,7 +621,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         </form>
         )}
 
-        {forgotStep === "none" && !phoneMode && (
+        {forgotStep === "none" && (
           <>
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-hairline" />
@@ -673,23 +660,10 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 GOOGLE_CLIENT_ID.
               </p>
             )}
-
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => {
-                setError(null);
-                setPhoneMode(true);
-              }}
-              className="btn-secondary mt-3 w-full disabled:opacity-50"
-            >
-              <Smartphone className="h-4 w-4" strokeWidth={1.75} />
-              Continue with phone
-            </button>
           </>
         )}
 
-        {forgotStep === "none" && !phoneMode && (
+        {forgotStep === "none" && (
         <p className="mt-5 border-t border-hairline pt-5 text-xs text-muted">
           {mode === "login" ? (
             <>
