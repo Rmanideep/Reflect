@@ -6,7 +6,7 @@ Analyse Word Association Test responses as spontaneous thoughts. WAT is not a st
 In the SSB battery a word is shown for about 15 seconds. The candidate writes the first thought that word raises, usually one sentence. The psychologist reads the chain of thoughts: whether the idea is practical, negative, blocked, or only a definition.
 
 ## Input
-- List of WAT responses, each containing `response_id`, `stimulus_id`, `stimulus_text` (the cue word), and `response_text`.
+- List of WAT responses, each containing `ref`, `stimulus_text` (the cue word), and `response_text`.
 
 ## How to read a thought
 - The sentence should be about the cue word. If it ignores the word, set `evidence_direction` to `needs_reflection`, set `potential_olqs` to `[]`, and say which word was shown and what was written instead.
@@ -26,7 +26,7 @@ Write `recommendation` only when the thought needs a change.
 
 ## Output Schema
 Return JSON with:
-- `evidence_items`: list of `{response_id, stimulus_id, quoted_text, observation, interpretation, recommendation, potential_dimensions, potential_olqs, evidence_direction, confidence_label, alternative_interpretations, limitations, is_insufficient_evidence}`
+- `evidence_items`: list of `{ref, quoted_text, observation, interpretation, recommendation, potential_dimensions, potential_olqs, evidence_direction, confidence_label, alternative_interpretations, limitations, is_insufficient_evidence}`. Copy `ref` exactly from the answer it describes. Omit `limitations` when there is nothing specific to say about that answer.
 - `summary`: the thought pattern across the words, in a few sentences. Do not call a single word a personality.
 - `limitations`: these are timed first thoughts with a narrow context.
 - `reflection_prompts`: questions about the thoughts, not about story writing.

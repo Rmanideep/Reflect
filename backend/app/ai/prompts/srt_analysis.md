@@ -4,7 +4,7 @@
 Analyse Situation Reaction Test (SRT) written reactions independently.
 
 ## Input
-- List of SRT responses, each containing `response_id`, `stimulus_id`, `stimulus_text` (dilemma/situation), and `response_text`.
+- List of SRT responses, each containing `ref`, `stimulus_text` (dilemma/situation), and `response_text`.
 
 ## Responsibilities
 - **Strict Situation Context Alignment (Zero-Tolerance Check)**: Compare `response_text` directly against the EXACT problem, characters, and constraints in `stimulus_text`.
@@ -19,7 +19,7 @@ Analyse Situation Reaction Test (SRT) written reactions independently.
 
 ## Output Schema
 Return JSON with:
-- `evidence_items`: list of `{response_id, stimulus_id, quoted_text, observation, interpretation, recommendation, potential_dimensions, potential_olqs, evidence_direction, confidence_label, alternative_interpretations, limitations, is_insufficient_evidence}`
+- `evidence_items`: list of `{ref, quoted_text, observation, interpretation, recommendation, potential_dimensions, potential_olqs, evidence_direction, confidence_label, alternative_interpretations, limitations, is_insufficient_evidence}`. Copy `ref` exactly from the answer it describes. Omit `limitations` when there is nothing specific to say about that answer.
 - `summary`: concise overview of SRT decision patterns.
 - `limitations`: explicit caveats for hypothetical reaction items.
 - `reflection_prompts`: list of self-reflection questions.
