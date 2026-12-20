@@ -354,7 +354,7 @@ export default function PricingPage() {
                 </div>
                 <div className="text-right">
                   <span className="font-mono text-2xl font-semibold text-white">
-                    ₹{entitlement?.price_inr ?? 199}
+                    ₹{entitlement?.price_inr ?? 149}
                   </span>
                   <p className="font-mono text-[11px] text-white/70">
                     per credit
@@ -390,7 +390,7 @@ export default function PricingPage() {
                 <StackedGoldCoins className="h-4 w-4" />
                 {payLoading && checkoutProduct === "credit"
                   ? "Opening Razorpay..."
-                  : `Buy 1 Credit · ₹${entitlement?.price_inr ?? 199}`}
+                  : `Buy 1 Credit · ₹${entitlement?.price_inr ?? 149}`}
               </button>
               {entitlement && (
                 <p className="text-center text-[11px] text-white/80">

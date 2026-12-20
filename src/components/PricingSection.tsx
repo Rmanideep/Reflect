@@ -142,7 +142,7 @@ export function PricingSection({
                       1st Free
                     </span>
                     <p className="mt-1 text-xs tracking-tight text-white/70">
-                      then ₹199 / eval
+                      then ₹149 / eval
                     </p>
                   </div>
                 </div>
