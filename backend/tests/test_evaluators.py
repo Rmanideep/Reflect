@@ -117,36 +117,6 @@ class EvaluatorsTest(unittest.TestCase):
         )
         self.assertIn("Original stimulus text was not provided", no_stimulus.evidence_items[0].limitations or "")
 
-    def test_common_evidence_schema_and_piq_lock(self) -> None:
-        item = CommonEvidenceItem(
-            test_type=TestTypeCode.TAT,
-            response_id=uuid.uuid4(),
-            stimulus_id="TAT-SYN-01",
-            quoted_text="organised a study group",
-            observation="Candidate wrote about organising a study group.",
-            potential_dimensions=["initiative"],
-            potential_olqs=["organising_ability"],
-            confidence_label=ConfidenceLabel.LOW,
-            alternative_interpretations=["Single synthetic story."],
-        )
-        self.assertIsNotNone(item.evidence_id)
-
-        with self.assertRaises(ValidationError):
-            PIQContextInput(is_verified=True)  # type: ignore[arg-type]
-
-    def test_invalid_ai_output_raises_clear_error(self) -> None:
-        bad_provider = _MockProvider("{not valid json")
-        evaluator = TATEvaluator(provider=bad_provider, max_retries=1)
-        with self.assertRaises(LLMProviderError):
-            evaluator.evaluate_tat(
-                TATInput(
-                    responses=[
-                        ResponseInput(response_text="He planned the hike carefully with his friends.")
-                    ]
-                ),
-                use_ai=True,
-            )
-
     def test_short_refs_replace_ids_in_prompt_and_reply(self) -> None:
         first = ResponseInput(stimulus_id="WAT-01", stimulus_text="COURAGE", response_text="Courage helps me speak up in class.")
         second = ResponseInput(stimulus_id="WAT-02", stimulus_text="FEAR", response_text="Fear goes when I prepare for the task.")
@@ -186,6 +156,36 @@ class EvaluatorsTest(unittest.TestCase):
         with self.assertRaises(LLMProviderError):
             SRTEvaluator(provider=_MockProvider(reply), max_retries=1).evaluate_srt(
                 SRTInput(responses=[ResponseInput(response_text="He informed the coordinator at once.")]),
+                use_ai=True,
+            )
+
+    def test_common_evidence_schema_and_piq_lock(self) -> None:
+        item = CommonEvidenceItem(
+            test_type=TestTypeCode.TAT,
+            response_id=uuid.uuid4(),
+            stimulus_id="TAT-SYN-01",
+            quoted_text="organised a study group",
+            observation="Candidate wrote about organising a study group.",
+            potential_dimensions=["initiative"],
+            potential_olqs=["organising_ability"],
+            confidence_label=ConfidenceLabel.LOW,
+            alternative_interpretations=["Single synthetic story."],
+        )
+        self.assertIsNotNone(item.evidence_id)
+
+        with self.assertRaises(ValidationError):
+            PIQContextInput(is_verified=True)  # type: ignore[arg-type]
+
+    def test_invalid_ai_output_raises_clear_error(self) -> None:
+        bad_provider = _MockProvider("{not valid json")
+        evaluator = TATEvaluator(provider=bad_provider, max_retries=1)
+        with self.assertRaises(LLMProviderError):
+            evaluator.evaluate_tat(
+                TATInput(
+                    responses=[
+                        ResponseInput(response_text="He planned the hike carefully with his friends.")
+                    ]
+                ),
                 use_ai=True,
             )
 
