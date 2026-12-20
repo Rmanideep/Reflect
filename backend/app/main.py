@@ -104,8 +104,14 @@ def create_app() -> FastAPI:
             "version": settings.app_version,
         }
 
+    # Render restarts the service when /health fails, which would kill running evaluations,
+    # so liveness stays independent of the database. /health/ready reports the database.
     @application.get("/health", tags=["System"])
-    def health_check() -> JSONResponse:
+    def health_check() -> dict[str, str]:
+        return {"status": "healthy"}
+
+    @application.get("/health/ready", tags=["System"])
+    def readiness_check() -> JSONResponse:
         try:
             check_database_connection()
         except Exception:
