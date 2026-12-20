@@ -280,21 +280,27 @@ export default function TestRunnerPage() {
   const batterySubmitRef = useRef(false);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [showEscEndPrompt, setShowEscEndPrompt] = useState(false);
-  const [evalLockedPrice, setEvalLockedPrice] = useState<number | null>(null);
+  const [evalLock, setEvalLock] = useState<{ price: number; proReason: string | null } | null>(null);
   useEffect(() => {
     if (mode !== "evaluation" || authLoading || !user) {
-      setEvalLockedPrice(null);
+      setEvalLock(null);
       return;
     }
     let cancelled = false;
-    apiFetch<{ can_start_evaluation: boolean; price_inr: number }>("/api/v1/billing/entitlement")
+    apiFetch<{ can_start_evaluation: boolean; price_inr: number; pro_block_reason?: string | null }>(
+      "/api/v1/billing/entitlement",
+    )
       .then((ent) => {
         if (!cancelled) {
-          setEvalLockedPrice(ent.can_start_evaluation ? null : ent.price_inr);
+          setEvalLock(
+            ent.can_start_evaluation
+              ? null
+              : { price: ent.price_inr, proReason: ent.pro_block_reason ?? null },
+          );
         }
       })
       .catch(() => {
-        if (!cancelled) setEvalLockedPrice(null);
+        if (!cancelled) setEvalLock(null);
       });
     return () => {
       cancelled = true;
@@ -2182,16 +2188,20 @@ export default function TestRunnerPage() {
               )}
 
               <div className="mt-8">
-                {mode === "evaluation" && evalLockedPrice !== null ? (
+                {mode === "evaluation" && evalLock?.proReason ? (
+                  <div className="rounded-lg border border-hairline bg-subtle p-5">
+                    <p className="text-xs font-medium text-ink">{evalLock.proReason}</p>
+                  </div>
+                ) : mode === "evaluation" && evalLock !== null ? (
                   <div className="space-y-3 rounded-lg border border-hairline bg-subtle p-5">
                     <p className="text-xs font-medium text-ink">
-                      Your 1 free psychological evaluation has been used. Unlock another full evaluation for ₹{evalLockedPrice}. Practice remains free.
+                      Your 1 free psychological evaluation has been used. Unlock another full evaluation for ₹{evalLock.price}. Practice remains free.
                     </p>
                     <Link
                       href="/evaluation"
                       className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                     >
-                      Unlock Evaluation · ₹{evalLockedPrice}
+                      Unlock Evaluation · ₹{evalLock.price}
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>

@@ -15,6 +15,23 @@ export interface BillingEntitlement {
   pro_pass_days: number;
   pro_full_evaluations_per_pass: number;
   pro_full_evaluations_remaining: number;
+  pro_unlimited: boolean;
+  pro_block_reason: string | null;
+}
+
+/** Headline balance: "Unlimited" while unlimited Pro is active, otherwise the count. */
+export function evaluationsAvailableLabel(ent: BillingEntitlement): string {
+  if (ent.pro_unlimited) return "Unlimited";
+  return `${ent.total_available} ${ent.total_available === 1 ? "evaluation" : "evaluations"}`;
+}
+
+/** Breakdown under the headline, e.g. "1 free · 2 paid · Pro unlimited". */
+export function evaluationsBreakdown(ent: BillingEntitlement): string {
+  const parts = [`${ent.free_remaining} free`, `${ent.paid_credits} paid`];
+  if (ent.pro_active) {
+    parts.push(ent.pro_unlimited ? "Pro unlimited" : `${ent.pro_full_evaluations_remaining} Pro`);
+  }
+  return parts.join(" · ");
 }
 
 export type CheckoutProduct = "credit" | "pro";

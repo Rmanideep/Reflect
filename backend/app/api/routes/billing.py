@@ -111,6 +111,9 @@ def _legacy_run_starts(db: Session, user_id: uuid.UUID) -> list[datetime]:
 def _choose_funding(ent: "EntitlementOut") -> str | None:
     if ent.pro_full_evaluations_remaining > 0:
         return "pro"
+    if ent.pro_unlimited:
+        # Never spend a free or paid credit while unlimited Pro is only paused.
+        return None
     if ent.free_remaining > 0:
         return "free"
     if ent.paid_credits > 0:
@@ -124,12 +127,13 @@ def reserve_in_flight_credit(db: Session, user_id: uuid.UUID, price_inr: int) ->
         ent = compute_entitlement(db, user_id)
         funded_by = _choose_funding(ent)
         if funded_by is None:
+            if ent.pro_block_reason:
+                raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=ent.pro_block_reason)
             raise HTTPException(
                 status_code=status.HTTP_402_PAYMENT_REQUIRED,
                 detail=(
                     "You have no full evaluations left. Buy one for "
-                    f"₹{price_inr}, or get Pro for "
-                    f"{get_settings().pro_full_evaluations_per_pass} full evaluations a month."
+                    f"₹{price_inr}, or get Pro for unlimited full evaluations."
                 ),
             )
         pro_pass = active_pro_pass(db, user_id) if funded_by == "pro" else None
@@ -190,8 +194,11 @@ class EntitlementOut(BaseModel):
     pro_expires_at: datetime | None = None
     pro_price_inr: int = 299
     pro_pass_days: int = 30
-    pro_full_evaluations_per_pass: int = 3
+    pro_full_evaluations_per_pass: int = 0
     pro_full_evaluations_remaining: int = 0
+    pro_unlimited: bool = False
+    # Why an unlimited Pro user can't start right now (one running, or fair-use cap).
+    pro_block_reason: str | None = None
 
 
 class CreateOrderOut(BaseModel):
@@ -280,7 +287,26 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
 
     pro_pass = active_pro_pass(db, user_id)
     pro_remaining = 0
-    if pro_pass is not None:
+    pro_unlimited = pro_pass is not None and settings.pro_full_evaluations_per_pass <= 0
+    pro_block_reason: str | None = None
+    if pro_unlimited:
+        since = datetime.now(timezone.utc) - timedelta(hours=24)
+        pro_running = in_flight.count("pro")
+        pro_last_day = pro_running + sum(
+            1 for r in runs if r.funded_by == "pro" and (_aware(r.created_at) or since) > since
+        )
+        daily_limit = settings.pro_daily_evaluation_limit
+        if pro_running:
+            pro_block_reason = (
+                "Your current full evaluation is still running. Start the next one when its report is ready."
+            )
+        elif daily_limit > 0 and pro_last_day >= daily_limit:
+            pro_block_reason = (
+                f"You have run {daily_limit} full evaluations in the last 24 hours, the fair-use limit "
+                "for Pro. Please try again later."
+            )
+        pro_remaining = 0 if pro_block_reason else 1
+    elif pro_pass is not None:
         pro_used = sum(1 for r in runs if r.funded_by == "pro" and r.pro_pass_id == pro_pass.id)
         pro_used += in_flight.count("pro")
         pro_remaining = max(0, pro_pass.full_evaluations_included - pro_used)
@@ -312,6 +338,7 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
     paid_used = max(0, used_before_reset - 1) + max(0, used_since_reset - 1)
     paid_remaining = max(0, paid_credits_total - paid_used)
     total_available = pro_remaining + free_remaining + paid_remaining
+    can_start = pro_remaining > 0 if pro_unlimited else total_available > 0
 
     razorpay_configured = bool(settings.razorpay_key_id and settings.razorpay_key_secret)
 
@@ -320,7 +347,7 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
         free_remaining=free_remaining,
         paid_credits=paid_remaining,
         total_available=total_available,
-        can_start_evaluation=total_available > 0,
+        can_start_evaluation=can_start,
         price_inr=settings.evaluation_price_inr,
         razorpay_key_id=settings.razorpay_key_id if razorpay_configured else None,
         razorpay_configured=razorpay_configured,
@@ -330,6 +357,8 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
         pro_pass_days=settings.pro_pass_days,
         pro_full_evaluations_per_pass=settings.pro_full_evaluations_per_pass,
         pro_full_evaluations_remaining=pro_remaining,
+        pro_unlimited=pro_unlimited,
+        pro_block_reason=pro_block_reason,
     )
 
 
@@ -481,10 +510,12 @@ def verify_payment(
 ) -> EntitlementOut:
     """Verify Razorpay signature (or sandbox order) and grant 1 evaluation credit."""
     order = db.scalar(
-        select(PaymentOrder).where(
+        select(PaymentOrder)
+        .where(
             PaymentOrder.razorpay_order_id == payload.razorpay_order_id,
             PaymentOrder.user_id == current_user.id,
         )
+        .with_for_update()
     )
     if order is None:
         raise HTTPException(
@@ -554,10 +585,12 @@ def verify_pro_payment(
 ) -> EntitlementOut:
     """Verify a Pro pass payment and activate (or queue) the 30-day pass."""
     pro_pass = db.scalar(
-        select(ProPass).where(
+        select(ProPass)
+        .where(
             ProPass.razorpay_order_id == payload.razorpay_order_id,
             ProPass.user_id == current_user.id,
         )
+        .with_for_update()
     )
     if pro_pass is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pro order not found.")

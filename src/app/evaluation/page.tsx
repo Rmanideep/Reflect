@@ -7,7 +7,7 @@ import { ArrowRight, CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { BillingEntitlement, PaymentOrderOut } from "@/lib/razorpay";
+import { BillingEntitlement, PaymentOrderOut, evaluationsBreakdown } from "@/lib/razorpay";
 
 interface SectionInfo {
   code: string;
@@ -356,6 +356,16 @@ export default function EvaluationPage() {
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
                 </div>
+              ) : entitlement && entitlement.pro_block_reason ? (
+                <div className="mt-3 rounded-lg border border-hairline bg-subtle p-4">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                    <Lock className="h-3.5 w-3.5 text-accent" />
+                    Pro evaluation paused
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                    {entitlement.pro_block_reason}
+                  </p>
+                </div>
               ) : entitlement && !entitlement.can_start_evaluation ? (
                 <div className="mt-3 space-y-4">
                   <div className="rounded-lg border border-hairline bg-subtle p-4">
@@ -400,9 +410,9 @@ export default function EvaluationPage() {
                         Available Credits
                       </span>
                       <span className="font-mono text-xs font-semibold text-accent">
-                        {entitlement.total_available}{" "}
+                        {entitlement.pro_unlimited ? "Unlimited" : entitlement.total_available}{" "}
                         <span className="font-normal text-muted">
-                          ({entitlement.free_remaining} Free · {entitlement.paid_credits} Paid)
+                          ({evaluationsBreakdown(entitlement)})
                         </span>
                       </span>
                     </div>
@@ -418,7 +428,7 @@ export default function EvaluationPage() {
                     Begin Evaluation
                     <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </button>
-                  {entitlement && (
+                  {entitlement && !entitlement.pro_unlimited && (
                     <button
                       type="button"
                       disabled={payLoading}
