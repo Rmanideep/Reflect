@@ -227,7 +227,7 @@ def parse_text_folder(folder: Path, valid_tags: tuple[str, ...] | None = None) -
 
 
 def classify_wat_batch_with_ai(words: list[str], provider: LLMProvider) -> dict[str, str]:
-    """Classify a batch of WAT words into positive, neutral, or negative using Ollama."""
+    """Classify a batch of WAT words into positive, neutral, or negative using the configured AI provider."""
     system_prompt = (
         "Classify each Word Association Test (WAT) word into exactly one category: "
         '"positive", "neutral", or "negative". '
@@ -612,7 +612,7 @@ def sync_sdt_stimuli(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Annotate & sync TAT, WAT, SRT, and SDT stimuli.")
     parser.add_argument("--set-label", default="set-01", help="Set label for imported items")
-    parser.add_argument("--use-ai", action="store_true", help="Auto-tag WAT words using Ollama")
+    parser.add_argument("--use-ai", action="store_true", help="Auto-tag WAT words using Gemini")
     parser.add_argument("--preview", action="store_true", help="Open TAT images in Preview while tagging")
     args = parser.parse_args()
 

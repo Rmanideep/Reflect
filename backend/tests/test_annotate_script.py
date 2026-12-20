@@ -18,7 +18,7 @@ from scripts.annotate_stimuli import (
 
 
 class _MockWatProvider:
-    provider_name = "ollama"
+    provider_name = "gemini"
 
     def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
         words = [w.strip() for w in user_prompt.replace("Words:", "").splitlines() if w.strip()]
@@ -34,7 +34,7 @@ class _MockWatProvider:
             )
         return LLMResponse(
             content=json.dumps(mapping),
-            model_provider="ollama",
+            model_provider="gemini",
             model_identifier="mock",
         )
 

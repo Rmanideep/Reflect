@@ -192,9 +192,7 @@ class EvaluationOrchestrator:
         }
         eval_cost = sum(item.estimated_cost_usd for item in per_test_usage)
         estimated_cost_usd = eval_cost + synthesis_cost_usd
-        if request.use_ai and provider_name == "ollama":
-            cost_note = "Local inference (Ollama) — no cloud billing cost."
-        elif request.use_ai:
+        if request.use_ai:
             cost_note = (
                 f"Estimated cloud inference ~${estimated_cost_usd:.4f} USD "
                 f"({total_in_tokens} in / {total_out_tokens} out tokens, {llm_call_count} LLM calls)."
