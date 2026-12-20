@@ -83,6 +83,8 @@ class EvaluationRequest(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     report_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Allowance ("pro" / "free" / "paid") held by this request while it is pending.
+    funded_by: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
 
 class PracticeSessionSet(UUIDPrimaryKeyMixin, TimestampMixin, Base):

@@ -9,9 +9,11 @@ import urllib.error
 import urllib.request
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+import logging
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -21,15 +23,23 @@ from app.database.models.billing import PaymentOrder
 from app.database.models.evaluation_engine import Evaluation, Report
 from app.database.models.identity import CandidateProfile, User
 from app.evaluation_engine.schemas import RunMetadata
-from app.database.models.practice import EvaluationRun, ProPass
+from app.database.models.practice import EvaluationRequest, EvaluationRun, ProPass
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/billing", tags=["Billing"])
 
+# Serialises reservations within one process; the user row lock covers other processes.
 _CREDIT_LOCK = threading.Lock()
-# user_id -> funding sources ("pro" / "free" / "paid") of evaluations still running.
-_IN_FLIGHT_EVALS: dict[uuid.UUID, list[str]] = {}
+# A pending request older than this is treated as abandoned and stops holding an allowance.
+IN_FLIGHT_STALE_AFTER = timedelta(hours=2)
 # Per-test Report rows written by one pre-EvaluationRun battery land within this window.
 _LEGACY_RUN_GAP = timedelta(minutes=2)
+# Unpaid orders are checked against Razorpay for this long after they are created.
+_RECONCILE_WINDOW = timedelta(hours=24)
+_RECONCILE_MAX_ORDERS = 5
+# Ask Razorpay about the same unpaid order at most this often (per process).
+_RECONCILE_EVERY = timedelta(seconds=30)
+_LAST_RECONCILED: dict[str, datetime] = {}
 
 
 @dataclass(frozen=True)
@@ -39,6 +49,7 @@ class CreditReservation:
     user_id: uuid.UUID
     funded_by: str
     pro_pass_id: uuid.UUID | None = None
+    request_id: uuid.UUID | None = None
 
 
 def _aware(value: datetime | None) -> datetime | None:
@@ -121,12 +132,32 @@ def _choose_funding(ent: "EntitlementOut") -> str | None:
     return None
 
 
-def reserve_in_flight_credit(db: Session, user_id: uuid.UUID, price_inr: int) -> CreditReservation:
-    """Atomically pick the allowance that pays for one full evaluation and hold it while it runs."""
+def _in_flight_sources(db: Session, user_id: uuid.UUID) -> list[str]:
+    """Allowances held by this user's evaluations that are still running."""
+    fresh_after = datetime.now(timezone.utc) - IN_FLIGHT_STALE_AFTER
+    return [
+        source
+        for source, updated_at in db.execute(
+            select(EvaluationRequest.funded_by, EvaluationRequest.updated_at).where(
+                EvaluationRequest.user_id == user_id,
+                EvaluationRequest.status == "pending",
+                EvaluationRequest.funded_by.is_not(None),
+            )
+        ).all()
+        if (_aware(updated_at) or fresh_after) > fresh_after
+    ]
+
+
+def reserve_in_flight_credit(
+    db: Session, user_id: uuid.UUID, price_inr: int, request_id: uuid.UUID
+) -> CreditReservation:
+    """Atomically pick the allowance that pays for one full evaluation and hold it on its request."""
     with _CREDIT_LOCK:
+        db.scalar(select(User.id).where(User.id == user_id).with_for_update())
         ent = compute_entitlement(db, user_id)
         funded_by = _choose_funding(ent)
         if funded_by is None:
+            db.rollback()
             if ent.pro_block_reason:
                 raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=ent.pro_block_reason)
             raise HTTPException(
@@ -137,22 +168,35 @@ def reserve_in_flight_credit(db: Session, user_id: uuid.UUID, price_inr: int) ->
                 ),
             )
         pro_pass = active_pro_pass(db, user_id) if funded_by == "pro" else None
-        _IN_FLIGHT_EVALS.setdefault(user_id, []).append(funded_by)
+        db.execute(
+            update(EvaluationRequest)
+            .where(EvaluationRequest.id == request_id)
+            .values(funded_by=funded_by, updated_at=datetime.now(timezone.utc))
+        )
+        db.commit()
         return CreditReservation(
             user_id=user_id,
             funded_by=funded_by,
             pro_pass_id=pro_pass.id if pro_pass else None,
+            request_id=request_id,
         )
 
 
-def release_in_flight_credit(reservation: CreditReservation) -> None:
-    """Release an in-flight slot once its run is recorded (or the evaluation failed)."""
-    with _CREDIT_LOCK:
-        held = _IN_FLIGHT_EVALS.get(reservation.user_id, [])
-        if reservation.funded_by in held:
-            held.remove(reservation.funded_by)
-        if not held:
-            _IN_FLIGHT_EVALS.pop(reservation.user_id, None)
+def release_in_flight_credit(db: Session, reservation: CreditReservation) -> None:
+    """Stop holding the allowance once its run is recorded (or the evaluation failed)."""
+    if reservation.request_id is None:
+        return
+    try:
+        db.rollback()
+        db.execute(
+            update(EvaluationRequest)
+            .where(EvaluationRequest.id == reservation.request_id)
+            .values(funded_by=None)
+        )
+        db.commit()
+    except Exception:  # pragma: no cover - a stuck hold expires after IN_FLIGHT_STALE_AFTER
+        logger.exception("Could not release evaluation hold %s", reservation.request_id)
+        db.rollback()
 
 
 def record_evaluation_run(
@@ -178,6 +222,13 @@ def record_evaluation_run(
             usage_detail=usage_detail,
         )
     )
+    if reservation.request_id is not None:
+        # The run now counts as spent, so drop the hold in the same commit.
+        db.execute(
+            update(EvaluationRequest)
+            .where(EvaluationRequest.id == reservation.request_id)
+            .values(funded_by=None)
+        )
     db.commit()
 
 
@@ -283,7 +334,7 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
     settings = get_settings()
 
     runs = db.scalars(select(EvaluationRun).where(EvaluationRun.user_id == user_id)).all()
-    in_flight = list(_IN_FLIGHT_EVALS.get(user_id, []))
+    in_flight = _in_flight_sources(db, user_id)
 
     pro_pass = active_pro_pass(db, user_id)
     pro_remaining = 0
@@ -368,6 +419,7 @@ def get_billing_entitlement(
     db: Session = Depends(get_db),
 ) -> EntitlementOut:
     """Return remaining free and paid psychological evaluation credits."""
+    reconcile_unpaid_orders(db, current_user.id)
     return compute_entitlement(db, current_user.id)
 
 
@@ -599,6 +651,119 @@ def verify_pro_payment(
         _activate_pro_pass(db, pro_pass)
         db.commit()
     return compute_entitlement(db, current_user.id)
+
+
+def mark_order_paid(db: Session, razorpay_order_id: str, payment_id: str) -> bool:
+    """Grant what a captured Razorpay order bought, once. Returns True if it was newly granted."""
+    order = db.scalar(
+        select(PaymentOrder)
+        .where(PaymentOrder.razorpay_order_id == razorpay_order_id, PaymentOrder.is_sandbox.is_(False))
+        .with_for_update()
+    )
+    if order is not None:
+        if order.status == "paid":
+            db.rollback()
+            return False
+        order.razorpay_payment_id = payment_id
+        order.status = "paid"
+        order.paid_at = datetime.now(timezone.utc)
+        db.commit()
+        return True
+    pro_pass = db.scalar(
+        select(ProPass)
+        .where(ProPass.razorpay_order_id == razorpay_order_id, ProPass.is_sandbox.is_(False))
+        .with_for_update()
+    )
+    if pro_pass is None or pro_pass.status == "paid":
+        db.rollback()
+        return False
+    pro_pass.razorpay_payment_id = payment_id
+    _activate_pro_pass(db, pro_pass)
+    db.commit()
+    return True
+
+
+def _fetch_captured_payment_id(razorpay_order_id: str) -> str | None:
+    """Ask Razorpay whether an order has a captured payment."""
+    settings = get_settings()
+    auth_raw = f"{settings.razorpay_key_id}:{settings.razorpay_key_secret}".encode("utf-8")
+    req = urllib.request.Request(
+        f"https://api.razorpay.com/v1/orders/{razorpay_order_id}/payments",
+        headers={"Authorization": f"Basic {base64.b64encode(auth_raw).decode('ascii')}"},
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        items = json.loads(resp.read().decode("utf-8")).get("items") or []
+    for payment in items:
+        if payment.get("status") == "captured" and payment.get("id"):
+            return str(payment["id"])
+    return None
+
+
+def reconcile_unpaid_orders(db: Session, user_id: uuid.UUID) -> int:
+    """Grant recent orders that Razorpay captured but our verify call never saw (tab closed, network drop)."""
+    settings = get_settings()
+    if not (settings.razorpay_key_id and settings.razorpay_key_secret):
+        return 0
+    now = datetime.now(timezone.utc)
+    since = now - _RECONCILE_WINDOW
+    order_ids: list[str] = []
+    for model in (PaymentOrder, ProPass):
+        order_ids += db.scalars(
+            select(model.razorpay_order_id)
+            .where(
+                model.user_id == user_id,
+                model.status == "created",
+                model.is_sandbox.is_(False),
+                model.created_at >= since,
+            )
+            .order_by(model.created_at.desc())
+            .limit(_RECONCILE_MAX_ORDERS)
+        ).all()
+    if len(_LAST_RECONCILED) > 5000:
+        _LAST_RECONCILED.clear()
+    granted = 0
+    for order_id in order_ids:
+        last = _LAST_RECONCILED.get(order_id)
+        if last is not None and now - last < _RECONCILE_EVERY:
+            continue
+        _LAST_RECONCILED[order_id] = now
+        try:
+            payment_id = _fetch_captured_payment_id(order_id)
+        except Exception as exc:  # never block the balance on Razorpay being slow
+            logger.warning("Razorpay reconcile failed for %s: %s", order_id, exc)
+            continue
+        if payment_id and mark_order_paid(db, order_id, payment_id):
+            logger.info("Reconciled Razorpay order %s (payment %s)", order_id, payment_id)
+            granted += 1
+    return granted
+
+
+@router.post("/razorpay/webhook")
+async def razorpay_webhook(
+    request: Request,
+    x_razorpay_signature: str | None = Header(default=None, alias="X-Razorpay-Signature"),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Razorpay calls this when a payment is captured, so credits land even if the browser never verified."""
+    secret = get_settings().razorpay_webhook_secret
+    if not secret:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Webhook not configured.")
+    body = await request.body()
+    expected = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    if not x_razorpay_signature or not hmac.compare_digest(expected, x_razorpay_signature):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid webhook signature.")
+    try:
+        event = json.loads(body.decode("utf-8"))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid webhook body.") from exc
+    if event.get("event") not in {"payment.captured", "order.paid"}:
+        return {"status": "ignored"}
+    payment = ((event.get("payload") or {}).get("payment") or {}).get("entity") or {}
+    order_id, payment_id = payment.get("order_id"), payment.get("id")
+    if not order_id or not payment_id:
+        return {"status": "ignored"}
+    granted = mark_order_paid(db, str(order_id), str(payment_id))
+    return {"status": "granted" if granted else "ok"}
 
 
 @router.post("/admin/grant-credits", response_model=AdminGrantCreditsOut)
