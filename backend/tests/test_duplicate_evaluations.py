@@ -93,7 +93,7 @@ class ClaimTest(unittest.TestCase):
         report = SimpleNamespace(report_id=uuid.uuid4())
         payload = routes.BatteryEvaluationRequest(session_ids=[self.session.id])
         with (
-            mock.patch.object(routes, "_run_with_optional_fallback", return_value=report) as run,
+            mock.patch.object(routes, "_run_with_optional_fallback", return_value=(report, True)) as run,
             mock.patch.object(routes, "_require_evaluation_credit", return_value=object()) as credit,
             mock.patch.object(routes, "release_in_flight_credit"),
         ):

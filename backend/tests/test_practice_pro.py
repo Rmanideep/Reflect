@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.database.base import Base
 from app.database.connection import get_db
 import app.database.models  # noqa: F401
-from app.database.models.practice import ProPass
+from app.database.models.practice import EvaluationRequest, ProPass
 from app.database.models.test_engine import TestContent
 from app.main import app
 from app.test_engine import service
@@ -77,6 +77,14 @@ async def _request(
 
 def call(method: str, path: str, payload: dict | None = None, token: str | None = None):
     return asyncio.run(_request(method, path, payload, token))
+
+
+def _hold(db: Session, user_id: uuid.UUID) -> uuid.UUID:
+    """A pending evaluation request for a reservation to hold its allowance on."""
+    row = EvaluationRequest(user_id=user_id, fingerprint=uuid.uuid4().hex, status="pending")
+    db.add(row)
+    db.commit()
+    return row.id
 
 
 def _tat(gender: str, category: str, i: int) -> TestContent:
@@ -193,7 +201,6 @@ class ProPracticeFlowTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         app.dependency_overrides.clear()
-        billing._IN_FLIGHT_EVALS.clear()
         self.engine.dispose()
 
     def _signup(self, email: str, **profile) -> tuple[str, str]:
@@ -243,16 +250,16 @@ class ProPracticeFlowTest(unittest.TestCase):
         with self.Session() as db:
             uid = uuid.UUID(user_id)
             for _ in range(4):
-                reservation = billing.reserve_in_flight_credit(db, uid, 99)
+                reservation = billing.reserve_in_flight_credit(db, uid, 99, _hold(db, uid))
                 self.assertEqual(reservation.funded_by, "pro")
                 running = billing.compute_entitlement(db, uid)
                 self.assertFalse(running.can_start_evaluation)
                 self.assertIn("still running", running.pro_block_reason or "")
                 with self.assertRaises(billing.HTTPException) as blocked:
-                    billing.reserve_in_flight_credit(db, uid, 99)
+                    billing.reserve_in_flight_credit(db, uid, 99, _hold(db, uid))
                 self.assertEqual(blocked.exception.status_code, 429)
                 billing.record_evaluation_run(db, reservation, [uuid.uuid4()])
-                billing.release_in_flight_credit(reservation)
+                billing.release_in_flight_credit(db, reservation)
             ent_after = billing.compute_entitlement(db, uid)
             self.assertTrue(ent_after.can_start_evaluation)
             # Pro pays first, so the free evaluation and paid credits are kept.
@@ -277,15 +284,15 @@ class ProPracticeFlowTest(unittest.TestCase):
         with mock.patch.object(billing, "get_settings", return_value=capped), self.Session() as db:
             uid = uuid.UUID(user_id)
             for _ in range(2):
-                reservation = billing.reserve_in_flight_credit(db, uid, 99)
+                reservation = billing.reserve_in_flight_credit(db, uid, 99, _hold(db, uid))
                 billing.record_evaluation_run(db, reservation, [uuid.uuid4()])
-                billing.release_in_flight_credit(reservation)
+                billing.release_in_flight_credit(db, reservation)
             ent = billing.compute_entitlement(db, uid)
             self.assertFalse(ent.can_start_evaluation)
             self.assertIn("fair-use", ent.pro_block_reason or "")
             self.assertEqual(ent.free_remaining, 1)
             with self.assertRaises(billing.HTTPException) as blocked:
-                billing.reserve_in_flight_credit(db, uid, 99)
+                billing.reserve_in_flight_credit(db, uid, 99, _hold(db, uid))
             self.assertEqual(blocked.exception.status_code, 429)
 
     def test_limited_pro_still_counts_down_when_configured(self) -> None:
@@ -298,9 +305,9 @@ class ProPracticeFlowTest(unittest.TestCase):
                 ent = billing.compute_entitlement(db, uid)
                 self.assertFalse(ent.pro_unlimited)
                 self.assertEqual(ent.pro_full_evaluations_remaining, 3)
-                reservation = billing.reserve_in_flight_credit(db, uid, 99)
+                reservation = billing.reserve_in_flight_credit(db, uid, 99, _hold(db, uid))
                 billing.record_evaluation_run(db, reservation, [uuid.uuid4()])
-                billing.release_in_flight_credit(reservation)
+                billing.release_in_flight_credit(db, reservation)
                 self.assertEqual(billing.compute_entitlement(db, uid).pro_full_evaluations_remaining, 2)
 
     def test_practice_set_analysis_dashboard_and_pdf(self) -> None:

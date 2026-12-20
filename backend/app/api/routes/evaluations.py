@@ -14,7 +14,9 @@ from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProviderError
 from app.api.routes.billing import (
+    IN_FLIGHT_STALE_AFTER,
     CreditReservation,
+    _aware,
     compute_entitlement,
     record_evaluation_run,
     release_in_flight_credit,
@@ -70,12 +72,19 @@ def _load_piq_context(db: Session, user_id: uuid.UUID) -> PIQContextInput | None
     )
 
 
+_FALLBACK_MESSAGE = (
+    "The AI reviewer was unavailable, so you got a free basic report and no credit was used. "
+    "Submit again for the full AI report."
+)
+
+
 def _run_with_optional_fallback(
     request: MultiAgentEvaluationRequest,
     db: Session,
     fallback_to_deterministic: bool,
     reservation: CreditReservation | None = None,
-) -> CandidateReport:
+) -> tuple[CandidateReport, bool]:
+    """Run the evaluation; returns (report, charged). A basic fallback report is never charged."""
     orchestrator = EvaluationOrchestrator()
     try:
         report = orchestrator.run(request, db=db)
@@ -88,6 +97,7 @@ def _run_with_optional_fallback(
         logger.warning("AI evaluation failed (%s); falling back to deterministic baseline.", exc)
         orchestrator = EvaluationOrchestrator()
         report = orchestrator.run(request.model_copy(update={"use_ai": False}), db=db)
+        return report, False
     if reservation is not None:
         record_evaluation_run(
             db,
@@ -95,7 +105,17 @@ def _run_with_optional_fallback(
             getattr(orchestrator, "persisted_report_ids", []),
             getattr(orchestrator, "last_run_metadata", None),
         )
-    return report
+    return report, True
+
+
+def _finish_after_run(
+    db: Session, request_id: uuid.UUID, report: CandidateReport, charged: bool
+) -> None:
+    """Completed requests are reused; an uncharged fallback stays retryable for the full AI report."""
+    if charged:
+        _finish_request(db, request_id, report_id=report.report_id)
+    else:
+        _finish_request(db, request_id, error=RuntimeError(_FALLBACK_MESSAGE))
 
 
 @router.post("/run", response_model=CandidateReport)
@@ -126,9 +146,11 @@ def _lookup_tat_media_url(db: Session, stimulus_id: str | None) -> str | None:
     return db.scalar(select(TestContent.media_url).where(TestContent.id == sid_uuid))
 
 
-def _require_evaluation_credit(db: Session, user_id: uuid.UUID) -> CreditReservation:
+def _require_evaluation_credit(
+    db: Session, user_id: uuid.UUID, request_id: uuid.UUID
+) -> CreditReservation:
     ent = compute_entitlement(db, user_id)
-    return reserve_in_flight_credit(db, user_id, ent.price_inr)
+    return reserve_in_flight_credit(db, user_id, ent.price_inr, request_id)
 
 
 _RUNNING_MESSAGE = (
@@ -171,7 +193,8 @@ def _claim_request(
         )
         if row is not None and row.status == "completed":
             return None, {"status": "completed", "report_id": row.report_id, "message": _DONE_MESSAGE}
-        if row is not None and row.status == "pending":
+        stale_before = datetime.now(timezone.utc) - IN_FLIGHT_STALE_AFTER
+        if row is not None and row.status == "pending" and (_aware(row.updated_at) or stale_before) > stale_before:
             return None, {"status": "submitted", "report_id": None, "message": _RUNNING_MESSAGE}
         if row is None:
             row = EvaluationRequest(user_id=user_id, fingerprint=fingerprint, status="pending")
@@ -180,6 +203,8 @@ def _claim_request(
             row.status = "pending"
             row.error_message = None
             row.completed_at = None
+            row.funded_by = None
+            row.updated_at = datetime.now(timezone.utc)
         try:
             db.commit()
         except IntegrityError:
@@ -230,7 +255,7 @@ def evaluate_saved_session(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=duplicate["message"])
     assert request_id is not None
     try:
-        reservation = _require_evaluation_credit(db, current_user.id)
+        reservation = _require_evaluation_credit(db, current_user.id, request_id)
     except Exception as exc:
         _finish_request(db, request_id, error=exc)
         raise
@@ -275,14 +300,16 @@ def evaluate_saved_session(
             piq_context=_load_piq_context(db, current_user.id),
             use_ai=use_ai,
         )
-        report = _run_with_optional_fallback(request, db, fallback_to_deterministic, reservation)
-        _finish_request(db, request_id, report_id=report.report_id)
+        report, charged = _run_with_optional_fallback(
+            request, db, fallback_to_deterministic, reservation
+        )
+        _finish_after_run(db, request_id, report, charged)
         return report
     except BaseException as exc:
         _finish_request(db, request_id, error=exc)
         raise
     finally:
-        release_in_flight_credit(reservation)
+        release_in_flight_credit(db, reservation)
 
 
 def _run_battery_background(
@@ -295,18 +322,18 @@ def _run_battery_background(
     with _EVAL_SEMAPHORE:
         with SessionLocal() as bg_db:
             try:
-                report = _run_with_optional_fallback(
+                report, charged = _run_with_optional_fallback(
                     request, bg_db, fallback_to_deterministic, reservation
                 )
                 if request_id is not None:
-                    _finish_request(bg_db, request_id, report_id=report.report_id)
+                    _finish_after_run(bg_db, request_id, report, charged)
                 send_report_ready_email(recipient_email, str(report.report_id))
             except Exception as exc:  # pragma: no cover - background safety net
                 logger.exception("Background battery evaluation failed: %s", exc)
                 if request_id is not None:
                     _finish_request(bg_db, request_id, error=exc)
             finally:
-                release_in_flight_credit(reservation)
+                release_in_flight_credit(bg_db, reservation)
                 gc.collect()
 
 
@@ -329,7 +356,7 @@ def evaluate_test_battery(
         return duplicate
     assert request_id is not None
     try:
-        reservation = _require_evaluation_credit(db, current_user.id)
+        reservation = _require_evaluation_credit(db, current_user.id, request_id)
     except Exception as exc:
         _finish_request(db, request_id, error=exc)
         raise
@@ -451,8 +478,8 @@ def evaluate_test_battery(
             use_ai=payload.use_ai,
         )
     except Exception as exc:
-        release_in_flight_credit(reservation)
         _finish_request(db, request_id, error=exc)
+        release_in_flight_credit(db, reservation)
         raise
     if payload.async_mode:
         background_tasks.add_task(
@@ -468,13 +495,13 @@ def evaluate_test_battery(
             "message": f"Responses submitted. We will notify you at {current_user.email} when your report is ready.",
         }
     try:
-        report = _run_with_optional_fallback(
+        report, charged = _run_with_optional_fallback(
             request, db, payload.fallback_to_deterministic, reservation
         )
-        _finish_request(db, request_id, report_id=report.report_id)
+        _finish_after_run(db, request_id, report, charged)
         return report
     except BaseException as exc:
         _finish_request(db, request_id, error=exc)
         raise
     finally:
-        release_in_flight_credit(reservation)
+        release_in_flight_credit(db, reservation)
