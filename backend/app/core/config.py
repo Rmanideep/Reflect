@@ -37,9 +37,6 @@ class Settings:
     database_url: str
     sql_echo: bool
     ai_provider: str
-    ollama_base_url: str | None
-    ollama_model: str | None
-    ollama_timeout_seconds: float
     gemini_api_key: str | None
     gemini_model: str
     smtp_host: str | None
@@ -62,9 +59,6 @@ def get_settings() -> Settings:
     """Return cached application settings."""
     backend_root = Path(__file__).resolve().parents[2]
     _load_env_file(backend_root / ".env")
-
-    base_url = os.getenv("OLLAMA_BASE_URL", "").strip() or None
-    model = os.getenv("OLLAMA_MODEL", "").strip() or None
 
     raw_db_url = os.getenv(
         "DATABASE_URL",
@@ -91,10 +85,7 @@ def get_settings() -> Settings:
         google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip() or None,
         database_url=raw_db_url,
         sql_echo=os.getenv("SQL_ECHO", "false").lower() == "true",
-        ai_provider=os.getenv("AI_PROVIDER", "ollama"),
-        ollama_base_url=base_url,
-        ollama_model=model,
-        ollama_timeout_seconds=float(os.getenv("OLLAMA_TIMEOUT", "600")),
+        ai_provider=os.getenv("AI_PROVIDER", "gemini"),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip() or None,
         gemini_model=os.getenv("GEMINI_MODEL", "").strip(),
         smtp_host=os.getenv("SMTP_HOST", "").strip() or None,

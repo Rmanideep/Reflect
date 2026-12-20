@@ -136,7 +136,7 @@ class RunMetadata(BaseModel):
     estimated_cost_usd_micros: int = 0
     cost_rates_usd_per_million: dict[str, float] = Field(default_factory=dict)
     errors: list[str] = Field(default_factory=list)
-    estimated_cost_note: str = "Local inference (Ollama) — no cloud billing cost."
+    estimated_cost_note: str = "Deterministic baseline — no AI inference cost."
 
 
 class TestSessionSubmission(BaseModel):
@@ -156,5 +156,5 @@ class MultiAgentEvaluationRequest(BaseModel):
     piq_context: PIQContextInput | None = None
     use_ai: bool = Field(
         default=False,
-        description="When true, uses configured local Ollama provider; otherwise uses deterministic baseline.",
+        description="When true, uses the configured Gemini provider; otherwise uses deterministic baseline.",
     )

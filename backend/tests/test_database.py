@@ -87,7 +87,7 @@ class DatabaseSchemaTest(unittest.TestCase):
                 session_id=test_session.id,
                 user_id=user.id,
                 status="completed",
-                model_provider="ollama",
+                model_provider="gemini",
                 prompt_version="tat_analysis_v1",
                 schema_version="1.0",
             )

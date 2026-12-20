@@ -6,7 +6,6 @@ from pydantic import ValidationError
 
 from app.ai.prompts.registry import PROMPT_FILES, get_prompt
 from app.ai.providers.base import LLMProviderError, LLMResponse
-from app.ai.providers.ollama_provider import OllamaProvider
 from app.evaluation_engine.evaluators.sdt import SDTEvaluator, SDTInput
 from app.evaluation_engine.evaluators.srt import SRTEvaluator, SRTInput
 from app.evaluation_engine.evaluators.tat import TATEvaluator, TATInput
@@ -20,8 +19,8 @@ from app.evaluation_engine.schemas import (
 )
 
 
-class _MockOllamaProvider:
-    provider_name = "ollama"
+class _MockProvider:
+    provider_name = "gemini"
 
     def __init__(self, raw_content: str) -> None:
         self.raw_content = raw_content
@@ -29,15 +28,15 @@ class _MockOllamaProvider:
     def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
         return LLMResponse(
             content=self.raw_content,
-            model_provider="ollama",
-            model_identifier="synthetic-local-model",
+            model_provider="gemini",
+            model_identifier="synthetic-model",
             input_tokens=100,
             output_tokens=50,
             processing_time_ms=15,
         )
 
 
-class EvaluatorsAndOllamaTest(unittest.TestCase):
+class EvaluatorsTest(unittest.TestCase):
     def test_markdown_prompts_exist_for_all_seven_components(self) -> None:
         for key in PROMPT_FILES:
             loaded = get_prompt(key)
@@ -136,7 +135,7 @@ class EvaluatorsAndOllamaTest(unittest.TestCase):
             PIQContextInput(is_verified=True)  # type: ignore[arg-type]
 
     def test_invalid_ai_output_raises_clear_error(self) -> None:
-        bad_provider = _MockOllamaProvider("{not valid json")
+        bad_provider = _MockProvider("{not valid json")
         evaluator = TATEvaluator(provider=bad_provider, max_retries=1)
         with self.assertRaises(LLMProviderError):
             evaluator.evaluate_tat(
@@ -147,22 +146,6 @@ class EvaluatorsAndOllamaTest(unittest.TestCase):
                 ),
                 use_ai=True,
             )
-
-    def test_ollama_missing_env_and_connection_failure(self) -> None:
-        with self.assertRaises(LLMProviderError):
-            OllamaProvider(base_url="YOUR_LOCAL_OLLAMA_API_URL", model="test-model")
-
-        with self.assertRaises(LLMProviderError):
-            OllamaProvider(base_url="http://127.0.0.1:11434", model="YOUR_LOCAL_MODEL_NAME")
-
-        unreachable = OllamaProvider(
-            base_url="http://127.0.0.1:19999",
-            model="synthetic-test-model",
-            timeout_seconds=1.0,
-        )
-        with self.assertRaises(LLMProviderError):
-            unreachable.generate_json("sys", "usr")
-
 
 if __name__ == "__main__":
     unittest.main()

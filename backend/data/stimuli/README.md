@@ -20,7 +20,7 @@ cd /Users/manideep/Documents/01_coding/Projects/reflect01/backend
 # Interactive mode (prompts you to tag new TAT images & WAT words, and imports SRT):
 .venv/bin/python -m scripts.annotate_stimuli
 
-# Auto-tag WAT words using your local Ollama model:
+# Auto-tag WAT words using Gemini:
 .venv/bin/python -m scripts.annotate_stimuli --use-ai
 
 # Also open each TAT image in macOS Preview while tagging:

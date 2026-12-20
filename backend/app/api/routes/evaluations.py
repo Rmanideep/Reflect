@@ -1,9 +1,7 @@
 from datetime import datetime, timezone
 import gc
-import json
 import logging
 import threading
-import urllib.request
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
@@ -64,30 +62,6 @@ def _load_piq_context(db: Session, user_id: uuid.UUID) -> PIQContextInput | None
         responsibilities_held=piq.responsibilities_held,
         achievements=piq.achievements,
     )
-
-
-def _clear_ollama_model_context() -> None:
-    """Unload the active Ollama model after evaluation so no test context remains in model memory."""
-    try:
-        settings = get_settings()
-        if (settings.ai_provider or "").lower() != "ollama":
-            return
-        base_url = settings.ollama_base_url.rstrip("/")
-        payload = json.dumps({
-            "model": settings.ollama_model,
-            "prompt": "",
-            "keep_alive": 0,
-        }).encode("utf-8")
-        req = urllib.request.Request(
-            f"{base_url}/api/generate",
-            data=payload,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=5.0):
-            pass
-    except Exception:
-        pass
 
 
 def _run_with_optional_fallback(

@@ -1,6 +1,5 @@
 from app.ai.providers.base import LLMProvider, LLMProviderError
 from app.ai.providers.gemini_provider import GeminiProvider
-from app.ai.providers.ollama_provider import OllamaProvider
 from app.core.config import Settings, get_settings
 
 
@@ -16,13 +15,6 @@ def get_llm_provider(settings: Settings | None = None) -> LLMProvider:
             fallback_provider=None,
         )
 
-    if provider == "ollama":
-        return OllamaProvider(
-            base_url=cfg.ollama_base_url,
-            model=cfg.ollama_model,
-            timeout_seconds=cfg.ollama_timeout_seconds,
-        )
-
     raise LLMProviderError(
-        f"Unsupported AI provider '{cfg.ai_provider}'. Supported providers: 'ollama', 'gemini'."
+        f"Unsupported AI provider '{cfg.ai_provider}'. Supported providers: 'gemini'."
     )

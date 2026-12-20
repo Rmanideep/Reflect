@@ -326,7 +326,7 @@ class BaseTestEvaluator:
     def _default_limitations(self, responses: list[ResponseInput]) -> str:
         return (
             f"Deterministic {self.test_type.value} baseline only checks structural completeness. "
-            "Enable Ollama AI mode for semantic interpretation."
+            "Enable AI mode for semantic interpretation."
         )
 
     def _default_reflection_prompts(self) -> list[str]:
