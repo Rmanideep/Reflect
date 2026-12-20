@@ -3,14 +3,13 @@ import nodemailer from "nodemailer";
 
 export const runtime = "nodejs";
 
-const MAIL_BRIDGE_TOKEN = "zNn8RZiMM9CVxe1zzyO4z2WJvQEUHod-";
-
 function asText(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get("x-reflect-mail") !== MAIL_BRIDGE_TOKEN) {
+  const token = process.env.MAIL_BRIDGE_TOKEN?.trim();
+  if (!token || request.headers.get("x-reflect-mail") !== token) {
     return NextResponse.json({ sent: false }, { status: 401 });
   }
 

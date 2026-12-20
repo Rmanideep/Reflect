@@ -195,6 +195,7 @@ class Settings:
     smtp_user: str | None
     smtp_password: str | None
     smtp_from: str | None
+    mail_bridge_token: str | None
     razorpay_key_id: str | None
     razorpay_key_secret: str | None
     razorpay_webhook_secret: str | None
@@ -253,6 +254,7 @@ def get_settings() -> Settings:
         smtp_user=os.getenv("SMTP_USER", "").strip() or None,
         smtp_password=os.getenv("SMTP_PASSWORD", "").strip() or None,
         smtp_from=os.getenv("SMTP_FROM", "").strip() or None,
+        mail_bridge_token=os.getenv("MAIL_BRIDGE_TOKEN", "").strip() or None,
         razorpay_key_id=os.getenv("RAZORPAY_KEY_ID", "").strip() or None,
         razorpay_key_secret=os.getenv("RAZORPAY_KEY_SECRET", "").strip() or None,
         razorpay_webhook_secret=os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip() or None,

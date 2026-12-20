@@ -12,7 +12,6 @@ logger = logging.getLogger(__name__)
 # Render's free plan cannot open Gmail's mail ports. Production mail is handed
 # to the website over HTTPS, and the website sends it.
 _MAIL_BRIDGE_URL = "https://www.reflectssb.in/inbox/deliver"
-_MAIL_BRIDGE_TOKEN = "zNn8RZiMM9CVxe1zzyO4z2WJvQEUHod-"
 
 
 def _app_password(raw: str | None) -> str:
@@ -35,6 +34,9 @@ def _transmit(
         return False
 
     if settings.environment == "production":
+        if not settings.mail_bridge_token:
+            logger.warning("MAIL_BRIDGE_TOKEN is not set; cannot send mail to %s", to)
+            return False
         payload = {
             "to": to,
             "subject": subject,
@@ -52,7 +54,7 @@ def _transmit(
             data=json.dumps(payload).encode(),
             headers={
                 "Content-Type": "application/json",
-                "X-Reflect-Mail": _MAIL_BRIDGE_TOKEN,
+                "X-Reflect-Mail": settings.mail_bridge_token,
             },
             method="POST",
         )
