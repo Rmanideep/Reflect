@@ -62,7 +62,8 @@ def _coerce_evidence_direction(value: object) -> object:
 
 
 class _LLMEvidencePayload(BaseModel):
-    response_id: str
+    ref: str | None = None
+    response_id: str | None = None
     stimulus_id: str | None = None
     quoted_text: str = ""
     observation: str = Field(..., min_length=1)
@@ -75,6 +76,11 @@ class _LLMEvidencePayload(BaseModel):
     alternative_interpretations: list[str] = Field(default_factory=list)
     limitations: str | None = None
     is_insufficient_evidence: bool = False
+
+    @field_validator("ref", mode="before")
+    @classmethod
+    def normalize_ref(cls, v: object) -> str | None:
+        return None if v is None else str(v).strip()
 
     @field_validator("evidence_direction", mode="before")
     @classmethod
@@ -162,20 +168,22 @@ class BaseTestEvaluator:
     ) -> EvaluatorOutput:
         assert self.provider is not None
         prompt = get_prompt(self.test_type.value)
-        payload = [
-            {
-                "response_id": str(r.response_id),
-                "stimulus_id": r.stimulus_id,
+        by_ref = {str(pos): r for pos, r in enumerate(responses, start=1)}
+        by_id = {str(r.response_id): r for r in responses}
+        payload = []
+        for ref, r in by_ref.items():
+            entry: dict[str, object] = {
+                "ref": ref,
                 "stimulus_text": r.stimulus_text,
                 "response_text": r.response_text,
-                "response_duration_seconds": r.response_duration_seconds,
             }
-            for r in responses
-        ]
+            if r.response_duration_seconds is not None:
+                entry["response_duration_seconds"] = r.response_duration_seconds
+            payload.append(entry)
         user_prompt = (
             f"{prompt.task_prompt}\n\n"
             f"## Candidate {self.test_type.value} Responses\n"
-            f"{json.dumps(payload, indent=2)}"
+            + "\n".join(json.dumps(entry, ensure_ascii=False) for entry in payload)
         )
 
         last_error: Exception | None = None
@@ -185,11 +193,19 @@ class BaseTestEvaluator:
             try:
                 cleaned_json = re.sub(r",\s*([\]}])", r"\1", raw.content)
                 parsed = _LLMTestOutputPayload.model_validate(json.loads(cleaned_json))
+                sources = []
+                for item in parsed.evidence_items:
+                    source = by_ref.get(item.ref or "") or by_id.get(item.response_id or "")
+                    if source is None:
+                        raise ValueError(
+                            f"Evidence item points to unknown ref {item.ref!r} / response_id {item.response_id!r}"
+                        )
+                    sources.append(source)
                 items = [
                     CommonEvidenceItem(
                         test_type=self.test_type,
-                        response_id=uuid.UUID(item.response_id),
-                        stimulus_id=item.stimulus_id,
+                        response_id=source.response_id,
+                        stimulus_id=source.stimulus_id,
                         quoted_text=item.quoted_text,
                         observation=item.observation,
                         interpretation=item.interpretation,
@@ -202,7 +218,7 @@ class BaseTestEvaluator:
                         limitations=item.limitations,
                         is_insufficient_evidence=item.is_insufficient_evidence,
                     )
-                    for item in parsed.evidence_items
+                    for item, source in zip(parsed.evidence_items, sources)
                 ]
                 validated = validate_evidence_items(responses, items)
                 return EvaluatorOutput(

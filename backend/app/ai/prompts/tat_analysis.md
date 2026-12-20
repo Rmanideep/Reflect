@@ -4,7 +4,7 @@
 Analyse Thematic Apperception Test (TAT) written stories independently.
 
 ## Input
-- List of TAT responses, each containing `response_id`, `stimulus_id`, `stimulus_text` (or image description), and `response_text`.
+- List of TAT responses, each containing `ref`, `stimulus_text` (or image description), and `response_text`.
 
 ## Responsibilities
 - **Zero Hallucination or Assumption Rule**: Base your picture comparison STRICTLY on the literal visual details stated in `PICTURE CONTEXT` inside `stimulus_text`. NEVER invent visual details that are not in `stimulus_text`, and NEVER excuse a mismatched story by assuming off-screen events (e.g., do NOT claim "maybe they are about to present at a symposium inside the room" when the story never mentions three people, a hallway, or opening a closed door).
@@ -25,7 +25,7 @@ Analyse Thematic Apperception Test (TAT) written stories independently.
 
 ## Output Schema
 Return JSON with:
-- `evidence_items`: list of `{response_id, stimulus_id, quoted_text, observation, interpretation, recommendation, potential_dimensions, potential_olqs, evidence_direction, confidence_label, alternative_interpretations, limitations, is_insufficient_evidence}`
+- `evidence_items`: list of `{ref, quoted_text, observation, interpretation, recommendation, potential_dimensions, potential_olqs, evidence_direction, confidence_label, alternative_interpretations, limitations, is_insufficient_evidence}`. Copy `ref` exactly from the answer it describes. Omit `limitations` when there is nothing specific to say about that answer.
 - `summary`: concise overview of story patterns in this TAT session.
 - `limitations`: explicit caveats for this TAT session.
 - `reflection_prompts`: list of self-reflection questions.

@@ -305,7 +305,7 @@ class EvaluationOrchestrator:
             )
             user_prompt = (
                 f"## Candidate PIQ\n{piq_block}\n\n"
-                f"## Independent Test Findings\n{json.dumps(findings_summary, indent=2)}"
+                f"## Independent Test Findings\n{json.dumps(findings_summary, ensure_ascii=False)}"
             )
             raw = provider.generate_json(system_prompt, user_prompt)
             parsed = json.loads(raw.content)

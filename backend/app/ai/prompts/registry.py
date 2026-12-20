@@ -5,10 +5,10 @@ from pathlib import Path
 PROMPTS_DIR = Path(__file__).resolve().parent
 
 PROMPT_FILES: dict[str, tuple[str, str]] = {
-    "TAT": ("tat_analysis.md", "tat_analysis_v1"),
-    "WAT": ("wat_analysis.md", "wat_analysis_v1"),
-    "SRT": ("srt_analysis.md", "srt_analysis_v1"),
-    "SDT": ("sdt_analysis.md", "sdt_analysis_v1"),
+    "TAT": ("tat_analysis.md", "tat_analysis_v2"),
+    "WAT": ("wat_analysis.md", "wat_analysis_v2"),
+    "SRT": ("srt_analysis.md", "srt_analysis_v2"),
+    "SDT": ("sdt_analysis.md", "sdt_analysis_v2"),
     "CROSS_TEST": ("cross_test_analysis.md", "cross_test_analysis_v1"),
     "CRITICAL_REVIEW": ("critical_review.md", "critical_review_v1"),
     "REPORT_GENERATION": ("report_generation.md", "report_generation_v1"),

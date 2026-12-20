@@ -147,5 +147,48 @@ class EvaluatorsTest(unittest.TestCase):
                 use_ai=True,
             )
 
+    def test_short_refs_replace_ids_in_prompt_and_reply(self) -> None:
+        first = ResponseInput(stimulus_id="WAT-01", stimulus_text="COURAGE", response_text="Courage helps me speak up in class.")
+        second = ResponseInput(stimulus_id="WAT-02", stimulus_text="FEAR", response_text="Fear goes when I prepare for the task.")
+        reply = json.dumps(
+            {
+                "evidence_items": [
+                    {
+                        "ref": 2,
+                        "quoted_text": "Fear goes when I prepare",
+                        "observation": "He links fear to preparation.",
+                        "evidence_direction": "constructive",
+                        "confidence_label": "low",
+                    }
+                ]
+            }
+        )
+        seen_prompts: list[str] = []
+
+        class _RecordingProvider(_MockProvider):
+            def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+                seen_prompts.append(user_prompt)
+                return super().generate_json(system_prompt, user_prompt)
+
+        out = WATEvaluator(provider=_RecordingProvider(reply)).evaluate_wat(
+            WATInput(responses=[first, second]),
+            use_ai=True,
+        )
+        self.assertNotIn(str(first.response_id), seen_prompts[0])
+        self.assertNotIn("WAT-01", seen_prompts[0])
+        self.assertEqual(out.evidence_items[0].response_id, second.response_id)
+        self.assertEqual(out.evidence_items[0].stimulus_id, "WAT-02")
+
+    def test_unknown_ref_triggers_a_retry_then_fails(self) -> None:
+        reply = json.dumps(
+            {"evidence_items": [{"ref": "9", "quoted_text": "x", "observation": "x"}]}
+        )
+        with self.assertRaises(LLMProviderError):
+            SRTEvaluator(provider=_MockProvider(reply), max_retries=1).evaluate_srt(
+                SRTInput(responses=[ResponseInput(response_text="He informed the coordinator at once.")]),
+                use_ai=True,
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
