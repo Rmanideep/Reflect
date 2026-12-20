@@ -1,5 +1,6 @@
 import asyncio
 import json
+from pathlib import Path
 import unittest
 
 from sqlalchemy import create_engine
@@ -245,7 +246,12 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
             _asgi_request("GET", f"/api/v1/reports/{report_id}", token=token1)
         )
         self.assertEqual(s_det, 200)
-        self.assertEqual(len(json.loads(b_det)["evidence_items"]), 1)
+        detail = json.loads(b_det)
+        self.assertEqual(len(detail["evidence_items"]), 1)
+        # Highlights come from the database, so they survive a server whose disk was wiped.
+        self.assertGreaterEqual(len(detail["booklet_highlights"]), 1)
+        legacy_file = Path(__file__).resolve().parents[1] / "data" / "reports" / f"{report_id}.json"
+        self.assertFalse(legacy_file.exists())
 
         # 6. User 2 cannot access User 1's session or report
         _, b2 = asyncio.run(
