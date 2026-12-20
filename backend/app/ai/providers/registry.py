@@ -45,6 +45,29 @@ def get_llm_provider(settings: Settings | None = None) -> LLMProvider:
     return build_provider(cfg.ai, default_temperature=0.2, app_url=cfg.frontend_url)
 
 
+def get_stage_provider(stage: str, settings: Settings | None = None) -> LLMProvider:
+    """Provider for one pipeline stage (tat, wat, srt, sdt, synthesis), from AI_<STAGE>_* over AI_*."""
+    cfg = settings or get_settings()
+    stage_cfg = cfg.stage_models.get(stage.lower(), cfg.ai)
+    return build_provider(stage_cfg, default_temperature=0.2, app_url=cfg.frontend_url)
+
+
+def get_escalation_provider(settings: Settings | None = None) -> LLMProvider | None:
+    """Stronger model used to retry a stage whose first answer failed, from AI_ESCALATION_*."""
+    cfg = settings or get_settings()
+    if cfg.escalation is None:
+        return None
+    return build_provider(cfg.escalation, default_temperature=0.2, app_url=cfg.frontend_url)
+
+
+def get_practice_provider(settings: Settings | None = None) -> LLMProvider | None:
+    """Model for single practice-set analysis, from AI_PRACTICE_*; None means use the stage models."""
+    cfg = settings or get_settings()
+    if cfg.practice is None:
+        return None
+    return build_provider(cfg.practice, default_temperature=0.2, app_url=cfg.frontend_url)
+
+
 def get_ocr_provider(settings: Settings | None = None) -> VisionProvider:
     """Provider for handwriting OCR, configured by OCR_* (falling back to AI_*)."""
     cfg = settings or get_settings()

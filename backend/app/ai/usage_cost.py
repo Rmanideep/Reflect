@@ -38,11 +38,13 @@ _MODEL_RATE_PREFIXES: tuple[tuple[str, ModelRates], ...] = (
 
 
 def _env_override(cleaned_model: str) -> ModelRates | None:
-    """AI_PRICE_* / OCR_PRICE_* from .env win for their configured model (and dated variants of it)."""
+    """*_PRICE_* from .env win for their configured model (and dated variants of it)."""
     from app.core.config import get_settings
 
     settings = get_settings()
-    for cfg in (settings.ai, settings.ocr):
+    configs = [settings.ai, settings.ocr, *settings.stage_models.values()]
+    configs.extend(cfg for cfg in (settings.escalation, settings.practice) if cfg is not None)
+    for cfg in configs:
         configured = (cfg.model or "").strip().lower()
         if not configured or not cleaned_model.startswith(configured):
             continue

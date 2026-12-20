@@ -104,20 +104,57 @@ def _load_model_config(prefix: str, inherit: ModelConfig | None = None) -> Model
         fallback_models = ()
 
     default_timeout = "120" if provider == "gemini" else "600"
+    model = pick("model", base.model if base else _DEFAULT_MODELS.get(provider, ""))
+    # Prices describe one model, so they are only inherited when the model is unchanged.
+    same_model = base is not None and base.model == model
+
+    def inherited_float(field: str, value: float | None) -> float | None:
+        raw = _env(f"{prefix}{field}")
+        return _optional_float(raw) if raw else value
+
+    thinking_raw = pick("enable_thinking")
     return ModelConfig(
         provider=provider,
-        model=pick("model", base.model if base else _DEFAULT_MODELS.get(provider, "")),
+        model=model,
         api_key=pick("api_key", (base.api_key or "") if base else "") or None,
         base_url=pick("base_url", (base.base_url or "") if base else "") or None,
         fallback_models=fallback_models,
         timeout_seconds=float(
             pick("timeout", str(base.timeout_seconds) if base else default_timeout)
         ),
-        temperature=_optional_float(_env(f"{prefix}TEMPERATURE")),
-        enable_thinking=_optional_bool(pick("enable_thinking")),
-        input_price_per_million=_optional_float(_env(f"{prefix}PRICE_INPUT_PER_MILLION")),
-        output_price_per_million=_optional_float(_env(f"{prefix}PRICE_OUTPUT_PER_MILLION")),
+        temperature=inherited_float("TEMPERATURE", base.temperature if base else None),
+        enable_thinking=(
+            _optional_bool(thinking_raw) if thinking_raw else (base.enable_thinking if base else None)
+        ),
+        input_price_per_million=inherited_float(
+            "PRICE_INPUT_PER_MILLION", base.input_price_per_million if same_model else None
+        ),
+        output_price_per_million=inherited_float(
+            "PRICE_OUTPUT_PER_MILLION", base.output_price_per_million if same_model else None
+        ),
     )
+
+
+# Pipeline stages that can each use their own model through AI_<STAGE>_* variables.
+ROUTED_STAGES: tuple[str, ...] = ("tat", "wat", "srt", "sdt", "synthesis")
+
+
+def _optional_model_config(prefix: str, ai_model: ModelConfig) -> ModelConfig | None:
+    """A model block that exists only when at least one of its variables is set."""
+    is_set = any(key.startswith(prefix) and value.strip() for key, value in os.environ.items())
+    return _load_model_config(prefix, inherit=ai_model) if is_set else None
+
+
+def _load_routing(
+    ai_model: ModelConfig,
+) -> tuple[dict[str, ModelConfig], ModelConfig | None, ModelConfig | None]:
+    """Per-stage models (unset fields inherit AI_*), then the optional escalation and practice models."""
+    stages = {
+        stage: _load_model_config(f"AI_{stage.upper()}_", inherit=ai_model) for stage in ROUTED_STAGES
+    }
+    escalation = _optional_model_config("AI_ESCALATION_", ai_model)
+    practice = _optional_model_config("AI_PRACTICE_", ai_model)
+    return stages, escalation, practice
 
 
 @dataclass(frozen=True)
@@ -138,6 +175,9 @@ class Settings:
     sql_echo: bool
     ai: ModelConfig
     ocr: ModelConfig
+    stage_models: dict[str, ModelConfig]
+    escalation: ModelConfig | None
+    practice: ModelConfig | None
     smtp_host: str | None
     smtp_port: int
     smtp_user: str | None
@@ -170,6 +210,7 @@ def get_settings() -> Settings:
 
     ai_model = _load_model_config("AI_")
     ocr_model = _load_model_config("OCR_", inherit=ai_model)
+    stage_models, escalation_model, practice_model = _load_routing(ai_model)
 
     return Settings(
         app_name=os.getenv("APP_NAME", "Reflect API"),
@@ -189,6 +230,9 @@ def get_settings() -> Settings:
         sql_echo=os.getenv("SQL_ECHO", "false").lower() == "true",
         ai=ai_model,
         ocr=ocr_model,
+        stage_models=stage_models,
+        escalation=escalation_model,
+        practice=practice_model,
         smtp_host=os.getenv("SMTP_HOST", "").strip() or None,
         smtp_port=int(os.getenv("SMTP_PORT", "587")),
         smtp_user=os.getenv("SMTP_USER", "").strip() or None,
