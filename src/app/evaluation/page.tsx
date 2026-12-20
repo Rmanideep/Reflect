@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
-import { needsPhoneForFreeEvaluation, PhoneVerify } from "@/components/PhoneVerify";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -72,8 +71,6 @@ export default function EvaluationPage() {
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
-  const [phoneGate, setPhoneGate] = useState(false);
-
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
@@ -114,17 +111,7 @@ export default function EvaluationPage() {
     };
   }, [authLoading, user]);
 
-  function refreshEntitlement() {
-    apiFetch<BillingEntitlement>("/api/v1/billing/entitlement")
-      .then((res) => setEntitlement(res))
-      .catch(() => undefined);
-  }
-
   function handleBeginEvaluation() {
-    if (needsPhoneForFreeEvaluation(entitlement)) {
-      setPhoneGate(true);
-      return;
-    }
     router.push(`/tests/tat?mode=evaluation&timed=${isTimed}`);
   }
 
@@ -491,17 +478,6 @@ export default function EvaluationPage() {
             </div>
           </div>
         </div>
-      )}
-      {phoneGate && (
-        <PhoneVerify
-          reason="We send a WhatsApp code once before the free evaluation. Each number can be used on one account."
-          onClose={() => setPhoneGate(false)}
-          onVerified={() => {
-            setPhoneGate(false);
-            refreshEntitlement();
-            router.push(`/tests/tat?mode=evaluation&timed=${isTimed}`);
-          }}
-        />
       )}
     </WorkspaceShell>
   );

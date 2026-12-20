@@ -119,18 +119,10 @@ class PhoneVerifyTest(unittest.TestCase):
         status, body = self._send(second, "9876543211")
         self.assertEqual(status, 409, body)
 
-    def test_free_evaluation_needs_a_verified_phone(self) -> None:
+    def test_free_evaluation_does_not_need_a_phone(self) -> None:
         token = self._signup("free@example.com")
         status, body, _ = call("GET", "/api/v1/auth/me", token=token)
         user_id = json.loads(body)["user_id"]
-        with self.Session() as db:
-            import uuid
-
-            with self.assertRaises(Exception) as raised:
-                billing.reserve_in_flight_credit(db, uuid.UUID(user_id), 199)
-            self.assertEqual(raised.exception.status_code, 403)
-
-        self._link(token, "9876543212")
         with self.Session() as db:
             import uuid
 

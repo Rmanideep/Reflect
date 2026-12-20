@@ -5,8 +5,6 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
-from app.api.routes.billing import compute_entitlement, _choose_funding
-from app.api.routes.phone_auth import require_verified_phone
 from app.core.config import get_settings
 from app.core.security import _bearer_scheme, get_current_user
 from app.database.connection import get_db
@@ -141,10 +139,6 @@ def start_session(
 ) -> SessionOut:
     """Start a new test session for TAT, WAT, SRT, or SDT."""
     _require_session_owner_in_prod(db, credentials, target_user_id=payload.user_id)
-    if payload.mode == "evaluation":
-        entitlement = compute_entitlement(db, payload.user_id)
-        if _choose_funding(entitlement) == "free":
-            require_verified_phone(db, payload.user_id, "starting your free evaluation")
     try:
         return service.create_test_session(db, payload)
     except service.ProfileIncompleteError as exc:
