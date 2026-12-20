@@ -29,28 +29,6 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
-    phone: Mapped["UserPhone | None"] = relationship(
-        back_populates="user",
-        uselist=False,
-        cascade="all, delete-orphan",
-        passive_deletes=True,
-    )
-
-
-class UserPhone(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """Verified mobile number linked once per account, used to stop repeat free evaluations."""
-
-    __tablename__ = "user_phones"
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"),
-        unique=True,
-        nullable=False,
-        index=True,
-    )
-    phone: Mapped[str] = mapped_column(String(16), unique=True, nullable=False, index=True)
-
-    user: Mapped["User"] = relationship(back_populates="phone")
 
 
 class CandidateProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):

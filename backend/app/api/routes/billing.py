@@ -14,7 +14,6 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.routes.phone_auth import user_has_verified_phone
 from app.core.config import get_settings
 from app.core.security import get_current_user
 from app.database.connection import get_db
@@ -174,7 +173,6 @@ class EntitlementOut(BaseModel):
     pro_pass_days: int = 30
     pro_full_evaluations_per_pass: int = 3
     pro_full_evaluations_remaining: int = 0
-    phone_verified: bool = False
 
 
 class CreateOrderOut(BaseModel):
@@ -268,7 +266,6 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
         pro_pass_days=settings.pro_pass_days,
         pro_full_evaluations_per_pass=settings.pro_full_evaluations_per_pass,
         pro_full_evaluations_remaining=pro_remaining,
-        phone_verified=user_has_verified_phone(db, user_id),
     )
 
 
