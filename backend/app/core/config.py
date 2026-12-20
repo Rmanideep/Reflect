@@ -261,8 +261,8 @@ def get_settings() -> Settings:
         evaluation_price_inr=int(os.getenv("EVALUATION_PRICE_INR", "149")),
         pro_price_inr=int(os.getenv("PRO_PRICE_INR", "299")),
         pro_pass_days=int(os.getenv("PRO_PASS_DAYS", "30")),
-        # 0 = unlimited full evaluations while Pro is active.
-        pro_full_evaluations_per_pass=int(os.getenv("PRO_FULL_EVALUATIONS_PER_PASS", "0")),
+        # Full evaluations included in each 30-day pass bought from now on (0 = unlimited).
+        pro_full_evaluations_per_pass=int(os.getenv("PRO_FULL_EVALUATIONS_PER_PASS", "3")),
         # Fair-use cap on unlimited Pro full evaluations per rolling 24 hours (0 = no cap).
         pro_daily_evaluation_limit=int(os.getenv("PRO_DAILY_EVALUATION_LIMIT", "2")),
         free_eval_reset_at=_parse_reset_at(

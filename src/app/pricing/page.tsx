@@ -267,7 +267,7 @@ export default function PricingPage() {
             </div>
           </div>
 
-          {/* Pro: practice analysis + unlimited full evaluations */}
+          {/* Pro: practice analysis + monthly full evaluations */}
           <div className="relative flex flex-col justify-between glass rounded-[1.75rem] border border-accent/30 p-7">
             <span className="absolute -top-3 left-7 rounded-full bg-accent px-3 py-1 text-[11px] font-medium text-white">
               Best value
@@ -295,7 +295,7 @@ export default function PricingPage() {
                   "Unlimited practice set analysis",
                   "Highlighted answers, flags and how to improve",
                   "OLQ recurrence per set and a dashboard per test",
-                  "Unlimited full evaluations",
+                  `${entitlement?.pro_full_evaluations_per_pass || 3} full evaluations every month`,
                   "Download any analysis as PDF",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
@@ -415,7 +415,7 @@ export default function PricingPage() {
                   Get Pro · ₹{sandboxOrder.price_inr}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
-                  30 days of practice analysis and test dashboards, with unlimited full evaluations.
+                  30 days of practice analysis and test dashboards, with {entitlement?.pro_full_evaluations_per_pass || 3} full evaluations.
                 </p>
               </>
             ) : (

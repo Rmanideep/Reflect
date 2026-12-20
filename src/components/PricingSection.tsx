@@ -103,7 +103,7 @@ export function PricingSection({
                     "Unlimited practice set analysis",
                     "Highlights, flags and how to improve",
                     "OLQ recurrence and a dashboard per test",
-                    "Unlimited full evaluations",
+                    "3 full evaluations every month",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />

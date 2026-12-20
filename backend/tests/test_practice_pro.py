@@ -310,6 +310,22 @@ class ProPracticeFlowTest(unittest.TestCase):
                 billing.release_in_flight_credit(db, reservation)
                 self.assertEqual(billing.compute_entitlement(db, uid).pro_full_evaluations_remaining, 2)
 
+    def test_unlimited_pass_bought_earlier_stays_unlimited_after_switching_to_three(self) -> None:
+        token, user_id = self._signup("early@example.com", full_name="Early Buyer")
+        self._buy_pro(token)
+        limited = dataclasses.replace(self.sandbox, pro_full_evaluations_per_pass=3)
+        with mock.patch.object(billing, "get_settings", return_value=limited):
+            with self.Session() as db:
+                ent = billing.compute_entitlement(db, uuid.UUID(user_id))
+                self.assertTrue(ent.pro_unlimited)
+            renewal = self._buy_pro(token)
+            self.assertTrue(renewal["pro_unlimited"])
+            with self.Session() as db:
+                passes = db.scalars(
+                    select(ProPass).where(ProPass.status == "paid").order_by(ProPass.created_at)
+                ).all()
+                self.assertEqual([p.full_evaluations_included for p in passes], [0, 3])
+
     def test_practice_set_analysis_dashboard_and_pdf(self) -> None:
         profile = {
             "full_name": "Kavya Rao",

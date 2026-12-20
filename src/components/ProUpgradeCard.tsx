@@ -72,7 +72,7 @@ export function ProUpgradeCard({
               "Each answer marked green, yellow or red, the same way as the full evaluation",
               "Flags, how to improve, and which OLQs you showed",
               "A dashboard for each test, and PDF export",
-              `Unlimited full evaluations, ₹${priceInr} for 30 days`,
+              `3 full evaluations a month, ₹${priceInr} for 30 days`,
             ].map((line) => (
               <li key={line} className="flex items-start gap-2">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
