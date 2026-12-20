@@ -1,30 +1,51 @@
-from app.ai.providers.base import LLMProvider, LLMProviderError
+from app.ai.providers.base import LLMProvider, LLMProviderError, VisionProvider
 from app.ai.providers.gemini_provider import GeminiProvider
-from app.ai.providers.qwen_provider import QwenProvider
-from app.core.config import Settings, get_settings
+from app.ai.providers.openai_compatible_provider import OpenAICompatibleProvider
+from app.core.config import ModelConfig, Settings, get_settings
 
 
-def get_llm_provider(settings: Settings | None = None) -> LLMProvider:
-    """Instantiate the configured LLM provider without silent fallback."""
-    cfg = settings or get_settings()
-    provider = cfg.ai_provider.lower()
+def build_provider(
+    cfg: ModelConfig,
+    default_temperature: float,
+    app_url: str | None = None,
+) -> GeminiProvider | OpenAICompatibleProvider:
+    """Create the provider described by one ModelConfig (AI_* or OCR_* variables)."""
+    provider = (cfg.provider or "").strip().lower()
+    if not provider:
+        raise LLMProviderError("AI_PROVIDER is not set.")
 
     if provider == "gemini":
         return GeminiProvider(
-            api_key=cfg.gemini_api_key,
-            model=cfg.gemini_model,
-            fallback_provider=None,
+            api_key=cfg.api_key,
+            model=cfg.model,
+            timeout_seconds=cfg.timeout_seconds,
+            fallback_models=cfg.fallback_models,
+            temperature=cfg.temperature if cfg.temperature is not None else default_temperature,
         )
 
-    if provider == "qwen":
-        return QwenProvider(
-            api_key=cfg.qwen_api_key,
-            model=cfg.qwen_model,
-            base_url=cfg.qwen_base_url,
-            timeout_seconds=cfg.qwen_timeout_seconds,
-            enable_thinking=cfg.qwen_enable_thinking,
-        )
-
-    raise LLMProviderError(
-        f"Unsupported AI provider '{cfg.ai_provider}'. Supported providers: 'gemini', 'qwen'."
+    return OpenAICompatibleProvider(
+        provider_name=provider,
+        api_key=cfg.api_key,
+        model=cfg.model,
+        base_url=cfg.base_url,
+        timeout_seconds=cfg.timeout_seconds,
+        fallback_models=cfg.fallback_models,
+        temperature=cfg.temperature,
+        enable_thinking=cfg.enable_thinking,
+        # OpenRouter uses these optional headers to attribute requests to the app.
+        extra_headers={"X-Title": "Reflect", "HTTP-Referer": app_url or ""}
+        if provider == "openrouter"
+        else None,
     )
+
+
+def get_llm_provider(settings: Settings | None = None) -> LLMProvider:
+    """Provider for evaluations, configured by the AI_* variables."""
+    cfg = settings or get_settings()
+    return build_provider(cfg.ai, default_temperature=0.2, app_url=cfg.frontend_url)
+
+
+def get_ocr_provider(settings: Settings | None = None) -> VisionProvider:
+    """Provider for handwriting OCR, configured by OCR_* (falling back to AI_*)."""
+    cfg = settings or get_settings()
+    return build_provider(cfg.ocr, default_temperature=0.1, app_url=cfg.frontend_url)

@@ -16,14 +16,21 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: production
+      # AI and OCR models are set in the Render dashboard; see backend/.env.example.
       - key: AI_PROVIDER
-        value: gemini
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: AI_API_KEY
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: QWEN_API_KEY
+      - key: OCR_PROVIDER
         sync: false
-      - key: QWEN_MODEL
-        value: qwen4-max
+      - key: OCR_MODEL
+        sync: false
+      - key: OCR_API_KEY
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_URL

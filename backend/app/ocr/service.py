@@ -6,10 +6,9 @@ import shutil
 import subprocess
 import tempfile
 import urllib.error
-import urllib.request
 
 from app.ai.providers.base import LLMProviderError
-from app.ai.providers.gemini_provider import call_gemini
+from app.ai.providers.registry import get_ocr_provider
 from app.core.config import get_settings
 
 
@@ -17,49 +16,29 @@ class OCREngineError(RuntimeError):
     """Raised when no OCR backend is able to extract text from an uploaded sheet."""
 
 
-def _call_gemini_vision(
+def _vision_engine_label() -> str:
+    return f"{get_settings().ocr.provider}_vision"
+
+
+def _call_vision_model(
     system_prompt: str,
     user_text: str,
     images_b64: list[str],
     json_mode: bool = False,
 ) -> str:
-    """Call Google Gemini Vision REST API for handwritten/printed OCR."""
-    settings = get_settings()
-    api_key = (settings.gemini_api_key or "").strip()
-    if not api_key or api_key.startswith("YOUR_"):
-        raise OCREngineError("GEMINI_API_KEY is not configured for OCR.")
-    model = (settings.gemini_model or "").strip()
-
-    parts: list[dict[str, object]] = [{"text": user_text}]
-    for b64 in images_b64:
-        parts.append({"inlineData": {"mimeType": "image/png", "data": b64}})
-
-    gen_cfg: dict[str, object] = {"temperature": 0.1}
-    if json_mode:
-        gen_cfg["responseMimeType"] = "application/json"
-
-    payload = {
-        "systemInstruction": {"parts": [{"text": system_prompt}]},
-        "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": gen_cfg,
-    }
-    timeout_s = float(getattr(settings, "gemini_timeout_seconds", 120.0))
+    """Send page images to the OCR model configured by OCR_* (or AI_*) and return its text."""
     try:
-        parsed, _model_used = call_gemini(
-            api_key=api_key,
-            primary_model=model,
-            payload=payload,
-            timeout_seconds=timeout_s,
+        reply = get_ocr_provider().generate_vision(
+            system_prompt,
+            user_text,
+            images_b64,
+            json_mode=json_mode,
         )
     except LLMProviderError as exc:
         raise OCREngineError(str(exc)) from exc
-    candidates = parsed.get("candidates") or []
-    if not candidates:
-        raise OCREngineError("Gemini Vision OCR returned no candidates.")
-    text_parts = (candidates[0].get("content") or {}).get("parts") or []
-    text = "".join(str(p.get("text", "")) for p in text_parts).strip()
+    text = reply.content.strip()
     if not text:
-        raise OCREngineError("Gemini Vision OCR returned empty text.")
+        raise OCREngineError("Vision OCR returned empty text.")
     return text
 
 
@@ -93,7 +72,7 @@ def _preprocess_for_handwriting(image_bytes: bytes) -> bytes:
         return image_bytes
 
 
-def _extract_with_gemini_vision(image_bytes: bytes, test_type: str | None = None) -> str:
+def _extract_with_vision_model(image_bytes: bytes, test_type: str | None = None) -> str:
     b64 = base64.b64encode(image_bytes).decode("ascii")
     test_hint = f" for the SSB {test_type} test" if test_type else " for an SSB psychology test"
     system_prompt = (
@@ -101,7 +80,7 @@ def _extract_with_gemini_vision(image_bytes: bytes, test_type: str | None = None
         "candidate responses from the image verbatim, preserving line breaks and numbering. "
         "Do not summarize, correct grammar, or add commentary."
     )
-    return _call_gemini_vision(
+    return _call_vision_model(
         system_prompt=system_prompt,
         user_text=f"Transcribe all written text{test_hint} from this answer sheet image:",
         images_b64=[b64],
@@ -191,7 +170,7 @@ def _detect_explicit_section_header(raw_text: str) -> str | None:
     return None
 
 
-def _extract_booklet_page_with_gemini(
+def _extract_booklet_page_with_vision(
     image_bytes: bytes,
     page_index: int,
     previous_section: str | None = None,
@@ -222,7 +201,7 @@ def _extract_booklet_page_with_gemini(
         "Fix only obvious character-recognition/spelling slips without altering the candidate's meaning, tone, or sentence structure. "
         'Return ONLY JSON: {"explicit_header": true|false, "section": "TAT"|"WAT"|"SRT"|"SDT", "items": {"1": "text...", "2": "text..."}}.'
     )
-    raw_json = _call_gemini_vision(
+    raw_json = _call_vision_model(
         system_prompt=system_prompt,
         user_text=f"Transcribe page {page_index} of {total_pages} of the psychology answer booklet into JSON:",
         images_b64=[b64],
@@ -230,7 +209,7 @@ def _extract_booklet_page_with_gemini(
     )
     content = json.loads(raw_json)
     if not isinstance(content, dict):
-        raise OCREngineError("Invalid JSON object from Gemini booklet OCR.")
+        raise OCREngineError("Invalid JSON object from booklet OCR.")
     return content
 
 
@@ -292,10 +271,10 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
         section: str | None = None
         explicit_header = False
         items: dict[str, str] = {}
-        page_engine = "gemini_vision"
+        page_engine = _vision_engine_label()
 
         try:
-            res = _extract_booklet_page_with_gemini(
+            res = _extract_booklet_page_with_vision(
                 png_bytes,
                 idx,
                 previous_section=previous_section,
@@ -406,7 +385,7 @@ def extract_text_from_pdf(
     if not page_texts:
         raise OCREngineError("Could not extract any text from the uploaded PDF.")
 
-    engine = engines_used[0] if engines_used else "gemini_vision"
+    engine = engines_used[0] if engines_used else _vision_engine_label()
     return {
         "extracted_text": "\n\n".join(page_texts),
         "engine": f"pdf+{engine}",
@@ -493,7 +472,7 @@ def extract_piq_fields_from_pdf(pdf_bytes: bytes) -> dict[str, str | None]:
     )
 
     try:
-        raw_json = _call_gemini_vision(
+        raw_json = _call_vision_model(
             system_prompt=system_prompt,
             user_text="Extract the PIQ form fields from these pages into JSON:",
             images_b64=page_images_b64,
@@ -535,12 +514,12 @@ def extract_text_from_image(
     filename: str = "sheet.png",
     test_type: str | None = None,
 ) -> dict[str, str]:
-    """Extract handwritten/printed response text using Gemini Vision with Tesseract fallback."""
+    """Extract handwritten/printed response text using the configured vision model with Tesseract fallback."""
     suffix = Path(filename).suffix.lower() or ".png"
     processed_bytes = _preprocess_for_handwriting(image_bytes)
     try:
-        text = _extract_with_gemini_vision(processed_bytes, test_type=test_type)
-        return {"extracted_text": text, "engine": "gemini_vision"}
+        text = _extract_with_vision_model(processed_bytes, test_type=test_type)
+        return {"extracted_text": text, "engine": _vision_engine_label()}
     except (urllib.error.URLError, TimeoutError, OCREngineError, json.JSONDecodeError, KeyError):
         pass
 

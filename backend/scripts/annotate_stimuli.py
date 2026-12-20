@@ -612,7 +612,7 @@ def sync_sdt_stimuli(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Annotate & sync TAT, WAT, SRT, and SDT stimuli.")
     parser.add_argument("--set-label", default="set-01", help="Set label for imported items")
-    parser.add_argument("--use-ai", action="store_true", help="Auto-tag WAT words using Gemini")
+    parser.add_argument("--use-ai", action="store_true", help="Auto-tag WAT words using the configured AI model")
     parser.add_argument("--preview", action="store_true", help="Open TAT images in Preview while tagging")
     args = parser.parse_args()
 
