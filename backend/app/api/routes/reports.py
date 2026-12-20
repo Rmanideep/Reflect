@@ -18,6 +18,19 @@ from app.evaluation_engine.reports import ReportHistoryItem, list_user_reports, 
 router = APIRouter(prefix="/api/v1/reports", tags=["Reports & History"])
 
 
+def _report_details(report: Report) -> dict[str, object]:
+    """Report extras from the database; older local reports only have them in data/reports/."""
+    if report.details:
+        return dict(report.details)
+    legacy = Path(__file__).resolve().parents[3] / "data" / "reports" / f"{report.id}.json"
+    if legacy.is_file():
+        try:
+            return json.loads(legacy.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return {}
+    return {}
+
+
 class StoredEvidenceOut(BaseModel):
     id: uuid.UUID
     response_id: uuid.UUID
@@ -85,13 +98,7 @@ def get_report_detail(
         select(EvidenceItem).where(EvidenceItem.evaluation_id == evaluation.id)
     ).all()
 
-    sidecar_path = Path(__file__).resolve().parents[3] / "data" / "reports" / f"{report.id}.json"
-    sidecar: dict[str, object] = {}
-    if sidecar_path.is_file():
-        try:
-            sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            sidecar = {}
+    sidecar = _report_details(report)
 
     return ReportDetailOut(
         report_id=report.id,
@@ -142,13 +149,7 @@ def download_report_pdf(
             detail="Report not found.",
         )
 
-    sidecar_path = Path(__file__).resolve().parents[3] / "data" / "reports" / f"{report.id}.json"
-    sidecar: dict[str, object] = {}
-    if sidecar_path.is_file():
-        try:
-            sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            sidecar = {}
+    sidecar = _report_details(report)
 
     piq = db.scalar(select(PIQProfile).where(PIQProfile.user_id == current_user.id))
     candidate_full_name = resolve_candidate_name(

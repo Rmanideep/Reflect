@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 from time import perf_counter
 import uuid
 
@@ -436,8 +435,6 @@ class EvaluationOrchestrator:
         db.commit()
 
         # Persist full color-coded booklet highlights & recurring OLQ breakdown for report rendering
-        reports_dir = Path(__file__).resolve().parents[2] / "data" / "reports"
-        reports_dir.mkdir(parents=True, exist_ok=True)
         booklet_highlights = []
         for out in evaluator_outputs:
             for item in out.evidence_items:
@@ -490,7 +487,10 @@ class EvaluationOrchestrator:
                 for d in cross_test_result.duplicate_word_checks  # type: ignore[attr-defined]
             ],
         }
-        (reports_dir / f"{report.report_id}.json").write_text(
-            json.dumps(sidecar, indent=2),
-            encoding="utf-8",
-        )
+        # Stored in the database (the server's disk is wiped on every deploy) and on every
+        # report of the run, since history lists one row per test and any of them may be opened.
+        for report_id in self.persisted_report_ids:
+            stored = db.get(Report, report_id)
+            if stored is not None:
+                stored.details = sidecar
+        db.commit()

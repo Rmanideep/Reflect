@@ -97,5 +97,7 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     summary: Mapped[str] = mapped_column(Text, nullable=False)
     limitations: Mapped[str] = mapped_column(Text, nullable=False)
     reflection_prompts: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    # Booklet highlights, OLQ breakdown, narrative and cross-test checks shown on the report.
+    details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     evaluation: Mapped["Evaluation"] = relationship(back_populates="report")
