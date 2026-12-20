@@ -21,9 +21,11 @@ function displayPhone(phone: string): string {
 }
 
 export function PhoneVerify({
+  reason,
   onVerified,
   onClose,
 }: {
+  reason: string;
   onVerified: () => void;
   onClose: () => void;
 }) {
@@ -83,7 +85,7 @@ export function PhoneVerify({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Sent a code claiming the free evaluation"
+      aria-label="Verify your mobile number"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1c1e]/35 px-4 py-8 backdrop-blur-md"
     >
       <div className="glass-modal animate-fade-up relative w-full max-w-md rounded-[1.75rem] p-8 sm:p-9">
@@ -97,8 +99,9 @@ export function PhoneVerify({
         </button>
 
         <h2 className="pr-8 font-serif text-2xl font-normal tracking-tight text-ink sm:text-3xl">
-          Sent a code claiming the free evaluation
+          Verify your mobile number.
         </h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted">{reason}</p>
 
         {error && (
           <div role="alert" className="mt-5 rounded-2xl border border-white/70 bg-white/50 p-3 text-xs text-ink">
@@ -139,13 +142,13 @@ export function PhoneVerify({
               </div>
             </div>
             <button type="submit" disabled={busy} className="btn-primary w-full disabled:opacity-50">
-              {busy ? "Sending..." : "Send code"}
+              {busy ? "Sending code..." : "Send WhatsApp code"}
             </button>
           </form>
         ) : (
           <form onSubmit={verify} className="mt-6 space-y-4">
             <p className="text-sm text-muted">
-              {devCode ? "Enter the code for" : "Enter the code sent to"}{" "}
+              {devCode ? "Enter the code for" : "We sent a 6-digit WhatsApp code to"}{" "}
               <span className="font-medium text-ink">{displayPhone(sentTo)}</span>.{" "}
               <button
                 type="button"
@@ -157,7 +160,7 @@ export function PhoneVerify({
             </p>
             {devCode && (
               <p className="rounded-2xl border border-accent/25 bg-accent-mist/70 px-4 py-3 text-xs text-ink">
-                Test mode. Your code is{" "}
+                Test mode, no WhatsApp message sent. Your code is{" "}
                 <span className="font-mono font-semibold tracking-widest">{devCode}</span>
               </p>
             )}

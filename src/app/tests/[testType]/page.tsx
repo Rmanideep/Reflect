@@ -2201,6 +2201,7 @@ export default function TestRunnerPage() {
       </main>
       {phoneGate && (
         <PhoneVerify
+          reason="We send a WhatsApp code once before the free evaluation. Each number can be used on one account."
           onClose={() => setPhoneGate(false)}
           onVerified={() => {
             setPhoneGate(false);
