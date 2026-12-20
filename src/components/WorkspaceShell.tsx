@@ -279,16 +279,16 @@ export function WorkspaceShell({
                     role="menuitem"
                     href="/profile"
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-sm text-ink transition-colors hover:bg-white/70"
+                    className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-sm text-ink transition-colors hover:bg-ink/5"
                   >
                     <span>My Profile</span>
-                    <User className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} />
+                    <User className="h-4 w-4 shrink-0 text-ink" strokeWidth={1.75} />
                   </Link>
                   <button
                     role="menuitem"
                     type="button"
                     onClick={handleSignOut}
-                    className="flex w-full items-center justify-between gap-4 px-3.5 py-2.5 text-left text-sm text-muted transition-colors hover:bg-white/70 hover:text-ink"
+                    className="flex w-full items-center justify-between gap-4 px-3.5 py-2.5 text-left text-sm text-ink transition-colors hover:bg-ink/5"
                   >
                     <span>Sign out</span>
                     <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.75} />
