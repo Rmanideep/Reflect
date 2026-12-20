@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, FileText, Trash2, Upload } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
+import { ProBadge } from "@/components/ProBadge";
 import { useAuth } from "@/lib/auth";
 
 interface PIQProfileOut {
@@ -249,8 +250,9 @@ export default function ProfilePage() {
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
         <div className="animate-fade-up space-y-6">
           <div className="flex flex-col gap-4 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
-            <h1 className="type-page text-ink">
+            <h1 className="type-page inline-flex items-center gap-3 text-ink">
               My Profile
+              {user?.pro_active && <ProBadge className="px-2 py-0.5 text-[10px]" />}
             </h1>
 
             {user && (

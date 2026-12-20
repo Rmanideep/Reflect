@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.routes.billing import is_pro_active
 from app.core.config import get_settings
 from app.core.security import (
     create_access_token,
@@ -65,6 +66,8 @@ class UserOut(BaseModel):
     attempt_status: str | None = None
     target_entry: str | None = None
     consent_accepted: bool
+    # True only while a paid 30-day Pro pass covers today.
+    pro_active: bool = False
 
 
 class AuthResponse(BaseModel):
@@ -121,6 +124,7 @@ def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> AuthRespons
             attempt_status=profile.attempt_status,
             target_entry=profile.target_entry,
             consent_accepted=user.consent_accepted,
+            pro_active=is_pro_active(db, user.id),
         ),
     )
 
@@ -156,6 +160,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
             attempt_status=profile.attempt_status if profile else None,
             target_entry=profile.target_entry if profile else None,
             consent_accepted=user.consent_accepted,
+            pro_active=is_pro_active(db, user.id),
         ),
     )
 
@@ -171,7 +176,10 @@ class ResetPasswordRequest(BaseModel):
 
 
 @router.get("/me", response_model=UserOut)
-def get_me(current_user: User = Depends(get_current_user)) -> UserOut:
+def get_me(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserOut:
     """Return the authenticated candidate's profile summary."""
     profile = current_user.profile
     return UserOut(
@@ -182,6 +190,7 @@ def get_me(current_user: User = Depends(get_current_user)) -> UserOut:
         attempt_status=profile.attempt_status if profile else None,
         target_entry=profile.target_entry if profile else None,
         consent_accepted=current_user.consent_accepted,
+        pro_active=is_pro_active(db, current_user.id),
     )
 
 
@@ -218,6 +227,7 @@ def update_me(
         attempt_status=profile.attempt_status,
         target_entry=profile.target_entry,
         consent_accepted=current_user.consent_accepted,
+        pro_active=is_pro_active(db, current_user.id),
     )
 
 
@@ -306,6 +316,7 @@ def google_auth(payload: GoogleAuthRequest, db: Session = Depends(get_db)) -> Au
             attempt_status=profile.attempt_status if profile else None,
             target_entry=profile.target_entry if profile else None,
             consent_accepted=user.consent_accepted,
+            pro_active=is_pro_active(db, user.id),
         ),
     )
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { ApiError, apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import {
   BillingEntitlement,
   PaymentOrderOut,
@@ -19,6 +20,7 @@ export function ProUpgradeCard({
   title?: string;
   onActivated?: (updated: BillingEntitlement) => void;
 }) {
+  const { refreshUser } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
@@ -30,7 +32,10 @@ export function ProUpgradeCard({
     await startRazorpayCheckout(
       {
         onSandboxOrder: (order) => setSandboxOrder(order),
-        onSuccess: (updated) => onActivated?.(updated),
+        onSuccess: (updated) => {
+          onActivated?.(updated);
+          void refreshUser();
+        },
         onError: (msg) => setError(msg),
         onDone: () => setBusy(false),
       },
@@ -49,6 +54,7 @@ export function ProUpgradeCard({
       });
       setSandboxOrder(null);
       onActivated?.(updated);
+      void refreshUser();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Payment verification failed.");
     } finally {
