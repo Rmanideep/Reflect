@@ -83,7 +83,7 @@ export function PhoneVerify({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Send a code"
+      aria-label="Sent a code claiming the free evaluation"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1c1e]/35 px-4 py-8 backdrop-blur-md"
     >
       <div className="glass-modal animate-fade-up relative w-full max-w-md rounded-[1.75rem] p-8 sm:p-9">
@@ -97,11 +97,8 @@ export function PhoneVerify({
         </button>
 
         <h2 className="pr-8 font-serif text-2xl font-normal tracking-tight text-ink sm:text-3xl">
-          Send a code
+          Sent a code claiming the free evaluation
         </h2>
-        <p className="mt-3 text-sm leading-relaxed text-muted">
-          For your free evaluation.
-        </p>
 
         {error && (
           <div role="alert" className="mt-5 rounded-2xl border border-white/70 bg-white/50 p-3 text-xs text-ink">
