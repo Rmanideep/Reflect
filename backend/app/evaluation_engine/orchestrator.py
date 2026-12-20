@@ -18,6 +18,7 @@ from app.evaluation_engine.evaluators.srt import SRTEvaluator
 from app.evaluation_engine.evaluators.tat import TATEvaluator
 from app.evaluation_engine.evaluators.wat import WATEvaluator
 from app.evaluation_engine.reports import CandidateReport, ReportGenerationEngine, resolve_candidate_name
+from app.ai.usage_cost import estimate_cost_usd, rates_for_model, usd_to_micros
 from app.evaluation_engine.schemas import (
     CommonEvidenceItem,
     EvaluatorOutput,
@@ -25,6 +26,7 @@ from app.evaluation_engine.schemas import (
     ResponseInput,
     RunMetadata,
     TestTypeCode,
+    EvaluatorUsageBreakdown,
 )
 
 
@@ -42,6 +44,7 @@ class EvaluationOrchestrator:
         self.cross_test_engine = cross_test_engine or CrossTestAnalysisEngine()
         self.critical_review_agent = critical_review_agent or CriticalReviewAgent()
         self.report_engine = report_engine or ReportGenerationEngine()
+        self.last_run_metadata: RunMetadata | None = None
 
     def _build_evaluators(self, use_ai: bool) -> dict[TestTypeCode, BaseTestEvaluator]:
         provider = (self._provider or get_llm_provider()) if use_ai else None
@@ -72,9 +75,15 @@ class EvaluationOrchestrator:
         evaluator_outputs: list[EvaluatorOutput] = []
         responses_by_id: dict[uuid.UUID, ResponseInput] = {}
         prompt_versions: dict[str, str] = {}
+        per_test_usage: list[EvaluatorUsageBreakdown] = []
         total_in_tokens = 0
         total_out_tokens = 0
         total_retries = 0
+        llm_call_count = 0
+        synthesis_in = 0
+        synthesis_out = 0
+        synthesis_model: str | None = None
+        synthesis_cost_usd = 0.0
         provider_name = "deterministic"
         model_name: str | None = "rule_v1"
 
@@ -92,9 +101,30 @@ class EvaluationOrchestrator:
             prompt_versions[session.test_type.value] = output.prompt_version
             provider_name = output.model_provider
             model_name = output.model_identifier
-            total_in_tokens += output.input_tokens or 0
-            total_out_tokens += output.output_tokens or 0
+            in_tok = output.input_tokens or 0
+            out_tok = output.output_tokens or 0
+            total_in_tokens += in_tok
+            total_out_tokens += out_tok
             total_retries += output.retry_count
+            if request.use_ai and output.model_provider not in {"deterministic", "rule_v1"}:
+                llm_call_count += 1
+                test_cost = estimate_cost_usd(
+                    model=output.model_identifier,
+                    input_tokens=in_tok,
+                    output_tokens=out_tok,
+                )
+                per_test_usage.append(
+                    EvaluatorUsageBreakdown(
+                        test_type=session.test_type.value,
+                        session_id=session.session_id,
+                        model_provider=output.model_provider,
+                        model_identifier=output.model_identifier,
+                        input_tokens=in_tok,
+                        output_tokens=out_tok,
+                        retry_count=output.retry_count,
+                        estimated_cost_usd=test_cost,
+                    )
+                )
 
         all_evidence: list[CommonEvidenceItem] = [
             item for out in evaluator_outputs for item in out.evidence_items
@@ -121,13 +151,28 @@ class EvaluationOrchestrator:
                 piq_row = db.scalar(select(PIQProfile).where(PIQProfile.user_id == request.user_id))
                 piq_data = piq_row.structured_data if piq_row is not None else None
             cand_name = resolve_candidate_name(profile_name, piq_data) or None
-            personality_narrative, ai_contradictions = self._synthesize_piq_and_personality(
+            (
+                personality_narrative,
+                ai_contradictions,
+                synthesis_in,
+                synthesis_out,
+                synthesis_model,
+            ) = self._synthesize_piq_and_personality(
                 provider=active_provider,
                 evaluator_outputs=evaluator_outputs,
                 cross_test_result=cross_test_result,
                 piq_context=request.piq_context,
                 candidate_name=cand_name,
             )
+            if synthesis_in or synthesis_out:
+                llm_call_count += 1
+                synthesis_cost_usd = estimate_cost_usd(
+                    model=synthesis_model,
+                    input_tokens=synthesis_in,
+                    output_tokens=synthesis_out,
+                )
+                total_in_tokens += synthesis_in
+                total_out_tokens += synthesis_out
             for item in ai_contradictions:
                 if item and item not in cross_test_result.divergences:
                     cross_test_result.divergences.append(item)
@@ -139,11 +184,23 @@ class EvaluationOrchestrator:
         )
 
         total_duration_ms = max(1, int((perf_counter() - started) * 1000))
-        cost_note = (
-            "Local inference (Ollama) — no cloud billing cost."
-            if request.use_ai
-            else "Deterministic baseline — no AI inference cost."
-        )
+        primary_for_rates = synthesis_model or model_name
+        rate_table = rates_for_model(primary_for_rates)
+        cost_rates = {
+            "input": rate_table.input_per_million,
+            "output": rate_table.output_per_million,
+        }
+        eval_cost = sum(item.estimated_cost_usd for item in per_test_usage)
+        estimated_cost_usd = eval_cost + synthesis_cost_usd
+        if request.use_ai and provider_name == "ollama":
+            cost_note = "Local inference (Ollama) — no cloud billing cost."
+        elif request.use_ai:
+            cost_note = (
+                f"Estimated cloud inference ~${estimated_cost_usd:.4f} USD "
+                f"({total_in_tokens} in / {total_out_tokens} out tokens, {llm_call_count} LLM calls)."
+            )
+        else:
+            cost_note = "Deterministic baseline — no AI inference cost."
         run_metadata = RunMetadata(
             provider=provider_name,
             model=model_name,
@@ -152,8 +209,19 @@ class EvaluationOrchestrator:
             total_output_tokens=total_out_tokens,
             processing_duration_ms=total_duration_ms,
             retry_count=total_retries,
+            llm_call_count=llm_call_count,
+            use_ai=request.use_ai,
+            per_test=per_test_usage,
+            synthesis_input_tokens=synthesis_in,
+            synthesis_output_tokens=synthesis_out,
+            synthesis_model=synthesis_model,
+            synthesis_estimated_cost_usd=synthesis_cost_usd,
+            estimated_cost_usd=estimated_cost_usd,
+            estimated_cost_usd_micros=usd_to_micros(estimated_cost_usd),
+            cost_rates_usd_per_million=cost_rates,
             estimated_cost_note=cost_note,
         )
+        self.last_run_metadata = run_metadata
 
         report = self.report_engine.generate(
             user_id=request.user_id,
@@ -185,7 +253,7 @@ class EvaluationOrchestrator:
         cross_test_result: object,
         piq_context: object | None,
         candidate_name: str | None = None,
-    ) -> tuple[str | None, list[str]]:
+    ) -> tuple[str | None, list[str], int, int, str | None]:
         """Run an AI cross-test + PIQ consistency check to generate personality narrative and contradictions."""
         try:
             piq_block = "No PIQ provided."
@@ -253,10 +321,16 @@ class EvaluationOrchestrator:
                             s = str(v).strip()
                             if s:
                                 contradictions.append(s)
-                return narrative, contradictions
+                return (
+                    narrative,
+                    contradictions,
+                    raw.input_tokens or 0,
+                    raw.output_tokens or 0,
+                    raw.model_identifier,
+                )
         except Exception:
             pass
-        return None, []
+        return None, [], 0, 0, None
 
     def _persist(
         self,
@@ -362,6 +436,7 @@ class EvaluationOrchestrator:
                 )
 
         sidecar = {
+            "run_metadata": report.run_metadata.model_dump(mode="json"),
             "personality_narrative": personality_narrative,
             "booklet_highlights": booklet_highlights,
             "recurring_olqs": [

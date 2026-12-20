@@ -109,7 +109,12 @@ def _run_with_optional_fallback(
         orchestrator = EvaluationOrchestrator()
         report = orchestrator.run(request.model_copy(update={"use_ai": False}), db=db)
     if reservation is not None:
-        record_evaluation_run(db, reservation, getattr(orchestrator, "persisted_report_ids", []))
+        record_evaluation_run(
+            db,
+            reservation,
+            getattr(orchestrator, "persisted_report_ids", []),
+            getattr(orchestrator, "last_run_metadata", None),
+        )
     return report
 
 
@@ -336,11 +341,11 @@ def evaluate_test_battery(
                 )
             )
 
-            if not submissions:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="None of the provided sessions have submitted responses to evaluate.",
-                )
+        if not submissions:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="None of the provided sessions have submitted responses to evaluate.",
+            )
 
         request = MultiAgentEvaluationRequest(
             user_id=current_user.id,

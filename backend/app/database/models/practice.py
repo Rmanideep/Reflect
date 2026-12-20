@@ -46,6 +46,14 @@ class EvaluationRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
     )
     report_ids: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    # Inference cost telemetry for admin margin analysis (one row = one paid full evaluation).
+    use_ai: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    total_input_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    total_output_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    llm_call_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    primary_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    estimated_cost_usd_micros: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    usage_detail: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class PracticeSessionSet(UUIDPrimaryKeyMixin, TimestampMixin, Base):

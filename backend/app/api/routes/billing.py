@@ -20,6 +20,7 @@ from app.database.connection import get_db
 from app.database.models.billing import PaymentOrder
 from app.database.models.evaluation_engine import Evaluation, Report
 from app.database.models.identity import CandidateProfile, User
+from app.evaluation_engine.schemas import RunMetadata
 from app.database.models.practice import EvaluationRun, ProPass
 
 router = APIRouter(prefix="/api/v1/billing", tags=["Billing"])
@@ -145,14 +146,27 @@ def release_in_flight_credit(reservation: CreditReservation) -> None:
             _IN_FLIGHT_EVALS.pop(reservation.user_id, None)
 
 
-def record_evaluation_run(db: Session, reservation: CreditReservation, report_ids: list[uuid.UUID]) -> None:
+def record_evaluation_run(
+    db: Session,
+    reservation: CreditReservation,
+    report_ids: list[uuid.UUID],
+    usage: RunMetadata | None = None,
+) -> None:
     """Charge one full evaluation to the reserved allowance."""
+    usage_detail = usage.model_dump(mode="json") if usage is not None else None
     db.add(
         EvaluationRun(
             user_id=reservation.user_id,
             funded_by=reservation.funded_by,
             pro_pass_id=reservation.pro_pass_id,
             report_ids=[str(r) for r in report_ids],
+            use_ai=bool(usage.use_ai) if usage else False,
+            total_input_tokens=int(usage.total_input_tokens) if usage else 0,
+            total_output_tokens=int(usage.total_output_tokens) if usage else 0,
+            llm_call_count=int(usage.llm_call_count) if usage else 0,
+            primary_model=usage.model if usage else None,
+            estimated_cost_usd_micros=int(usage.estimated_cost_usd_micros) if usage else 0,
+            usage_detail=usage_detail,
         )
     )
     db.commit()
@@ -213,6 +227,43 @@ class AdminUserSummaryOut(BaseModel):
     paid_credits: int
     total_available: int
     pro_expires_at: datetime | None = None
+
+
+class AdminUserUsageOut(BaseModel):
+    """Per-account inference usage aggregates for margin analysis."""
+
+    user_id: uuid.UUID
+    email: str
+    evaluation_runs: int
+    total_input_tokens: int
+    total_output_tokens: int
+    total_estimated_cost_usd: float
+    avg_estimated_cost_usd: float
+    max_estimated_cost_usd: float
+    max_input_tokens: int
+    max_output_tokens: int
+
+
+class AdminEvaluationUsageRunOut(BaseModel):
+    """One stored full evaluation run with token and cost telemetry."""
+
+    run_id: uuid.UUID
+    user_id: uuid.UUID
+    email: str
+    funded_by: str
+    report_ids: list[str]
+    use_ai: bool
+    total_input_tokens: int
+    total_output_tokens: int
+    llm_call_count: int
+    primary_model: str | None
+    estimated_cost_usd: float
+    created_at: datetime
+    usage_detail: dict | None = None
+
+
+class AdminGrantProRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
 
 
 def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
@@ -593,8 +644,125 @@ def admin_list_users(
     return results
 
 
-class AdminGrantProRequest(BaseModel):
-    email: str = Field(..., min_length=5, max_length=320)
+def _require_admin_secret(x_admin_secret: str | None) -> None:
+    settings = get_settings()
+    if not settings.admin_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Admin endpoints are not configured (set ADMIN_SECRET).",
+        )
+    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, settings.admin_secret):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid admin secret.",
+        )
+
+
+@router.get("/admin/evaluation-usage", response_model=list[AdminUserUsageOut])
+def admin_evaluation_usage_by_user(
+    x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret"),
+    db: Session = Depends(get_db),
+) -> list[AdminUserUsageOut]:
+    """Aggregate token/cost telemetry per account (requires X-Admin-Secret)."""
+    _require_admin_secret(x_admin_secret)
+
+    rows = db.execute(
+        select(
+            EvaluationRun.user_id,
+            func.count(EvaluationRun.id),
+            func.coalesce(func.sum(EvaluationRun.total_input_tokens), 0),
+            func.coalesce(func.sum(EvaluationRun.total_output_tokens), 0),
+            func.coalesce(func.sum(EvaluationRun.estimated_cost_usd_micros), 0),
+            func.coalesce(func.avg(EvaluationRun.estimated_cost_usd_micros), 0),
+            func.coalesce(func.max(EvaluationRun.estimated_cost_usd_micros), 0),
+            func.coalesce(func.max(EvaluationRun.total_input_tokens), 0),
+            func.coalesce(func.max(EvaluationRun.total_output_tokens), 0),
+        ).group_by(EvaluationRun.user_id)
+    ).all()
+
+    user_ids = [row[0] for row in rows]
+    users_by_id: dict[uuid.UUID, User] = {}
+    if user_ids:
+        for user in db.scalars(select(User).where(User.id.in_(user_ids))).all():
+            users_by_id[user.id] = user
+
+    results: list[AdminUserUsageOut] = []
+    for (
+        user_id,
+        run_count,
+        sum_in,
+        sum_out,
+        sum_cost_micros,
+        avg_cost_micros,
+        max_cost_micros,
+        max_in,
+        max_out,
+    ) in rows:
+        user = users_by_id.get(user_id)
+        if user is None:
+            continue
+        total_usd = int(sum_cost_micros) / 1_000_000
+        avg_usd = float(avg_cost_micros) / 1_000_000
+        max_usd = int(max_cost_micros) / 1_000_000
+        results.append(
+            AdminUserUsageOut(
+                user_id=user_id,
+                email=user.email,
+                evaluation_runs=int(run_count),
+                total_input_tokens=int(sum_in),
+                total_output_tokens=int(sum_out),
+                total_estimated_cost_usd=round(total_usd, 6),
+                avg_estimated_cost_usd=round(avg_usd, 6),
+                max_estimated_cost_usd=round(max_usd, 6),
+                max_input_tokens=int(max_in),
+                max_output_tokens=int(max_out),
+            )
+        )
+    results.sort(key=lambda item: item.total_estimated_cost_usd, reverse=True)
+    return results
+
+
+@router.get("/admin/evaluation-usage/runs", response_model=list[AdminEvaluationUsageRunOut])
+def admin_evaluation_usage_runs(
+    email: str | None = None,
+    limit: int = 100,
+    x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret"),
+    db: Session = Depends(get_db),
+) -> list[AdminEvaluationUsageRunOut]:
+    """List individual evaluation runs with usage (newest first). Optional email filter."""
+    _require_admin_secret(x_admin_secret)
+    safe_limit = max(1, min(limit, 500))
+    stmt = select(EvaluationRun).order_by(EvaluationRun.created_at.desc()).limit(safe_limit)
+    if email:
+        normalized = email.strip().lower()
+        target = db.scalar(select(User).where(User.email == normalized))
+        if target is None:
+            return []
+        stmt = stmt.where(EvaluationRun.user_id == target.id)
+
+    runs = db.scalars(stmt).all()
+    user_ids = {run.user_id for run in runs}
+    users_by_id = {
+        u.id: u for u in db.scalars(select(User).where(User.id.in_(user_ids))).all()
+    }
+    return [
+        AdminEvaluationUsageRunOut(
+            run_id=run.id,
+            user_id=run.user_id,
+            email=users_by_id[run.user_id].email if run.user_id in users_by_id else "",
+            funded_by=run.funded_by,
+            report_ids=list(run.report_ids or []),
+            use_ai=run.use_ai,
+            total_input_tokens=run.total_input_tokens,
+            total_output_tokens=run.total_output_tokens,
+            llm_call_count=run.llm_call_count,
+            primary_model=run.primary_model,
+            estimated_cost_usd=run.estimated_cost_usd_micros / 1_000_000,
+            created_at=run.created_at,
+            usage_detail=run.usage_detail,
+        )
+        for run in runs
+    ]
 
 
 @router.post("/admin/grant-pro", response_model=AdminGrantCreditsOut)

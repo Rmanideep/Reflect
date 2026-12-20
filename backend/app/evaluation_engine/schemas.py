@@ -102,6 +102,19 @@ class EvaluatorOutput(BaseModel):
     retry_count: int = 0
 
 
+class EvaluatorUsageBreakdown(BaseModel):
+    """Token and model telemetry for one test evaluator call in a battery run."""
+
+    test_type: str
+    session_id: uuid.UUID
+    model_provider: str
+    model_identifier: str | None = None
+    input_tokens: int = 0
+    output_tokens: int = 0
+    retry_count: int = 0
+    estimated_cost_usd: float = 0.0
+
+
 class RunMetadata(BaseModel):
     """Execution, token, and error telemetry for cost and performance tracking."""
 
@@ -112,6 +125,16 @@ class RunMetadata(BaseModel):
     total_output_tokens: int = 0
     processing_duration_ms: int = 0
     retry_count: int = 0
+    llm_call_count: int = 0
+    use_ai: bool = False
+    per_test: list[EvaluatorUsageBreakdown] = Field(default_factory=list)
+    synthesis_input_tokens: int = 0
+    synthesis_output_tokens: int = 0
+    synthesis_model: str | None = None
+    synthesis_estimated_cost_usd: float = 0.0
+    estimated_cost_usd: float = 0.0
+    estimated_cost_usd_micros: int = 0
+    cost_rates_usd_per_million: dict[str, float] = Field(default_factory=dict)
     errors: list[str] = Field(default_factory=list)
     estimated_cost_note: str = "Local inference (Ollama) — no cloud billing cost."
 
