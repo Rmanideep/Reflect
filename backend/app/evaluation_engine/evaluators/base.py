@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.ai.prompts.registry import get_prompt
 from app.ai.providers.base import LLMProvider, LLMProviderError
+from app.ai.usage_cost import estimate_cost_usd
 from app.evaluation_engine.schemas import (
     CommonEvidenceItem,
     ConfidenceLabel,
@@ -127,9 +128,17 @@ class BaseTestEvaluator:
         self,
         provider: LLMProvider | None = None,
         max_retries: int = 1,
+        escalation_provider: LLMProvider | None = None,
     ) -> None:
         self.provider = provider
         self.max_retries = max_retries
+        self.escalation_provider = escalation_provider
+
+    def _provider_for_attempt(self, attempt: int) -> LLMProvider:
+        assert self.provider is not None
+        if attempt > 0 and self.escalation_provider is not None:
+            return self.escalation_provider
+        return self.provider
 
     def evaluate(
         self,
@@ -170,8 +179,20 @@ class BaseTestEvaluator:
         prompt = get_prompt(self.test_type.value)
         by_ref = {str(pos): r for pos, r in enumerate(responses, start=1)}
         by_id = {str(r.response_id): r for r in responses}
+        # Blank answers get the same fixed reading every time, so the model is not paid to write it.
+        blank_ids = {r.response_id for r in responses if not r.response_text.strip()}
+        blank_items = {
+            r.response_id: self._analyze_single_deterministic(r)
+            for r in responses
+            if r.response_id in blank_ids
+        }
+        if len(blank_ids) == len(responses):
+            return self._evaluate_deterministic(session_id, responses, started)
+
         payload = []
         for ref, r in by_ref.items():
+            if r.response_id in blank_ids:
+                continue
             entry: dict[str, object] = {
                 "ref": ref,
                 "stimulus_text": r.stimulus_text,
@@ -180,31 +201,63 @@ class BaseTestEvaluator:
             if r.response_duration_seconds is not None:
                 entry["response_duration_seconds"] = r.response_duration_seconds
             payload.append(entry)
+        blank_note = ""
+        if blank_ids:
+            blank_cues = [
+                (r.stimulus_text or f"item {ref}").strip()[:60]
+                for ref, r in by_ref.items()
+                if r.response_id in blank_ids
+            ]
+            blank_note = (
+                f"\n\n## Blank answers\n{len(blank_ids)} of {len(responses)} items were left blank "
+                "and are already recorded. Do not write evidence items for them; mention them in the "
+                f"summary only if the pattern matters. Blank items: {json.dumps(blank_cues, ensure_ascii=False)}"
+            )
         user_prompt = (
             f"{prompt.task_prompt}\n\n"
             f"## Candidate {self.test_type.value} Responses\n"
             + "\n".join(json.dumps(entry, ensure_ascii=False) for entry in payload)
+            + blank_note
         )
 
         last_error: Exception | None = None
         retries = 0
         billed_input_tokens = 0
         billed_output_tokens = 0
+        billed_cost_usd = 0.0
         for attempt in range(self.max_retries + 1):
-            raw = self.provider.generate_json(prompt.system_prompt, user_prompt)
+            provider = self._provider_for_attempt(attempt)
+            try:
+                raw = provider.generate_json(prompt.system_prompt, user_prompt)
+            except LLMProviderError as exc:
+                # Without a different model to try, a provider failure is final.
+                if self.escalation_provider is None or provider is self.escalation_provider:
+                    raise
+                last_error = exc
+                retries += 1
+                continue
             billed_input_tokens += raw.input_tokens or 0
             billed_output_tokens += raw.output_tokens or 0
+            billed_cost_usd += estimate_cost_usd(
+                model=raw.model_identifier,
+                input_tokens=raw.input_tokens or 0,
+                output_tokens=raw.output_tokens or 0,
+            )
             try:
                 cleaned_json = re.sub(r",\s*([\]}])", r"\1", raw.content)
                 parsed = _LLMTestOutputPayload.model_validate(json.loads(cleaned_json))
                 sources = []
+                kept_items = []
                 for item in parsed.evidence_items:
                     source = by_ref.get(item.ref or "") or by_id.get(item.response_id or "")
                     if source is None:
                         raise ValueError(
                             f"Evidence item points to unknown ref {item.ref!r} / response_id {item.response_id!r}"
                         )
+                    if source.response_id in blank_ids:
+                        continue
                     sources.append(source)
+                    kept_items.append(item)
                 items = [
                     CommonEvidenceItem(
                         test_type=self.test_type,
@@ -222,9 +275,11 @@ class BaseTestEvaluator:
                         limitations=item.limitations,
                         is_insufficient_evidence=item.is_insufficient_evidence,
                     )
-                    for item, source in zip(parsed.evidence_items, sources)
+                    for item, source in zip(kept_items, sources)
                 ]
-                validated = validate_evidence_items(responses, items)
+                validated = self._merge_in_response_order(
+                    responses, validate_evidence_items(responses, items), blank_items
+                )
                 return EvaluatorOutput(
                     test_type=self.test_type,
                     session_id=session_id,
@@ -237,6 +292,7 @@ class BaseTestEvaluator:
                     model_identifier=raw.model_identifier,
                     input_tokens=billed_input_tokens,
                     output_tokens=billed_output_tokens,
+                    estimated_cost_usd=billed_cost_usd,
                     processing_duration_ms=max(1, int((perf_counter() - started) * 1000)),
                     retry_count=retries,
                 )
@@ -249,6 +305,18 @@ class BaseTestEvaluator:
         raise LLMProviderError(
             f"{self.test_type.value} AI output failed schema validation after {retries} attempt(s): {last_error}"
         )
+
+    @staticmethod
+    def _merge_in_response_order(
+        responses: list[ResponseInput],
+        model_items: list[CommonEvidenceItem],
+        blank_items: dict[uuid.UUID, CommonEvidenceItem],
+    ) -> list[CommonEvidenceItem]:
+        if not blank_items:
+            return model_items
+        order = {r.response_id: pos for pos, r in enumerate(responses)}
+        merged = [*model_items, *blank_items.values()]
+        return sorted(merged, key=lambda item: order.get(item.response_id, len(order)))
 
     def _evaluate_deterministic(
         self,

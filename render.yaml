@@ -25,6 +25,16 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: AI_ENABLE_THINKING
+        sync: false
+      - key: AI_WAT_MODEL
+        sync: false
+      - key: AI_WAT_ENABLE_THINKING
+        sync: false
+      - key: AI_SRT_MODEL
+        sync: false
+      - key: AI_ESCALATION_MODEL
+        sync: false
       - key: OCR_PROVIDER
         sync: false
       - key: OCR_MODEL

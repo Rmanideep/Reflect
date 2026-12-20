@@ -98,6 +98,7 @@ class EvaluatorOutput(BaseModel):
     model_identifier: str = "rule_v1"
     input_tokens: int | None = None
     output_tokens: int | None = None
+    estimated_cost_usd: float | None = None
     processing_duration_ms: int = 1
     retry_count: int = 0
 

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProvider
-from app.ai.providers.registry import get_llm_provider
+from app.ai.providers.registry import get_escalation_provider, get_stage_provider
 from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
 from app.database.models.identity import CandidateProfile, PIQProfile
 from app.evaluation_engine.critical_review import CriticalReviewAgent
@@ -46,13 +46,28 @@ class EvaluationOrchestrator:
         self.report_engine = report_engine or ReportGenerationEngine()
         self.last_run_metadata: RunMetadata | None = None
 
+    def _stage_provider(self, stage: str) -> LLMProvider:
+        return self._provider or get_stage_provider(stage)
+
+    def _escalation(self) -> LLMProvider | None:
+        return None if self._provider is not None else get_escalation_provider()
+
     def _build_evaluators(self, use_ai: bool) -> dict[TestTypeCode, BaseTestEvaluator]:
-        provider = (self._provider or get_llm_provider()) if use_ai else None
+        classes: dict[TestTypeCode, type[BaseTestEvaluator]] = {
+            TestTypeCode.TAT: TATEvaluator,
+            TestTypeCode.WAT: WATEvaluator,
+            TestTypeCode.SRT: SRTEvaluator,
+            TestTypeCode.SDT: SDTEvaluator,
+        }
+        if not use_ai:
+            return {code: cls() for code, cls in classes.items()}
+        escalation = self._escalation()
         return {
-            TestTypeCode.TAT: TATEvaluator(provider=provider),
-            TestTypeCode.WAT: WATEvaluator(provider=provider),
-            TestTypeCode.SRT: SRTEvaluator(provider=provider),
-            TestTypeCode.SDT: SDTEvaluator(provider=provider),
+            code: cls(
+                provider=self._stage_provider(code.value.lower()),
+                escalation_provider=escalation,
+            )
+            for code, cls in classes.items()
         }
 
     def run(
@@ -108,10 +123,14 @@ class EvaluationOrchestrator:
             total_retries += output.retry_count
             if request.use_ai and output.model_provider not in {"deterministic", "rule_v1"}:
                 llm_call_count += 1
-                test_cost = estimate_cost_usd(
-                    model=output.model_identifier,
-                    input_tokens=in_tok,
-                    output_tokens=out_tok,
+                test_cost = (
+                    output.estimated_cost_usd
+                    if output.estimated_cost_usd is not None
+                    else estimate_cost_usd(
+                        model=output.model_identifier,
+                        input_tokens=in_tok,
+                        output_tokens=out_tok,
+                    )
                 )
                 per_test_usage.append(
                     EvaluatorUsageBreakdown(
@@ -137,8 +156,7 @@ class EvaluationOrchestrator:
         )
 
         personality_narrative: str | None = None
-        active_provider = next(iter(evaluators.values())).provider
-        if request.use_ai and active_provider is not None:
+        if request.use_ai:
             profile_name = (request.candidate_name or "").strip() or None
             piq_data = None
             if db is not None:
@@ -157,8 +175,10 @@ class EvaluationOrchestrator:
                 synthesis_in,
                 synthesis_out,
                 synthesis_model,
+                synthesis_cost_usd,
             ) = self._synthesize_piq_and_personality(
-                provider=active_provider,
+                provider=self._stage_provider("synthesis"),
+                escalation=self._escalation(),
                 evaluator_outputs=evaluator_outputs,
                 cross_test_result=cross_test_result,
                 piq_context=request.piq_context,
@@ -166,11 +186,6 @@ class EvaluationOrchestrator:
             )
             if synthesis_in or synthesis_out:
                 llm_call_count += 1
-                synthesis_cost_usd = estimate_cost_usd(
-                    model=synthesis_model,
-                    input_tokens=synthesis_in,
-                    output_tokens=synthesis_out,
-                )
                 total_in_tokens += synthesis_in
                 total_out_tokens += synthesis_out
             for item in ai_contradictions:
@@ -251,7 +266,8 @@ class EvaluationOrchestrator:
         cross_test_result: object,
         piq_context: object | None,
         candidate_name: str | None = None,
-    ) -> tuple[str | None, list[str], int, int, str | None]:
+        escalation: LLMProvider | None = None,
+    ) -> tuple[str | None, list[str], int, int, str | None, float]:
         """Run an AI cross-test + PIQ consistency check to generate personality narrative and contradictions."""
         try:
             piq_block = "No PIQ provided."
@@ -307,28 +323,44 @@ class EvaluationOrchestrator:
                 f"## Candidate PIQ\n{piq_block}\n\n"
                 f"## Independent Test Findings\n{json.dumps(findings_summary, ensure_ascii=False)}"
             )
-            raw = provider.generate_json(system_prompt, user_prompt)
-            parsed = json.loads(raw.content)
-            if isinstance(parsed, dict):
-                narrative = str(parsed.get("personality_narrative") or "").strip() or None
-                contradictions: list[str] = []
-                for key in ("piq_contradictions", "cross_test_contradictions"):
-                    vals = parsed.get(key)
-                    if isinstance(vals, list):
-                        for v in vals:
-                            s = str(v).strip()
-                            if s:
-                                contradictions.append(s)
-                return (
-                    narrative,
-                    contradictions,
-                    raw.input_tokens or 0,
-                    raw.output_tokens or 0,
-                    raw.model_identifier,
-                )
         except Exception:
-            pass
-        return None, [], 0, 0, None
+            return None, [], 0, 0, None, 0.0
+
+        billed_in = 0
+        billed_out = 0
+        billed_cost = 0.0
+        last_model: str | None = None
+        attempts = [provider] + ([escalation] if escalation is not None else [])
+        for attempt_provider in attempts:
+            try:
+                raw = attempt_provider.generate_json(system_prompt, user_prompt)
+            except Exception:
+                continue
+            billed_in += raw.input_tokens or 0
+            billed_out += raw.output_tokens or 0
+            billed_cost += estimate_cost_usd(
+                model=raw.model_identifier,
+                input_tokens=raw.input_tokens or 0,
+                output_tokens=raw.output_tokens or 0,
+            )
+            last_model = raw.model_identifier
+            try:
+                parsed = json.loads(raw.content)
+            except (json.JSONDecodeError, TypeError):
+                continue
+            if not isinstance(parsed, dict):
+                continue
+            narrative = str(parsed.get("personality_narrative") or "").strip() or None
+            contradictions: list[str] = []
+            for key in ("piq_contradictions", "cross_test_contradictions"):
+                vals = parsed.get(key)
+                if isinstance(vals, list):
+                    for v in vals:
+                        s = str(v).strip()
+                        if s:
+                            contradictions.append(s)
+            return narrative, contradictions, billed_in, billed_out, raw.model_identifier, billed_cost
+        return None, [], billed_in, billed_out, last_model, billed_cost
 
     def _persist(
         self,
