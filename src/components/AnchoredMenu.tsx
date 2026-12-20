@@ -52,7 +52,7 @@ export function AnchoredMenu({
       role="menu"
       aria-label={label}
       style={{ top: position.top, right: position.right }}
-      className="glass-strong fixed z-[70] w-52 overflow-hidden rounded-2xl py-1.5 shadow-lg"
+      className="fixed z-[70] w-52 overflow-hidden rounded-2xl border border-ink/10 bg-white py-1.5 shadow-lg"
     >
       {children}
     </div>,

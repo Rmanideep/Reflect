@@ -121,10 +121,10 @@ export function PhoneVerify({
               <label htmlFor="verify-phone" className="block text-xs font-medium text-ink">
                 Mobile number
               </label>
-              <div className="relative mt-1.5">
+              <div className="mt-1.5 flex w-full items-center gap-3 rounded-2xl border border-ink/10 bg-white/70 transition focus-within:border-[rgb(31_53_34_/_0.45)] focus-within:bg-white/90 focus-within:shadow-[0_0_0_4px_rgb(31_53_34_/_0.1)]">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-muted"
+                  className="border-r border-ink/10 py-[0.7rem] pl-[0.9rem] pr-3 text-sm text-muted"
                 >
                   +91
                 </span>
@@ -137,7 +137,7 @@ export function PhoneVerify({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/[^\d\s]/g, "").slice(0, 12))}
                   placeholder="98765 43210"
-                  className="field pl-12"
+                  className="min-w-0 flex-1 bg-transparent py-[0.7rem] pr-[0.9rem] text-sm text-ink outline-none placeholder:text-muted/70"
                 />
               </div>
             </div>
