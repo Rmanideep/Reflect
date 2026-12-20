@@ -14,8 +14,10 @@ import {
   LayoutDashboard,
   LogOut,
   MessageSquare,
+  Mic,
   Sparkles,
   User,
+  Users,
   X,
 } from "lucide-react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
@@ -32,6 +34,12 @@ const WORKSPACE_LINKS = [
   { label: "Sample Booklet", href: "/sample-booklet", icon: BarChart3 },
   { label: "Pricing", href: "/pricing", icon: CreditCard },
   { label: "My Profile", href: "/profile", icon: User },
+];
+
+const COMING_SOON = [
+  { label: "GTO", icon: Users },
+  { label: "Interview Practice", icon: Mic },
+  { label: "Profile Builder", icon: Sparkles },
 ];
 
 export function WorkspaceShell({
@@ -195,19 +203,22 @@ export function WorkspaceShell({
                 </Link>
               );
             })}
-            <div
-              aria-disabled="true"
-              title="Profile Builder is coming soon"
-              className="flex cursor-default items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm text-white/45"
-            >
-              <span className="flex items-center gap-3">
-                <Sparkles className="h-4 w-4 shrink-0 text-white/40" strokeWidth={1.75} />
-                <span>Profile Builder</span>
-              </span>
-              <span className="rounded-full bg-white/10 px-1.5 py-px text-[9px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-[#d4a024]">
-                Soon
-              </span>
-            </div>
+            {COMING_SOON.map(({ label, icon: Icon }) => (
+              <div
+                key={label}
+                aria-disabled="true"
+                title={`${label} is coming soon`}
+                className="flex cursor-default items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm text-white/45"
+              >
+                <span className="flex items-center gap-3">
+                  <Icon className="h-4 w-4 shrink-0 text-white/40" strokeWidth={1.75} />
+                  <span>{label}</span>
+                </span>
+                <span className="rounded-full bg-white/10 px-1.5 py-px text-[9px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-[#d4a024]">
+                  Soon
+                </span>
+              </div>
+            ))}
           </nav>
         </div>
       </aside>
@@ -337,9 +348,11 @@ export function WorkspaceShell({
               </Link>
             );
           })}
-          <span aria-disabled="true" className="shrink-0 cursor-default text-xs text-muted/70">
-            Profile Builder <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-accent">Soon</span>
-          </span>
+          {COMING_SOON.map(({ label }) => (
+            <span key={label} aria-disabled="true" className="shrink-0 cursor-default text-xs text-muted/70">
+              {label} <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-accent">Soon</span>
+            </span>
+          ))}
         </nav>
 
         <main className={mainClassName ?? "mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8"}>
