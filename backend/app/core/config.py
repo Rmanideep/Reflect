@@ -1,7 +1,19 @@
 import os
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
+
+# Every account gets one free full evaluation again from this moment.
+DEFAULT_FREE_EVAL_RESET_AT = "2026-12-21T01:21:00+05:30"
+
+
+def _parse_reset_at(raw: str) -> datetime | None:
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+    parsed = datetime.fromisoformat(cleaned)
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def _load_env_file(env_path: Path) -> None:
@@ -189,6 +201,7 @@ class Settings:
     pro_price_inr: int
     pro_pass_days: int
     pro_full_evaluations_per_pass: int
+    free_eval_reset_at: datetime | None
     admin_secret: str | None
     frontend_url: str | None
 
@@ -244,6 +257,9 @@ def get_settings() -> Settings:
         pro_price_inr=int(os.getenv("PRO_PRICE_INR", "299")),
         pro_pass_days=int(os.getenv("PRO_PASS_DAYS", "30")),
         pro_full_evaluations_per_pass=int(os.getenv("PRO_FULL_EVALUATIONS_PER_PASS", "3")),
+        free_eval_reset_at=_parse_reset_at(
+            os.getenv("FREE_EVAL_RESET_AT", DEFAULT_FREE_EVAL_RESET_AT)
+        ),
         admin_secret=os.getenv("ADMIN_SECRET", "").strip() or None,
         frontend_url=os.getenv("FRONTEND_URL", "").strip().rstrip("/") or None,
     )
