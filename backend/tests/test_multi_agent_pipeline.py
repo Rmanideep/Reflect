@@ -6,6 +6,7 @@ import uuid
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from app.api.routes.reports import get_report_detail
 from app.database.base import Base
 import app.database.models  # noqa: F401
 from app.database.models import (
@@ -22,6 +23,7 @@ from app.database.models import (
 from app.evaluation_engine.critical_review import CriticalReviewAgent
 from app.evaluation_engine.cross_test import CrossTestAnalysisResult
 from app.evaluation_engine.orchestrator import EvaluationOrchestrator
+from app.evaluation_engine.reports import list_user_reports
 from app.evaluation_engine.schemas import (
     CommonEvidenceItem,
     ConfidenceLabel,
@@ -233,6 +235,70 @@ class MultiAgentPipelineTest(unittest.TestCase):
             self.assertEqual(db.query(Evaluation).count(), 1)
             self.assertEqual(db.query(EvidenceItem).count(), 1)
             self.assertEqual(db.query(Report).count(), 1)
+
+    def test_multi_test_run_is_listed_once_with_all_evidence(self) -> None:
+        engine = create_engine("sqlite:///:memory:")
+        Base.metadata.create_all(engine)
+
+        with Session(engine) as db:
+            user = User(email="battery@example.com", consent_accepted=True)
+            db.add(user)
+            db.flush()
+
+            submissions = []
+            texts = {
+                "TAT": "Arjun coordinated with the team and finished the survey before dusk.",
+                "SRT": "I informed the authorities and assisted the injured commuter.",
+            }
+            for code, text in texts.items():
+                test_type = TestType(code=code, name=code)
+                db.add(test_type)
+                db.flush()
+                stimulus = TestContent(test_type_id=test_type.id, prompt_text=f"{code} prompt")
+                db_session = DBTestSession(user_id=user.id, test_type_id=test_type.id, mode="practice")
+                db.add_all([stimulus, db_session])
+                db.flush()
+                item = TestSessionItem(session_id=db_session.id, content_id=stimulus.id, sequence_order=1)
+                db.add(item)
+                db.flush()
+                response = CandidateResponse(
+                    session_id=db_session.id,
+                    session_item_id=item.id,
+                    user_id=user.id,
+                    response_text=text,
+                )
+                db.add(response)
+                db.flush()
+                submissions.append(
+                    TestSessionSubmission(
+                        session_id=db_session.id,
+                        test_type=TestTypeCode(code),
+                        responses=[
+                            ResponseInput(
+                                response_id=response.id,
+                                stimulus_id=str(stimulus.id),
+                                stimulus_text=stimulus.prompt_text,
+                                response_text=text,
+                            )
+                        ],
+                    )
+                )
+            db.commit()
+
+            EvaluationOrchestrator().run(
+                MultiAgentEvaluationRequest(user_id=user.id, sessions=submissions), db=db
+            )
+
+            reports = db.query(Report).all()
+            self.assertEqual(len(reports), 2)
+            self.assertEqual(len({r.run_id for r in reports}), 1)
+            self.assertTrue(all(r.details for r in reports))
+
+            history = list_user_reports(user.id, db)
+            self.assertEqual(len(history), 1)
+
+            detail = get_report_detail(history[0].report_id, current_user=user, db=db)
+            self.assertEqual(len(detail.evidence_items), 2)
 
     def test_post_evaluations_run_endpoint(self) -> None:
         payload = {

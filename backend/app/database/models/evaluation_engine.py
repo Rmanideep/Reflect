@@ -99,5 +99,7 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     reflection_prompts: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     # Booklet highlights, OLQ breakdown, narrative and cross-test checks shown on the report.
     details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Shared by the one-per-test reports of a single evaluation, so history lists the run once.
+    run_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
 
     evaluation: Mapped["Evaluation"] = relationship(back_populates="report")

@@ -94,8 +94,17 @@ def get_report_detail(
             detail="Evaluation record not found.",
         )
 
+    evaluation_ids = [evaluation.id]
+    if report.run_id is not None:
+        evaluation_ids = list(
+            db.scalars(
+                select(Report.evaluation_id).where(
+                    Report.run_id == report.run_id, Report.user_id == current_user.id
+                )
+            ).all()
+        )
     items = db.scalars(
-        select(EvidenceItem).where(EvidenceItem.evaluation_id == evaluation.id)
+        select(EvidenceItem).where(EvidenceItem.evaluation_id.in_(evaluation_ids))
     ).all()
 
     sidecar = _report_details(report)

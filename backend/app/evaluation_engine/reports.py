@@ -189,6 +189,15 @@ def list_user_reports(user_id: uuid.UUID, db: Session) -> list[ReportHistoryItem
     )
     rows = db.execute(stmt).all()
 
+    seen_runs: set[uuid.UUID] = set()
+    unique_rows = []
+    for evaluation, report in rows:
+        if report is not None and report.run_id is not None:
+            if report.run_id in seen_runs:
+                continue
+            seen_runs.add(report.run_id)
+        unique_rows.append((evaluation, report))
+
     return [
         ReportHistoryItem(
             report_id=report.id if report is not None else None,
@@ -202,5 +211,5 @@ def list_user_reports(user_id: uuid.UUID, db: Session) -> list[ReportHistoryItem
             prompt_version=evaluation.prompt_version,
             created_at=report.created_at if report is not None else evaluation.created_at,
         )
-        for evaluation, report in rows
+        for evaluation, report in unique_rows
     ]

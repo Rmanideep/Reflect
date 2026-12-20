@@ -382,6 +382,7 @@ class EvaluationOrchestrator:
     ) -> None:
         approved_ids = set(report.critical_review.approved_evidence_ids)
         self.persisted_report_ids: list[uuid.UUID] = []
+        run_id = uuid.uuid4()
         for out in evaluator_outputs:
             evaluation = Evaluation(
                 session_id=out.session_id,
@@ -427,6 +428,7 @@ class EvaluationOrchestrator:
                 summary=report.summary,
                 limitations=report.limitations,
                 reflection_prompts=report.reflection_prompts,
+                run_id=run_id,
             )
             db.add(db_report)
             db.flush()
