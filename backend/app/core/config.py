@@ -264,7 +264,7 @@ def get_settings() -> Settings:
         # 0 = unlimited full evaluations while Pro is active.
         pro_full_evaluations_per_pass=int(os.getenv("PRO_FULL_EVALUATIONS_PER_PASS", "0")),
         # Fair-use cap on unlimited Pro full evaluations per rolling 24 hours (0 = no cap).
-        pro_daily_evaluation_limit=int(os.getenv("PRO_DAILY_EVALUATION_LIMIT", "5")),
+        pro_daily_evaluation_limit=int(os.getenv("PRO_DAILY_EVALUATION_LIMIT", "2")),
         free_eval_reset_at=_parse_reset_at(
             os.getenv("FREE_EVAL_RESET_AT", DEFAULT_FREE_EVAL_RESET_AT)
         ),
