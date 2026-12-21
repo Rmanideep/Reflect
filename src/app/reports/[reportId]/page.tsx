@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Download, Printer } from "lucide-react";
+import { ZoomControl, useReportZoom } from "@/components/ZoomControl";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface StoredEvidence {
@@ -294,6 +295,8 @@ export default function ReportDetailPage() {
   const [sectionFilter, setSectionFilter] = useState<BookletSectionFilter>("ALL");
   const [colorFilter, setColorFilter] = useState<BookletColorFilter>("ALL");
   const [showAllSkipped, setShowAllSkipped] = useState(false);
+  const zoomState = useReportZoom();
+  const zoom = zoomState.zoom;
 
   async function handleDownloadPdf() {
     if (!report || downloadingPdf) return;
@@ -374,13 +377,22 @@ export default function ReportDetailPage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-6 py-8 sm:px-8 print:max-w-none print:px-0 print:py-0">
         <div className="animate-fade-up">
+          <div className="flex items-center justify-between gap-3 print:hidden">
           <Link
             href="/reports"
-            className="inline-flex items-center gap-2 text-xs font-medium text-muted transition-colors hover:text-ink"
+            className="group inline-flex items-center gap-2 rounded-full border border-hairline bg-white/70 py-2 pr-4 pl-3 text-xs font-medium text-ink shadow-sm transition-colors hover:border-accent hover:text-accent print:hidden"
           >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Back to Reports
+            <ArrowLeft
+              className="h-3.5 w-3.5 transition-transform duration-150 group-hover:-translate-x-0.5"
+              strokeWidth={2}
+            />
+            Back to reports
           </Link>
+
+          {report && (
+            <ZoomControl state={zoomState} />
+          )}
+          </div>
 
           {loading ? (
             <p className="mt-8 text-sm text-muted">Loading report...</p>
@@ -391,7 +403,10 @@ export default function ReportDetailPage() {
           ) : !report ? (
             <p className="mt-8 text-sm text-muted">Sign in to view this report.</p>
           ) : (
-            <div className="mt-8 space-y-10">
+            <div
+              className="mt-8 space-y-10 [zoom:var(--report-zoom)] print:[zoom:1]"
+              style={{ "--report-zoom": zoom } as CSSProperties}
+            >
               <div className="glass rounded-[1.75rem] p-6 sm:p-8">
                 <p className="type-kicker text-accent">Evaluation</p>
                 <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
@@ -418,7 +433,10 @@ export default function ReportDetailPage() {
                 </div>
                 <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink">{report.summary}</p>
                 <p className="mt-3 text-sm text-muted">
-                  {new Date(report.created_at).toLocaleString()}
+                  {parseServerDate(report.created_at).toLocaleString("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
                 </p>
 
                 <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -504,7 +522,9 @@ export default function ReportDetailPage() {
                     <div className="mt-4 rounded-2xl bg-white/55 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="type-kicker text-accent">
-                          Since {new Date(prevReport.created_at).toLocaleDateString()}
+                          Since {parseServerDate(prevReport.created_at).toLocaleDateString("en-IN", {
+                            dateStyle: "medium",
+                          })}
                         </p>
                         <Link
                           href={`/reports/${prevReport.report_id}`}

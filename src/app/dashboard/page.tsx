@@ -1,11 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Calendar, Download, X } from "lucide-react";
+import { ArrowUpRight, Calendar, Check, ChevronDown, Download, X } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { API_BASE, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import {
+  ANSWER_MARKS,
+  OLQ_FACTORS,
+  countMarks,
+  countOlqs,
+  filterByTest,
+  formatAttemptDate,
+  testBreakdown,
+} from "@/lib/evaluation";
 
 interface SsbScheduleItem {
   id: string;
@@ -114,53 +123,105 @@ const ARMY_QUOTES: Array<{ quote: string; author: string }> = [
   },
 ];
 
-const OFFICIAL_15_OLQS = [
-  "Effective Intelligence",
-  "Reasoning Ability",
-  "Organizing Ability",
-  "Power of Expression",
-  "Social Adaptability",
-  "Cooperation",
-  "Sense of Responsibility",
-  "Initiative",
-  "Self-Confidence",
-  "Speed of Decision",
-  "Ability to Influence the Group",
-  "Liveliness",
-  "Determination",
-  "Courage",
-  "Stamina",
-] as const;
+interface AttemptOption {
+  id: string;
+  number: number;
+  createdAt: string;
+}
 
-const OLQ_FACTORS: Array<{ name: string; olqs: string[] }> = [
-  {
-    name: "Planning & Organising",
-    olqs: ["Effective Intelligence", "Reasoning Ability", "Organizing Ability", "Power of Expression"],
-  },
-  {
-    name: "Social Adjustment",
-    olqs: ["Social Adaptability", "Cooperation", "Sense of Responsibility"],
-  },
-  {
-    name: "Social Effectiveness",
-    olqs: ["Initiative", "Self-Confidence", "Speed of Decision", "Ability to Influence the Group", "Liveliness"],
-  },
-  { name: "Dynamic", olqs: ["Determination", "Courage", "Stamina"] },
-];
+function AttemptPicker({
+  attempts,
+  selectedId,
+  onSelect,
+}: {
+  attempts: AttemptOption[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selected = attempts.find((a) => a.id === selectedId) ?? attempts[0];
 
-const ANSWER_MARKS = [
-  { key: "green", label: "Strong", dot: "bg-accent", text: "text-accent" },
-  { key: "yellow", label: "Neutral", dot: "bg-amber-400", text: "text-amber-700" },
-  { key: "red", label: "Flagged", dot: "bg-red-600", text: "text-red-700" },
-] as const;
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(e: PointerEvent) {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
-function formatAttemptDate(iso: string): string {
-  return parseServerDate(iso).toLocaleString("en-IN", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  if (!selected) return null;
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Choose evaluation attempt"
+        onClick={() => setOpen((v) => !v)}
+        className={`inline-flex items-center gap-2 rounded-full border bg-white/70 py-2 pr-3 pl-4 text-xs transition-colors ${
+          open ? "border-accent" : "border-hairline hover:border-accent/60"
+        }`}
+      >
+        <span className="font-semibold text-ink">Attempt {selected.number}</span>
+        <span className="text-muted">{formatAttemptDate(selected.createdAt)}</span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 text-muted transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+          strokeWidth={2}
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-label="Evaluation attempts"
+          className="animate-fade-up absolute left-0 z-30 mt-2 max-h-72 w-64 overflow-y-auto rounded-2xl border border-hairline bg-white p-1.5 shadow-xl"
+        >
+          {attempts.map((a, i) => {
+            const active = a.id === selected.id;
+            return (
+              <li key={a.id} role="option" aria-selected={active}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelect(a.id);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs transition-colors ${
+                    active ? "bg-subtle" : "hover:bg-subtle/60"
+                  }`}
+                >
+                  <span className="flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="font-semibold text-ink">Attempt {a.number}</span>
+                      {i === 0 && (
+                        <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                          Latest
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-muted">
+                      {formatAttemptDate(a.createdAt)}
+                    </span>
+                  </span>
+                  {active && <Check className="h-3.5 w-3.5 text-accent" strokeWidth={2.25} />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 function getTimeGreeting(): string {
@@ -168,15 +229,6 @@ function getTimeGreeting(): string {
   if (hr < 12) return "Good morning";
   if (hr < 17) return "Good afternoon";
   return "Good evening";
-}
-
-function formatOlq(olq: string): string {
-  if (!olq.includes("_")) return olq;
-  return olq
-    .split("_")
-    .filter(Boolean)
-    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-    .join(" ");
 }
 
 export default function DashboardPage() {
@@ -389,47 +441,18 @@ export default function DashboardPage() {
   const reportPending =
     loadingData || (Boolean(selectedReportId) && !activeReport && failedReportId !== selectedReportId);
 
-  const activeHighlights = useMemo(() => {
-    const all = activeReport?.booklet_highlights ?? [];
-    if (selectedTestFilter === "ALL") return all;
-    return all.filter((b) => (b.test_type || "").toUpperCase() === selectedTestFilter);
-  }, [activeReport, selectedTestFilter]);
-
-  const olqCounts = useMemo(() => {
-    const byKey = new Map<string, number>();
-    for (const h of activeHighlights) {
-      if (h.color !== "green") continue;
-      for (const raw of new Set((h.potential_olqs ?? []).map((o) => formatOlq(o).toLowerCase()))) {
-        byKey.set(raw, (byKey.get(raw) ?? 0) + 1);
-      }
-    }
-    return Object.fromEntries(
-      OFFICIAL_15_OLQS.map((name) => [name, byKey.get(name.toLowerCase()) ?? 0]),
-    ) as Record<string, number>;
-  }, [activeHighlights]);
-
+  const activeHighlights = useMemo(
+    () => filterByTest(activeReport?.booklet_highlights ?? [], selectedTestFilter),
+    [activeReport, selectedTestFilter],
+  );
+  const olqCounts = useMemo(() => countOlqs(activeHighlights), [activeHighlights]);
   const maxOlqCount = Math.max(1, ...Object.values(olqCounts));
   const activeOlqCount = Object.values(olqCounts).filter((n) => n > 0).length;
-
-  const markCounts = useMemo(() => {
-    const counts = { green: 0, yellow: 0, red: 0 };
-    for (const h of activeHighlights) counts[h.color] += 1;
-    return counts;
-  }, [activeHighlights]);
-
-  const testWiseBreakdown = useMemo(() => {
-    const all = activeReport?.booklet_highlights ?? [];
-    return (["TAT", "WAT", "SRT", "SDT"] as const).map((code) => {
-      const items = all.filter((b) => (b.test_type || "").toUpperCase() === code);
-      return {
-        code,
-        total: items.length,
-        green: items.filter((b) => b.color === "green").length,
-        yellow: items.filter((b) => b.color === "yellow").length,
-        red: items.filter((b) => b.color === "red").length,
-      };
-    });
-  }, [activeReport]);
+  const markCounts = useMemo(() => countMarks(activeHighlights), [activeHighlights]);
+  const testWiseBreakdown = useMemo(
+    () => testBreakdown(activeReport?.booklet_highlights ?? []),
+    [activeReport],
+  );
 
   const firstName = useMemo(() => {
     const raw = user?.full_name?.trim().split(" ")[0] || "";
@@ -575,11 +598,11 @@ export default function DashboardPage() {
               </div>
 
               <Link
-                href={latestReportId ? `/reports/${latestReportId}` : "/evaluation"}
+                href={latestReportId ? `/reports/${latestReportId}/analysis` : "/evaluation"}
                 className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#1f3522] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
               >
                 <span>
-                  {latestReportId ? "View latest report" : "Start full psych evaluation"}
+                  {latestReportId ? "View latest analysis" : "Start full psych evaluation"}
                 </span>
                 <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
@@ -686,23 +709,20 @@ export default function DashboardPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    aria-label="Choose evaluation attempt"
-                    value={selectedReportId || ""}
-                    onChange={(e) => setSelectedReportId(e.target.value)}
-                    className="rounded-full border border-hairline bg-subtle px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
-                  >
-                    {completedReports.map((r, i) => (
-                      <option key={r.report_id!} value={r.report_id!}>
-                        Attempt {completedReports.length - i} · {formatAttemptDate(r.created_at)}
-                      </option>
-                    ))}
-                  </select>
+                  <AttemptPicker
+                    attempts={completedReports.map((r, i) => ({
+                      id: r.report_id!,
+                      number: completedReports.length - i,
+                      createdAt: r.created_at,
+                    }))}
+                    selectedId={selectedReportId}
+                    onSelect={setSelectedReportId}
+                  />
                   <Link
-                    href={`/reports/${activeReport.report_id}`}
+                    href={`/reports/${activeReport.report_id}/analysis`}
                     className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
                   >
-                    View Report
+                    Analysis
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </Link>
                   <button
