@@ -14,6 +14,7 @@ from app.database.models.interview import (
     InterviewLessonProgress,
     InterviewPersonalizedLesson,
 )
+from app.database.models.lecturette import LecturetteAttempt
 from app.database.models.practice import (
     EvaluationRequest,
     EvaluationRun,
@@ -41,6 +42,7 @@ __all__ = [
     "InterviewAnswer",
     "InterviewLessonProgress",
     "InterviewPersonalizedLesson",
+    "LecturetteAttempt",
     "PIQProfile",
     "PaymentOrder",
     "PracticeAnalysis",

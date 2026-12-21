@@ -12,6 +12,7 @@ from app.api.routes.billing import router as billing_router
 from app.api.routes.battery_progress import router as battery_progress_router
 from app.api.routes.evaluations import router as evaluations_router
 from app.api.routes.interview import router as interview_router
+from app.api.routes.lecturette import router as lecturette_router
 from app.api.routes.ocr import router as ocr_router
 from app.api.routes.piq import router as piq_router
 from app.api.routes.practice import router as practice_router
@@ -116,6 +117,7 @@ def create_app() -> FastAPI:
     application.include_router(battery_progress_router)
     application.include_router(evaluations_router)
     application.include_router(interview_router)
+    application.include_router(lecturette_router)
     application.include_router(ocr_router)
     application.include_router(reports_router)
     application.include_router(practice_router)
