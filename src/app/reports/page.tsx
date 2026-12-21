@@ -180,7 +180,7 @@ export default function ReportsPage() {
                       <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
                         <Link
                           href={`/reports/${item.report_id}`}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
                         >
                           View Report
                           <ArrowRight className="h-3.5 w-3.5" />
