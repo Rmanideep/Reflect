@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface StoredEvidence {
@@ -421,7 +421,10 @@ export default function ReportDetailPage() {
                 </div>
                 <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink">{report.summary}</p>
                 <p className="mt-3 text-sm text-muted">
-                  {new Date(report.created_at).toLocaleString()}
+                  {parseServerDate(report.created_at).toLocaleString("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
                 </p>
 
                 <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -507,7 +510,9 @@ export default function ReportDetailPage() {
                     <div className="mt-4 rounded-2xl bg-white/55 p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="type-kicker text-accent">
-                          Since {new Date(prevReport.created_at).toLocaleDateString()}
+                          Since {parseServerDate(prevReport.created_at).toLocaleDateString("en-IN", {
+                            dateStyle: "medium",
+                          })}
                         </p>
                         <Link
                           href={`/reports/${prevReport.report_id}`}
