@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Download, Printer } from "lucide-react";
+import { ArrowLeft, Download, Minus, Plus, Printer } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { API_BASE, ApiError, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -283,6 +283,9 @@ function renderHighlightedResponse(
   );
 }
 
+const ZOOM_LEVELS = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6] as const;
+const ZOOM_STORAGE_KEY = "reflect_report_zoom";
+
 export default function ReportDetailPage() {
   const params = useParams<{ reportId: string }>();
   const { user, loading: authLoading } = useAuth();
@@ -294,6 +297,21 @@ export default function ReportDetailPage() {
   const [sectionFilter, setSectionFilter] = useState<BookletSectionFilter>("ALL");
   const [colorFilter, setColorFilter] = useState<BookletColorFilter>("ALL");
   const [showAllSkipped, setShowAllSkipped] = useState(false);
+  const [zoomIdx, setZoomIdx] = useState<number>(ZOOM_LEVELS.indexOf(1));
+
+  useEffect(() => {
+    const saved = Number(window.localStorage.getItem(ZOOM_STORAGE_KEY));
+    const idx = ZOOM_LEVELS.findIndex((z) => z === saved);
+    if (idx >= 0) setZoomIdx(idx);
+  }, []);
+
+  function changeZoom(nextIdx: number) {
+    const clamped = Math.min(ZOOM_LEVELS.length - 1, Math.max(0, nextIdx));
+    setZoomIdx(clamped);
+    window.localStorage.setItem(ZOOM_STORAGE_KEY, String(ZOOM_LEVELS[clamped]));
+  }
+
+  const zoom = ZOOM_LEVELS[zoomIdx];
 
   async function handleDownloadPdf() {
     if (!report || downloadingPdf) return;
@@ -374,6 +392,7 @@ export default function ReportDetailPage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-6 py-8 sm:px-8 print:max-w-none print:px-0 print:py-0">
         <div className="animate-fade-up">
+          <div className="flex items-center justify-between gap-3 print:hidden">
           <Link
             href="/reports"
             className="group inline-flex items-center gap-2 rounded-full border border-hairline bg-white/70 py-2 pr-4 pl-3 text-xs font-medium text-ink shadow-sm transition-colors hover:border-accent hover:text-accent print:hidden"
@@ -385,6 +404,43 @@ export default function ReportDetailPage() {
             Back to reports
           </Link>
 
+          {report && (
+            <div
+              role="group"
+              aria-label="Zoom report"
+              className="inline-flex items-center rounded-full border border-hairline bg-white/70 p-1 shadow-sm"
+            >
+              <button
+                type="button"
+                aria-label="Zoom out"
+                disabled={zoomIdx === 0}
+                onClick={() => changeZoom(zoomIdx - 1)}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-ink transition-colors hover:bg-subtle disabled:opacity-35 disabled:hover:bg-transparent"
+              >
+                <Minus className="h-3.5 w-3.5" strokeWidth={2} />
+              </button>
+              <button
+                type="button"
+                aria-label="Reset zoom to 100%"
+                title="Reset to 100%"
+                onClick={() => changeZoom(ZOOM_LEVELS.indexOf(1))}
+                className="min-w-12 px-1 text-center font-mono text-[11px] font-semibold text-ink tabular-nums transition-colors hover:text-accent"
+              >
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                aria-label="Zoom in"
+                disabled={zoomIdx === ZOOM_LEVELS.length - 1}
+                onClick={() => changeZoom(zoomIdx + 1)}
+                className="flex h-7 w-7 items-center justify-center rounded-full text-ink transition-colors hover:bg-subtle disabled:opacity-35 disabled:hover:bg-transparent"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+              </button>
+            </div>
+          )}
+          </div>
+
           {loading ? (
             <p className="mt-8 text-sm text-muted">Loading report...</p>
           ) : error ? (
@@ -394,7 +450,10 @@ export default function ReportDetailPage() {
           ) : !report ? (
             <p className="mt-8 text-sm text-muted">Sign in to view this report.</p>
           ) : (
-            <div className="mt-8 space-y-10">
+            <div
+              className="mt-8 space-y-10 [zoom:var(--report-zoom)] print:[zoom:1]"
+              style={{ "--report-zoom": zoom } as CSSProperties}
+            >
               <div className="glass rounded-[1.75rem] p-6 sm:p-8">
                 <p className="type-kicker text-accent">Evaluation</p>
                 <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
