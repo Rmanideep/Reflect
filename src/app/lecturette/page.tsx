@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronDown,
   Clock,
   Download,
   Lock,
@@ -99,6 +100,8 @@ type Stage = "deck" | "prep" | "speak" | "review";
 
 const PREP_SECONDS = 180;
 const TALK_SECONDS = 180;
+const CONTROL_PILL =
+  "inline-flex h-10 items-center rounded-full border border-white/70 bg-white/62 px-4 text-sm leading-none text-ink shadow-[inset_0_1px_0_rgb(255_255_255_/_0.8)] backdrop-blur-xl";
 const FILLER_REGEX = /\b(um|uh|er|ah|like|you know|actually|basically|literally|i mean)\b/gi;
 
 function formatTimer(secs: number): string {
@@ -281,29 +284,37 @@ export default function LecturettePage() {
     };
   }, [authLoading, user]);
 
+  // One continuous clock: prep starts when the card is revealed (topic choice counts
+  // against prep, as at SSB) and keeps running into the prep-notes stage.
+  const timerActive = stage === "prep" || stage === "speak" || (stage === "deck" && cardRevealed);
+
   useEffect(() => {
-    if (stage !== "prep" && stage !== "speak") return;
+    if (!timerActive) return;
     const interval = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          playBell();
-          if (stage === "prep") {
-            setTalkStartedAt(Date.now());
-            setWarningBellPlayed(false);
-            setStage("speak");
-            return TALK_SECONDS;
-          }
-          return 0;
-        }
-        if (stage === "speak" && prev === 31 && !warningBellPlayed) {
-          playBell();
-          setWarningBellPlayed(true);
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [stage, warningBellPlayed]);
+  }, [timerActive]);
+
+  useEffect(() => {
+    if (stage === "speak" && secondsLeft === 30 && !warningBellPlayed) {
+      playBell();
+      setWarningBellPlayed(true);
+    }
+  }, [stage, secondsLeft, warningBellPlayed]);
+
+  const finishTalkRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    if (!timerActive || secondsLeft > 0) return;
+    if (stage === "deck" || stage === "prep") {
+      setSelectedTopic((cur) => cur ?? activeCard?.topics[0] ?? null);
+      handleStartSpeak();
+    } else if (stage === "speak") {
+      playBell();
+      void finishTalkRef.current();
+    }
+  }, [timerActive, secondsLeft, stage]);
 
   useEffect(() => {
     return () => {
@@ -450,8 +461,7 @@ export default function LecturettePage() {
     }
   }
 
-  function handleStartPrep() {
-    if (!selectedTopic) return;
+  function handleRevealCard() {
     setPrepNotes("");
     setSpeechText("");
     setInterimText("");
@@ -462,7 +472,21 @@ export default function LecturettePage() {
     setWarningBellPlayed(false);
     setError(null);
     playBell();
+    setCardRevealed(true);
+  }
+
+  function handleStartPrep() {
+    if (!selectedTopic) return;
+    setError(null);
     setStage("prep");
+  }
+
+  function returnToDeck() {
+    stopAudioCapture();
+    setCardRevealed(false);
+    setSelectedTopic(null);
+    setSecondsLeft(PREP_SECONDS);
+    setStage("deck");
   }
 
   function handleStartSpeak() {
@@ -507,6 +531,7 @@ export default function LecturettePage() {
       });
       setActiveAttempt(created);
       setAttempts((prev) => [created, ...prev]);
+      setCardRevealed(false);
       setStage("review");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not save your Lecturette.");
@@ -514,6 +539,10 @@ export default function LecturettePage() {
       setSaving(false);
     }
   }
+
+  useEffect(() => {
+    finishTalkRef.current = handleFinishTalk;
+  });
 
   async function handleAnalyzeAttempt(att: LecturetteAttempt) {
     if (!proActive || analyzing) return;
@@ -541,7 +570,7 @@ export default function LecturettePage() {
       setConfirmDeleteId(null);
       if (activeAttempt?.id === id) {
         setActiveAttempt(null);
-        setStage("deck");
+        returnToDeck();
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not delete that talk.");
@@ -591,23 +620,15 @@ export default function LecturettePage() {
               50 authentic SSB cards plus custom sets. Reveal your beige card, prepare for 3 minutes, and deliver a 3-minute talk.
             </p>
           </div>
-          {stage !== "deck" ? (
+          {stage !== "deck" && (
             <button
               type="button"
-              onClick={() => {
-                stopAudioCapture();
-                setStage("deck");
-              }}
+              onClick={returnToDeck}
               className="btn-secondary self-start sm:self-auto"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to cards
             </button>
-          ) : (
-            <Link href="/gto" className="btn-secondary self-start sm:self-auto">
-              <ArrowLeft className="h-4 w-4" />
-              GTO Hub
-            </Link>
           )}
         </section>
 
@@ -638,41 +659,47 @@ export default function LecturettePage() {
         ) : stage === "deck" && activeCard ? (
           <div className="space-y-8">
             {/* Controls Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="glass rounded-full px-4 py-1.5 text-sm font-medium tabular-nums text-ink">
+                <span className={`${CONTROL_PILL} font-medium tabular-nums`}>
                   {activeCard.is_custom
-                    ? "Custom Card"
+                    ? "Custom card"
                     : `Set ${String(activeCard.number).padStart(2, "0")} / ${cards.length}`}
                 </span>
-                <select
-                  aria-label="Jump to lecturette set"
-                  value={activeCard.is_custom ? "custom" : String(cardIdx)}
-                  onChange={(e) => {
-                    const idx = Number(e.target.value);
-                    if (!Number.isNaN(idx) && cards[idx]) {
-                      setCardIdx(idx);
-                      setActiveCard(cards[idx]);
-                      setSelectedTopic(null);
-                      setCardRevealed(false);
-                    }
-                  }}
-                  className="glass rounded-full px-3.5 py-1.5 text-sm text-ink focus:outline-none"
-                >
-                  {activeCard.is_custom && <option value="custom">Custom set</option>}
-                  {cards.map((c, idx) => (
-                    <option key={c.id} value={String(idx)}>
-                      Set {String(c.number).padStart(2, "0")}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    aria-label="Jump to lecturette set"
+                    value={activeCard.is_custom ? "custom" : String(cardIdx)}
+                    onChange={(e) => {
+                      const idx = Number(e.target.value);
+                      if (!Number.isNaN(idx) && cards[idx]) {
+                        setCardIdx(idx);
+                        setActiveCard(cards[idx]);
+                        setSelectedTopic(null);
+                        setCardRevealed(false);
+                      }
+                    }}
+                    className={`${CONTROL_PILL} cursor-pointer appearance-none pr-9 transition-colors hover:bg-white/85 focus-visible:ring-2 focus-visible:ring-accent/30 focus:outline-none`}
+                  >
+                    {activeCard.is_custom && <option value="custom">Custom set</option>}
+                    {cards.map((c, idx) => (
+                      <option key={c.id} value={String(idx)}>
+                        Set {String(c.number).padStart(2, "0")}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden
+                    className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                  />
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleShuffleCard}
-                  className="btn-secondary min-h-9 px-4 py-1.5 text-sm"
+                  className={`${CONTROL_PILL} gap-2 font-medium transition-colors hover:bg-white/85`}
                 >
                   <Shuffle className="h-4 w-4" />
                   Shuffle
@@ -681,7 +708,7 @@ export default function LecturettePage() {
                   type="button"
                   disabled={loadingCustom}
                   onClick={() => void handleBuildCustomCard()}
-                  className="btn-secondary min-h-9 px-4 py-1.5 text-sm disabled:opacity-50"
+                  className={`${CONTROL_PILL} gap-2 font-medium transition-colors hover:bg-white/85 disabled:opacity-50`}
                 >
                   <Sparkles className="h-4 w-4 text-accent" />
                   {loadingCustom ? "Building..." : "Custom set"}
@@ -693,7 +720,7 @@ export default function LecturettePage() {
             {!cardRevealed ? (
               <button
                 type="button"
-                onClick={() => setCardRevealed(true)}
+                onClick={handleRevealCard}
                 className="group relative mx-auto flex min-h-[300px] w-full max-w-2xl flex-col items-center justify-center rounded-[1.5rem] border border-[#d6c7aa] bg-gradient-to-br from-[#f6efe0] via-[#f1e6cf] to-[#e7d9bc] p-10 text-center shadow-[0_18px_40px_rgb(90_70_35_/_0.14)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_rgb(90_70_35_/_0.2)]"
               >
                 <p className="font-serif text-3xl font-normal tracking-tight text-[#2b2418]">
@@ -710,14 +737,15 @@ export default function LecturettePage() {
               </button>
             ) : (
               <section className="interview-step-in mx-auto w-full max-w-2xl rounded-[1.5rem] border border-[#d6c7aa] bg-gradient-to-br from-[#f8f2e4] via-[#f2e8d2] to-[#eadcc0] p-7 text-[#2b2418] shadow-[0_18px_40px_rgb(90_70_35_/_0.14)] sm:p-10">
-                <div className="flex items-center justify-between border-b border-[#d6c7aa]/80 pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d6c7aa]/80 pb-4">
                   <h2 className="font-serif text-2xl font-normal tracking-tight text-[#2b2418]">
                     {activeCard.is_custom
                       ? "Custom Lecturette Card"
                       : `Lecturette Card ${String(activeCard.number).padStart(2, "0")}`}
                   </h2>
-                  <span className="text-xs font-medium text-[#6b5d44]">
-                    Pick 1 topic
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1f3522] px-3.5 py-1 text-sm font-medium tabular-nums text-white">
+                    <Clock className="h-3.5 w-3.5 text-[#d7e3d0]" />
+                    Prep {formatTimer(secondsLeft)}
                   </span>
                 </div>
 
@@ -729,7 +757,7 @@ export default function LecturettePage() {
                         key={topic.title}
                         type="button"
                         onClick={() => setSelectedTopic(topic)}
-                        className={`flex w-full items-baseline justify-between gap-4 rounded-xl border px-5 py-4 text-left transition-all ${
+                        className={`flex w-full items-baseline rounded-xl border px-5 py-4 text-left transition-all ${
                           active
                             ? "border-[#1f3522] bg-[#1f3522] text-white shadow-sm"
                             : "border-[#d8cbb0] bg-[#fbf7ee]/80 text-[#2b2418] hover:border-[#1f3522]/50 hover:bg-[#fbf7ee]"
@@ -738,13 +766,6 @@ export default function LecturettePage() {
                         <span className="font-serif text-xl font-normal leading-snug">
                           {idx + 1}. {topic.title}
                         </span>
-                        <span
-                          className={`shrink-0 text-xs font-medium ${
-                            active ? "text-[#d7e3d0]" : "text-[#7a6b4f]"
-                          }`}
-                        >
-                          {topic.level}
-                        </span>
                       </button>
                     );
                   })}
@@ -752,7 +773,9 @@ export default function LecturettePage() {
 
                 <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#d6c7aa]/80 pt-5">
                   <p className="text-sm text-[#6b5d44]">
-                    {selectedTopic ? `Selected: ${selectedTopic.title}` : "Select one topic above"}
+                    {selectedTopic
+                      ? `Selected: ${selectedTopic.title}`
+                      : "Prep clock is running. Pick one topic."}
                   </p>
                   <button
                     type="button"
@@ -761,7 +784,7 @@ export default function LecturettePage() {
                     className="btn-primary disabled:opacity-40"
                   >
                     <Play className="h-4 w-4 fill-current" />
-                    Start 3-min prep
+                    Prepare notes
                   </button>
                 </div>
               </section>
@@ -795,7 +818,7 @@ export default function LecturettePage() {
                             {att.topic_title}
                           </button>
                           <p className="mt-0.5 text-sm tabular-nums text-muted">
-                            {att.topic_level} · {formatTimer(att.duration_seconds)} ·{" "}
+                            {formatTimer(att.duration_seconds)} ·{" "}
                             {new Date(att.created_at).toLocaleDateString()}
                           </p>
                         </div>
@@ -849,7 +872,7 @@ export default function LecturettePage() {
           <section className="interview-step-in glass space-y-6 rounded-[1.75rem] p-7 sm:p-10">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline pb-5">
               <div>
-                <p className="text-sm text-muted">Preparation · {selectedTopic.level}</p>
+                <p className="text-sm text-muted">Preparation</p>
                 <h2 className="mt-1 font-serif text-3xl font-normal text-ink">
                   {selectedTopic.title}
                 </h2>

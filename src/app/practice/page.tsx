@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Clock, Shuffle, Sparkles, Timer } from "lucide-react";
+import { ArrowRight, BarChart3, Shuffle, Sparkles, Timer } from "lucide-react";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
@@ -22,8 +22,6 @@ interface PracticeTest {
   slug: string;
   title: string;
   description: string;
-  timedFormat: string;
-  untimedFormat: string;
   itemsBadge: string;
   itemNoun: string;
   secondsPerItem: number;
@@ -36,8 +34,6 @@ const practiceTests: PracticeTest[] = [
     title: "Thematic Apperception Test",
     description:
       "Write structured stories in response to visual cues and examine recurring themes, initiative, and outcomes.",
-    timedFormat: "30s picture · 4 min story",
-    untimedFormat: "Self-paced visual prompt",
     itemsBadge: "12 Visual Prompts",
     itemNoun: "pictures",
     secondsPerItem: 270,
@@ -48,8 +44,6 @@ const practiceTests: PracticeTest[] = [
     title: "Word Association Test",
     description:
       "Write immediate, natural sentences to word stimuli and review thought framing across sets.",
-    timedFormat: "15 sec per word",
-    untimedFormat: "Self-paced word prompt",
     itemsBadge: "60 Word Cues",
     itemNoun: "words",
     secondsPerItem: 15,
@@ -60,8 +54,6 @@ const practiceTests: PracticeTest[] = [
     title: "Situation Reaction Test",
     description:
       "Record practical reactions to everyday dilemmas across 2 pages (30 per page) and evaluate consistency.",
-    timedFormat: "2 pages (30/page) · 30 min total",
-    untimedFormat: "2 pages (30/page) · Self-paced",
     itemsBadge: "60 Dilemmas",
     itemNoun: "situations",
     secondsPerItem: 30,
@@ -72,8 +64,6 @@ const practiceTests: PracticeTest[] = [
     title: "Self Description Test",
     description:
       "Articulate self-reflections across 5 perspectives to compare self-view with written patterns.",
-    timedFormat: "5 questions · 15 min total",
-    untimedFormat: "5 questions · Self-paced",
     itemsBadge: "5 Perspectives",
     itemNoun: "questions",
     secondsPerItem: 180,
@@ -276,16 +266,12 @@ export default function PracticePage() {
   }, [activeTest.code, loadSets, profileComplete, user]);
 
   const sets = setsData?.test_type === activeTest.code ? setsData.sets : [];
-  const nextSet = sets.find((s) => s.attempts === 0) ?? sets[0];
   const baseHref = `/tests/${activeTest.slug}?mode=practice&timed=${isTimed}`;
   const setHref = (n: number) => `${baseHref}&set=${n}`;
   const customCount = isSdt ? null : customCounts[activeTest.code as CustomTestCode];
   const customHref = customCount ? `${baseHref}&count=${customCount}` : baseHref;
 
-  let primary: { href: string; label: string } | null = null;
-  if (isSdt) primary = { href: baseHref, label: "Start SDT" };
-  else if (buildMode === "custom") primary = { href: customHref, label: "Start custom test" };
-  else if (nextSet) primary = { href: setHref(nextSet.number), label: `Start Set ${nextSet.number}` };
+  const primary = isSdt ? { href: baseHref, label: "Start SDT" } : null;
 
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-10 sm:px-8">
@@ -347,10 +333,6 @@ export default function PracticePage() {
               {activeTest.title}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted">{activeTest.description}</p>
-            <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-ink">
-              <Clock className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
-              {isTimed ? activeTest.timedFormat : activeTest.untimedFormat}
-            </p>
           </div>
 
           <div className="flex shrink-0 flex-col items-stretch gap-2">
