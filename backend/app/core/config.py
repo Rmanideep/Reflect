@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -151,10 +151,35 @@ def _load_model_config(prefix: str, inherit: ModelConfig | None = None) -> Model
 ROUTED_STAGES: tuple[str, ...] = ("tat", "wat", "srt", "sdt", "synthesis")
 
 
+# Practice, interview and lecturette AI stay on a cheap model unless AI_PRACTICE_* says otherwise.
+_DEFAULT_PRACTICE_MODELS: dict[str, str] = {
+    "qwen": "qwen4-35b-a3b",
+    "openrouter": "qwen/qwen4-35b-a3b",
+}
+
+
+def _env_block_is_set(prefix: str) -> bool:
+    return any(key.startswith(prefix) and value.strip() for key, value in os.environ.items())
+
+
 def _optional_model_config(prefix: str, ai_model: ModelConfig) -> ModelConfig | None:
     """A model block that exists only when at least one of its variables is set."""
-    is_set = any(key.startswith(prefix) and value.strip() for key, value in os.environ.items())
-    return _load_model_config(prefix, inherit=ai_model) if is_set else None
+    return _load_model_config(prefix, inherit=ai_model) if _env_block_is_set(prefix) else None
+
+
+def _practice_model_config(ai_model: ModelConfig) -> ModelConfig | None:
+    if _env_block_is_set("AI_PRACTICE_"):
+        return _load_model_config("AI_PRACTICE_", inherit=ai_model)
+    model = _DEFAULT_PRACTICE_MODELS.get(ai_model.provider)
+    if model is None or model == ai_model.model:
+        return None
+    return replace(
+        ai_model,
+        model=model,
+        fallback_models=(),
+        input_price_per_million=None,
+        output_price_per_million=None,
+    )
 
 
 def _load_routing(
@@ -165,7 +190,7 @@ def _load_routing(
         stage: _load_model_config(f"AI_{stage.upper()}_", inherit=ai_model) for stage in ROUTED_STAGES
     }
     escalation = _optional_model_config("AI_ESCALATION_", ai_model)
-    practice = _optional_model_config("AI_PRACTICE_", ai_model)
+    practice = _practice_model_config(ai_model)
     return stages, escalation, practice
 
 
