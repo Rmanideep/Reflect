@@ -43,8 +43,14 @@ from app.test_engine import service as test_engine_service
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/evaluations", tags=["Evaluation Engine"])
 
-# Cap concurrent background AI evaluations to protect memory and AI provider rate limits under bursts
-_EVAL_SEMAPHORE = threading.Semaphore(2)
+_eval_semaphore: threading.Semaphore | None = None
+
+
+def _eval_semaphore() -> threading.Semaphore:
+    global _eval_semaphore
+    if _eval_semaphore is None:
+        _eval_semaphore = threading.Semaphore(get_settings().eval_max_concurrent)
+    return _eval_semaphore
 # Serialises the check-then-insert in _claim_request; the unique constraint covers other processes.
 _CLAIM_LOCK = threading.Lock()
 
@@ -319,7 +325,7 @@ def _run_battery_background(
     reservation: CreditReservation,
     request_id: uuid.UUID | None = None,
 ) -> None:
-    with _EVAL_SEMAPHORE:
+    with _eval_semaphore():
         with SessionLocal() as bg_db:
             try:
                 report, charged = _run_with_optional_fallback(

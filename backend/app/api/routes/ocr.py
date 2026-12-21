@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from app.core.config import get_settings
 from app.core.security import get_current_user
 from app.database.models.identity import User
 from app.ocr.service import (
@@ -17,8 +18,14 @@ from app.ocr.service import (
 
 router = APIRouter(prefix="/api/v1/ocr", tags=["OCR Engine"])
 
-# Cap simultaneous heavy PDF/image OCR jobs so low-memory instances queue safely instead of OOM-crashing
-_OCR_SEMAPHORE = threading.Semaphore(2)
+_ocr_semaphore: threading.Semaphore | None = None
+
+
+def _ocr_semaphore() -> threading.Semaphore:
+    global _ocr_semaphore
+    if _ocr_semaphore is None:
+        _ocr_semaphore = threading.Semaphore(get_settings().ocr_max_concurrent)
+    return _ocr_semaphore
 
 ALLOWED_OCR_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
 MAX_OCR_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -57,7 +64,7 @@ async def extract_full_booklet_pdf_stream(
     def _ndjson_generator():
         acquired = False
         try:
-            while not _OCR_SEMAPHORE.acquire(timeout=5):
+            while not _ocr_semaphore().acquire(timeout=5):
                 yield json.dumps({"status": "queued"}) + "\n"
             acquired = True
             for event in iter_booklet_pages_from_pdf(raw):
@@ -66,7 +73,7 @@ async def extract_full_booklet_pdf_stream(
             yield json.dumps({"error": str(exc)}) + "\n"
         finally:
             if acquired:
-                _OCR_SEMAPHORE.release()
+                _ocr_semaphore().release()
             gc.collect()
 
     return StreamingResponse(
@@ -105,7 +112,7 @@ async def extract_handwritten_sheet(
         )
 
     try:
-        with _OCR_SEMAPHORE:
+        with _ocr_semaphore():
             if ext == ".pdf":
                 result = extract_text_from_pdf(raw, test_type=test_type)
             else:

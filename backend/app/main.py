@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.billing import router as billing_router
+from app.api.routes.battery_progress import router as battery_progress_router
 from app.api.routes.evaluations import router as evaluations_router
 from app.api.routes.ocr import router as ocr_router
 from app.api.routes.piq import router as piq_router
@@ -111,6 +112,7 @@ def create_app() -> FastAPI:
     application.include_router(billing_router)
     application.include_router(piq_router)
     application.include_router(test_engine_router)
+    application.include_router(battery_progress_router)
     application.include_router(evaluations_router)
     application.include_router(ocr_router)
     application.include_router(reports_router)

@@ -7,6 +7,10 @@ import { ArrowRight, CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import {
+  applyEvaluationStorageEntries,
+  fetchServerBatteryProgress,
+} from "@/lib/eval-progress";
 import { BillingEntitlement, PaymentOrderOut, evaluationsBreakdown } from "@/lib/razorpay";
 
 interface SectionInfo {
@@ -83,9 +87,10 @@ export default function EvaluationPage() {
     async function checkPiq() {
       setCheckingPiq(true);
       try {
-        const [piqRes, entRes] = await Promise.allSettled([
+        const [piqRes, entRes, progRes] = await Promise.allSettled([
           apiFetch<{ piq_file_name: string | null }>("/api/v1/piq"),
           apiFetch<BillingEntitlement>("/api/v1/billing/entitlement"),
+          fetchServerBatteryProgress(),
         ]);
         if (!cancelled) {
           if (piqRes.status === "fulfilled") {
@@ -96,16 +101,19 @@ export default function EvaluationPage() {
           if (entRes.status === "fulfilled") {
             setEntitlement(entRes.value);
           }
+          if (progRes.status === "fulfilled" && progRes.value?.entries) {
+            applyEvaluationStorageEntries(progRes.value.entries);
+            setActiveEvalRoute(progRes.value.active_route);
+          } else if (typeof window !== "undefined") {
+            const savedRoute = window.localStorage.getItem("reflect_eval_active_route");
+            if (savedRoute) setActiveEvalRoute(savedRoute);
+          }
         }
       } finally {
         if (!cancelled) setCheckingPiq(false);
       }
     }
     checkPiq();
-    if (typeof window !== "undefined") {
-      const savedRoute = window.localStorage.getItem("reflect_eval_active_route");
-      if (savedRoute) setActiveEvalRoute(savedRoute);
-    }
     return () => {
       cancelled = true;
     };

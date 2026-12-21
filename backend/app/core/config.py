@@ -207,6 +207,10 @@ class Settings:
     free_eval_reset_at: datetime | None
     admin_secret: str | None
     frontend_url: str | None
+    eval_max_concurrent: int
+    ocr_max_concurrent: int
+    db_pool_size: int
+    db_max_overflow: int
 
 
 @lru_cache(maxsize=1)
@@ -270,4 +274,8 @@ def get_settings() -> Settings:
         ),
         admin_secret=os.getenv("ADMIN_SECRET", "").strip() or None,
         frontend_url=os.getenv("FRONTEND_URL", "").strip().rstrip("/") or None,
+        eval_max_concurrent=max(1, min(int(os.getenv("EVAL_MAX_CONCURRENT", "4")), 16)),
+        ocr_max_concurrent=max(1, min(int(os.getenv("OCR_MAX_CONCURRENT", "3")), 16)),
+        db_pool_size=max(5, int(os.getenv("DB_POOL_SIZE", "10"))),
+        db_max_overflow=max(0, int(os.getenv("DB_MAX_OVERFLOW", "20"))),
     )

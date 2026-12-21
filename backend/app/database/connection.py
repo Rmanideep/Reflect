@@ -12,12 +12,16 @@ def build_engine():
     is_sqlite = settings.database_url.startswith("sqlite")
     connect_args = {"check_same_thread": False} if is_sqlite else {}
 
-    eng = create_engine(
-        settings.database_url,
-        echo=settings.sql_echo,
-        pool_pre_ping=not is_sqlite,
-        connect_args=connect_args,
-    )
+    pool_kwargs: dict = {
+        "echo": settings.sql_echo,
+        "pool_pre_ping": not is_sqlite,
+        "connect_args": connect_args,
+    }
+    if not is_sqlite:
+        pool_kwargs["pool_size"] = settings.db_pool_size
+        pool_kwargs["max_overflow"] = settings.db_max_overflow
+
+    eng = create_engine(settings.database_url, **pool_kwargs)
 
     if is_sqlite:
         @event.listens_for(eng, "connect")
