@@ -35,6 +35,7 @@ def _seed_first_batch_only(db: Session) -> None:
                     )
                 )
     db.commit()
+    service.apply_srt_rewrites(db, ANNOTATED / "srt" / "srt_rewrites.csv")
 
 
 class PracticeSetBatchTests(unittest.TestCase):
