@@ -41,9 +41,13 @@ const WORKSPACE_LINKS = [
 export function WorkspaceShell({
   children,
   mainClassName,
+  navLocked = false,
+  onNavBlocked,
 }: {
   children: React.ReactNode;
   mainClassName?: string;
+  navLocked?: boolean;
+  onNavBlocked?: () => void;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -187,7 +191,16 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className="flex min-h-screen text-ink print:block print:bg-white">
+    <div
+      className="flex min-h-screen text-ink print:block print:bg-white"
+      onClickCapture={(e) => {
+        if (!navLocked) return;
+        if (!(e.target as HTMLElement).closest("a[href]")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onNavBlocked?.();
+      }}
+    >
       {/* Persistent glass left sidebar */}
       <aside
         className="glass-sidebar sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col justify-between overflow-hidden rounded-[1.75rem] text-white lg:flex print:hidden"

@@ -16,6 +16,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
@@ -100,6 +101,31 @@ type Stage = "deck" | "prep" | "speak" | "review";
 
 const PREP_SECONDS = 180;
 const TALK_SECONDS = 180;
+const SESSION_KEY = "reflect_lecturette_active";
+
+interface SavedSession {
+  card: LecturetteCard;
+  cardIdx: number;
+  stage: "deck" | "prep" | "speak";
+  selectedTopic: LecturetteTopic | null;
+  prepNotes: string;
+  speechText: string;
+  deadlineMs: number;
+  talkStartedAt: number;
+  warningBellPlayed: boolean;
+}
+
+function readSavedSession(): SavedSession | null {
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as SavedSession;
+    if (!saved.card?.topics?.length || typeof saved.deadlineMs !== "number") return null;
+    return saved;
+  } catch {
+    return null;
+  }
+}
 const CONTROL_PILL =
   "inline-flex h-10 items-center rounded-full border border-white/70 bg-white/62 px-4 text-sm leading-none text-ink shadow-[inset_0_1px_0_rgb(255_255_255_/_0.8)] backdrop-blur-xl";
 const FILLER_REGEX = /\b(um|uh|er|ah|like|you know|actually|basically|literally|i mean)\b/gi;
@@ -200,6 +226,9 @@ export default function LecturettePage() {
   const [stage, setStage] = useState<Stage>("deck");
 
   const [secondsLeft, setSecondsLeft] = useState(PREP_SECONDS);
+  const [deadlineMs, setDeadlineMs] = useState<number | null>(null);
+  const [restoreDone, setRestoreDone] = useState(false);
+  const [showEndPrompt, setShowEndPrompt] = useState(false);
   const [prepNotes, setPrepNotes] = useState("");
   const [speechText, setSpeechText] = useState("");
   const [interimText, setInterimText] = useState("");
@@ -269,6 +298,22 @@ export default function LecturettePage() {
         setCards(cardRes.cards);
         setActiveCard(cardRes.cards[0] ?? null);
         setAttempts(attRes.attempts);
+
+        const saved = readSavedSession();
+        if (saved) {
+          setActiveCard(saved.card);
+          setCardIdx(saved.cardIdx);
+          setSelectedTopic(saved.selectedTopic);
+          setPrepNotes(saved.prepNotes);
+          setSpeechText(saved.speechText);
+          setTalkStartedAt(saved.talkStartedAt);
+          setWarningBellPlayed(saved.warningBellPlayed);
+          setCardRevealed(true);
+          setDeadlineMs(saved.deadlineMs);
+          setSecondsLeft(Math.max(0, Math.ceil((saved.deadlineMs - Date.now()) / 1000)));
+          setStage(saved.stage);
+        }
+        setRestoreDone(true);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -289,11 +334,68 @@ export default function LecturettePage() {
   const timerActive = stage === "prep" || stage === "speak" || (stage === "deck" && cardRevealed);
 
   useEffect(() => {
-    if (!timerActive) return;
-    const interval = window.setInterval(() => {
-      setSecondsLeft((prev) => Math.max(0, prev - 1));
-    }, 1000);
+    if (!timerActive || deadlineMs === null) return;
+    const tick = () => setSecondsLeft(Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000)));
+    tick();
+    const interval = window.setInterval(tick, 500);
     return () => window.clearInterval(interval);
+  }, [timerActive, deadlineMs]);
+
+  // The in-progress talk survives a refresh; it is wiped only by End test or on save.
+  useEffect(() => {
+    if (!restoreDone) return;
+    if (!timerActive || !activeCard || deadlineMs === null) {
+      window.localStorage.removeItem(SESSION_KEY);
+      return;
+    }
+    const saved: SavedSession = {
+      card: activeCard,
+      cardIdx,
+      stage: stage as SavedSession["stage"],
+      selectedTopic,
+      prepNotes,
+      speechText,
+      deadlineMs,
+      talkStartedAt,
+      warningBellPlayed,
+    };
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify(saved));
+  }, [
+    restoreDone,
+    timerActive,
+    activeCard,
+    cardIdx,
+    stage,
+    selectedTopic,
+    prepNotes,
+    speechText,
+    deadlineMs,
+    talkStartedAt,
+    warningBellPlayed,
+  ]);
+
+  useEffect(() => {
+    if (!timerActive) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.history.pushState({ lecturetteLocked: true }, "", window.location.href);
+    const handlePopState = () => {
+      window.history.pushState({ lecturetteLocked: true }, "", window.location.href);
+      setShowEndPrompt(true);
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowEndPrompt(true);
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [timerActive]);
 
   useEffect(() => {
@@ -304,6 +406,10 @@ export default function LecturettePage() {
   }, [stage, secondsLeft, warningBellPlayed]);
 
   const finishTalkRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    finishTalkRef.current = handleFinishTalk;
+  });
 
   useEffect(() => {
     if (!timerActive || secondsLeft > 0) return;
@@ -468,11 +574,16 @@ export default function LecturettePage() {
     dbSamplesRef.current = [];
     pauseCountRef.current = 0;
     silenceStartRef.current = null;
-    setSecondsLeft(PREP_SECONDS);
+    startClock(PREP_SECONDS);
     setWarningBellPlayed(false);
     setError(null);
     playBell();
     setCardRevealed(true);
+  }
+
+  function startClock(seconds: number) {
+    setDeadlineMs(Date.now() + seconds * 1000);
+    setSecondsLeft(seconds);
   }
 
   function handleStartPrep() {
@@ -483,14 +594,18 @@ export default function LecturettePage() {
 
   function returnToDeck() {
     stopAudioCapture();
+    setShowEndPrompt(false);
     setCardRevealed(false);
     setSelectedTopic(null);
+    setDeadlineMs(null);
     setSecondsLeft(PREP_SECONDS);
+    setPrepNotes("");
+    setSpeechText("");
     setStage("deck");
   }
 
   function handleStartSpeak() {
-    setSecondsLeft(TALK_SECONDS);
+    startClock(TALK_SECONDS);
     setTalkStartedAt(Date.now());
     setWarningBellPlayed(false);
     dbSamplesRef.current = [];
@@ -532,6 +647,7 @@ export default function LecturettePage() {
       setActiveAttempt(created);
       setAttempts((prev) => [created, ...prev]);
       setCardRevealed(false);
+      setDeadlineMs(null);
       setStage("review");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not save your Lecturette.");
@@ -539,10 +655,6 @@ export default function LecturettePage() {
       setSaving(false);
     }
   }
-
-  useEffect(() => {
-    finishTalkRef.current = handleFinishTalk;
-  });
 
   async function handleAnalyzeAttempt(att: LecturetteAttempt) {
     if (!proActive || analyzing) return;
@@ -610,7 +722,44 @@ export default function LecturettePage() {
   const wordCount = displayText ? displayText.split(/\s+/).length : 0;
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
+    <WorkspaceShell
+      mainClassName="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8 sm:py-10"
+      navLocked={timerActive}
+      onNavBlocked={() => setShowEndPrompt(true)}
+    >
+      {showEndPrompt && timerActive && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="End Lecturette confirmation"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1c1e]/45 px-4 backdrop-blur-sm"
+        >
+          <div className="glass-modal w-full max-w-sm rounded-[1.75rem] p-6 text-ink shadow-2xl">
+            <h3 className="font-serif text-2xl font-normal text-ink">End test?</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Your Lecturette is still running. Ending now discards this card, your notes, and
+              your transcript. Refreshing the page is safe.
+            </p>
+            <div className="mt-6 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={returnToDeck}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-red-700 px-4 text-sm font-medium text-white transition-colors hover:bg-red-800"
+              >
+                End test
+              </button>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setShowEndPrompt(false)}
+                className="btn-secondary flex-1"
+              >
+                Resume
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="animate-fade-up space-y-8">
         {/* Glass Header */}
         <section className="glass flex flex-col gap-4 rounded-[1.75rem] p-7 sm:flex-row sm:items-center sm:justify-between sm:p-8">
@@ -620,15 +769,26 @@ export default function LecturettePage() {
               50 authentic SSB cards plus custom sets. Reveal your beige card, prepare for 3 minutes, and deliver a 3-minute talk.
             </p>
           </div>
-          {stage !== "deck" && (
+          {timerActive ? (
             <button
               type="button"
-              onClick={returnToDeck}
-              className="btn-secondary self-start sm:self-auto"
+              onClick={() => setShowEndPrompt(true)}
+              className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-red-200 bg-white/70 px-5 text-sm font-medium text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 sm:self-auto"
             >
-              <ArrowLeft className="h-4 w-4" />
-              Back to cards
+              <X className="h-4 w-4" />
+              End test
             </button>
+          ) : (
+            stage === "review" && (
+              <button
+                type="button"
+                onClick={returnToDeck}
+                className="btn-secondary self-start sm:self-auto"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to cards
+              </button>
+            )
           )}
         </section>
 
@@ -669,6 +829,7 @@ export default function LecturettePage() {
                 <div className="relative">
                   <select
                     aria-label="Jump to lecturette set"
+                    disabled={cardRevealed}
                     value={activeCard.is_custom ? "custom" : String(cardIdx)}
                     onChange={(e) => {
                       const idx = Number(e.target.value);
@@ -679,7 +840,7 @@ export default function LecturettePage() {
                         setCardRevealed(false);
                       }
                     }}
-                    className={`${CONTROL_PILL} cursor-pointer appearance-none pr-9 transition-colors hover:bg-white/85 focus-visible:ring-2 focus-visible:ring-accent/30 focus:outline-none`}
+                    className={`${CONTROL_PILL} cursor-pointer appearance-none pr-9 transition-colors hover:bg-white/85 focus-visible:ring-2 focus-visible:ring-accent/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
                   >
                     {activeCard.is_custom && <option value="custom">Custom set</option>}
                     {cards.map((c, idx) => (
@@ -698,17 +859,18 @@ export default function LecturettePage() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  disabled={cardRevealed}
                   onClick={handleShuffleCard}
-                  className={`${CONTROL_PILL} gap-2 font-medium transition-colors hover:bg-white/85`}
+                  className={`${CONTROL_PILL} gap-2 font-medium transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   <Shuffle className="h-4 w-4" />
                   Shuffle
                 </button>
                 <button
                   type="button"
-                  disabled={loadingCustom}
+                  disabled={loadingCustom || cardRevealed}
                   onClick={() => void handleBuildCustomCard()}
-                  className={`${CONTROL_PILL} gap-2 font-medium transition-colors hover:bg-white/85 disabled:opacity-50`}
+                  className={`${CONTROL_PILL} gap-2 font-medium transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   <Sparkles className="h-4 w-4 text-accent" />
                   {loadingCustom ? "Building..." : "Custom set"}
@@ -791,7 +953,7 @@ export default function LecturettePage() {
             )}
 
             {/* Saved Talks Dashboard */}
-            {attempts.length > 0 && (
+            {attempts.length > 0 && !cardRevealed && (
               <section className="glass overflow-hidden rounded-[1.75rem]">
                 <div className="border-b border-hairline px-6 py-5 sm:px-7">
                   <h2 className="font-serif text-2xl font-normal text-ink">
