@@ -5,16 +5,21 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.providers.base import LLMProviderError
+from app.api.routes.billing import is_pro_active
+from app.core.config import get_settings
 from app.core.security import get_current_user
 from app.database.connection import get_db
-from app.database.models.identity import User
+from app.database.models.identity import CandidateProfile, User
 from app.database.models.interview import InterviewAnswer, InterviewLessonProgress
+from app.interview.ai_analysis import analyze_interview_answer
 from app.interview.curriculum import UNITS, get_all_lessons_ordered, get_lesson_by_id
+from app.interview.pdf_export import build_interview_lesson_pdf
 
 router = APIRouter(prefix="/api/v1/interview", tags=["Interview Practice"])
 
@@ -110,6 +115,7 @@ def _build_course_payload(db: Session, user_id: Any) -> dict[str, Any]:
     streak = _compute_streak([row.completed_at for row in progress_rows])
 
     return {
+        "pro_active": is_pro_active(db, user_id),
         "stats": {
             "xp": total_xp,
             "streak_days": streak,
@@ -152,10 +158,12 @@ def get_interview_lesson(
             InterviewAnswer.lesson_id == lesson_id,
         )
     ).all()
+    pro_active = is_pro_active(db, current_user.id)
     answers_map = {
         row.question_id: {
             "answer_text": row.answer_text,
             "checklist_state": row.checklist_state or [],
+            "ai_analysis": row.ai_analysis if pro_active else None,
             "updated_at": row.updated_at.isoformat(),
         }
         for row in answer_rows
@@ -175,6 +183,7 @@ def get_interview_lesson(
     next_id = ids[idx + 1] if idx + 1 < len(ids) else None
 
     return {
+        "pro_active": pro_active,
         "unit": {
             "id": unit["id"],
             "number": unit["number"],
@@ -285,3 +294,128 @@ def complete_interview_lesson(
         "xp_awarded": int(lesson["xp"]) if newly_completed else 0,
         "stats": course["stats"],
     }
+
+
+@router.post("/lessons/{lesson_id}/answers/{question_id}/analyze")
+def analyze_lesson_answer(
+    lesson_id: str,
+    question_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Run AI OLQ tagging, better wording, and improvement analysis (Pro users only)."""
+    if not is_pro_active(db, current_user.id):
+        settings = get_settings()
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=(
+                f"AI interview analysis, OLQ tagging, and wording suggestions are part of Pro "
+                f"(₹{settings.pro_price_inr} for {settings.pro_pass_days} days). "
+                "Recording and PDF export remain free."
+            ),
+        )
+
+    found = get_lesson_by_id(lesson_id)
+    if found is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview lesson not found.",
+        )
+    unit, lesson = found
+    question = next((q for q in lesson["questions"] if q["id"] == question_id), None)
+    if question is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Question not found in this lesson.",
+        )
+
+    saved = db.scalar(
+        select(InterviewAnswer).where(
+            InterviewAnswer.user_id == current_user.id,
+            InterviewAnswer.question_id == question_id,
+        )
+    )
+    if saved is None or not saved.answer_text.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Save your response first before running AI analysis.",
+        )
+
+    try:
+        analysis = analyze_interview_answer(
+            unit_code=unit["code"],
+            lesson_title=lesson["title"],
+            io_focus=lesson["io_focus"],
+            question_prompt=question["prompt"],
+            answer_text=saved.answer_text,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except LLMProviderError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    saved.ai_analysis = analysis
+    db.commit()
+    db.refresh(saved)
+    return {
+        "question_id": question_id,
+        "ai_analysis": saved.ai_analysis,
+    }
+
+
+@router.get("/lessons/{lesson_id}/pdf")
+def export_lesson_pdf(
+    lesson_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Export a lesson's recorded responses as PDF (AI analysis included for Pro users only)."""
+    found = get_lesson_by_id(lesson_id)
+    if found is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview lesson not found.",
+        )
+    unit, lesson = found
+    pro_active = is_pro_active(db, current_user.id)
+
+    answer_rows = db.scalars(
+        select(InterviewAnswer).where(
+            InterviewAnswer.user_id == current_user.id,
+            InterviewAnswer.lesson_id == lesson_id,
+        )
+    ).all()
+    answers_by_qid = {
+        row.question_id: {
+            "answer_text": row.answer_text,
+            "ai_analysis": row.ai_analysis if pro_active else None,
+        }
+        for row in answer_rows
+    }
+
+    candidate_name = (
+        db.scalar(
+            select(CandidateProfile.full_name).where(CandidateProfile.user_id == current_user.id)
+        )
+        or current_user.email
+    )
+    pdf_bytes = build_interview_lesson_pdf(
+        unit=unit,
+        lesson=lesson,
+        answers_by_qid=answers_by_qid,
+        candidate_name=candidate_name,
+        exported_at=datetime.now(timezone.utc),
+        include_ai=pro_active,
+    )
+    filename = f"reflect_interview_{lesson_id}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

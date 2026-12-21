@@ -24,6 +24,7 @@ class InterviewAnswer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     question_id: Mapped[str] = mapped_column(String(64), nullable=False)
     answer_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
     checklist_state: Mapped[list[bool] | None] = mapped_column(JSON, nullable=True)
+    ai_analysis: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class InterviewLessonProgress(UUIDPrimaryKeyMixin, TimestampMixin, Base):

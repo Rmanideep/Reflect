@@ -1,7 +1,10 @@
 import asyncio
 import json
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 import unittest
 
+import pymupdf
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -9,6 +12,8 @@ from sqlalchemy.pool import StaticPool
 from app.database.base import Base
 from app.database.connection import get_db
 import app.database.models  # noqa: F401
+from app.database.models.identity import User
+from app.database.models.practice import ProPass
 from app.interview.curriculum import UNITS, get_all_lessons_ordered
 from app.main import app
 
@@ -184,6 +189,89 @@ class InterviewCourseTest(unittest.TestCase):
         u2_lesson = json.loads(b_u2)
         self.assertFalse(u2_lesson["completed"])
         self.assertEqual(u2_lesson["answers"], {})
+        self.assertFalse(u2_lesson["pro_active"])
+
+        # Free user cannot run AI analysis (402)
+        s_free_ai, _ = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/interview/lessons/u1-l1/answers/u1-l1-q1/analyze",
+                token=token1,
+            )
+        )
+        self.assertEqual(s_free_ai, 402)
+
+        # Free user CAN export PDF, containing only recorded response (no analysis)
+        s_free_pdf, free_pdf_bytes = asyncio.run(
+            _asgi_request(
+                "GET",
+                "/api/v1/interview/lessons/u1-l1/pdf",
+                token=token1,
+            )
+        )
+        self.assertEqual(s_free_pdf, 200)
+        free_doc = pymupdf.open(stream=free_pdf_bytes, filetype="pdf")
+        free_text = "\n".join(page.get_text("text") for page in free_doc)
+        self.assertIn("Recorded Responses Only", free_text)
+        self.assertIn("B.Tech CSE: 8.4 CGPA", free_text)
+        self.assertNotIn("Better Wording:", free_text)
+        self.assertNotIn("OLQs Shown:", free_text)
+
+        # Grant active Pro pass to User 1
+        db_override = next(app.dependency_overrides[get_db]())
+        u1 = db_override.query(User).filter(User.email == "cad1@example.com").one()
+        now = datetime.now(timezone.utc)
+        db_override.add(
+            ProPass(
+                user_id=u1.id,
+                razorpay_order_id="test_pro_order_1",
+                amount_paise=29900,
+                status="paid",
+                starts_at=now - timedelta(days=1),
+                ends_at=now + timedelta(days=29),
+                paid_at=now - timedelta(days=1),
+            )
+        )
+        db_override.commit()
+        db_override.close()
+
+        mock_analysis = {
+            "olqs": ["Effective Intelligence", "Power of Expression"],
+            "strengths": "Clear chronological breakdown with accurate scores.",
+            "improvements": ["Add a one-line lesson from your 12th grade shift."],
+            "better_wording": "I scored 92% in 10th, 85% in 12th PCM, and hold an 8.4 CGPA in B.Tech CSE.",
+            "model_provider": "mock",
+            "model_identifier": "mock-v1",
+        }
+        with patch("app.api.routes.interview.analyze_interview_answer", return_value=mock_analysis):
+            s_pro_ai, b_pro_ai = asyncio.run(
+                _asgi_request(
+                    "POST",
+                    "/api/v1/interview/lessons/u1-l1/answers/u1-l1-q1/analyze",
+                    token=token1,
+                )
+            )
+        self.assertEqual(s_pro_ai, 200)
+        self.assertEqual(
+            json.loads(b_pro_ai)["ai_analysis"]["olqs"],
+            ["Effective Intelligence", "Power of Expression"],
+        )
+
+        # Pro PDF export DOES include OLQ tags, better wording, and improvements
+        s_pro_pdf, pro_pdf_bytes = asyncio.run(
+            _asgi_request(
+                "GET",
+                "/api/v1/interview/lessons/u1-l1/pdf",
+                token=token1,
+            )
+        )
+        self.assertEqual(s_pro_pdf, 200)
+        pro_doc = pymupdf.open(stream=pro_pdf_bytes, filetype="pdf")
+        pro_text = "\n".join(page.get_text("text") for page in pro_doc)
+        self.assertIn("Pro Export", pro_text)
+        self.assertIn("OLQs Shown: Effective Intelligence, Power of Expression", pro_text)
+        self.assertIn("Better Wording:", pro_text)
+        self.assertIn("Add a one-line lesson from your 12th grade shift.", pro_text)
 
 
 if __name__ == "__main__":

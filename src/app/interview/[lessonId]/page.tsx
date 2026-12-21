@@ -9,7 +9,9 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Download,
   Lightbulb,
+  Lock,
   Mic,
   MicOff,
   Sparkles,
@@ -17,7 +19,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { ApiError, apiFetch } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface InterviewQuestion {
@@ -42,13 +44,24 @@ interface InterviewLesson {
   questions: InterviewQuestion[];
 }
 
+interface AIAnalysis {
+  olqs: string[];
+  strengths: string;
+  improvements: string[];
+  better_wording: string;
+  model_provider?: string;
+  model_identifier?: string;
+}
+
 interface SavedAnswer {
   answer_text: string;
   checklist_state: boolean[];
+  ai_analysis?: AIAnalysis | null;
   updated_at: string;
 }
 
 interface LessonDetailResponse {
+  pro_active: boolean;
   unit: {
     id: string;
     number: number;
@@ -111,6 +124,9 @@ export default function InterviewLessonPage() {
   const [exampleTab, setExampleTab] = useState<"strong" | "weak">("strong");
   const [draftAnswers, setDraftAnswers] = useState<Record<string, string>>({});
   const [draftChecks, setDraftChecks] = useState<Record<string, boolean[]>>({});
+  const [analyses, setAnalyses] = useState<Record<string, AIAnalysis | null>>({});
+  const [analyzingQid, setAnalyzingQid] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [showFollowUp, setShowFollowUp] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState<string | null>(null);
@@ -134,6 +150,7 @@ export default function InterviewLessonPage() {
         setData(res);
         const initialText: Record<string, string> = {};
         const initialChecks: Record<string, boolean[]> = {};
+        const initialAnalyses: Record<string, AIAnalysis | null> = {};
         for (const q of res.lesson.questions) {
           initialText[q.id] = res.answers[q.id]?.answer_text ?? "";
           const savedChecks = res.answers[q.id]?.checklist_state;
@@ -141,9 +158,13 @@ export default function InterviewLessonPage() {
             savedChecks && savedChecks.length === q.checklist.length
               ? savedChecks
               : q.checklist.map(() => false);
+          initialAnalyses[q.id] = res.pro_active
+            ? (res.answers[q.id]?.ai_analysis ?? null)
+            : null;
         }
         setDraftAnswers(initialText);
         setDraftChecks(initialChecks);
+        setAnalyses(initialAnalyses);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -364,6 +385,61 @@ export default function InterviewLessonPage() {
     });
   }
 
+  async function handleExportPdf() {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    setError(null);
+    try {
+      if (activeQuestion && (draftAnswers[activeQuestion.id] || "").trim()) {
+        await persistAnswer(activeQuestion);
+      }
+      const token = getStoredToken();
+      const res = await fetch(`${API_BASE}/api/v1/interview/lessons/${lesson.id}/pdf`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.detail || `Failed to export PDF (${res.status})`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `reflect_interview_${lesson.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not export lesson PDF.");
+    } finally {
+      setExportingPdf(false);
+    }
+  }
+
+  async function handleAnalyzeAnswer(q: InterviewQuestion) {
+    if (!data?.pro_active || analyzingQid) return;
+    const savedOk = await persistAnswer(q);
+    if (!savedOk) return;
+    setAnalyzingQid(q.id);
+    setError(null);
+    try {
+      const res = await apiFetch<{ question_id: string; ai_analysis: AIAnalysis }>(
+        `/api/v1/interview/lessons/${lesson.id}/answers/${q.id}/analyze`,
+        { method: "POST" },
+      );
+      setAnalyses((prev) => ({ ...prev, [q.id]: res.ai_analysis }));
+      setSavedToast("AI analysis ready");
+      window.setTimeout(() => setSavedToast(null), 1800);
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Could not analyze this answer.",
+      );
+    } finally {
+      setAnalyzingQid(null);
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col text-ink">
       {/* Top Progress Bar Header */}
@@ -385,6 +461,18 @@ export default function InterviewLessonPage() {
               />
             </div>
           </div>
+
+          <button
+            type="button"
+            disabled={exportingPdf}
+            onClick={() => void handleExportPdf()}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">
+              {exportingPdf ? "Exporting..." : "Export PDF"}
+            </span>
+          </button>
 
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-mist/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-accent">
             <Sparkles className="h-3 w-3" />
@@ -616,6 +704,115 @@ export default function InterviewLessonPage() {
               </div>
             </div>
 
+            {/* AI Analysis (Pro Users Only) */}
+            <div className="mt-5">
+              {data.pro_active ? (
+                <div className="rounded-2xl border border-accent/25 bg-accent-mist/25 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      AI Interview Analysis (Pro)
+                    </span>
+                    <button
+                      type="button"
+                      disabled={analyzingQid === activeQuestion.id}
+                      onClick={() => void handleAnalyzeAnswer(activeQuestion)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {analyzingQid === activeQuestion.id
+                        ? "Analyzing..."
+                        : analyses[activeQuestion.id]
+                          ? "Re-analyze"
+                          : "Analyze Answer"}
+                    </button>
+                  </div>
+
+                  {analyses[activeQuestion.id] && (
+                    <div className="interview-step-in mt-4 space-y-3 border-t border-accent/15 pt-3.5 text-xs">
+                      {analyses[activeQuestion.id]!.olqs.length > 0 && (
+                        <div>
+                          <p className="font-semibold text-muted uppercase tracking-[0.08em] text-[10px]">
+                            OLQs Shown
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {analyses[activeQuestion.id]!.olqs.map((olq) => (
+                              <span
+                                key={olq}
+                                className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-medium text-white"
+                              >
+                                {olq}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {analyses[activeQuestion.id]!.strengths && (
+                        <div>
+                          <p className="font-semibold text-accent">What Worked Well</p>
+                          <p className="mt-0.5 leading-relaxed text-ink">
+                            {analyses[activeQuestion.id]!.strengths}
+                          </p>
+                        </div>
+                      )}
+
+                      {analyses[activeQuestion.id]!.improvements.length > 0 && (
+                        <div>
+                          <p className="font-semibold text-ink">Improvements</p>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-ink">
+                            {analyses[activeQuestion.id]!.improvements.map((imp) => (
+                              <li key={imp}>{imp}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {analyses[activeQuestion.id]!.better_wording && (
+                        <div className="rounded-xl border border-accent/25 bg-white/80 p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-semibold text-accent">Better Wording</p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraftAnswers((prev) => ({
+                                  ...prev,
+                                  [activeQuestion.id]: analyses[activeQuestion.id]!.better_wording,
+                                }));
+                                setSavedToast("Replaced with refined wording");
+                                window.setTimeout(() => setSavedToast(null), 1800);
+                              }}
+                              className="text-[11px] font-medium text-accent hover:underline"
+                            >
+                              Use wording
+                            </button>
+                          </div>
+                          <p className="mt-1 leading-relaxed text-ink">
+                            &ldquo;{analyses[activeQuestion.id]!.better_wording}&rdquo;
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-white/55 px-4 py-3 text-xs">
+                  <div className="flex items-center gap-2 text-muted">
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-accent" />
+                    <span>
+                      <strong className="text-ink">AI Analysis is a Pro feature</strong> — OLQ tagging, better wording, and improvement feedback.
+                    </span>
+                  </div>
+                  <Link
+                    href="/pricing"
+                    className="shrink-0 font-semibold text-accent hover:underline"
+                  >
+                    Upgrade →
+                  </Link>
+                </div>
+              )}
+            </div>
+
             {/* Expandable IO Follow-up Probe */}
             <div className="mt-4">
               <button
@@ -708,6 +905,15 @@ export default function InterviewLessonPage() {
             </div>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={() => void handleExportPdf()}
+                className="btn-secondary"
+              >
+                <Download className="h-4 w-4" />
+                {exportingPdf ? "Exporting..." : "Export Lesson PDF"}
+              </button>
               {data.next_lesson_id ? (
                 <button
                   type="button"
