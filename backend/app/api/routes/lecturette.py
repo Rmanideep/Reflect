@@ -18,7 +18,7 @@ from app.core.security import get_current_user
 from app.database.connection import get_db
 from app.database.models.identity import CandidateProfile, User
 from app.database.models.lecturette import LecturetteAttempt
-from app.lecturette.cards import LECTURETTE_CARDS
+from app.lecturette.cards import LECTURETTE_CARDS, build_custom_card
 from app.lecturette.service import analyze_lecturette_talk, build_lecturette_pdf
 
 router = APIRouter(prefix="/api/v1/lecturette", tags=["Lecturette"])
@@ -31,6 +31,7 @@ class CreateAttemptRequest(BaseModel):
     prep_notes: str = Field(default="", max_length=4000)
     speech_text: str = Field(default="", max_length=8000)
     duration_seconds: int = Field(default=0, ge=0, le=600)
+    speech_metrics: dict[str, Any] | None = None
 
 
 def _serialize_attempt(row: LecturetteAttempt, pro_active: bool) -> dict[str, Any]:
@@ -42,6 +43,7 @@ def _serialize_attempt(row: LecturetteAttempt, pro_active: bool) -> dict[str, An
         "prep_notes": row.prep_notes,
         "speech_text": row.speech_text,
         "duration_seconds": row.duration_seconds,
+        "speech_metrics": row.speech_metrics if pro_active else None,
         "ai_analysis": row.ai_analysis if pro_active else None,
         "created_at": row.created_at.isoformat(),
     }
@@ -52,11 +54,20 @@ def list_lecturette_cards(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Return the authentic 4-topic SSB Lecturette card deck."""
+    """Return all 50 authentic 4-topic SSB Lecturette cards."""
     return {
         "pro_active": is_pro_active(db, current_user.id),
         "cards": LECTURETTE_CARDS,
     }
+
+
+@router.get("/cards/custom")
+def get_custom_lecturette_card(
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Generate a fresh random 4-topic card across Easy, Social, Defence, and Abstract."""
+    _ = current_user
+    return {"card": build_custom_card()}
 
 
 @router.get("/attempts")
@@ -94,6 +105,7 @@ def create_lecturette_attempt(
         prep_notes=payload.prep_notes.strip(),
         speech_text=payload.speech_text.strip(),
         duration_seconds=payload.duration_seconds,
+        speech_metrics=payload.speech_metrics,
     )
     db.add(row)
     db.commit()
@@ -132,6 +144,7 @@ def analyze_attempt(
             topic_level=row.topic_level,
             speech_text=row.speech_text,
             duration_seconds=row.duration_seconds,
+            speech_metrics=row.speech_metrics,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -173,6 +186,7 @@ def export_attempt_pdf(
         candidate_name=candidate_name,
         exported_at=datetime.now(timezone.utc),
         include_ai=pro_active,
+        speech_metrics=row.speech_metrics if pro_active else None,
         ai_analysis=row.ai_analysis if pro_active else None,
     )
     filename = f"reflect_lecturette_{str(row.id)[:8]}.pdf"
@@ -181,3 +195,20 @@ def export_attempt_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.delete("/attempts/{attempt_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_attempt(
+    attempt_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete a saved Lecturette attempt belonging to the authenticated candidate."""
+    row = db.get(LecturetteAttempt, attempt_id)
+    if row is None or row.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Lecturette attempt not found.",
+        )
+    db.delete(row)
+    db.commit()

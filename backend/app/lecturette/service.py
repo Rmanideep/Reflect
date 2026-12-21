@@ -1,4 +1,4 @@
-"""AI analysis (Pro only) and PDF export (Free + Pro) for SSB Lecturette attempts."""
+"""AI speech analysis (Pro only) and PDF export (Free + Pro) for SSB Lecturette attempts."""
 
 from __future__ import annotations
 
@@ -20,10 +20,12 @@ from app.evaluation_engine.pdf_report import (
 
 _SYSTEM_PROMPT = f"""You are a senior Indian Armed Forces SSB Group Testing Officer (GTO) evaluating a candidate's 3-minute Lecturette talk.
 
+Evaluate BOTH content structure AND real spoken delivery metrics provided (WPM, filler words, pauses, voice modulation/dynamic range highs and lows).
+
 Rules:
 - Never invent facts the candidate did not say.
-- Evaluate the real 3-part SSB Lecturette structure: Introduction (hook/definition), Body (2-3 logical dimensions with examples), and Conclusion (balanced way forward).
 - Tag OLQs using ONLY the 15 official Indian Armed Forces OLQs: {", ".join(OFFICIAL_15_OLQS)}.
+- Give concrete, realistic daily speaking habits to fix filler words, pacing, or flat modulation.
 - Respond ONLY with valid JSON:
 {{
   "olqs": ["Power of Expression", "Organizing Ability"],
@@ -32,8 +34,14 @@ Rules:
     "body": "1 crisp sentence on logical flow, depth, and examples.",
     "conclusion": "1 crisp sentence on how cleanly the talk closed."
   }},
+  "delivery": {{
+    "pacing": "Comment on WPM and pauses (ideal SSB Lecturette pace: 120-150 WPM).",
+    "modulation": "Comment on vocal highs, lows, and energy based on dynamic range dB.",
+    "fillers": "Comment on filler words observed and how cleanly they spoke."
+  }},
   "strengths": "1-2 sentences on what worked well.",
   "improvements": ["specific improvement 1", "specific improvement 2"],
+  "habits": ["daily speaking habit 1", "daily speaking habit 2"],
   "better_opening": "A sharper, natural 1-2 sentence opening hook (no clichés like 'Respected GTO and my friends')."
 }}"""
 
@@ -44,18 +52,25 @@ def analyze_lecturette_talk(
     topic_level: str,
     speech_text: str,
     duration_seconds: int,
+    speech_metrics: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run AI GTO analysis on a single Lecturette talk (Pro users only)."""
+    """Run AI GTO content + delivery analysis on a single Lecturette talk (Pro users only)."""
     cleaned = speech_text.strip()
     if len(cleaned.split()) < 10:
         raise ValueError("Record or write at least 10 words of your talk before analyzing.")
 
     provider = get_practice_provider() or get_llm_provider()
     mins, secs = divmod(max(0, duration_seconds), 60)
+    metrics_block = (
+        json.dumps(speech_metrics, indent=2)
+        if speech_metrics
+        else "No live microphone metrics captured (typed/uploaded script)."
+    )
     user_prompt = (
         f"Topic: {topic_title} ({topic_level})\n"
-        f"Duration spoken: {mins}m {secs:02d}s (target: 3m 00s, warning bell at 2m 30s)\n\n"
-        f"Candidate transcript / script:\n{cleaned}"
+        f"Duration spoken: {mins}m {secs:02d}s (target: 3m 00s, warning bell at 2m 30s)\n"
+        f"Speech delivery metrics:\n{metrics_block}\n\n"
+        f"Candidate exact transcript:\n{cleaned}"
     )
 
     response = provider.generate_json(_SYSTEM_PROMPT, user_prompt)
@@ -75,11 +90,17 @@ def analyze_lecturette_talk(
             olqs.append(canon)
 
     struct_raw = parsed.get("structure") if isinstance(parsed.get("structure"), dict) else {}
+    deliv_raw = parsed.get("delivery") if isinstance(parsed.get("delivery"), dict) else {}
     improvements = [
         str(x).strip()
         for x in (parsed.get("improvements") if isinstance(parsed.get("improvements"), list) else [])
         if str(x).strip()
     ][:5]
+    habits = [
+        str(x).strip()
+        for x in (parsed.get("habits") if isinstance(parsed.get("habits"), list) else [])
+        if str(x).strip()
+    ][:4]
 
     return {
         "olqs": olqs,
@@ -88,8 +109,14 @@ def analyze_lecturette_talk(
             "body": str(struct_raw.get("body") or "").strip(),
             "conclusion": str(struct_raw.get("conclusion") or "").strip(),
         },
+        "delivery": {
+            "pacing": str(deliv_raw.get("pacing") or "").strip(),
+            "modulation": str(deliv_raw.get("modulation") or "").strip(),
+            "fillers": str(deliv_raw.get("fillers") or "").strip(),
+        },
         "strengths": str(parsed.get("strengths") or "").strip(),
         "improvements": improvements,
+        "habits": habits,
         "better_opening": str(parsed.get("better_opening") or "").strip(),
         "model_provider": response.model_provider,
         "model_identifier": response.model_identifier,
@@ -106,9 +133,10 @@ def build_lecturette_pdf(
     candidate_name: str,
     exported_at: datetime,
     include_ai: bool,
+    speech_metrics: dict[str, Any] | None = None,
     ai_analysis: dict[str, Any] | None = None,
 ) -> bytes:
-    """Render a clean PDF for one Lecturette attempt (AI analysis strictly Pro only)."""
+    """Render a clean PDF for one Lecturette attempt (analysis strictly Pro only)."""
     pdf = _PdfBuilder(footer_label=f"Reflect Lecturette - {topic_title}")
     mins, secs = divmod(max(0, duration_seconds), 60)
 
@@ -121,7 +149,7 @@ def build_lecturette_pdf(
         gap_after=4.0,
     )
     pdf.draw_text(
-        "Pro Export (includes saved AI analysis)" if include_ai else "Recorded Talk Only",
+        "Pro Export (includes speech & AI analysis)" if include_ai else "Recorded Talk Only",
         fontsize=8.2,
         color=ACCENT if include_ai else MUTED,
         gap_after=6.0,
@@ -143,11 +171,34 @@ def build_lecturette_pdf(
 
     if include_ai and isinstance(ai_analysis, dict):
         pdf.draw_divider(gap_before=6.0, gap_after=8.0)
-        pdf.draw_text("GTO AI Analysis (Pro)", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=4.0)
+        pdf.draw_text("GTO Speech & AI Analysis (Pro)", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=4.0)
 
         olqs = ai_analysis.get("olqs") or []
         if olqs:
             pdf.draw_text("OLQs Shown: " + ", ".join(str(o) for o in olqs), fontsize=8.8, color=ACCENT, fontname="hebo", gap_after=4.0)
+
+        if speech_metrics:
+            pdf.draw_table(
+                ["Words", "WPM", "Filler Words", "Pauses (>2s)", "Voice Modulation"],
+                [[
+                    str(speech_metrics.get("word_count", 0)),
+                    str(speech_metrics.get("wpm", 0)),
+                    str(speech_metrics.get("filler_count", 0)),
+                    str(speech_metrics.get("pause_count", 0)),
+                    str(speech_metrics.get("modulation_label", "—")),
+                ]],
+                [CONTENT_W * 0.16, CONTENT_W * 0.14, CONTENT_W * 0.2, CONTENT_W * 0.2, CONTENT_W * 0.3],
+            )
+
+        delivery = ai_analysis.get("delivery") or {}
+        if isinstance(delivery, dict):
+            d_rows = []
+            for label, key in (("Pacing", "pacing"), ("Modulation", "modulation"), ("Fillers", "fillers")):
+                val = str(delivery.get(key) or "").strip()
+                if val:
+                    d_rows.append([label, val])
+            if d_rows:
+                pdf.draw_table(["Delivery", "Feedback"], d_rows, [95.0, CONTENT_W - 95.0])
 
         struct = ai_analysis.get("structure") or {}
         if isinstance(struct, dict):
@@ -168,6 +219,12 @@ def build_lecturette_pdf(
             pdf.draw_text("Improvements", fontsize=9.5, color=INK, fontname="hebo", gap_after=2.0)
             for imp in improvements:
                 pdf.draw_text(f"- {imp}", fontsize=8.8, color=INK, gap_after=2.0)
+
+        habits = ai_analysis.get("habits") or []
+        if habits:
+            pdf.draw_text("Daily Speaking Habits", fontsize=9.5, color=ACCENT, fontname="hebo", gap_after=2.0)
+            for h in habits:
+                pdf.draw_text(f"- {h}", fontsize=8.8, color=INK, gap_after=2.0)
 
         better_opening = str(ai_analysis.get("better_opening") or "").strip()
         if better_opening:

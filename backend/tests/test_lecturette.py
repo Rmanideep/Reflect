@@ -91,7 +91,7 @@ class LecturetteTest(unittest.TestCase):
         self.engine.dispose()
 
     def test_cards_structure(self) -> None:
-        self.assertEqual(len(LECTURETTE_CARDS), 12)
+        self.assertEqual(len(LECTURETTE_CARDS), 50)
         for card in LECTURETTE_CARDS:
             self.assertEqual(len(card["topics"]), 4)
 
@@ -113,7 +113,11 @@ class LecturetteTest(unittest.TestCase):
 
         s_cards, b_cards = asyncio.run(_asgi_request("GET", "/api/v1/lecturette/cards", token=token))
         self.assertEqual(s_cards, 200)
-        self.assertEqual(len(json.loads(b_cards)["cards"]), 12)
+        self.assertEqual(len(json.loads(b_cards)["cards"]), 50)
+
+        s_custom, b_custom = asyncio.run(_asgi_request("GET", "/api/v1/lecturette/cards/custom", token=token))
+        self.assertEqual(s_custom, 200)
+        self.assertEqual(len(json.loads(b_custom)["card"]["topics"]), 4)
 
         s_att, b_att = asyncio.run(
             _asgi_request(
@@ -196,8 +200,16 @@ class LecturetteTest(unittest.TestCase):
         )
         self.assertEqual(s_pro_pdf, 200)
         pro_text = "\n".join(p.get_text("text") for p in pymupdf.open(stream=pro_pdf, filetype="pdf"))
-        self.assertIn("GTO AI Analysis (Pro)", pro_text)
+        self.assertIn("GTO Speech & AI Analysis (Pro)", pro_text)
         self.assertIn("Stronger Opening Hook", pro_text)
+
+        # Delete attempt
+        s_del, _ = asyncio.run(
+            _asgi_request("DELETE", f"/api/v1/lecturette/attempts/{attempt_id}", token=token)
+        )
+        self.assertEqual(s_del, 204)
+        _, b_list_after = asyncio.run(_asgi_request("GET", "/api/v1/lecturette/attempts", token=token))
+        self.assertEqual(len(json.loads(b_list_after)["attempts"]), 0)
 
 
 if __name__ == "__main__":

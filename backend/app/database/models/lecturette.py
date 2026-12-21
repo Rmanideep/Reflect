@@ -24,4 +24,5 @@ class LecturetteAttempt(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     prep_notes: Mapped[str] = mapped_column(Text, default="", nullable=False)
     speech_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
     duration_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    speech_metrics: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     ai_analysis: Mapped[dict | None] = mapped_column(JSON, nullable=True)
