@@ -115,9 +115,25 @@ class RoutingConfigTest(unittest.TestCase):
         self.assertIsNone(get_escalation_provider(no_escalation))
 
     def test_practice_model_is_separate_and_optional(self) -> None:
-        self.assertIsNone(_practice(_ROUTED_ENV))
-        practice = _practice({**_ROUTED_ENV, "AI_PRACTICE_MODEL": "qwen/qwen4-35b-a3b"})
+        practice = _practice({**_ROUTED_ENV, "AI_PRACTICE_MODEL": "qwen/qwen4-30b"})
+        self.assertEqual((practice.provider, practice.model, practice.api_key), ("openrouter", "qwen/qwen4-30b", "sk-or"))
+        gemini = {"AI_PROVIDER": "gemini", "GEMINI_API_KEY": "gm-key"}
+        self.assertIsNone(_practice(gemini))
+
+    def test_practice_defaults_to_the_cheap_qwen_model_instead_of_max(self) -> None:
+        practice = _practice(_ROUTED_ENV)
         self.assertEqual((practice.provider, practice.model, practice.api_key), ("openrouter", "qwen/qwen4-35b-a3b", "sk-or"))
+        self.assertEqual(practice.fallback_models, ())
+        self.assertIsNone(practice.input_price_per_million)
+
+        direct = _practice({"AI_PROVIDER": "qwen", "QWEN_API_KEY": "dash"})
+        self.assertEqual((direct.provider, direct.model), ("qwen", "qwen4-35b-a3b"))
+
+        cfg = dataclasses.replace(get_settings(), practice=practice)
+        with mock.patch("app.ai.providers.registry.get_settings", return_value=cfg):
+            from app.ai.providers.registry import get_practice_provider
+
+            self.assertEqual(get_practice_provider().model, "qwen/qwen4-35b-a3b")
 
     def test_practice_evaluators_use_the_practice_model(self) -> None:
         env = {**_ROUTED_ENV, "AI_PRACTICE_MODEL": "qwen/qwen4-35b-a3b"}
