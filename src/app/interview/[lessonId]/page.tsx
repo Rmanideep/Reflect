@@ -127,6 +127,7 @@ export default function InterviewLessonPage() {
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState<string | null>(null);
   const [completeResult, setCompleteResult] = useState<CompleteResponse | null>(null);
+  const [loadErrorStatus, setLoadErrorStatus] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
@@ -162,6 +163,7 @@ export default function InterviewLessonPage() {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setLoadErrorStatus(null);
     apiFetch<LessonDetailResponse>(`/api/v1/interview/lessons/${params.lessonId}`)
       .then((res) => {
         if (!cancelled) hydrateLesson(res);
@@ -171,6 +173,7 @@ export default function InterviewLessonPage() {
           setError(
             err instanceof ApiError ? err.message : "Could not load this lesson.",
           );
+          setLoadErrorStatus(err instanceof ApiError ? err.status : null);
         }
       })
       .finally(() => {
@@ -223,10 +226,15 @@ export default function InterviewLessonPage() {
           {error || "This lesson could not be loaded."}
         </p>
         <div className="mt-5 flex gap-3">
-          <Link href="/pricing" className="btn-primary">
-            View Pro plan
-          </Link>
-          <Link href="/interview" className="btn-secondary">
+          {loadErrorStatus === 402 && (
+            <Link href="/pricing" className="btn-primary">
+              View Pro plan
+            </Link>
+          )}
+          <Link
+            href="/interview"
+            className={loadErrorStatus === 402 ? "btn-secondary" : "btn-primary"}
+          >
             Back to course
           </Link>
         </div>
@@ -243,6 +251,9 @@ export default function InterviewLessonPage() {
     stepIndex >= 1 && stepIndex <= totalQuestions
       ? lesson.questions[stepIndex - 1]
       : null;
+
+  const activeAnswerEmpty =
+    activeQuestion !== null && !(draftAnswers[activeQuestion.id] ?? "").trim();
 
   const progressPct = isCompleteScreen
     ? 100
@@ -950,7 +961,8 @@ export default function InterviewLessonPage() {
 
             <button
               type="button"
-              disabled={saving || regeneratingPiq}
+              disabled={saving || regeneratingPiq || activeAnswerEmpty}
+              title={activeAnswerEmpty ? "Write or dictate an answer to continue" : undefined}
               onClick={() => void handleNext()}
               className="btn-primary disabled:opacity-60"
             >

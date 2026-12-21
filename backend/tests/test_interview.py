@@ -67,6 +67,10 @@ async def _asgi_request(
     return status_code, b"".join(response_parts)
 
 
+def _lesson(lesson_id: str) -> dict:
+    return next(lesson for _u, lesson in get_all_lessons_ordered() if lesson["id"] == lesson_id)
+
+
 class InterviewCourseTest(unittest.TestCase):
     def setUp(self) -> None:
         self.engine = create_engine(
@@ -161,6 +165,24 @@ class InterviewCourseTest(unittest.TestCase):
         )
         self.assertEqual(s_save, 200)
         self.assertEqual(json.loads(b_save)["checklist_state"], [True, True, True])
+
+        # Completing with unanswered questions is rejected
+        s_partial, b_partial = asyncio.run(
+            _asgi_request("POST", "/api/v1/interview/lessons/u1-l1/complete", token=token1)
+        )
+        self.assertEqual(s_partial, 400)
+        self.assertIn("still empty", json.loads(b_partial)["detail"])
+
+        for q in _lesson("u1-l1")["questions"][1:]:
+            s_more, _ = asyncio.run(
+                _asgi_request(
+                    "PUT",
+                    f"/api/v1/interview/lessons/u1-l1/answers/{q['id']}",
+                    {"answer_text": f"Answer for {q['id']}", "checklist_state": []},
+                    token=token1,
+                )
+            )
+            self.assertEqual(s_more, 200)
 
         # Complete lesson once -> awards 25 XP & streak 1
         s_done, b_done = asyncio.run(
@@ -316,6 +338,204 @@ class InterviewCourseTest(unittest.TestCase):
         self.assertIn("OLQs Shown: Effective Intelligence, Power of Expression", pro_text)
         self.assertIn("Better Wording:", pro_text)
         self.assertIn("Add a one-line lesson from your 12th grade shift.", pro_text)
+
+    def _signup(self, email: str) -> str:
+        status_code, body = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/signup",
+                {
+                    "email": email,
+                    "password": "password123",
+                    "full_name": "Cadet",
+                    "consent_accepted": True,
+                },
+            )
+        )
+        self.assertEqual(status_code, 201)
+        return json.loads(body)["access_token"]
+
+    def _answer_all(self, token: str, lesson_id: str) -> None:
+        for q in _lesson(lesson_id)["questions"]:
+            status_code, _ = asyncio.run(
+                _asgi_request(
+                    "PUT",
+                    f"/api/v1/interview/lessons/{lesson_id}/answers/{q['id']}",
+                    {"answer_text": f"My answer to {q['id']}", "checklist_state": []},
+                    token=token,
+                )
+            )
+            self.assertEqual(status_code, 200, lesson_id)
+
+    def _complete(self, token: str, lesson_id: str) -> dict:
+        status_code, body = asyncio.run(
+            _asgi_request("POST", f"/api/v1/interview/lessons/{lesson_id}/complete", token=token)
+        )
+        self.assertEqual(status_code, 200, body)
+        return json.loads(body)
+
+    def test_lessons_unlock_in_order(self) -> None:
+        token = self._signup("seq1@example.com")
+        ordered = get_all_lessons_ordered()
+        ids = [lesson["id"] for _u, lesson in ordered]
+
+        _, body = asyncio.run(_asgi_request("GET", "/api/v1/interview/course", token=token))
+        course = json.loads(body)
+        flat = [lesson for unit in course["units"] for lesson in unit["lessons"]]
+        self.assertEqual([lesson["id"] for lesson in flat], ids)
+        self.assertFalse(flat[0]["locked"])
+        self.assertTrue(all(lesson["locked"] for lesson in flat[1:]))
+        self.assertFalse(course["units"][0]["locked"])
+        self.assertTrue(all(unit["locked"] for unit in course["units"][1:]))
+
+        second = ids[1]
+        q_second = _lesson(second)["questions"][0]["id"]
+        locked_calls = [
+            ("GET", f"/api/v1/interview/lessons/{second}", None),
+            (
+                "PUT",
+                f"/api/v1/interview/lessons/{second}/answers/{q_second}",
+                {"answer_text": "sneaky", "checklist_state": []},
+            ),
+            ("POST", f"/api/v1/interview/lessons/{second}/complete", None),
+            ("GET", f"/api/v1/interview/lessons/{second}/pdf", None),
+            ("GET", f"/api/v1/interview/lessons/{ids[-1]}", None),
+        ]
+        for method, path, payload in locked_calls:
+            status_code, resp = asyncio.run(_asgi_request(method, path, payload, token=token))
+            self.assertEqual(status_code, 403, path)
+            self.assertIn("to unlock this lesson", json.loads(resp)["detail"])
+
+        # Nothing was written by the blocked save
+        db = next(app.dependency_overrides[get_db]())
+        from app.database.models.interview import InterviewAnswer
+
+        self.assertEqual(db.query(InterviewAnswer).count(), 0)
+        db.close()
+
+        # Walk the whole course in order; each step unlocks exactly the next lesson
+        for idx, lesson_id in enumerate(ids):
+            self._answer_all(token, lesson_id)
+            done = self._complete(token, lesson_id)
+            self.assertTrue(done["newly_completed"])
+            expected_next = ids[idx + 1] if idx + 1 < len(ids) else None
+            self.assertEqual(done["stats"]["current_lesson_id"], expected_next)
+            if expected_next:
+                status_code, _ = asyncio.run(
+                    _asgi_request("GET", f"/api/v1/interview/lessons/{expected_next}", token=token)
+                )
+                self.assertEqual(status_code, 200)
+            if idx + 2 < len(ids):
+                status_code, _ = asyncio.run(
+                    _asgi_request("GET", f"/api/v1/interview/lessons/{ids[idx + 2]}", token=token)
+                )
+                self.assertEqual(status_code, 403)
+
+        _, body = asyncio.run(_asgi_request("GET", "/api/v1/interview/course", token=token))
+        course = json.loads(body)
+        self.assertEqual(course["stats"]["completed_lessons"], len(ids))
+        self.assertEqual(
+            course["stats"]["xp"], sum(int(lesson["xp"]) for _u, lesson in ordered)
+        )
+        self.assertFalse(any(unit["locked"] for unit in course["units"]))
+
+        # Completed lessons stay open and re-completing awards no XP, even if an answer was cleared
+        first_q = _lesson(ids[0])["questions"][0]["id"]
+        asyncio.run(
+            _asgi_request(
+                "PUT",
+                f"/api/v1/interview/lessons/{ids[0]}/answers/{first_q}",
+                {"answer_text": "", "checklist_state": []},
+                token=token,
+            )
+        )
+        again = self._complete(token, ids[0])
+        self.assertFalse(again["newly_completed"])
+        self.assertEqual(again["xp_awarded"], 0)
+
+    def test_unit_unlocks_only_after_previous_ciq(self) -> None:
+        token = self._signup("seq2@example.com")
+        first_unit = UNITS[0]
+        for lesson in first_unit["lessons"][:-1]:
+            self._answer_all(token, lesson["id"])
+            self._complete(token, lesson["id"])
+
+        _, body = asyncio.run(_asgi_request("GET", "/api/v1/interview/course", token=token))
+        course = json.loads(body)
+        self.assertTrue(course["units"][1]["locked"])
+
+        last = first_unit["lessons"][-1]["id"]
+        self._answer_all(token, last)
+        self._complete(token, last)
+
+        _, body = asyncio.run(_asgi_request("GET", "/api/v1/interview/course", token=token))
+        course = json.loads(body)
+        self.assertFalse(course["units"][1]["locked"])
+        self.assertFalse(course["units"][1]["lessons"][0]["locked"])
+        self.assertTrue(course["units"][1]["lessons"][1]["locked"])
+        self.assertTrue(course["units"][2]["locked"])
+
+    def test_progress_and_locks_are_per_user(self) -> None:
+        token_a = self._signup("seqa@example.com")
+        token_b = self._signup("seqb@example.com")
+        first = get_all_lessons_ordered()[0][1]["id"]
+        second = get_all_lessons_ordered()[1][1]["id"]
+
+        self._answer_all(token_a, first)
+        self._complete(token_a, first)
+
+        status_a, _ = asyncio.run(
+            _asgi_request("GET", f"/api/v1/interview/lessons/{second}", token=token_a)
+        )
+        status_b, _ = asyncio.run(
+            _asgi_request("GET", f"/api/v1/interview/lessons/{second}", token=token_b)
+        )
+        self.assertEqual(status_a, 200)
+        self.assertEqual(status_b, 403)
+
+        _, body_b = asyncio.run(
+            _asgi_request("GET", f"/api/v1/interview/lessons/{first}", token=token_b)
+        )
+        lesson_b = json.loads(body_b)
+        self.assertEqual(lesson_b["answers"], {})
+        self.assertFalse(lesson_b["completed"])
+
+        # B cannot complete A's lesson by riding on A's answers
+        status_code, _ = asyncio.run(
+            _asgi_request("POST", f"/api/v1/interview/lessons/{first}/complete", token=token_b)
+        )
+        self.assertEqual(status_code, 400)
+
+    def test_question_from_another_lesson_is_rejected(self) -> None:
+        token = self._signup("seq3@example.com")
+        first = get_all_lessons_ordered()[0][1]["id"]
+        other_q = get_all_lessons_ordered()[1][1]["questions"][0]["id"]
+        status_code, _ = asyncio.run(
+            _asgi_request(
+                "PUT",
+                f"/api/v1/interview/lessons/{first}/answers/{other_q}",
+                {"answer_text": "cross-lesson write", "checklist_state": []},
+                token=token,
+            )
+        )
+        self.assertEqual(status_code, 404)
+
+    def test_whitespace_answers_do_not_count(self) -> None:
+        token = self._signup("seq4@example.com")
+        first = get_all_lessons_ordered()[0][1]["id"]
+        for q in _lesson(first)["questions"]:
+            asyncio.run(
+                _asgi_request(
+                    "PUT",
+                    f"/api/v1/interview/lessons/{first}/answers/{q['id']}",
+                    {"answer_text": "   \n  ", "checklist_state": []},
+                    token=token,
+                )
+            )
+        status_code, _ = asyncio.run(
+            _asgi_request("POST", f"/api/v1/interview/lessons/{first}/complete", token=token)
+        )
+        self.assertEqual(status_code, 400)
 
 
 if __name__ == "__main__":
