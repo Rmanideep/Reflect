@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Lock } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Reveal } from "@/components/Reveal";
+import { DEFAULT_PRICES, EVALUATION_FEATURES, FREE_EXCLUDED, FREE_INCLUDED, PRO_GROUPS } from "@/lib/plans";
 
 export function PricingSection({
   onOpenAuth,
@@ -19,9 +20,9 @@ export function PricingSection({
               Simple pricing. First evaluation is free.
             </h2>
             <p className="type-lede">
-              Practise every SSB psychology test free without limits. Pay only when
-              you want additional full cross-battery evaluations after your first
-              free report.
+              Practise every SSB test, interview and lecturette free. Go Pro for AI
+              analysis on everything you practise, or buy single full evaluations
+              after your free one.
             </p>
           </div>
         </Reveal>
@@ -40,22 +41,29 @@ export function PricingSection({
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-muted">
-                  Unlimited timed and untimed SSB practice across all 4 tests.
+                  Free practice across SSB tests, interview, and GTO.
                 </p>
 
                 <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
-                  {[
-                    "Fixed practice sets, matched to your gender",
-                    "Each set balanced like the real test",
-                    "Authentic SSB bell chimes & 15s page-turn gaps",
-                    "Timed & untimed practice modes",
-                  ].map((item) => (
+                  {FREE_INCLUDED.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check
                         className="mt-0.5 h-4 w-4 shrink-0 text-accent"
                         strokeWidth={2}
                       />
                       <span className="text-muted">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+                  Not included
+                </p>
+                <ul className="mt-3 space-y-2.5 text-sm">
+                  {FREE_EXCLUDED.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5 text-muted/70">
+                      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted/60" strokeWidth={2} />
+                      <span>{item}</span>
                     </li>
                   ))}
                 </ul>
@@ -90,27 +98,43 @@ export function PricingSection({
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="type-card text-ink">Pro</h3>
                   <div className="text-right">
-                    <span className="type-price text-ink">₹299</span>
-                    <p className="mt-1 text-xs tracking-tight text-muted">per month</p>
+                    <span className="type-price text-ink">₹{DEFAULT_PRICES.pro}</span>
+                    <p className="mt-1 text-xs tracking-tight text-muted">
+                      {DEFAULT_PRICES.proDays} days · one-time
+                    </p>
                   </div>
                 </div>
-                <p className="mt-2 text-sm text-muted">
-                  Every practice set marked the same way as the full evaluation.
-                </p>
+                <p className="mt-2 text-sm text-muted">AI analysis on everything you practise.</p>
 
-                <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
-                  {[
-                    "Unlimited practice set analysis",
-                    "Highlights, flags and how to improve",
-                    "OLQ recurrence and a dashboard per test",
-                    "3 full evaluations every month",
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
-                      <span className="text-muted">{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-6 rounded-2xl bg-accent/10 px-4 py-3 text-sm text-ink">
+                  <span className="font-semibold">{DEFAULT_PRICES.proEvaluations} full evaluations</span> every
+                  month, worth ₹{DEFAULT_PRICES.proEvaluations * DEFAULT_PRICES.evaluation}
+                </div>
+
+                <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+                  Everything in Practice, plus
+                </p>
+                <div className="mt-3 space-y-4">
+                  {PRO_GROUPS.map((group) => {
+                    const Icon = group.icon;
+                    return (
+                      <div key={group.title}>
+                        <p className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+                          <Icon className="h-4 w-4 text-accent" strokeWidth={1.85} />
+                          {group.title}
+                        </p>
+                        <ul className="mt-2 space-y-2 text-sm">
+                          {group.items.map((item) => (
+                            <li key={item} className="flex items-start gap-2.5">
+                              <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
+                              <span className="text-muted">{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="mt-8">
@@ -142,7 +166,7 @@ export function PricingSection({
                       1st Free
                     </span>
                     <p className="mt-1 text-xs tracking-tight text-white/70">
-                      then ₹149 / eval
+                      then ₹{DEFAULT_PRICES.evaluation} / eval
                     </p>
                   </div>
                 </div>
@@ -151,12 +175,7 @@ export function PricingSection({
                 </p>
 
                 <ul className="mt-6 space-y-3 border-t border-white/15 pt-6 text-sm">
-                  {[
-                    "Live handwritten PDF booklet OCR extraction",
-                    "Cross-test synthesis across TAT, WAT, SRT, SDT & PIQ",
-                    "15-OLQ spider profile & 4-factor breakdown",
-                    "Line-by-line Red / Amber / Green review + PDF report",
-                  ].map((item) => (
+                  {EVALUATION_FEATURES.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check
                         className="mt-0.5 h-4 w-4 shrink-0 text-accent-mist"
