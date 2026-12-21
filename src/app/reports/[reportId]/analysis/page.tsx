@@ -14,9 +14,13 @@ import {
   OFFICIAL_15_OLQS,
   OLQ_FACTORS,
   OLQ_SHORT,
+  TEST_CODES,
+  type TestCode,
+  answerDepth,
   countMarks,
   countOlqs,
   formatAttemptDate,
+  olqsByTest,
   testBreakdown,
 } from "@/lib/evaluation";
 
@@ -31,7 +35,108 @@ interface ReportDetail {
   model_provider: string | null;
   booklet_highlights?: HighlightLike[];
   contradictions?: string[];
+  skipped_flags?: Array<{ test_type: string }>;
+  duplicate_word_checks?: Array<{ word: string; is_consistent: boolean }>;
   created_at: string;
+}
+
+type Depth = ReturnType<typeof answerDepth>;
+type TestRow = ReturnType<typeof testBreakdown>[number];
+
+const TEST_TIPS: Record<TestCode, string> = {
+  TAT: "Give the hero a clear problem, the steps they take and how it ends.",
+  WAT: "Write a short sentence that shows a positive action or attitude, not a definition.",
+  SRT: "Say what you would do first, then how the situation is resolved.",
+  SDT: "Back each statement with something you have actually done.",
+};
+
+const FACTOR_TIPS: Record<string, string> = {
+  "Planning & Organising": "Show how you think it through: weigh options, then organise people and resources.",
+  "Social Adjustment": "Show teamwork, helping others and owning your duties.",
+  "Social Effectiveness": "Let your characters take the lead, decide quickly and bring others along.",
+  Dynamic: "Show persistence after setbacks and the courage to act when it is hard.",
+};
+
+interface Focus {
+  tone: "red" | "amber" | "green";
+  title: string;
+  detail: string;
+}
+
+function buildFocus(
+  report: ReportDetail,
+  current: Snapshot,
+  perTest: TestRow[],
+  depth: Depth,
+  byTest: Record<string, Record<TestCode, number>>,
+): Focus[] {
+  const items: Focus[] = [];
+
+  if (current.marks.red > 0) {
+    items.push({
+      tone: "red",
+      title: `Review your ${current.marks.red} flagged ${current.marks.red === 1 ? "answer" : "answers"}`,
+      detail: "These could leave a negative impression. The full report shows each one with what to change.",
+    });
+  }
+
+  const skipped = (report.skipped_flags ?? []).length;
+  if (skipped > 0) {
+    items.push({
+      tone: "red",
+      title: `Attempt every stimulus (${skipped} skipped)`,
+      detail: "Leaving answers blank, especially on difficult prompts, is noticed. Write something short rather than skip.",
+    });
+  }
+
+  const weakTest = perTest
+    .filter((t) => t.total >= 3)
+    .map((t) => ({ ...t, weak: (t.yellow + t.red) / t.total }))
+    .sort((a, b) => b.weak - a.weak)[0];
+  if (weakTest && weakTest.weak >= 0.4) {
+    items.push({
+      tone: "amber",
+      title: `Make your ${weakTest.code} answers more action-focused`,
+      detail: `${weakTest.yellow + weakTest.red} of ${weakTest.total} were neutral or flagged. ${TEST_TIPS[weakTest.code]}`,
+    });
+  }
+
+  const weakFactor = OLQ_FACTORS.map((f) => ({
+    ...f,
+    missing: f.olqs.filter((o) => current.olqs[o] === 0),
+  }))
+    .filter((f) => f.missing.length > 0)
+    .sort((a, b) => b.missing.length / b.olqs.length - a.missing.length / a.olqs.length)[0];
+  if (weakFactor) {
+    items.push({
+      tone: "amber",
+      title: `Bring out ${weakFactor.name.toLowerCase()} qualities`,
+      detail: `${weakFactor.missing.join(", ")} did not show. ${FACTOR_TIPS[weakFactor.name] ?? ""}`,
+    });
+  }
+
+  const narrow = OFFICIAL_15_OLQS.filter(
+    (o) => current.olqs[o] > 0 && TEST_CODES.filter((c) => byTest[o][c] > 0).length === 1,
+  ).sort((a, b) => current.olqs[b] - current.olqs[a])[0];
+  if (narrow) {
+    const only = TEST_CODES.find((c) => byTest[narrow][c] > 0);
+    items.push({
+      tone: "green",
+      title: `Carry ${narrow} beyond ${only}`,
+      detail: "Assessors trust a quality more when it shows up in several tests. Let it come through in your other answers too.",
+    });
+  }
+
+  const short = depth.find((d) => d.status === "short");
+  if (short) {
+    items.push({
+      tone: "amber",
+      title: `Write a little more in ${short.code}`,
+      detail: `Your answers average ${short.avg} words. Around ${short.guide.min}–${short.guide.max} words gives enough room to show action.`,
+    });
+  }
+
+  return items.slice(0, 4);
 }
 
 interface Snapshot {
@@ -107,6 +212,12 @@ export default function EvaluationAnalysisPage() {
   const current = useMemo(() => (report ? snapshot(report) : null), [report]);
   const before = useMemo(() => (previous ? snapshot(previous) : null), [previous]);
   const perTest = useMemo(() => testBreakdown(report?.booklet_highlights ?? []), [report]);
+  const depth = useMemo(() => answerDepth(report?.booklet_highlights ?? []), [report]);
+  const byTest = useMemo(() => olqsByTest(report?.booklet_highlights ?? []), [report]);
+  const focus = useMemo(
+    () => (report && current ? buildFocus(report, current, perTest, depth, byTest) : []),
+    [report, current, perTest, depth, byTest],
+  );
 
   async function handleDownload() {
     if (!report || downloading) return;
@@ -211,6 +322,8 @@ export default function EvaluationAnalysisPage() {
               <KeyQualities olqs={current.olqs} />
             </section>
 
+            {focus.length > 0 && <NextFocus items={focus} />}
+
             {/* Answer mix */}
             <section className="grid grid-cols-1 gap-6 md:grid-cols-5">
               <div className="glass rounded-[1.75rem] p-6 md:col-span-2">
@@ -294,6 +407,15 @@ export default function EvaluationAnalysisPage() {
                 </div>
               </div>
             </section>
+
+            <QualitiesAcrossTests byTest={byTest} perTest={perTest} />
+
+            <DepthAndCompletion
+              depth={depth}
+              total={current.total}
+              skipped={(report.skipped_flags ?? []).length}
+              repeats={report.duplicate_word_checks ?? []}
+            />
 
             {before && <Comparison now={current} before={before} />}
 
@@ -497,6 +619,211 @@ function Radar({ olqs }: { olqs: Record<string, number> }) {
         );
       })}
     </svg>
+  );
+}
+
+const FOCUS_TONES: Record<Focus["tone"], { dot: string; ring: string }> = {
+  red: { dot: "bg-red-600", ring: "border-hairline border-l-red-600" },
+  amber: { dot: "bg-amber-400", ring: "border-hairline border-l-amber-400" },
+  green: { dot: "bg-accent", ring: "border-hairline border-l-accent" },
+};
+
+function NextFocus({ items }: { items: Focus[] }) {
+  return (
+    <section className="glass rounded-[1.75rem] p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-serif text-xl font-normal text-ink">Your next focus</h2>
+        <p className="text-xs text-muted">Most important first</p>
+      </div>
+      <ol className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+        {items.map((f, i) => (
+          <li key={f.title} className={`flex gap-3 rounded-2xl border border-l-4 bg-white/60 p-4 ${FOCUS_TONES[f.tone].ring}`}>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white font-mono text-xs font-semibold text-ink shadow-sm">
+              {i + 1}
+            </span>
+            <div>
+              <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <span className={`h-2 w-2 shrink-0 rounded-full ${FOCUS_TONES[f.tone].dot}`} />
+                {f.title}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">{f.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function QualitiesAcrossTests({
+  byTest,
+  perTest,
+}: {
+  byTest: Record<string, Record<TestCode, number>>;
+  perTest: TestRow[];
+}) {
+  const tests = TEST_CODES.filter((c) => perTest.find((t) => t.code === c)?.total);
+  const max = Math.max(1, ...OFFICIAL_15_OLQS.flatMap((o) => tests.map((c) => byTest[o][c])));
+  const spread = (o: string) => tests.filter((c) => byTest[o][c] > 0).length;
+  const consistent = OFFICIAL_15_OLQS.filter((o) => spread(o) >= 2).length;
+
+  return (
+    <section className="glass rounded-[1.75rem] p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-serif text-xl font-normal text-ink">Qualities across tests</h2>
+        <p className="text-xs text-muted">Strong answers per quality in each test</p>
+      </div>
+      <p className="mt-2 max-w-2xl text-sm text-muted">
+        <span className="font-semibold text-ink">{consistent} of 15</span> qualities showed up in two or more
+        tests. Assessors look for the same quality coming through in different tests.
+      </p>
+
+      <div className="mt-5 overflow-x-auto">
+        <table className="w-full min-w-[520px] border-separate border-spacing-1 text-xs">
+          <thead>
+            <tr>
+              <th className="text-left font-medium text-muted">Quality</th>
+              {tests.map((c) => (
+                <th key={c} className="w-16 font-semibold text-ink">
+                  {c}
+                </th>
+              ))}
+              <th className="w-20 font-medium text-muted">Tests</th>
+            </tr>
+          </thead>
+          <tbody>
+            {OFFICIAL_15_OLQS.map((o) => {
+              const s = spread(o);
+              return (
+                <tr key={o}>
+                  <td className={`py-0.5 pr-2 ${s > 0 ? "text-ink" : "text-muted"}`}>{o}</td>
+                  {tests.map((c) => {
+                    const n = byTest[o][c];
+                    const alpha = n > 0 ? 0.15 + 0.85 * (n / max) : 0;
+                    return (
+                      <td
+                        key={c}
+                        title={`${o} in ${c}: ${n}`}
+                        className={`h-7 rounded-md text-center font-mono ${
+                          n === 0 ? "bg-hairline/50 text-transparent" : alpha > 0.55 ? "text-white" : "text-ink"
+                        }`}
+                        style={n > 0 ? { backgroundColor: `rgba(48,82,53,${alpha.toFixed(2)})` } : undefined}
+                      >
+                        {n}
+                      </td>
+                    );
+                  })}
+                  <td className="text-center">
+                    <span
+                      className={`inline-block rounded-full px-2 py-0.5 font-medium ${
+                        s >= 2 ? "bg-accent/10 text-accent" : s === 1 ? "bg-amber-50 text-amber-700" : "text-muted"
+                      }`}
+                    >
+                      {s === 0 ? "—" : `${s} of ${tests.length}`}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function DepthAndCompletion({
+  depth,
+  total,
+  skipped,
+  repeats,
+}: {
+  depth: Depth;
+  total: number;
+  skipped: number;
+  repeats: Array<{ word: string; is_consistent: boolean }>;
+}) {
+  const rows = depth.filter((d) => d.answers > 0);
+  const blank = depth.reduce((a, d) => a + d.blank, 0);
+  const consistentRepeats = repeats.filter((r) => r.is_consistent).length;
+  const statusText = { ok: "In range", short: "A bit short", long: "On the long side", none: "No answers" } as const;
+  const statusTone = { ok: "text-accent", short: "text-amber-700", long: "text-amber-700", none: "text-muted" } as const;
+
+  return (
+    <section className="grid grid-cols-1 gap-6 md:grid-cols-5">
+      <div className="glass rounded-[1.75rem] p-6 md:col-span-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-serif text-xl font-normal text-ink">Answer depth</h2>
+          <p className="flex items-center gap-1.5 text-xs text-muted">
+            <span className="h-2 w-4 rounded-sm bg-accent/15" /> Suggested range
+          </p>
+        </div>
+        <ul className="mt-5 space-y-4">
+          {rows.map((d) => {
+            const scale = d.guide.max * 1.6;
+            const pos = (n: number) => `${Math.min(100, (n / scale) * 100)}%`;
+            return (
+              <li key={d.code}>
+                <div className="flex items-baseline justify-between text-xs">
+                  <span className="font-semibold text-ink">
+                    {d.code} <span className="font-normal text-muted">· avg {d.avg} words</span>
+                  </span>
+                  <span className={`font-medium ${statusTone[d.status]}`}>{statusText[d.status]}</span>
+                </div>
+                <div className="relative mt-1.5 h-2.5 w-full rounded-full bg-hairline">
+                  <div
+                    className="absolute inset-y-0 rounded-full bg-accent/15"
+                    style={{ left: pos(d.guide.min), width: `calc(${pos(d.guide.max)} - ${pos(d.guide.min)})` }}
+                  />
+                  <div
+                    className={`absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow ${
+                      d.status === "ok" ? "bg-accent" : "bg-amber-400"
+                    }`}
+                    style={{ left: pos(d.avg) }}
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-muted">
+                  Suggested {d.guide.min}–{d.guide.max} words
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div className="glass rounded-[1.75rem] p-6 md:col-span-2">
+        <h2 className="font-serif text-xl font-normal text-ink">Completion</h2>
+        <dl className="mt-5 space-y-4 text-sm">
+          <div className="flex items-baseline justify-between">
+            <dt className="text-muted">Answers written</dt>
+            <dd className="font-mono font-semibold text-ink">{total - blank}</dd>
+          </div>
+          <div className="flex items-baseline justify-between">
+            <dt className="text-muted">Skipped or blank</dt>
+            <dd className={`font-mono font-semibold ${skipped + blank > 0 ? "text-red-700" : "text-accent"}`}>
+              {skipped + blank}
+            </dd>
+          </div>
+          {repeats.length > 0 && (
+            <div className="flex items-baseline justify-between">
+              <dt className="text-muted">Repeated WAT words answered consistently</dt>
+              <dd
+                className={`font-mono font-semibold ${
+                  consistentRepeats === repeats.length ? "text-accent" : "text-amber-700"
+                }`}
+              >
+                {consistentRepeats}/{repeats.length}
+              </dd>
+            </div>
+          )}
+        </dl>
+        <p className="mt-5 text-xs leading-relaxed text-muted">
+          {skipped + blank === 0
+            ? "You attempted every prompt. Keep that habit under time pressure."
+            : "Try to write something for every prompt, even a short line."}
+        </p>
+      </div>
+    </section>
   );
 }
 

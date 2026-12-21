@@ -9,6 +9,7 @@ export interface HighlightLike {
   test_type: string;
   color: AnswerColor;
   potential_olqs?: string[];
+  response_text?: string | null;
 }
 
 export const OFFICIAL_15_OLQS = [
@@ -107,6 +108,45 @@ export function testBreakdown(items: HighlightLike[]) {
   return TEST_CODES.map((code) => {
     const forTest = filterByTest(items, code);
     return { code, total: forTest.length, ...countMarks(forTest) };
+  });
+}
+
+/** Strong answers per OLQ, split by test. */
+export function olqsByTest(items: HighlightLike[]): Record<string, Record<TestCode, number>> {
+  return Object.fromEntries(
+    OFFICIAL_15_OLQS.map((olq) => [
+      olq,
+      Object.fromEntries(TEST_CODES.map((code) => [code, countOlqs(filterByTest(items, code))[olq]])),
+    ]),
+  ) as Record<string, Record<TestCode, number>>;
+}
+
+/** Rough word-count guide per answer; a coaching aid, not an SSB rule. */
+export const WORD_GUIDE: Record<TestCode, { min: number; max: number }> = {
+  TAT: { min: 50, max: 100 },
+  WAT: { min: 5, max: 10 },
+  SRT: { min: 10, max: 25 },
+  SDT: { min: 30, max: 80 },
+};
+
+export function countWords(text: string | null | undefined): number {
+  return (text ?? "").trim().split(/\s+/).filter(Boolean).length;
+}
+
+export function answerDepth(items: HighlightLike[]) {
+  return TEST_CODES.map((code) => {
+    const words = filterByTest(items, code).map((h) => countWords(h.response_text));
+    const written = words.filter((w) => w > 0);
+    const avg = written.length ? Math.round(written.reduce((a, b) => a + b, 0) / written.length) : 0;
+    const guide = WORD_GUIDE[code];
+    return {
+      code,
+      answers: words.length,
+      blank: words.length - written.length,
+      avg,
+      guide,
+      status: written.length === 0 ? "none" : avg < guide.min ? "short" : avg > guide.max ? "long" : "ok",
+    } as const;
   });
 }
 
