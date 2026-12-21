@@ -376,10 +376,13 @@ export default function ReportDetailPage() {
         <div className="animate-fade-up">
           <Link
             href="/reports"
-            className="inline-flex items-center gap-2 text-xs font-medium text-muted transition-colors hover:text-ink"
+            className="group inline-flex items-center gap-2 rounded-full border border-hairline bg-white/70 py-2 pr-4 pl-3 text-xs font-medium text-ink shadow-sm transition-colors hover:border-accent hover:text-accent print:hidden"
           >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Back to Reports
+            <ArrowLeft
+              className="h-3.5 w-3.5 transition-transform duration-150 group-hover:-translate-x-0.5"
+              strokeWidth={2}
+            />
+            Back to reports
           </Link>
 
           {loading ? (
