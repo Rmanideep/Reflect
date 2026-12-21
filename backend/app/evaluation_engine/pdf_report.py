@@ -384,17 +384,6 @@ class _PdfBuilder:
                 ink_bg, _badge, _label = HIGHLIGHT_INK.get(color_key, HIGHLIGHT_INK["yellow"])
                 self.draw_highlighted_content(sentence, ink_bg=ink_bg, fontsize=9.2)
 
-    def draw_response_with_marker(
-        self,
-        full_response: str,
-        quoted_text: str,
-        ink_bg: tuple[float, float, float],
-        badge_col: tuple[float, float, float],
-    ) -> None:
-        """Highlight the entire candidate response with Green / Yellow / Red marker ink."""
-        full_clean = (full_response or "[Skipped]").strip()
-        self.draw_highlighted_content(full_clean, ink_bg=ink_bg, fontsize=9.5)
-
     def draw_olq_spider_chart(self, recurring_olqs: list[dict[str, Any]]) -> None:
         """Draw a large, cleanly aligned 15-axis Spider/Radar chart of Strong OLQ exhibitions."""
         chart_h = 335.0

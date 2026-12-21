@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, Download, FileText, Minus } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ZoomControl, useReportZoom } from "@/components/ZoomControl";
-import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
+import { ApiError, apiFetch, downloadPdf } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   ANSWER_MARKS,
@@ -223,19 +223,12 @@ export default function EvaluationAnalysisPage() {
     if (!report || downloading) return;
     setDownloading(true);
     try {
-      const token = getStoredToken();
-      const res = await fetch(`${API_BASE}/api/v1/reports/${report.report_id}/pdf`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      if (!res.ok) return;
-      const url = URL.createObjectURL(await res.blob());
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `reflect_ssb_report_${report.report_id.slice(0, 8)}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      await downloadPdf(
+        `/api/v1/reports/${report.report_id}/pdf`,
+        `reflect_ssb_report_${report.report_id.slice(0, 8)}.pdf`,
+      );
+    } catch {
+      // Download failures leave the page as is; the button resets below.
     } finally {
       setDownloading(false);
     }

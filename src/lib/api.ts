@@ -88,3 +88,33 @@ export async function apiFetch<T>(
 
   return data as T;
 }
+
+/**
+ * Downloads an authenticated PDF. Without `filename`, the server's
+ * Content-Disposition name is used.
+ */
+export async function downloadPdf(
+  path: string,
+  filename?: string,
+  failureLabel = "Download failed",
+): Promise<void> {
+  const token = getStoredToken();
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const detail = typeof body?.detail === "string" ? body.detail : `${failureLabel} (${response.status})`;
+    throw new ApiError(detail, response.status);
+  }
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const name = filename || /filename="([^"]+)"/.exec(disposition)?.[1] || "reflect.pdf";
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

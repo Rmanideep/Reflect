@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api";
 
-export type BatteryProgressPayload = {
+type BatteryProgressPayload = {
   timed: boolean;
   entries: Record<string, string>;
   active_route: string | null;
@@ -9,7 +9,7 @@ export type BatteryProgressPayload = {
 
 const EVAL_KEY_PREFIX = "reflect_";
 
-export function collectEvaluationStorageEntries(): Record<string, string> {
+function collectEvaluationStorageEntries(): Record<string, string> {
   if (typeof window === "undefined") return {};
   const entries: Record<string, string> = {};
   for (let i = 0; i < window.localStorage.length; i += 1) {

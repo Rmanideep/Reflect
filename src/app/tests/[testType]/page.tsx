@@ -6,7 +6,6 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Clock, Printer, Upload, Volume2, X } from "lucide-react";
 import { DashboardNav } from "@/components/DashboardNav";
 import { EditableAnswerBooklet } from "@/components/EditableAnswerBooklet";
-import { Logo } from "@/components/Logo";
 import { PracticeReview } from "@/components/PracticeReview";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
@@ -274,7 +273,6 @@ export default function TestRunnerPage() {
   const [ocrSessionIds, setOcrSessionIds] = useState<string[]>([]);
   const [ocrTexts, setOcrTexts] = useState<Partial<Record<ValidTest, string>>>({});
   const [ocrEngines, setOcrEngines] = useState<Partial<Record<ValidTest, string>>>({});
-  const [ocrLoading, setOcrLoading] = useState<Partial<Record<ValidTest, boolean>>>({});
   const [bookletResponses, setBookletResponses] = useState<
     Record<ValidTest, Record<number, string>>
   >({ TAT: {}, WAT: {}, SRT: {}, SDT: {} });
@@ -1247,61 +1245,8 @@ export default function TestRunnerPage() {
   const isLastItem = session ? currentIndex >= session.items.length - 1 : false;
 
   // ---------------------------------------------------------------------------
-  // POST-SDT OCR ENGINE & FINAL EVALUATION TRIGGER
+  // POST-SDT BOOKLET UPLOAD & FINAL EVALUATION TRIGGER
   // ---------------------------------------------------------------------------
-  async function handleOcrUpload(targetTest: ValidTest, file: File) {
-    setOcrLoading((prev) => ({ ...prev, [targetTest]: true }));
-    setError(null);
-    try {
-      const token = getStoredToken();
-      if (!token) {
-        throw new Error(
-          "Authentication required: please sign in again so your session token is attached.",
-        );
-      }
-      const form = new FormData();
-      form.append("file", file);
-      form.append("test_type", targetTest);
-      const res = await fetch(`${API_BASE}/api/v1/ocr/extract`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: form,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.detail || "OCR extraction failed.");
-      }
-      const data = (await res.json()) as { extracted_text: string; engine: string };
-      setOcrTexts((prev) => {
-        const nextTexts = {
-          ...prev,
-          [targetTest]: prev[targetTest]
-            ? `${prev[targetTest]}\n\n${data.extracted_text}`
-            : data.extracted_text,
-        };
-        setOcrEngines((prevEng) => {
-          const nextEng = { ...prevEng, [targetTest]: data.engine };
-          if (typeof window !== "undefined") {
-            window.localStorage.setItem(
-              "reflect_eval_ocr_state",
-              JSON.stringify({
-                ocrSessionIds,
-                ocrTexts: nextTexts,
-                ocrEngines: nextEng,
-              }),
-            );
-          }
-          return nextEng;
-        });
-        return nextTexts;
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "OCR extraction failed.");
-    } finally {
-      setOcrLoading((prev) => ({ ...prev, [targetTest]: false }));
-    }
-  }
-
   async function handleFullBookletPdfUpload(file: File) {
     setBookletUploading(true);
     setError(null);

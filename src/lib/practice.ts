@@ -1,4 +1,4 @@
-import { API_BASE, ApiError, getStoredToken } from "@/lib/api";
+import { downloadPdf } from "@/lib/api";
 
 export type HighlightColor = "green" | "yellow" | "red";
 
@@ -117,25 +117,6 @@ export const COLOR_STYLES: Record<HighlightColor, { mark: string; dot: string; l
   red: { mark: "bg-[#f6cccc]", dot: "bg-red-600", label: "Needs work" },
 };
 
-export async function downloadPracticePdf(analysisId: string): Promise<void> {
-  const token = getStoredToken();
-  const response = await fetch(`${API_BASE}/api/v1/practice/analyses/${analysisId}/pdf`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  if (!response.ok) {
-    let detail = `Download failed (${response.status})`;
-    try {
-      const data = await response.json();
-      if (typeof data?.detail === "string") detail = data.detail;
-    } catch {}
-    throw new ApiError(detail, response.status);
-  }
-  const disposition = response.headers.get("Content-Disposition") || "";
-  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] || "reflect_practice.pdf";
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
+export function downloadPracticePdf(analysisId: string): Promise<void> {
+  return downloadPdf(`/api/v1/practice/analyses/${analysisId}/pdf`);
 }

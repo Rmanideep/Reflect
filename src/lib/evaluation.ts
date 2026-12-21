@@ -70,7 +70,7 @@ export const ANSWER_MARKS = [
   { key: "red", label: "Flagged", dot: "bg-red-600", text: "text-red-700", hex: "#dc2626" },
 ] as const;
 
-export function formatOlq(olq: string): string {
+function formatOlq(olq: string): string {
   if (!olq.includes("_")) return olq;
   return olq
     .split("_")
@@ -122,14 +122,14 @@ export function olqsByTest(items: HighlightLike[]): Record<string, Record<TestCo
 }
 
 /** Rough word-count guide per answer; a coaching aid, not an SSB rule. */
-export const WORD_GUIDE: Record<TestCode, { min: number; max: number }> = {
+const WORD_GUIDE: Record<TestCode, { min: number; max: number }> = {
   TAT: { min: 50, max: 100 },
   WAT: { min: 5, max: 10 },
   SRT: { min: 10, max: 25 },
   SDT: { min: 30, max: 80 },
 };
 
-export function countWords(text: string | null | undefined): number {
+function countWords(text: string | null | undefined): number {
   return (text ?? "").trim().split(/\s+/).filter(Boolean).length;
 }
 

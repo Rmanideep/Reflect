@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { ZoomControl, useReportZoom } from "@/components/ZoomControl";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE, ApiError, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch, downloadPdf, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface StoredEvidence {
@@ -294,7 +294,6 @@ export default function ReportDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [sectionFilter, setSectionFilter] = useState<BookletSectionFilter>("ALL");
   const [colorFilter, setColorFilter] = useState<BookletColorFilter>("ALL");
-  const [showAllSkipped, setShowAllSkipped] = useState(false);
   const zoomState = useReportZoom();
   const zoom = zoomState.zoom;
 
@@ -303,23 +302,11 @@ export default function ReportDetailPage() {
     setDownloadingPdf(true);
     setError(null);
     try {
-      const token = getStoredToken();
-      const res = await fetch(`${API_BASE}/api/v1/reports/${report.report_id}/pdf`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.detail || `Failed to download PDF (${res.status})`);
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `reflect_ssb_report_${report.report_id.slice(0, 8)}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      await downloadPdf(
+        `/api/v1/reports/${report.report_id}/pdf`,
+        `reflect_ssb_report_${report.report_id.slice(0, 8)}.pdf`,
+        "Failed to download PDF",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to download report PDF.");
     } finally {

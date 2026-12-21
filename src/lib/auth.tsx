@@ -44,7 +44,7 @@ function extractGooglePicture(credential: string): string | null {
   }
 }
 
-export interface AuthResponse {
+interface AuthResponse {
   access_token: string;
   token_type: string;
   user: AuthUser;
