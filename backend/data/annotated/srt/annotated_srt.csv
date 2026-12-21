@@ -1,901 +1,301 @@
-situation,category,set_label
-"While traveling by train, he went to the toilet. On returning, he found his briefcase missing. He...",,
-He missed his connecting train and had no money left. He...,,
-"During a bus journey, a co-passenger suddenly fell unconscious. He...",,
-The train he was traveling in got stuck due to a track breakdown in an isolated area. He...,,
-"While driving on a highway, his car tire burst. He...",,
-He saw two people fighting aggressively inside a crowded compartment. He...,,
-"While walking alone at night, he encountered an injured stray dog. He...",,
-He lost his ticket and luggage check token on a long-distance journey. He...,,
-"The flight he needed to catch was delayed, threatening to ruin an important meeting. He...",,
-"In a crowded market, his pocket was picked. He...",,
-He saw a major road accident on his way to an interview. He...,,
-His neighbor's house caught fire in the middle of the night. He...,,
-"While swimming with friends, one of them started drowning. He...",,
-An epidemic broke out in his village due to poor hygiene conditions. He...,,
-"A gas cylinder leaked in his kitchen, creating a panic situation. He...",,
-He found a child crying alone in a crowded shopping mall. He...,,
-"Heavy rains caused waterlogging, trapping people in his locality. He...",,
-An elderly person collapsed on the footpath due to a heart attack. He...,,
-He noticed short-circuit sparks coming from the main electrical board in his office. He...,,
-"While trekking in a jungle, his partner got bitten by a snake. He...",,
-He was running late for an important entrance exam due to heavy traffic. He...,,
-"During an important examination, he realized his pen/calculator stopped working. He...",,
-He received conflicting orders from two of his superior officers. He...,,
-His colleague was unfairly blamed for a major office mistake. He...,,
-"He was appointed captain of a team, but other players revolted against his selection. He...",,
-He failed an examination he had worked very hard for. He...,,
-His team members were not cooperating to finish an assignment on time. He...,,
-He was given a massive project with an unusually short deadline. He...,,
-His boss publicly criticized him for a delay caused by someone else. He...,,
-He found a major data error in a report just before presenting it to the management. He...,,
-His friend was severely upset due to a recent personal breakup. He...,,
-"His neighbor played loud music late at night, disturbing everyone. He...",,
-He witnessed a person being publicly harassed on the street. He...,,
-A close friend asked him for financial help that he could barely afford. He...,,
-He had a heated argument with his best friend over a minor issue. He...,,
-He noticed a group of boys ragging juniors in college. He...,,
-His relative fell seriously ill during a family function. He...,,
-He saw someone littering heavily in a clean public park. He...,,
-His younger sibling was showing a drastic drop in academic performance. He...,,
-He accidentally broke a valuable showpiece at a friend's house. He...,,
-He found a lost wallet filled with cash and ID cards on the street. He...,,
-A shopkeeper mistakenly returned him extra change of a large amount. He...,,
-His friend offered him answers during a competitive exam. He...,,
-He was offered a bribe to clear a pending file or work. He...,,
-He realized he made a grave error in a financial transaction at work. He...,,
-"He promised to help a friend, but an emergency of his own cropped up. He...",,
-He found confidential documents left unattended on a desk. He...,,
-He caught a junior employee stealing stationery from the office. He...,,
-He accidentally damaged a parked car while reversing and no one saw him. He...,,
-He was asked to lie by his senior to save a colleague. He...,,
-He felt overwhelmed by continuous failures and mounting pressure. He...,,
-He caught a viral infection right before a crucial sports tournament. He...,,
-He was left alone at home for a week and had to manage everything himself. He...,,
-He lost his smartphone containing important data and contacts. He...,,
-Power failure disrupted his important work late at night ahead of a presentation. He...,,
-He suffered a major sports injury just months before selection trials. He...,,
-He faced severe financial constraints during his graduation. He...,,
-He was trapped in a dark elevator that stopped working suddenly. He...,,
-He had to handle a hostile and angry customer all by himself. He...,,
-He felt depressed due to sudden isolation in a new city. He...,,
-"The leader of his trekking group fell sick, and leadership was passed to him. He...",,
-His team lost an inter-college championship match due to poor coordination. He...,,
-"Two members of his team started quarreling mid-task, halting progress. He...",,
-He had to motivate a demotivated team trailing in a competition. He...,,
-"Resources were scarce, but his team had to complete a community project. He...",,
-"A junior refused to follow instructions, citing personal reasons. He...",,
-His team was assigned a task outside their core domain of expertise. He...,,
-"During a group task, everyone started shouting, and no consensus was reached. He...",,
-He had to choose between personal comfort and completing a team responsibility. He...,,
-"A junior outperformed expectations, and seniors tried to take credit. He...",,
-He saw a stray fire hazard near a garbage dump. He...,,
-A stray dog chased him while he was out for a morning run. He...,,
-He forgot his house keys inside and locked the door behind him. He...,,
-The water supply in his apartment complex failed abruptly on a hot summer day. He...,,
-He spilled coffee on his only formal shirt minutes before an interview. He...,,
-He noticed a leakage in the public water pipeline on his street. He...,,
-He missed the last bus home and was stranded miles away. He...,,
-His bicycle chain broke midway through his commute. He...,,
-He received news of an unexpected guest arriving within an hour. He...,,
-He found stray cattle blocking heavy traffic on a busy road. He...,,
-"While walking in a park, a heavy tree branch started cracking right above him. He...",,
-He noticed smoke coming from a nearby electronic shop after closing hours. He...,,
-A child was choking on food at a family dinner gathering. He...,,
-He received an urgent call saying his house was locked down due to sudden civil disturbances. He...,,
-He was offered two good job offers simultaneously with different perks. He...,,
-"While crossing a river on a boat, a leak developed in the hull. He...",,
-A person fell onto the railway tracks as a train approached. He...,,
-He saw a wallet fall from a pocket of a person rushing ahead of him. He...,,
-He found an unattended bag in a crowded railway station waiting room. He...,,
-He noticed a vehicle slipping backward down a steep hill. He...,,
-He saw an old person struggling to cross a heavy traffic intersection. He...,,
-He decided to do something constructive for underprivileged kids in his area. He...,,
-The local community park was ruined and filled with garbage. He...,,
-He noticed people wasting tons of water during a drought warning. He...,,
-An uneducated worker was being cheated of his wages by a contractor. He...,,
-He wanted to raise awareness against drug abuse in his neighborhood. He...,,
-He saw stray animals dying of hunger during harsh winters. He...,,
-A local blood donation camp faced a severe shortage of donors. He...,,
-He observed children skipping school to work at roadside dhabas. He...,,
-He wanted to guide younger students of his locality for defense careers. He...,,
-While traveling by train he went to toilet. On his return to his seat he found his briefcase missing. He..,,
-He received conflicting orders from his two superior officers. He..,,
-He was appointed captain of basketball team but other players revolted against his appointment. He..,,
-An epidemic spread in the village due to poor hygiene conditions. He..,,
-While he discussed his viewpoints others did not listen to him carefully. He..,,
-He noticed a car moving with high speed running over a child on the road. He..,,
-A fellow passenger fell from a running train. He..,,
-"His parents wanted him to marry a wealthy and less educated girl, but he had already found a suitable educated girl for himself. He..",,
-He made a silly mistake and his friend pointed it out. He..,,
-He heard his neighbor screaming ‘thief – thief’ at mid night. He..,,
-A fellow passenger in the train objected to his smoking being an offence in public place. He..,,
-He reached home from office and saw his house on fire. He..,,
-He was going to Delhi for an interview but realized after one hour that he has boarded a wrong train. He..,,
-While he was going up in a lift the electric power supply failed. He..,,
-While he was hosting a dinner to his friends in a hotel he realized that he has forgotten his wallet at home. He..,,
-His friends came to borrow the book from which he was preparing for next morning paper. He..,,
-He was appointed to supervise evening games in the college but he was staying far away. He..,,
-He proposed to invite a political leader to preside over the annual day celebration but others were against it. He..,,
-He had undergone a major surgical operation but there was no one to look after. He..,,
-His parents were insisting on his early marriage but he wanted to take up a job first. He..,,
-He realized that his seniors were giving step-motherly treatment to him. He..,,
-Hearing an unusual sound at night he woke up and found a thief jumping out of his window. He..,,
-He was going to attend SSB interview. On reaching the Railway Station he noticed that his suitcase has been stolen with his original certificates needed at SSB. He..,,
-"While he was traveling on his scooter, someone at gunpoint demanded his purse. He..",,
-He went to college but rowdy students told him to boycott the class. He..,,
-His father had a dispute with his uncle on landed property. He..,,
-"He wanted to borrow money for his sister’s marriage. The relative who assured him, declined to lend him at the time of marriage. He..",,
-He was going on a bicycle in thick jungle. It was already dark and his destination was 10 Km away. His cycle got punctured. He..,,
-He went to buy a ticket to travel by rail. On getting the ticket he found that his purse was missing. He..,,
-"While he was in a jungle in Nagaland, he saw six Nagas with lathis rushing to him. He..",,
-He was appointed Langar Commander. The dal has often been having stones which was complained by the dining members. He..,,
-He didn’t do well in written test of SCO Commission. His friends advised him not to venture in future. He..,,
-He was traveling in a train on reserved seat. A fellow passenger claimed to have the same seat on his reservation ticket. He.. 2,,
-He won a lottery of rupees one lakh. He..,,
-His two school going children frequently missed the classes. He..,,
-He was going to the market and he noticed a car and a tonga collide with each other. He..,,
-He was asked to organize a picnic to a nearby historical place. He..,,
-"On returning to his barrack from the firing range, he found that his friend had brought 20 rounds of 7.62 mm SLR. He..",,
-A helicopter crashed in the vicinity of his unit lines. He..,,
-He saw a rifle disc lying in the football field of his company. He..,,
-A speeding motor truck ran over a man as he happened to pass by. He..,,
-He was on a boat and he noticed mid stream water entering in the boat. He..,,
-He & his sister were passing through a thick forest on a scooter. The scooter had stopped at gunpoint for ransom. He..,,
-He was called upon to organize a variety entertainment show in aid of Jawans’ welfare in his unit. He..,,
-Due to financial difficulties his father couldn’t support him for further studies after he passed his metric examination. He..,,
-Demand of a loan from his close relative was urgent whereas he needed the same money for his son’s hostel admission. He..,,
-He entered the bathroom and notices a black cobra hanging from the ceiling of the roof. He..,,
-Recently his younger brother had become arrogant. So He..,,
-While he was watching cinema he suddenly noticed smoke coming out of cinema hall. The viewers started running causing stampede. He..,,
-His father had borrowed some money for his higher studies which he could not pay back. So He..,,
-While passing through a mountainous track he was challenged by two persons with weapons in their hands. He..,,
-"He had to appear in an exam. On reaching the city, he noticed that curfew had been clamped. He..",,
-He was captain of basketball team and his team was about to loose in the final. He..,,
-"After marriage, his in-laws forced him to leave the job. He..",,
-His parents often irritated him with their orthodox ideas about the role of women in a society. He..,,
-"At the time of interview, he found that his certificates were missing. He..",,
-When he observed that his friend was having some suspicion on him. He..,,
-He had already decided to vote for a particular candidate whereas his friends wanted his commitment for the other candidate. He..,,
-His colleagues advised him to be tactful with his boss. He..,,
-He happened to be present at a bus stop when a child who was with his mother was hit by a speeding motorbike and was injured seriously. He..,,
-Exams were coming near and he fell seriously ill. He..,,
-He worked too hard in his family but also wanted to study further. He..,,
-"On a ship during his duty, he saw fumes and smoke coming out of a cabin. He..",,
-He was a prefect in his hostel. He noticed two of his friends French bunking. He..,,
-He was forced to join the Railways but he was really not interested. He..,,
-He saw a truck hit a cyclist on highway. He..,,
-All his family members were ill and his father was out of town. There was no money in the home. He..,,
-He didn’t find a subject interesting to study so He..,,
-He returned late in night from NCC camp. His step mother didn’t let him in. He..,,
-His captain was injured before a crucial match and He was asked to lead the team. He..,,
-He was traveling in train and he lost his money. He..,,
-They decided to give a treat to their retiring professor. He wanted to give a dinner party whiles his friends wanted just a tea party. He..,,
-"In his train compartment, two gunmen forced passengers to give their belongings. He..",,
-The leader of his trekking team decided to take a longer route when time was running out. He..,,
-He was a student of final year and his father expired. Uncle threw him out of the house. He.. 3,,
-His friends’ were having heated arguments over a point. He..,,
-He was driving at high speed. And suddenly some person was ran over by his car and died. He..,,
-He was new in town & didn’t know the local language. He..,,
-His money was lost and he was new in the town. He..,,
-He was forced to vote for a candidate not of his choice. He..,,
-His father and uncle quarreled over his intended inter caste marriage. He..,,
-His professor asked him to arrange for a picnic. He..,,
-He & his friends were traveling from a speedy train when his friend looked out of window & got hit by a pole. He..,,
-He was going to market with his sister and some boys started doing mischief with her. He..,,
-"His captain was injured before a crucial match, he was asked to lead the team. He..",,
-He was on his way to home and suddenly it started raining heavily. He..,,
-He was an officer posted at the border & suddenly shelling started from the other side. He..,,
-He was at unknown city and lost his purse. And was in dire Need of Money. He..,,
-His brother wanted to get admission in a medical college but his marks fell short by 1 % for admission. He..,,
-He had to go to a city with cash for work but the way was dangerous due t presence of dacoits. He..,,
-He was traveling by a train & suddenly a person snatched purse from a lady & jumped out of the train. He..,,
-He was going to sign a contract. Suddenly he got news that one of his friend who had helped him once met with an accident and was in ICU. He..,,
-He had boarded a wrong train and came to know only when he was asked to pay money to TT. He..,,
-He saw his girlfriend walking with another person on his way. He..,,
-He was on his way to railway station to catch a train. Suddenly a person was thrown out of a speedy car. He..,,
-He was driving the bike without helmet and the traffic Police caught him. He..,,
-He was asked to organize the farewell party. He..,,
-He was ironing his clothes when suddenly he received an electric shock and he noticed the wire burning. He..,,
-He was in charge of wireless board in a sailing ship which lost its communication with the coast. He..,,
-In a discussion with his colleagues. He found himself losing ground. He..,,
-He was to appear for an exam and all of a sudden the curfew was imposed in that area. He..,,
-He went for the picnic with his friends and on the way he had hot arguments with them. He..,,
-"There was a person who sold smuggled goods. He too, like many others, had purchased a wristwatch from him. But it didn't work. He..",,
-"Just two days before the semi-finals of the bridge tournament, his partner was called by his parents and had to go out of station for an urgent work. He..",,
-He was rather young when his father was killed in the war and later mother kidnapped by the rival group. He had no other relative. He..,,
-"He was on the way to his home, suddenly his bicycle got punctured. He..",,
-He urgently needed some money. He..,,
-During exams his teacher threatened him to fail in examination. He..,,
-He was getting late in reaching meeting. He..,,
-He found his hostel roommate not very friendly with him. He..,,
-His mother was seriously ill and his boss didn’t grant him leave. He..,,
-"He was trying long jump, in college sports day, and injured his ankle. He..",,
-He was to marry a rich girl chosen by his father but he did not like her. He..,,
-His saw his Best friend copying from book in examination hall. He..,,
-"During a trekking trip, he was left alone in the jungle. He..",,
-"He was weak in studies, and knew that he could not do well in his education. He..",,
-He was going for SSB and on the way he saw a person seriously injured and nobody was there to help him. He..,,
-His brother was facing charges for the murder which he really committed. He..,,
-He was crossing a heavily flooded nala in his boat and suddenly lost his control. He..,,
-"He was traveling to his SSB centre, and just before reaching the station, he found that his suitcase is lost. He..",,
-"During the final round of project submission, his leader got a call about his father’s heart at- tack. You are requested to make the project demo to client… You will..",,
-"You are a south Indian and you don’t know Hindi well, while going to SSB at Allahabad, you lost your purse in train, you will…",,
-You are a fresh graduate of MBA taking in charge of your father’s business and after your lead- ing there is a sudden fall in business profits and you will…,,
-"While travelling in train you are playing with a kid, suddenly the gold chain of the baby missing and their parents doubting you. You will…",,
-"You are taking your sister from your village to nearby town for her regular checkup as she is pregnant. Suddenly, while crossing a jungle area, you see a person snatching a lady chain and run away from train. You will….",,
-"You are in serious love with a girl and while you return late from 2nd show of film, you saw her with your neighbor. you will…",,
-"You are going to get a train by 10.30 am, its already 10 am. The usual journey time is half an hour. On the way you saw person getting beaten by group of bad elements. You will…",,
-"You are going to get a train by 10.30 am, its already 10 am. The usual journey time is half an hour. On the way you saw old lady getting fainted in the road while crossing it. You will…",,
-"While using a common washing machine in his college hostel, he noticed that shock is com- ing from the socket of the machine and he finished his whole work and about to leave. You will…",,
-You are studying for your 12th standard boards exams and tsunami smashed your coastal town. You will…,,
-"While going for a symposium in City College, you see your opposite group of persons involv- ing in a serious discussion and it heats up with your group. You will…",,
-He has to go to final round of interview and the whole city is shut down without transportation a as a big leader dies. you will…,,
-"A new family settled in your neighbor flat imports smuggled goods, and your wife wants to purchase it for your house at cheaper rate. You will…",,
-"Your team leader corners you many times before your group and while lunch time discussion, everyone talks badly about team leader in his absence by supporting you. You will..",,
-"Only three days are there for final submission of project, but the team mate who knows most of the modules left the team in some issue. You will…",,
-"His mother dies due to cancer at early age and his father left him with second marriage, You will…",,
-"You are requested to organize a cycling trip, you will…",,
-"Your long back friend asks you some money which you have, but you already know that he has the habit of drinking. You will…",,
-"Due to metro rail works, you find your normal way of traffic is blocked and its getting late for meeting and members waiting at meeting hall are yelling at you, You will..",,
-"You get less score in 12th standard and because of this, you get seat in rural college and as you were from city boys are not friendly with you. You will…",,
-"You are about to start to office and your mother faints in kitchen, you are asking leave to boss which he neglects the appeal. You will…",,
-"You are in urgent need of birth certificate at taluk office but the clerk asks you some bribe for urgent delivery, you will…",,
-"Because of strenuous training for competition, he got severe muscle cramp before the match day, He will…",,
-After your graduation you get high paid job at the same time you get seat for master degree at Government College. You will…,,
-"Your son wants to study in international residential school, but you want to join him cynic school. You will…",,
-"You are in love with a girl; your aim in life is to become an Army officer, while she wants to see you as software professional. You will…",,
-"Before the exam, you are teaching your friend to get pass in exam, but on the examination hall he is copying from a book. You will…",,
-"You are taking your girlfriend to nearby mountain forest for trekking, its late in the evening you both lost your way and she is feeling faint as both were fully tired. You will….",,
-"On the journey to forest trip in week end, your friend insists you to aim and shoot a spotted deer. You will…",,
-"Day are near to board exam, but he couldn’t able to improve his score in mathematics. He will…",,
-"He is interested to study science stream in junior college, but his father insists him to study mathematics. He will…",,
-You are buying medicine to your mother at late night and on the way you saw a person seri- ously injured and hit by a robber group on the way. You will…,,
-"On the arrival to SSB, you find the candidate line is not clean and comfortable to stay. You will…",,
-Your family members have planned to murder your maternal uncle for property cases. You will…,,
-Your father was accused for murdering your maternal uncle and you were the only eye wit- ness. You will…,,
-You and your friends going boating in river Ganga and suddenly you noticed water gushing in the floor of boat. You will…,,
-"You and your friends on boating and suddenly, boat started to mishap and you are the only person to know swimming and other two don’t know. You will…",,
-"During the SSB stay, 4 days crossed and next day is conference and he was very sure about getting recommended. Suddenly he got a phone call about his grandfather’s demise. He will…",,
-"While waiting at the MCO, he was about to leave to the SSB bus and noticed that his bag was missing. He will…",,
-He was about to land at Allahabad station for SSB and noticed that the bag was missing. He will…,,
-"His parents left you and your younger sister at home and you are preparing for your practi- cals, suddenly your sister was suffering from epilepsy. You will…",,
-"He was organizing a cricket match and the day before night it started heavily raining and ground was full of water. As we were responsible, he will….",,
-"You advice your friend to study regularly, but before the day of exam he is coming to you wit loads of doubts and you were on your serious revision. You will…",,
-You are asking a double to your professor at class and he discourages you before all. You will…,,
-1. His sister’s marriage is fixed. His relative refused to give loan/money. He…,,
-2. Marriage of your sister is fixed. He is not granted leave due to Administrative Inspection. He…,,
-3. Bharat Bandh is likely to be declared while you are on leave. Your leave is to be finished after two days of commencement of Bandh. He…,,
-5. He is going to attend an important meeting and he is already getting late. Suddenly the road is blocked due to traffic jam. He…,,
-6. You have to go for patrolling duty in field. Your driver is having high fever. He…,,
-"7. You as a player of football team required to play the match. Suddenly, on the day of match you have high fever. But your team captain does not allow you to leave the game. He…",,
-8. You are required to go for patrolling at higher in high altitude area. You do not have coat parka. He…,,
-"10. You are required to dig trenches, but your colleagues are not co-operating with you. He…",,
-12. He is assigned a difficult task which he has not done earlier. He…,,
-13. As a secretary of Student Union of his college. He will do the following…,,
-18. He is already late to complete his task. His colleges refund to co-operate with him. He…,,
-"23. He receives an order from your CO to do certain work, but he feels that he CO’s approach is wrong. He…",,
-27. He went on a mountain expedition which was a failure and of your friends died in the attempt. He…,,
-28. He felt that the work he is presently engaged is useless. He…,,
-29. His friend lost his job and into financial difficulties. He…,,
-32. He finds a task which is difficult. He…,,
-33. His plan had failed in the very beginning. He…,,
-34. He is at home and dacoits have reached at his apartment and started looting. He…,,
-35. He is asked to organize a variety show in the aid of jawan Welfare in his unit. He…,,
-36. His Coy is camping in a jungle for training where shooting is prohibited. A leopard which may prove a dangerous is seen close to the camp as a sentry on duty. He…,,
-37. Emergency has declared in the city where his unit is located. He is the CO of the unit. He…,,
-40. He has to take group of all India tour. He…,,
-41. He hears a cry of fire-fire from neighboring house. He…,,
-42. He had a minor scooter accident on his way to office in which his scooter got slightly damaged. He…,,
-43. He has lot his way in the jungle. He…,,
-"45. To check the growth of population, what will he suggest?",,
-47. He is travelling in a bus which suddenly caught fire. He…,,
-48. He is come to his home after meeting a friend. Suddenly he has been attacked by some miscreants with lathi. He…,,
-"49. He is passing by a lake, he notices a boy drowning in the water and he does not know swimming. He…",,
-50. He is passing by a Railway line and saw that the fish plates have been removed. Only 15 minutes are left for the train to reach and the Station is 1.5 kms. away from the spot. He…,,
-"51. He is going to attend the SSB. When the train moves, lady falls down on the platform. He…",,
-52. He is on annual leave at his village. One day the dacoits started looting his village and also killed a villager. He…,,
-"54. He is travelling in a train. At one of the stations he came down to buy some fruits and when he turned back, the train had already left. He…",,
-55. He has to organize a debate competition. He…,,
-56. He was the captain of the football team and the performance of the team was not up to the mark. He…,,
-58. He wants to join the Indian Army whereas his father wants him to become a software professional. He…,,
-"As NCC cadet in charge of a camp, you found the drinking water tank contaminated on the first morning. You...",,set-02
-"During a cross-country run at camp, a junior cadet collapsed from dehydration far from the medical tent. You...",,set-02
-"You were made the senior cadet of your hostel wing, and two batchmates refused to accept your authority. You...",,set-02
-"On the night before a Republic Day parade rehearsal, the band leader of your contingent fell ill. You...",,set-02
-"Your squad was to cross a stream by rope, and one member froze midway in panic. You...",,set-02
-"At a training camp, the cook left without notice and sixty cadets had no dinner arranged. You...",,set-02
-"Your drill instructor punished the whole squad for one cadet's mistake, and the squad wanted to complain. You...",,set-02
-"During a map-reading exercise, your team realised they had been walking in the wrong direction for two hours. You...",,set-02
-A fellow cadet confides that they want to quit training because they miss home badly. You...,,set-02
-You were asked to lead a guard of honour at short notice for a visiting dignitary. You...,,set-02
-"At a firing practice, you noticed a cadet handling a rifle carelessly with the muzzle pointed at others. You...",,set-02
-Your camp's generator failed on the night the cadets were to watch a briefing film. You...,,set-02
-"During a night navigation exercise, your torch batteries died in an unfamiliar forest. You...",,set-02
-Your team came last in the obstacle course and blamed you as the leader. You...,,set-02
-A senior cadet ordered you to do the senior's personal chores in the name of tradition. You...,,set-02
-"During a social service camp, the villagers were unwilling to let the cadets clean their well. You...",,set-02
-You were picked to speak at the passing-out ceremony but had only one evening to prepare. You...,,set-02
-"On a long route march, your shoes tore and blisters made walking painful with ten kilometres left. You...",,set-02
-"During a camp, your tent mate kept stealing food from other cadets' bags. You...",,set-02
-You found that the attendance register of your unit had been signed for absent cadets. You...,,set-02
-"Your platoon was given a task needing swimmers, and only half the members could swim. You...",,set-02
-"At an adventure camp, your instructor falls and breaks a leg during rock climbing. You...",,set-02
-"You were selected for a national camp, but the dates clashed with your semester examinations. You...",,set-02
-"A visiting officer asked your team a question none of them could answer, and everyone looked at you. You...",,set-02
-"At the end of a camp, the cadets left the campsite littered and were about to board the bus. You...",,set-02
-"During a camp quiz, your team was accused of getting answers from a spectator. You...",,set-02
-Your contingent missed the train to a national-level camp because of a traffic jam. You...,,set-02
-"At a training camp, the cadets of two states started fighting in the mess. You...",,set-02
-You saw a cadet from your unit secretly selling the camp rations to a local shop. You...,,set-02
-"During a mock drill, one cadet actually faints and the others think it is an act. You...",,set-02
-You became captain of a hostel team just a week before the inter-hostel championship. You...,,set-02
-"Your room partner in the hostel stayed awake gaming all night, and you could not sleep before exams. You...",,set-02
-"In your hostel, a first-year student was being ragged by seniors in the corridor. You...",,set-02
-The hostel mess food was causing stomach infections among many students. You...,,set-02
-The hostel warden blamed your wing for damage that had been done by outsiders. You...,,set-02
-Your hostel faced a water shortage during the examination week. You...,,set-02
-A hostel mate borrowed money from many students and then stopped attending college. You...,,set-02
-You discovered that someone in the hostel had been using your laptop without permission. You...,,set-02
-"During a power cut in the hostel, a short circuit started sparking in the corridor. You...",,set-02
-Your hostel mate was found unconscious in your room on a Sunday morning. You...,,set-02
-New students from the north-east were being mocked for their looks by others in the hostel. You...,,set-02
-The college fest was in three days and the main sponsor withdrew. You...,,set-02
-You were the class representative and the professor cancelled the internal test without informing anyone. You...,,set-02
-"The college canteen raised prices sharply, and students planned to boycott classes. You...",,set-02
-Your college bus driver was found driving after drinking. You...,,set-02
-The professor gave your class an assignment that was much longer than the time given. You...,,set-02
-"During a college election, your rival distributed money among students for votes. You...",,set-02
-Your project partner did no work but wanted equal credit before the viva. You...,,set-02
-The college library had very few copies of the books needed for the semester. You...,,set-02
-"On the day of a college seminar, the chief guest calls to say they cannot come. You...",,set-02
-"You were asked to manage the stage during the college annual day, and the sound system failed. You...",,set-02
-A student in your class regularly misses classes because they work to support their family. You...,,set-02
-"Your college team qualified for a national hackathon, but the college refused to pay for travel. You...",,set-02
-You found that question papers for the semester exams were circulating on a messaging group. You...,,set-02
-Your lab experiment gave wrong readings an hour before the practical examination ended. You...,,set-02
-The college laboratory had a chemical spill while the lab assistant was away. You...,,set-02
-A classmate with a disability was finding it hard to reach classrooms on the upper floor. You...,,set-02
-You were elected as the sports secretary but the college had no budget for equipment. You...,,set-02
-"During a college trip, the bus broke down far from any town in the evening. You...",,set-02
-"Your group was asked to present in English, and two members could not speak it confidently. You...",,set-02
-You received a call from someone claiming to be a bank officer and asking for the OTP on your phone. You...,,set-02
-Your elderly parent transfers money after a fake message saying the electricity will be cut. You...,,set-02
-A morphed photo of your classmate is being shared on a social media group. You...,,set-02
-You noticed that your social media account had been hacked and was messaging your friends for money. You...,,set-02
-A friend forwarded you a video that could start communal tension in the town. You...,,set-02
-You were added to an online group that sold leaked exam papers. You...,,set-02
-Your younger cousin was being bullied by classmates through online comments. You...,,set-02
-You saw a fake news post about a vaccine spreading among the elders in your locality. You...,,set-02
-A job offer email asked you to pay a registration fee before the interview. You...,,set-02
-You found that an online shop had taken your money and never delivered the product. You...,,set-02
-"Your parent clicks a link, and their phone starts showing strange apps. You...",,set-02
-A stranger on a gaming app is asking your younger sibling for family details. You...,,set-02
-You came across a post from a person who said you wanted to end your life. You...,,set-02
-Your college group chat turned into abuse against one student over a joke. You...,,set-02
-Someone created a fake profile in your name and was posting offensive comments. You...,,set-02
-You realised you had shared your friend's private message by mistake in a big group. You...,,set-02
-Your parents want to invest the family savings in a scheme that promises to double money in a month. You...,,set-02
-You received a parcel you had never ordered with a demand for cash on delivery. You...,,set-02
-A video of you helping an accident victim went viral with false claims that you caused it. You...,,set-02
-Your teammate was spending all night on betting apps and had lost your fee money. You...,,set-02
-"A cyclone warning was announced for your coastal village, but many fishermen were still at sea. You...",,set-02
-Heavy rain flooded the ground floor of your building and the elderly neighbours were stranded. You...,,set-02
-A landslide blocked the only road out of the hill town where you were holidaying. You...,,set-02
-"During a heatwave, a labourer collapsed at a construction site near your house. You...",,set-02
-Hailstorm destroyed the crops in your village a week before harvest. You...,,set-02
-The river near your village was rising fast after a dam released water at night. You...,,set-02
-A cloudburst hit the area where your group was camping by a stream. You...,,set-02
-Thick fog caused a pile-up of vehicles on the expressway you were driving on. You...,,set-02
-A forest fire was spreading towards the hamlet where you were visiting relatives. You...,,set-02
-Lightning struck a tree in the school ground during a match you were refereeing. You...,,set-02
-"After floods, the relief material in your town was being taken by a few influential people. You...",,set-02
-"Your colony had no electricity for three days after a storm, and the hospital nearby was struggling. You...",,set-02
-"During a cold wave, you found a homeless family sleeping outside your office. You...",,set-02
-An avalanche warning was issued while your team was halfway up a trek. You...,,set-02
-The drinking water in your area turned muddy after floods and people started falling sick. You...,,set-02
-A tsunami alert was sounded while you were at a crowded beach with your family. You...,,set-02
-A dust storm reduced visibility to nothing while you were riding a motorbike on a highway. You...,,set-02
-Your village had not received rain for two years and farmers were leaving for the city. You...,,set-02
-A mild tremor shook your school and the students rushed to the narrow staircase. You...,,set-02
-"After a storm, a live electric wire was lying across the road outside your house. You...",,set-02
-"On voting day, you saw a party worker threatening people in the queue outside the booth. You...",,set-02
-Your name was missing from the voter list a week before the election. You...,,set-02
-"The streetlights of your locality have not worked for months, and people feel unsafe at night. You...",,set-02
-A public toilet built by the municipality in your area was always locked. You...,,set-02
-People in your colony were dumping waste into the lake behind it. You...,,set-02
-The panchayat funds for the village school were being misused by a member. You...,,set-02
-A pothole on your street had caused three accidents in one week. You...,,set-02
-The local ration shop owner was giving less grain to poor families. You...,,set-02
-A neighbour was running a factory that released smoke at night. You...,,set-02
-"Shopkeepers in the market had occupied the footpath, and pedestrians were walking on the road. You...",,set-02
-The government hospital in your town had no ambulance working. You...,,set-02
-Your locality wanted to celebrate a festival with loud speakers till midnight near a hospital. You...,,set-02
-You saw a group of youngsters defacing a heritage monument with paint. You...,,set-02
-A senior citizen in your building was living alone and had not been seen for two days. You...,,set-02
-People were refusing to let a family with a COVID patient use the lift. You...,,set-02
-The tree in front of your house was being cut down illegally at night. You...,,set-02
-A child labourer was working at the tea stall near your office. You...,,set-02
-The government school in your village had only one teacher for five classes. You...,,set-02
-Your society members refused to let a family of another religion rent a flat. You...,,set-02
-You saw a traffic policeman taking money from truck drivers at a checkpoint. You...,,set-02
-Your manager asked you to change figures in a report to impress the clients. You...,,set-02
-"On your first day at a new job, you found the team was hostile to newcomers. You...",,set-02
-A supplier offered you an expensive gift to approve a substandard order. You...,,set-02
-Your boss took the whole team out for dinner but kept forgetting to pay the overtime dues. You...,,set-02
-You were given charge of a team where everyone was older and more experienced than you. You...,,set-02
-Your colleague kept leaving early and asked you to mark your attendance. You...,,set-02
-A client shouted at you in front of the whole office for a mistake made by another department. You...,,set-02
-You were offered a promotion that required moving away from your ailing parents. You...,,set-02
-"Your company was planning layoffs, and your best friend was on the list. You...",,set-02
-You notice a senior employee bullying an intern in the office. You...,,set-02
-"A major order was due tomorrow, and half the workers did not come because of a strike. You...",,set-02
-Your startup ran out of money a month before the product launch. You...,,set-02
-Your company asked you to sign a safety certificate for a building you had not inspected. You...,,set-02
-You discovered that your company was dumping waste into the river at night. You...,,set-02
-Your business partner was secretly taking money from the company account. You...,,set-02
-A customer is rude to a delivery worker in front of you. You...,,set-02
-Your new boss was much younger than you and gave orders without explaining. You...,,set-02
-You were asked to present a project that your colleague had mostly done. You...,,set-02
-Your team lost a big client because of your own error in the proposal. You...,,set-02
-The office server crashed on the day salaries had to be processed. You...,,set-02
-You were the only person in office who knew first aid when a colleague had a seizure. You...,,set-02
-"Your company offers you a foreign posting, but your family does not want to move. You...",,set-02
-You had to lay off a worker who was the only earning member of your family. You...,,set-02
-A colleague was spreading stories that you had got promoted through favouritism. You...,,set-02
-You were put in charge of an office picnic and the bus booking got cancelled the day before. You...,,set-02
-A government officer demanded a bribe to pass the licence for your small shop. You...,,set-02
-You saw a worker at the factory operating a machine without the safety guard. You...,,set-02
-Your shop was robbed and the insurance company refused to pay. You...,,set-02
-A competitor started a false rumour that your restaurant served stale food. You...,,set-02
-"Your employees wanted a raise, but the business had just made a loss. You...",,set-02
-You were in charge of a shift when a fire alarm went off and nobody moved. You...,,set-02
-A junior employee kept making the same mistake despite being shown many times. You...,,set-02
-Your company was asked to sponsor a political party in return for a contract. You...,,set-02
-You were told to fire a worker who had complained about safety. You...,,set-02
-Your manager kept calling you on weekends and holidays with work. You...,,set-02
-Your team members spoke a language you did not understand and kept you out of discussions. You...,,set-02
-"On a business trip, your laptop with all client data was stolen at the hotel. You...",,set-02
-You were interviewing candidates and a relative of your boss was the weakest of them. You...,,set-02
-Your colleague confided that you were struggling with depression and could not focus. You...,,set-02
-Your younger sibling announces that they want to drop out of college to become a musician. You...,,set-02
-Your grandparent refuses to go to the hospital despite chest pain. You...,,set-02
-"Your parents quarrel every night, and your younger sibling is afraid. You...",,set-02
-Your parent loses their job at fifty and stops talking to anyone at home. You...,,set-02
-"A relative wants the family land divided, and the family stops speaking to each other. You...",,set-02
-Your elder sibling wants to marry someone the family does not approve of. You...,,set-02
-You find out your younger sibling is smoking secretly with friends. You...,,set-02
-"Your parent needs surgery, and the hospital asks for a large deposit at night. You...",,set-02
-Your cousin wanted to borrow your motorbike though you had no driving licence. You...,,set-02
-"Your family plans a holiday, but your grandparent is too unwell to travel. You...",,set-02
-Your relatives pressure your cousin to quit a job they love after marriage. You...,,set-02
-A parent in your house drinks heavily and spends the household money on liquor. You...,,set-02
-"On the day of a family wedding you are managing, the caterer calls to say the food will not arrive. You...",,set-02
-Your younger sibling is not allowed to go for higher studies in another city. You...,,set-02
-Two elders in your family argue often over small household matters. You...,,set-02
-Your aged parents were being cheated by a tenant who had not paid rent for a year. You...,,set-02
-Your young cousin is scoring poorly and is being beaten at home for it. You...,,set-02
-The family dog bit a neighbour's child who had been teasing it. You...,,set-02
-"At a family function, a relative insults your parents in front of all the guests. You...",,set-02
-A relative asks you to stand guarantee for a large loan. You...,,set-02
-"Your parents want you to take over the family shop, but you have cleared the SSB. You...",,set-02
-You were captain of the cricket team and the star batsman was caught breaking team rules the night before the final. You...,,set-02
-"In a kabaddi match, the referee gave a clearly wrong decision against your team in the last minute. You...",,set-02
-"Your team was losing badly at half-time, and the players had given up. You...",,set-02
-"You were dropped from the state team, and a less skilled player with contacts was selected. You...",,set-02
-"During a marathon, you saw a runner ahead of you take a shortcut. You...",,set-02
-Your coach asked you to take a banned supplement to improve your performance. You...,,set-02
-"In a football match, the opposing team's fans started throwing stones at your team. You...",,set-02
-"You injured your ankle in the semi-final, and there was no substitute left. You...",,set-02
-"Your team won the trophy, but you knew the winning goal had been scored after a foul. You...",,set-02
-A talented player in your team came from a poor family and could not afford shoes. You...,,set-02
-"During a swimming race, you saw a competitor in the next lane in trouble. You...",,set-02
-Your teammates wanted to boycott the tournament because of poor arrangements. You...,,set-02
-You lost a close boxing bout and the crowd booed you as you left the ring. You...,,set-02
-"The team bus reached the venue an hour late, and the organisers wanted to disqualify them. You...",,set-02
-Your best friend and you were both competing for the last place in the national squad. You...,,set-02
-"During a cycling race, your chain broke while you were leading. You...",,set-02
-A younger player in your academy was being bullied by the seniors in the dressing room. You...,,set-02
-"Your team's goalkeeper was injured, and nobody wanted to take the gloves. You...",,set-02
-You are asked to coach a team of village children with no ground or equipment. You...,,set-02
-"At an athletics meet, the timekeeper recorded your rival's time wrongly in your favour. You...",,set-02
-Your team was offered money by a bookie to lose a league match. You...,,set-02
-"You had trained for two years, and the event was cancelled a day before. You...",,set-02
-"In a volleyball match, two of your players started fighting on the court. You...",,set-02
-"While playing hockey, your stick hit an opponent's face by accident. You...",,set-02
-Your sports academy was closing down for lack of funds. You...,,set-02
-"At a chess tournament, you saw your opponent consulting a phone in the washroom. You...",,set-02
-A spectator collapsed in the stands during the match you were playing. You...,,set-02
-Your school was not allowed to enter the tournament because the entry form was sent late. You...,,set-02
-Your team kept losing because the players did not trust each other. You...,,set-02
-You scored a self-goal in the last minute of an important match. You...,,set-02
-The bus you were travelling in was stopped by a mob protesting on the highway. You...,,set-02
-"Your flight was diverted to another city at night, and the airline offered no help. You...",,set-02
-"At the airport, a stranger requested you to carry a packet in your luggage. You...",,set-02
-Your car skidded off a wet ghat road and got stuck at the edge. You...,,set-02
-You were riding pillion when the rider lost balance on gravel at high speed. You...,,set-02
-"On a ferry, the crew had loaded far more passengers than allowed. You...",,set-02
-Your taxi driver kept taking a long route and demanded extra money at night. You...,,set-02
-"While driving through a forest at night, you saw a herd of elephants on the road. You...",,set-02
-Your bus driver was talking on the phone and overtaking dangerously on a hill road. You...,,set-02
-"At a toll plaza, a truck behind you lost its brakes. You...",,set-02
-You reached a foreign airport and found your visa papers were incomplete. You...,,set-02
-"On a long drive, your friend at the wheel was falling asleep. You...",,set-02
-Your car ran out of fuel at night on a road where mobile signal was poor. You...,,set-02
-"While travelling abroad, you lost your passport two days before the return flight. You...",,set-02
-A child in the next seat on a flight was crying in pain and the parents were helpless. You...,,set-02
-You see a drunk passenger pushing people while boarding a crowded bus. You...,,set-02
-You were driving and saw a car ahead dragging a cyclist trapped under it. You...,,set-02
-"At a busy crossing, the traffic signal failed during peak hour. You...",,set-02
-Your boat's engine stopped in the middle of a lake as dark clouds gathered. You...,,set-02
-"In a crowded metro, a passenger is misbehaving with a student, and others are silent. You...",,set-02
-Your ropeway car stopped midway due to a technical fault. You...,,set-02
-"At a bus stand, a young teenager tells you they have run away from home. You...",,set-02
-Your bicycle tour group had a puncture in three cycles in a remote area. You...,,set-02
-You saw a school van driver driving rashly with children inside. You...,,set-02
-Your group missed the last boat from an island at sunset. You...,,set-02
-"You met with a minor accident, and the other driver called your friends to threaten you. You...",,set-02
-"On a long flight, the passenger next to you had a severe allergic reaction. You...",,set-02
-"Your auto-rickshaw overturned, and the driver ran away leaving the passengers. You...",,set-02
-You were travelling with a group of tourists who did not speak the local language and they were being overcharged. You...,,set-02
-Your car was stopped by fake policemen asking for documents on a lonely road. You...,,set-02
-The farmers of your village were selling their crop at a loss to a middleman. You...,,set-02
-Locusts attacked the fields of your village. You...,,set-02
-Your village had a dispute with the next village over sharing canal water. You...,,set-02
-Many children in your village dropped out of school to work in the fields. You...,,set-02
-The only bridge connecting your village to the town collapsed in the monsoon. You...,,set-02
-"Your family's cattle fell sick, and the village had no veterinary doctor. You...",,set-02
-A moneylender was taking land from farmers who could not repay loans. You...,,set-02
-The village elders are against sending their children to the new college in town. You...,,set-02
-"Your village did not have a mobile signal, and an emergency happened at night. You...",,set-02
-Villagers believe an old widow practises black magic and want to throw the family out. You...,,set-02
-"The village pond has dried up, and families walk miles to fetch water. You...",,set-02
-"You want to start organic farming, but your family fears losing the crop. You...",,set-02
-A leopard was seen near the village school. You...,,set-02
-"Farmers in your area were burning crop stubble, causing smog in the towns. You...",,set-02
-The village health centre had medicines that had expired months ago. You...,,set-02
-Your village was celebrating a fair when a stampede started near the gate. You...,,set-02
-"Electricity reached your village only for four hours a day, at night. You...",,set-02
-The village youth were getting addicted to drugs supplied from the border. You...,,set-02
-Two caste groups in your village refused to sit together at a community meal. You...,,set-02
-Your village panchayat wanted to sell the common grazing land to a builder. You...,,set-02
-A fake seed company cheated the farmers of your area. You...,,set-02
-"The village school building had cracks, and parents were afraid to send children. You...",,set-02
-Rats destroyed the stored grain in your village's common godown. You...,,set-02
-Young people of your village are going abroad through illegal agents. You...,,set-02
-A wild elephant destroyed huts on the edge of your village. You...,,set-02
-"The village has no proper road, and sick people are carried on cots to the hospital. You...",,set-02
-Your village did not trust the new government scheme and refused to register. You...,,set-02
-Child marriage was being planned in a family in your neighbourhood. You...,,set-02
-The weekly market of your village was taken over by a few powerful traders. You...,,set-02
-Illegal sand mining was damaging the riverbanks near your village. You...,,set-02
-"Your friend started having high fever and joint pain, and there was dengue in the area. You...",,set-02
-Your grandparent is given the wrong medicine by a chemist. You...,,set-02
-"At a wedding, many guests fell ill after eating the food. You...",,set-02
-A road accident victim needed rare-group blood urgently at the hospital. You...,,set-02
-The private hospital refused to admit an accident victim without payment. You...,,set-02
-Your colleague had a diabetic attack in a meeting and was sweating heavily. You...,,set-02
-Your neighbour's child swallowed a coin and started choking. You...,,set-02
-Your friend had been ignoring a lump on your neck for months. You...,,set-02
-You were suffering from a persistent back pain a month before your SSB. You...,,set-02
-Your parent refuses to take their blood pressure medicines regularly. You...,,set-02
-"At a camp, a child was stung by a swarm of bees. You...",,set-02
-A quack in your town was treating patients with harmful injections. You...,,set-02
-Your younger sibling is being teased at school about their weight. You...,,set-02
-A passenger goes into a medical emergency on the bus you are travelling in. You...,,set-02
-A colleague fainted in the office because of skipping meals during exam season. You...,,set-02
-You were the only one who could drive when a neighbour had a stroke at midnight. You...,,set-02
-A relative is afraid of taking the vaccine because of rumours. You...,,set-02
-A dog bite victim in your locality was being treated with home remedies. You...,,set-02
-Your friend was overusing painkillers to keep training for the selection trials. You...,,set-02
-You were asked to volunteer at a hospital during an outbreak of disease. You...,,set-02
-Your grandparent is losing their memory and often leaves the gas stove on. You...,,set-02
-A worker fell from scaffolding at a construction site near your college. You...,,set-02
-Your friend developed a severe allergy after eating at a stall during a trip. You...,,set-02
-"At a gym, a member collapsed while lifting weights. You...",,set-02
-You see a person having an epileptic fit on a crowded platform while others make videos. You...,,set-02
-Your friend started losing weight drastically and was hiding your meals. You...,,set-02
-"At a picnic spot, a child falls from a swing and hurts their head. You...",,set-02
-Your grandparent falls in the bathroom while you are alone at home with them. You...,,set-02
-Your neighbour's house had a stagnant water tank breeding mosquitoes. You...,,set-02
-You felt feverish on the morning of your medical examination at the SSB. You...,,set-02
-"You are posted at a border outpost, and the radio set fails during a snowstorm. You...",,set-02
-"On sentry duty at night, you hear movement near the perimeter fence. You...",,set-02
-Your patrol finds a villager injured by a landmine near the border. You...,,set-02
-Your convoy is stopped by a fallen tree on a narrow mountain road at dusk. You...,,set-02
-A soldier in your section shows signs of high-altitude sickness during a march. You...,,set-02
-"During a flood relief operation, villagers refuse to leave their homes. You...",,set-02
-Your unit's ration supply is delayed by a week due to blocked roads. You...,,set-02
-You find a soldier of your platoon sending location photos on social media. You...,,set-02
-"During a riot control duty, a mob surrounds your small team. You...",,set-02
-"Your section commander is injured, and you are the senior-most present. You...",,set-02
-"While on leave, you see a fake army recruitment agent collecting money from local youth. You...",,set-02
-"During an exercise, your vehicle breaks down in the middle of a desert. You...",,set-02
-A local shopkeeper near your unit complains that soldiers have not paid their dues. You...,,set-02
-You are asked to lead a search party for a missing trekker in the hills. You...,,set-02
-"During relief work after an earthquake, you hear faint knocking from under the debris. You...",,set-02
-Your team is guarding a polling booth in a sensitive area when shots are heard nearby. You...,,set-02
-Two soldiers in your section have a bitter personal quarrel that affects their duty. You...,,set-02
-A ship you are serving on develops a fault in rough seas. You...,,set-02
-"During a para jump, your parachute opens late and you land away from the drop zone. You...",,set-02
-Your post runs short of kerosene during peak winter. You...,,set-02
-A villager near your camp brings their child with a high fever at night. You...,,set-02
-"Your team is to cross a glacier, and the guide falls ill. You...",,set-02
-"During a rescue at sea, the boat can take only half the people waiting. You...",,set-02
-A recruit in your training company is being harassed by their roommates. You...,,set-02
-You notice that a weapon count does not match the register during handing over. You...,,set-02
-"During a mountain exercise, a soldier slips and dangles on a rope over a gorge. You...",,set-02
-"Your company is to march at dawn, and half the soldiers have food poisoning. You...",,set-02
-You are on leave when you hear that your unit has been moved to a disturbed area. You...,,set-02
-A child in a remote village asks you how to become an officer. You...,,set-02
-"During a night exercise, your team is ambushed by the opposite side and scattered. You...",,set-02
-"You are given charge of a team for a group task, and two members ignore your plan. You...",,set-02
-"Your group has to cross an obstacle, and the strongest member refuses to help the weakest. You...",,set-02
-"In a group discussion, one member keeps repeating the same point loudly. You...",,set-02
-"Your group is given a plan to execute, and you notice a serious flaw in it at the last moment. You...",,set-02
-You are asked to organise a blood donation camp in three days with no budget. You...,,set-02
-Your team must build a raft from limited material before sunset. You...,,set-02
-"You are leading a school trip, and two students go missing at a fort. You...",,set-02
-"Your team is divided over two plans, and time is running out. You...",,set-02
-"You are asked to plan a cleanliness drive, and the volunteers do not turn up. You...",,set-02
-The new member in your team is shy and never shares ideas. You...,,set-02
-"Your team completes a task, but the credit is given to another group. You...",,set-02
-"You have to choose a team for a competition, and your best friend is not good enough. You...",,set-02
-"You are organising a charity run, and the police permission is cancelled a day before. You...",,set-02
-Your team members are from different states and cannot agree on the food menu for a camp. You...,,set-02
-"In a group task, the most confident member is leading the team in the wrong direction. You...",,set-02
-You are asked to settle a fight between two groups of juniors. You...,,set-02
-You are made in charge of a relief camp with more people than supplies. You...,,set-02
-A volunteer in your team wants to quit halfway through a long project. You...,,set-02
-"You are leading a trek, and the group wants to continue despite bad weather. You...",,set-02
-Your team's plan fails in front of the judges. You...,,set-02
-You are asked to motivate a team that has lost every match this season. You...,,set-02
-A team member keeps arriving late to every meeting. You...,,set-02
-"You are put in charge of a stall at a fair, and the cash box goes missing. You...",,set-02
-You are asked to represent your team at a meeting with angry residents. You...,,set-02
-Two of your team members secretly tell you they cannot work with each other. You...,,set-02
-Your group is lost in a city where nobody speaks your language. You...,,set-02
-"You are leading a cultural programme, and the main performer falls ill an hour before. You...",,set-02
-A senior asks you to take the blame for their mistake in front of the officer. You...,,set-02
-You are made the leader of a group whose earlier leader was very popular. You...,,set-02
-"You see a monkey caught in a wire fence, and people are throwing stones at it. You...",,set-02
-A cow is stuck in a drain on a busy road. You...,,set-02
-You find a nest of baby birds on the ground after a storm. You...,,set-02
-A stray dog in your colony has become aggressive after its pups were taken. You...,,set-02
-You see someone selling wild parrots in cages at a market. You...,,set-02
-A turtle is trapped in a fishing net on the riverbank. You...,,set-02
-Your neighbour keeps their dog chained all day without water. You...,,set-02
-You find an injured eagle on the terrace of your building. You...,,set-02
-A python is found in the storeroom of your school. You...,,set-02
-You see children setting fire to a beehive near a playground. You...,,set-02
-A bear has been seen near the hostel at night. You...,,set-02
-People in your town are feeding junk food to the monkeys at a temple. You...,,set-02
-You find a deer hit by a vehicle on a forest road. You...,,set-02
-A horse used for rides at a hill station is limping badly. You...,,set-02
-Your society wants to poison the stray dogs. You...,,set-02
-You see a group of people cutting trees in a protected forest. You...,,set-02
-Plastic waste is choking the drains of your locality before the monsoon. You...,,set-02
-A factory near your college is releasing coloured water into a stream. You...,,set-02
-The lake where you swam as a child is now full of weeds and garbage. You...,,set-02
-"Your school has no trees, and the ground is too hot to play in. You...",,set-02
-Firecrackers during a festival are causing breathing trouble to an asthmatic neighbour. You...,,set-02
-You notice the water meter in your building running even when all taps are closed. You...,,set-02
-Your town plans to build a mall on the only open ground. You...,,set-02
-You see tourists leaving plastic bottles on a mountain trail. You...,,set-02
-Your office wastes a lot of paper and electricity every day. You...,,set-02
-A truck is dumping construction waste into a wetland. You...,,set-02
-People in your area keep air conditioners running with doors open. You...,,set-02
-Your college canteen throws away a lot of food every day. You...,,set-02
-You notice that the river ghat is covered with flowers and plastic after a festival. You...,,set-02
-"The groundwater in your area is falling, and new borewells are being dug daily. You...",,set-02
-"You lend money to a close friend, and months later they avoid your calls. You...",,set-02
-Your savings for a course are just enough when a relative asks for help with a hospital bill. You...,,set-02
-You find that the shopkeeper has charged you less by mistake for an expensive item. You...,,set-02
-"Your scholarship money is delayed, and the fee deadline is tomorrow. You...",,set-02
-"A friend asks you to invest in their new business, and you are unsure of the plan. You...",,set-02
-"You are short of money in a new city, and the rent is due. You...",,set-02
-Your bank account shows a large deposit that is not yours. You...,,set-02
-Your roommate keeps borrowing small amounts and never returns them. You...,,set-02
-"You win a cash prize, and friends pressure you for a big party. You...",,set-02
-"Your parents have taken a loan for your coaching, and you fail the first attempt. You...",,set-02
-You find that your pocket money has been stolen from your hostel cupboard. You...,,set-02
-A relative asks you to open a bank account in your name for their business. You...,,set-02
-"You are treasurer of a club, and the accounts do not tally before the audit. You...",,set-02
-Your credit card bill shows purchases you did not make. You...,,set-02
-You must choose between a well-paid job now and preparing again for the SSB. You...,,set-02
-A street vendor gives you back too much change in a hurry. You...,,set-02
-"Your club collects money for a cause, and a member wants to use part of it for a party. You...",,set-02
-Your friend wants you to lie to their parents about where the money went. You...,,set-02
-You realise you overspent your monthly budget in the first week. You...,,set-02
-A shop sells you a defective phone and refuses to replace it. You...,,set-02
-You see someone dropping cash while getting into an auto-rickshaw. You...,,set-02
-Your friend offers to help you get a government job through a contact for money. You...,,set-02
-You are offered a seat in a good college through a donation. You...,,set-02
-"You see a classmate copying in the exam, and the invigilator suspects you. You...",,set-02
-Your friend asks you to sign the attendance sheet for them. You...,,set-02
-You find out that your project idea has been copied by another team. You...,,set-02
-You are given marks for an answer that you know is wrong. You...,,set-02
-Your teacher praises you for work your group did together. You...,,set-02
-A fellow candidate at the SSB asks you to share what you wrote in the tests. You...,,set-02
-You are offered the answers to an entrance exam the night before. You...,,set-02
-"You were recommended at the SSB, but your name is not in the merit list. You...",,set-02
-You have been rejected at the screening test for the third time. You...,,set-02
-"Your interview is tomorrow, and you realise your uniform for the conference is not ironed. You...",,set-02
-Your mentor tells you that you lack confidence while speaking. You...,,set-02
-You are told you were not selected because of a minor medical issue. You...,,set-02
-Your friends make fun of you for preparing for the defence services. You...,,set-02
-"You feel nervous before the group discussion, and your mind goes blank. You...",,set-02
-You get a rejection letter on the same day your friend gets selected. You...,,set-02
-You realise you exaggerated an achievement in your PIQ form. You...,,set-02
-"You are asked about current affairs in the interview, and you have not read the news for weeks. You...",,set-02
-You fail to finish the psychological test on time. You...,,set-02
-Your coaching teacher says you will never clear the SSB. You...,,set-02
-You have only two attempts left before you cross the age limit. You...,,set-02
-You are medically unfit for one service but fit for another. You...,,set-02
-Your parents want you to give up the SSB and take a private job. You...,,set-02
-"You have a fear of heights, and the next task involves climbing a rope ladder. You...",,set-02
-"You do badly in your board exams, and relatives keep comparing you with others. You...",,set-02
-You feel lonely after moving to a new city for a job. You...,,set-02
-Your close friend stops talking to you without any reason. You...,,set-02
-You are not invited to a party that all your classmates attend. You...,,set-02
-You lose an election in college by just two votes. You...,,set-02
-You are criticised publicly by your coach for a mistake. You...,,set-02
-You feel tired and unmotivated for weeks before an important exam. You...,,set-02
-You forget your lines in the middle of a stage performance. You...,,set-02
-You realise you hurt a friend's feelings with a careless joke. You...,,set-02
-You are asked to apologise for a mistake you did not make. You...,,set-02
-You keep postponing an important task until the last day. You...,,set-02
-You are new in a school where students already have their groups. You...,,set-02
-"You get angry easily, and it has started affecting your friendships. You...",,set-02
-You lose your temper with your younger sibling over a small thing. You...,,set-02
-"You receive an award, but you feel a teammate deserved it more. You...",,set-02
-You are told by doctors that you need rest for three months. You...,,set-02
-Your best effort in a competition is ranked last. You...,,set-02
-You overslept and missed the first session of an important course. You...,,set-02
-You are asked to speak on a topic you know nothing about in front of the class. You...,,set-02
-"You are scared of water, but your training requires swimming. You...",,set-02
-You find it hard to wake up early for physical training. You...,,set-02
-You keep comparing yourself with friends on social media and feel low. You...,,set-02
-A person you admire speaks badly about your work. You...,,set-02
-You fail your driving test twice. You...,,set-02
-"You are given a task that is beyond your current skills, with a week to learn. You...",,set-02
-"Your plan for a weekend trip fails, and your friends blame you. You...",,set-02
-You realise you have been spending six hours a day on your phone. You...,,set-02
-You promise to help a friend move house but get an important call on the same day. You...,,set-02
-You have two important commitments at the same time on the same day. You...,,set-02
-You receive harsh feedback on a project you are proud of. You...,,set-02
-You feel your teachers ignore you because you sit at the back. You...,,set-02
-You lose your notes a week before the final exam. You...,,set-02
-You find out a rumour about you is being spread in college. You...,,set-02
-You realise you are not good at a subject you need for your career. You...,,set-02
-You are asked to choose between your hobby and extra classes. You...,,set-02
-You feel you are falling behind your batchmates in fitness. You...,,set-02
-You make a mistake that costs your team the competition. You...,,set-02
-Your teacher wrongly accuses you of cheating. You...,,set-02
-You realise you have forgotten your best friend's birthday. You...,,set-02
-You are given a second chance after failing a test. You...,,set-02
-Your examination centre is changed at the last minute to a distant city. You...,,set-02
-You arrive at the exam hall and realise you have forgotten your admit card. You...,,set-02
-"You score well, but your result is withheld due to a clerical error. You...",,set-02
-You are offered a place in a course you did not apply for. You...,,set-02
-"Your neighbours are fighting loudly, and you hear a child crying inside. You...",,set-02
-A tenant in your building is running a suspicious business at odd hours. You...,,set-02
-You see a group of youngsters teasing an elderly person at a bus stop. You...,,set-02
-A beggar child at a signal looks sick and weak. You...,,set-02
-A shopkeeper refuses to serve a customer because of their caste. You...,,set-02
-You see someone throwing a lit cigarette into dry grass. You...,,set-02
-"At a wedding, guests are firing in the air to celebrate. You...",,set-02
-A drunk driver hits your parked bike and tries to drive away. You...,,set-02
-You see a person being beaten by a crowd on suspicion of theft. You...,,set-02
-A visually impaired person is trying to cross a busy road alone. You...,,set-02
-You find a lost elderly person who cannot remember their address. You...,,set-02
-You see a student being forced to pay money by a gang outside school. You...,,set-02
-A child in your building is left alone at home all day. You...,,set-02
-People in your locality are against a centre for people with disabilities opening nearby. You...,,set-02
-A neighbour asks you to keep a sealed box for a few weeks without telling what is inside. You...,,set-02
-A local festival is collecting forced donations from shopkeepers. You...,,set-02
-You notice a gas smell in the corridor of your apartment building. You...,,set-02
-A group of people is blocking an ambulance to make way for a procession. You...,,set-02
-You find a newborn baby abandoned near a temple. You...,,set-02
-A neighbour is cruel to the domestic help in their house. You...,,set-02
-You see a person climbing into a house through a window at night. You...,,set-02
-"A lost tourist asks you for help, but you do not know the language. You...",,set-02
-A local gym is selling steroids to teenagers. You...,,set-02
-You see someone harassing a street vendor for free goods. You...,,set-02
-The community hall is being misused by a few people for gambling. You...,,set-02
-A neighbour's car alarm goes off every night and nobody responds. You...,,set-02
-You find a bag of medicines thrown on the roadside near a school. You...,,set-02
-You see a person about to jump from a bridge. You...,,set-02
-A group of children is playing cricket on a busy road. You...,,set-02
-You are the first to reach a spot where a bus has overturned in a ditch. You...,,set-02
-You see a bike rider without a helmet lying injured after a fall. You...,,set-02
-A building near your house is being constructed without safety nets. You...,,set-02
-The lift in your building has been making strange noises for days. You...,,set-02
-You see a crowd watching a fight between two drunk people. You...,,set-02
-An elderly person in the queue at the bank is struggling to fill the form. You...,,set-02
-You see a child falling into an open manhole on a rainy day. You...,,set-02
-You are at a mall when the fire alarm rings and people start running. You...,,set-02
-A stranger at a fair offers sweets to the children of your group. You...,,set-02
-A cooking oil spill makes a busy staircase slippery. You...,,set-02
-Your phone battery dies while you are lost in an unknown area at night. You...,,set-02
-You get locked inside your college library after closing time. You...,,set-02
-The tyre of your scooter bursts on a flyover during heavy traffic. You...,,set-02
-You are alone at home when a stranger claims to be from the electricity board and wants to enter. You...,,set-02
-Your house is flooded with water from a burst pipe while your family is away. You...,,set-02
-You see smoke coming from the bonnet of the car in front of you. You...,,set-02
-You reach your rented room and find the lock broken. You...,,set-02
-You get stuck on a hill top when the last bus leaves early. You...,,set-02
-You notice someone filming people secretly in a changing room at a pool. You...,,set-02
-"The cable car you are in stops, and other passengers begin to panic. You...",,set-02
-Your friend gets a deep cut while cooking at a hostel. You...,,set-02
-You are caught in a sudden flash flood while crossing a dry riverbed. You...,,set-02
-You find your house door open and things scattered when you return. You...,,set-02
-You are hiking alone and twist your ankle far from the trail. You...,,set-02
-You see a kite string cut a motorcyclist's neck in front of you. You...,,set-02
-A storm breaks the window of your room at midnight. You...,,set-02
-You find a bundle of documents with an official seal lying in a park. You...,,set-02
-You notice the brakes of your bicycle are failing on a steep slope. You...,,set-02
-You are at a stadium when the crowd surges towards the exit. You...,,set-02
-A wall of your old school building collapses during recess. You...,,set-02
-You are asked to teach a group of adults in your village to read. You...,,set-02
-You want to start a library in your locality but have no books. You...,,set-02
-You are asked to organise a sports day for children in an orphanage. You...,,set-02
-You see that the old people's home near your house needs volunteers. You...,,set-02
-Your college asks for students to help in a census survey in remote areas. You...,,set-02
-You want to help farmers sell directly to buyers in the city. You...,,set-02
-You notice children in a slum have no place to study. You...,,set-02
-You are asked to run a first-aid training for your colony. You...,,set-02
-You want to plant a thousand trees in your town this monsoon. You...,,set-02
-You are asked to help a school that lost its building in a fire. You...,,set-02
-You are selected to represent your state at a youth parliament. You...,,set-02
-You are asked to welcome a foreign delegation visiting your college. You...,,set-02
-You get the chance to lead a team of volunteers at a large pilgrimage. You...,,set-02
-You are asked to help a refugee family settle into your town. You...,,set-02
-Your town asks for volunteers to manage traffic during a festival. You...,,set-02
-You are given a small grant to solve one problem in your village. You...,,set-02
-You are asked to write a speech for Independence Day at your school. You...,,set-02
-A school for children with hearing loss needs help with a sports meet. You...,,set-02
-You want to start a night school for workers in your area. You...,,set-02
-You are asked to plan a road safety campaign in your town. You...,,set-02
-You are asked to start a fitness club in your office. You...,,set-02
-You get a chance to work at a research station in a remote area for a year. You...,,set-02
-You are asked to manage a stall selling handmade goods made by village self-help groups. You...,,set-02
-You want to reduce the use of plastic in your college. You...,,set-02
-You are asked to plan an awareness drive against drugs in schools. You...,,set-02
-You are offered a chance to lead an expedition but have never done one. You...,,set-02
-You are asked to mentor a junior who is struggling in studies. You...,,set-02
-You are asked to raise funds for a classmate's surgery. You...,,set-02
-You are asked to organise a debate between two rival colleges. You...,,set-02
-You want to help your town's craftsmen sell their work online. You...,,set-02
-You are given charge of a summer camp for a hundred children. You...,,set-02
-You are asked to collect old clothes for flood victims. You...,,set-02
-You are asked to teach swimming to children who are afraid of water. You...,,set-02
-You are asked to start a career guidance session for students in your village. You...,,set-02
-You want to make your college campus friendly for people using wheelchairs. You...,,set-02
-You are asked to bring back a tradition of folk music in your town. You...,,set-02
-You are asked to run a stall at an exhibition showing your college's projects. You...,,set-02
-You are asked to help the police with a missing person drive in your area. You...,,set-02
-You are asked to set up a helpline for students facing exam stress. You...,,set-02
-You are asked to organise a farewell for a retiring teacher with a very small budget. You...,,set-02
-You are asked to help a neighbour learn to use online banking. You...,,set-02
-You are asked to bring two quarrelling communities together for a festival. You...,,set-02
-You are given a week to prepare a team for a national quiz. You...,,set-02
-You are asked to manage the queue at a vaccination centre. You...,,set-02
-You are asked to build a small bridge over a stream with local help. You...,,set-02
-You are asked to help with the rescue of people trapped in a flooded underpass. You...,,set-02
-You are asked to look after a group of foreign exchange students for a week. You...,,set-02
-You are asked to help an old artist sell paintings to pay for treatment. You...,,set-02
-You are asked to restart a closed reading room in your village. You...,,set-02
-You are asked to organise a meal for workers who built your college hostel. You...,,set-02
-You are asked to report the needs of your village to the district collector. You...,,set-02
-You are asked to start a self-defence class in your college. You...,,set-02
-You are asked to lead a team surveying water quality in your district. You...,,set-02
-You are asked to coach a debating team that has never won. You...,,set-02
-You are asked to manage a lost-and-found counter at a big fair. You...,,set-02
-You are asked to set up a temporary school in a relief camp. You...,,set-02
-You are asked to plan an evacuation drill for your college. You...,,set-02
-You are asked to help your town prepare for an expected cyclone. You...,,set-02
-You are the only person in a train coach who knows the route when the train halts in a forest at night. You...,,set-02
-You are on duty at a school gate when a parent arrives drunk to pick up a child. You...,,set-02
-Your friend dares you to ride a bike without brakes down a hill. You...,,set-02
-You are trekking and find a group of tourists with no food or water. You...,,set-02
+situation,category
+"While travelling by train, you go to the toilet. On returning, you find your briefcase missing. You...",
+You miss your connecting train and have no money left. You...,
+"During a bus journey, a co-passenger suddenly falls unconscious. You...",
+The train you are travelling in gets stuck because of a track breakdown in an isolated area. You...,
+"While driving on a highway, your car tyre bursts. You...",
+You see two people fighting aggressively inside a crowded compartment. You...,
+"While walking alone at night, you come across an injured stray dog. You...",
+You lose your ticket and luggage token on a long-distance journey. You...,
+"The flight you need to catch is delayed, which could ruin an important meeting. You...",
+"In a crowded market, your pocket is picked. You...",
+You see a major road accident on your way to an interview. You...,
+Your neighbour's house catches fire in the middle of the night. You...,
+"While swimming with friends, one of them starts drowning. You...",
+An epidemic breaks out in your village because of poor hygiene. You...,
+"A gas cylinder leaks in your kitchen, causing panic in the house. You...",
+You find a child crying alone in a crowded shopping mall. You...,
+Heavy rain causes waterlogging and traps people in your locality. You...,
+An elderly person collapses on the footpath with a heart attack. You...,
+You notice sparks coming from the main electrical board in your office. You...,
+"While trekking in a jungle, your partner is bitten by a snake. You...",
+You are running late for an important entrance exam because of heavy traffic. You...,
+"During an important examination, your pen or calculator stops working. You...",
+You receive conflicting orders from two of your superior officers. You...,
+Your colleague is unfairly blamed for a major office mistake. You...,
+"You are appointed captain of a team, but the other players revolt against your selection. You...",
+You fail an examination you had worked very hard for. You...,
+Your team members are not cooperating to finish an assignment on time. You...,
+You are given a massive project with an unusually short deadline. You...,
+Your boss publicly criticises you for a delay caused by someone else. You...,
+You find a major data error in a report just before presenting it to the management. You...,
+Your friend is deeply upset after a recent breakup. You...,
+"Your neighbour plays loud music late at night, disturbing everyone. You...",
+You witness a person being publicly harassed on the street. You...,
+A close friend asks you for financial help that you can barely afford. You...,
+You have a heated argument with your best friend over a minor issue. You...,
+You notice a group of seniors ragging juniors in college. You...,
+A relative falls seriously ill during a family function. You...,
+You see someone littering heavily in a clean public park. You...,
+Your younger sibling shows a sharp drop in academic performance. You...,
+You accidentally break a valuable showpiece at a friend's house. You...,
+You find a lost wallet full of cash and ID cards on the street. You...,
+A shopkeeper mistakenly returns you a large amount of extra change. You...,
+Your friend offers you answers during a competitive exam. You...,
+You are offered a bribe to clear a pending file. You...,
+You realise you have made a serious error in a financial transaction at work. You...,
+"You promised to help a friend, but an emergency of your own comes up. You...",
+You find confidential documents left unattended on a desk. You...,
+You catch a junior employee stealing stationery from the office. You...,
+"You accidentally damage a parked car while reversing, and no one saw it. You...",
+Your senior asks you to lie to save a colleague. You...,
+You feel overwhelmed by continuous failures and mounting pressure. You...,
+You catch a viral infection just before a crucial sports tournament. You...,
+You are left alone at home for a week and have to manage everything yourself. You...,
+"You lose your smartphone, which has important data and contacts. You...",
+A power failure disrupts your work late at night before a presentation. You...,
+You suffer a major sports injury just months before selection trials. You...,
+You face severe financial difficulties during your graduation. You...,
+You are trapped in a dark lift that suddenly stops working. You...,
+You have to handle a hostile and angry customer all by yourself. You...,
+You feel low because of sudden loneliness in a new city. You...,
+"The leader of your trekking group falls sick, and the leadership passes to you. You...",
+Your team loses an inter-college championship match because of poor coordination. You...,
+"Two members of your team start quarrelling mid-task, and work stops. You...",
+You have to motivate a demotivated team that is trailing in a competition. You...,
+"Resources are scarce, but your team has to complete a community project. You...",
+"A junior refuses to follow instructions, citing personal reasons. You...",
+Your team is assigned a task outside its core area of expertise. You...,
+"During a group task, everyone starts shouting, and no agreement is reached. You...",
+You have to choose between your personal comfort and a team responsibility. You...,
+"A junior performs beyond expectations, and seniors try to take the credit. You...",
+You see a fire hazard near a garbage dump. You...,
+A stray dog chases you while you are out for a morning run. You...,
+You lock the door behind you and realise your house keys are inside. You...,
+The water supply in your apartment complex fails suddenly on a hot summer day. You...,
+You spill coffee on your only formal shirt minutes before an interview. You...,
+You notice a leak in the public water pipeline on your street. You...,
+You miss the last bus home and are stranded miles away. You...,
+Your bicycle chain breaks halfway through your commute. You...,
+You hear that an unexpected guest is arriving within an hour. You...,
+You find stray cattle blocking heavy traffic on a busy road. You...,
+"While walking in a park, a heavy tree branch starts cracking right above you. You...",
+You notice smoke coming from a nearby electronics shop after closing hours. You...,
+A child chokes on food at a family dinner. You...,
+You get an urgent call saying your area is under lockdown because of sudden civil unrest. You...,
+You get two good job offers at the same time with different benefits. You...,
+"While crossing a river by boat, a leak develops in the hull. You...",
+A person falls onto the railway tracks as a train approaches. You...,
+You see a wallet fall from the pocket of a person rushing ahead of you. You...,
+You find an unattended bag in a crowded railway station waiting room. You...,
+You notice a vehicle rolling backwards down a steep hill. You...,
+You see an elderly person struggling to cross a busy intersection. You...,
+You decide to do something useful for underprivileged children in your area. You...,
+The local community park is ruined and full of garbage. You...,
+You notice people wasting a lot of water during a drought warning. You...,
+An uneducated worker is being cheated of wages by a contractor. You...,
+You want to raise awareness against drug abuse in your neighbourhood. You...,
+You see stray animals dying of hunger in a harsh winter. You...,
+A local blood donation camp has a severe shortage of donors. You...,
+You see children skipping school to work at roadside dhabas. You...,
+You want to guide younger students in your locality towards defence careers. You...,
+"On a train, you return from the washroom and find that your briefcase is no longer at your seat. You...",
+Two of your superior officers give you orders that contradict each other. You...,
+"You are made captain of the basketball team, but the other players revolt against your appointment. You...",
+An epidemic spreads through the village because of poor sanitation. You...,
+"While you share your views, others do not listen to you carefully. You...",
+You see a speeding car run over a child on the road. You...,
+A fellow passenger falls from a running train. You...,
+"Your parents want you to marry into a wealthy family they have chosen, but you have already found a partner you want to marry. You...",
+"You make a silly mistake, and your friend points it out. You...",
+"You hear your neighbour shouting ""thief, thief"" at midnight. You...",
+"A fellow passenger on a train objects to someone smoking, as it is an offence in a public place. You...",
+You return home from office and see your house on fire. You...,
+You are going to Delhi for an interview and realise after an hour that you have boarded the wrong train. You...,
+"While you are going up in a lift, the power supply fails. You...",
+"While hosting your friends at a restaurant, you realise you have forgotten your wallet at home. You...",
+Your friends come to borrow the book you are using to prepare for tomorrow morning's paper. You...,
+"You are asked to supervise evening games at college, but you live far away. You...",
+"You propose inviting a political leader to preside over the annual day, but others are against it. You...",
+"You have had a major operation, and there is no one to look after you. You...",
+"Your parents insist that you marry early, but you want to take up a job first. You...",
+You realise your seniors are treating you unfairly. You...,
+"Hearing an unusual sound at night, you wake up and find a thief jumping out of your window. You...",
+"You are going to the SSB, and at the railway station you find your suitcase with your original certificates stolen. You...",
+"While you are riding your scooter, someone at gunpoint demands your purse. You...",
+"You go to college, and rowdy students tell you to boycott classes. You...",
+Your parent and a relative are in a dispute over family land. You...,
+"You need to borrow money for a family wedding, and the relative who promised to lend it backs out at the last moment. You...",
+"You are cycling through a thick jungle after dark, 10 km from your destination, when your cycle gets a puncture. You...",
+You buy a rail ticket and then find your purse missing. You...,
+"While you are in a jungle in Nagaland, you see six people with lathis rushing towards you. You...",
+"You are appointed in charge of the mess, and members keep complaining about stones in the dal. You...",
+"You do not do well in the written test for a commission, and friends advise you not to try again. You...",
+"On a train, a fellow passenger claims the reserved seat you are sitting on, with a ticket for the same seat. You...",
+You win a lottery of one lakh rupees. You...,
+Your two school-going children often miss classes. You...,
+"On your way to the market, you see a car collide with a horse cart. You...",
+You are asked to organise a picnic to a nearby historical place. You...,
+"Returning to the barrack from the firing range, you find that your friend has brought back 20 live rounds. You...",
+A helicopter crashes near your unit lines. You...,
+You see a rifle part lying in your company's football field. You...,
+A speeding truck runs over a person while you happen to be passing by. You...,
+You are on a boat and notice water entering it midstream. You...,
+You and your sibling are riding a scooter through a thick forest when you are stopped at gunpoint for ransom. You...,
+You are asked to organise a variety entertainment show for jawans' welfare in your unit. You...,
+"Because of financial difficulties, your family cannot support your studies after you pass Class 10. You...",
+"A close relative urgently needs a loan, but you need the same money for your child's hostel admission. You...",
+You enter the bathroom and see a black cobra hanging from the ceiling. You...,
+Your younger sibling has recently become arrogant. You...,
+"While you are watching a film, smoke starts coming out of the cinema hall and people start a stampede. You...",
+"Your family borrowed money for your higher studies, and it has not been repaid. You...",
+"On a mountain track, two people with weapons stop and challenge you. You...",
+"You have to appear for an exam, and on reaching the city you find that a curfew has been imposed. You...",
+"You are captain of the basketball team, and your team is about to lose the final. You...",
+"After marriage, your in-laws pressure you to leave your job. You...",
+Your parents often irritate you with orthodox ideas about gender roles in society. You...,
+"At the time of the interview, you find your certificates are missing. You...",
+You notice that your friend has started to suspect you of something. You...,
+"You have decided to vote for one candidate, but your friends want you to commit to another. You...",
+Your colleagues advise you to be tactful with your boss. You...,
+"At a bus stop, a child walking with a parent is hit by a speeding motorbike and seriously injured. You...",
+"Exams are near, and you fall seriously ill. You...",
+You work very hard to support your family but also want to study further. You...,
+"On duty aboard a ship, you see fumes and smoke coming out of a cabin. You...",
+"As a hostel prefect, you notice two of your friends skipping classes. You...",
+You are pushed into a job with the Railways that you are not interested in. You...,
+You see a truck hit a cyclist on the highway. You...,
+"Your whole family is ill, the earning member is out of town, and there is no money at home. You...",
+You find a subject you have to study uninteresting. You...,
+"You return late at night from an NCC camp, and your step-parent does not let you in. You...",
+"Your captain is injured before a crucial match, and you are asked to lead the team in the final. You...",
+You lose your money while travelling by train. You...,
+"Your class decides to give a treat to a retiring professor; you want a dinner party, and your friends want only a tea party. You...",
+"In your train compartment, two gunmen force the passengers to hand over their belongings. You...",
+The leader of your trekking team decides to take a longer route when time is running out. You...,
+"You are in your final year when your parent dies, and a relative throws you out of the house. You...",
+Your friends are having a heated argument over a point. You...,
+"You are driving fast, and a person is run over by your car and dies. You...",
+You are new in a town and do not know the local language. You...,
+You lose your money in a town where you know no one. You...,
+You are forced to vote for a candidate who is not your choice. You...,
+Your family quarrels over your plan to marry someone from another caste. You...,
+Your professor asks you to arrange a picnic. You...,
+"Travelling by a fast train with friends, one of them leans out of the window and is hit by a pole. You...",
+You are walking to the market with your sibling when some youngsters start harassing your sibling. You...,
+"Your captain is injured before an important match, and you are asked to take over the team. You...",
+You are on your way home when it starts raining heavily. You...,
+You are an officer posted at the border when shelling suddenly starts from the other side. You...,
+"You are in an unknown city, have lost your purse and badly need money. You...",
+Your sibling wants admission to a medical college but falls 1% short of the cut-off. You...,
+"You have to carry cash to another city for work, and the route is known for dacoits. You...",
+"On a train, a person snatches a passenger's purse and jumps out. You...",
+You are about to sign a contract when you hear that a friend who once helped you is in the ICU after an accident. You...,
+You realise you are on the wrong train only when the ticket checker asks you to pay. You...,
+You see your partner walking with someone else and avoiding you. You...,
+"On your way to the railway station, you see a person thrown out of a speeding car. You...",
+"You are riding a bike without a helmet, and the traffic police stop you. You...",
+You are asked to organise the farewell party. You...,
+"While ironing your clothes, you get an electric shock and notice the wire burning. You...",
+You are in charge of the wireless room on a ship that loses contact with the coast. You...,
+"In a discussion with colleagues, you feel you are losing ground. You...",
+"You have to appear for an exam, and a curfew is suddenly imposed in that area. You...",
+"On a picnic with friends, you get into a heated argument with them on the way. You...",
+"A person in your area sells smuggled goods; like many others, you bought a wristwatch from them, and it does not work. You...",
+"Two days before the semi-finals of a bridge tournament, your partner has to leave town for urgent family work. You...",
+"You lost a parent in the war when you were young, the other parent was later kidnapped by a rival group, and you have no other relatives. You...",
+"On your way home, your bicycle gets a puncture. You...",
+You urgently need some money. You...,
+"During exams, a teacher threatens to fail you. You...",
+You are getting late for a meeting. You...,
+Your hostel roommate is not very friendly with you. You...,
+"Your parent is seriously ill, and your boss does not grant you leave. You...",
+You injure your ankle while attempting the long jump on college sports day. You...,
+"Your family has fixed your marriage with a wealthy family's child, but you do not like the person. You...",
+You see your best friend copying from a book in the examination hall. You...,
+"During a trekking trip, you are left alone in the jungle. You...",
+You are weak in studies and know you may not do well in your education. You...,
+"On your way to the SSB, you see a person seriously injured with nobody there to help. You...",
+Your sibling is facing murder charges for a crime they actually committed. You...,
+You are crossing a flooded stream in a boat and suddenly lose control. You...,
+"You are travelling to your SSB centre, and just before reaching the station you find your suitcase lost. You...",
+"During the final round of a project submission, your team leader gets a call about a parent's heart attack, and you are asked to give the demo to the client. You...",
+"You do not know Hindi well, and on the way to the SSB at Prayagraj you lose your purse on the train. You...",
+"You are a fresh MBA graduate who has taken charge of the family business, and profits fall sharply after you take over. You...",
+"While playing with a child on a train, the child's gold chain goes missing, and the parents suspect you. You...",
+"You are taking your sibling to a town hospital for a check-up when, crossing a jungle area, you see someone snatch a passenger's chain and run away. You...",
+You return late from a night show of a film and see your partner out with your neighbour. You...,
+"You have a train at 10.30 am, it is already 10 am, the journey takes half an hour, and on the way you see a person being beaten by a gang. You...",
+"You have a train at 10.30 am, it is already 10 am, the journey takes half an hour, and on the way you see an elderly person faint while crossing the road. You...",
+"While using the common washing machine in your hostel, you notice it gives an electric shock, and you have just finished your washing. You...",
+You are studying for your Class 12 board exams when a tsunami hits your coastal town. You...,
+"On the way to a symposium at a city college, a rival group's discussion with your group heats up. You...",
+"You have to attend a final-round interview, and the whole city has shut down with no transport after a leader's death. You...",
+"A new family next door sells smuggled goods, and your family wants to buy from them because it is cheaper. You...",
+"Your team leader often corners you in front of the group, and at lunch everyone criticises the leader behind their back while supporting you. You...",
+"Only three days are left for the final project submission, and the teammate who knows most of the modules leaves the team. You...",
+"You lose one parent to cancer at an early age, and the other remarries and leaves you. You...",
+You are asked to organise a cycling trip. You...,
+"An old friend asks to borrow money that you have, but you know they have a drinking habit. You...",
+"Metro rail work blocks your usual route, you are late for a meeting, and the members waiting in the hall are shouting at you. You...",
+"Because of low marks in Class 12, you get a seat in a rural college, and the local students are unfriendly because you are from the city. You...",
+"You are about to leave for office when your parent faints in the kitchen, and your boss turns down your request for leave. You...",
+"You urgently need a birth certificate from the taluk office, and the clerk asks for a bribe to deliver it quickly. You...",
+"Because of strenuous training for a competition, you get a severe muscle cramp the day before the match. You...",
+"After graduation, you get a well-paid job and, at the same time, a seat for a master's degree at a government college. You...",
+"Your child wants to study at an international residential school, but you want them to join a Sainik School. You...",
+"You want to become an Army officer, but the person you love wants you to become a software professional. You...",
+"You coached your friend so they could pass the exam, but in the exam hall you see them copying from a book. You...",
+"You are trekking with a friend in a mountain forest, it is late evening, you have lost your way, and your friend is feeling faint from exhaustion. You...",
+"On a weekend forest trip, your friend insists that you shoot a spotted deer. You...",
+"The board exams are near, and you cannot improve your score in mathematics. You...",
+"You want to study science in junior college, but your parents insist on mathematics. You...",
+You are buying medicine for your parent late at night when you see a person seriously injured by a gang of robbers. You...,
+"On arriving at the SSB, you find the candidates' accommodation dirty and uncomfortable. You...",
+Members of your family are planning to murder a relative over a property dispute. You...,
+"Your parent is accused of murdering a relative, and you are the only eyewitness. You...",
+You are boating on the Ganga with friends when you notice water gushing into the boat. You...,
+"Your boat with friends starts to capsize, and you are the only one who can swim while two others cannot. You...",
+"Four days into your SSB stay, with the conference tomorrow and you confident of a recommendation, you get a call about your grandparent's death. You...",
+"While waiting at the movement control office to board the SSB bus, you notice your bag is missing. You...",
+"As your train arrives at Prayagraj for the SSB, you notice your bag is missing. You...",
+"Your parents are away, you are preparing for your practicals, and your younger sibling suddenly has an epileptic fit. You...",
+"You are organising a cricket match, and the night before it rains so heavily that the ground floods. You...",
+"You advised your friend to study regularly, but the day before the exam they come to you with many doubts while you are in the middle of your own revision. You...",
+"You ask your professor a doubt in class, and the professor discourages you in front of everyone. You...",
+"A family wedding is fixed, and a relative refuses to lend the money that was promised. You...",
+"A family wedding is fixed, and you are not granted leave because of an administrative inspection. You...",
+"A Bharat Bandh is likely to be declared while you are on leave, and your leave ends two days after it begins. You...",
+"You are going to an important meeting, are already late, and the road is suddenly blocked by a traffic jam. You...",
+"You have to go on patrol duty in the field, and your driver has a high fever. You...",
+"You have a high fever on the day of a football match, but your captain does not let you leave the game. You...",
+"You are required to patrol a high-altitude area, and you do not have a parka. You...",
+"You are required to dig trenches, but your colleagues are not cooperating with you. You...",
+You are assigned a difficult task that you have never done before. You...,
+You are the secretary of your college's student union. You...,
+"You are already late in completing your task, and your colleagues refuse to cooperate. You...",
+"You receive an order from your CO, but you feel the CO's approach is wrong. You...",
+"You went on a mountain expedition that failed, and one of your friends died in the attempt. You...",
+You feel the work you are presently doing is useless. You...,
+Your friend loses their job and falls into financial difficulty. You...,
+You come across a task that is difficult. You...,
+Your plan fails at the very beginning. You...,
+You are at home when dacoits reach your apartment and start looting. You...,
+You are asked to organise a variety show in aid of jawans' welfare in your unit. You...,
+"Your company is camping in a jungle where shooting is prohibited, and as sentry on duty you see a dangerous leopard close to the camp. You...",
+"An emergency is declared in the city where your unit is located, and you are the CO of the unit. You...",
+You have to take a group on an all-India tour. You...,
+"You hear cries of ""fire, fire"" from a neighbouring house. You...",
+"You have a minor scooter accident on the way to office, and your scooter is slightly damaged. You...",
+You have lost your way in the jungle. You...,
+You are asked what you would suggest to check the growth of population. You...,
+You are travelling in a bus that suddenly catches fire. You...,
+You are returning home after meeting a friend when some miscreants attack you with lathis. You...,
+"You are passing by a lake and see a child drowning, but you do not know how to swim. You...",
+"Passing a railway line, you see that the fish plates have been removed; the train is due in 15 minutes, and the station is 1.5 km away. You...",
+"You are going to the SSB, and as the train moves, an elderly passenger falls on the platform. You...",
+You are on annual leave in your village when dacoits loot the village and kill a villager. You...,
+"You get off at a station to buy fruit, and when you turn back, the train has already left. You...",
+You have to organise a debate competition. You...,
+"You are captain of the football team, and the team's performance is not up to the mark. You...",
+"You want to join the Indian Army, but your parents want you to become a software professional. You...",

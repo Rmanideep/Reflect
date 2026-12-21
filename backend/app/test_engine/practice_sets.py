@@ -48,7 +48,10 @@ def _gender_focus(item: TestContent) -> str:
 
 
 def _stable_key(item: TestContent) -> str:
-    raw = item.media_url or " ".join((item.prompt_text or "").lower().split())
+    tags = item.annotation_tags if isinstance(item.annotation_tags, dict) else {}
+    # Reworded stimuli keep the key of their original text, so their set does not change.
+    original = tags.get("original_text")
+    raw = item.media_url or " ".join(str(original or item.prompt_text or "").lower().split())
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
