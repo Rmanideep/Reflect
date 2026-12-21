@@ -11,6 +11,12 @@ import { PracticeReview } from "@/components/PracticeReview";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import {
+  abandonServerBatteryProgress,
+  hydrateEvaluationFromServer,
+  pushBatteryProgressToServer,
+  syncSessionAnswersToServer,
+} from "@/lib/eval-progress";
 import { CUSTOM_COUNT_RANGE } from "@/lib/practice";
 
 type ValidTest = "TAT" | "WAT" | "SRT" | "SDT";
@@ -281,6 +287,9 @@ export default function TestRunnerPage() {
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [showEscEndPrompt, setShowEscEndPrompt] = useState(false);
   const [evalLock, setEvalLock] = useState<{ price: number; proReason: string | null } | null>(null);
+  const [evalProgressReady, setEvalProgressReady] = useState(mode !== "evaluation");
+  const serverProgressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const answerSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (mode !== "evaluation" || authLoading || !user) {
       setEvalLock(null);
@@ -306,6 +315,41 @@ export default function TestRunnerPage() {
       cancelled = true;
     };
   }, [mode, authLoading, user]);
+
+  useEffect(() => {
+    if (mode !== "evaluation" || authLoading || !user) {
+      setEvalProgressReady(mode !== "evaluation");
+      return;
+    }
+    let cancelled = false;
+    void hydrateEvaluationFromServer(isTimed).finally(() => {
+      if (!cancelled) setEvalProgressReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isTimed, mode, user]);
+
+  const scheduleServerProgressSync = useCallback(() => {
+    if (mode !== "evaluation") return;
+    if (serverProgressTimerRef.current) {
+      clearTimeout(serverProgressTimerRef.current);
+    }
+    serverProgressTimerRef.current = setTimeout(() => {
+      void pushBatteryProgressToServer(isTimed).catch(() => {});
+    }, 1200);
+  }, [isTimed, mode]);
+
+  const scheduleAnswerSync = useCallback(
+    (activeSession: SessionOut, draftAnswers: Record<string, string>) => {
+      if (mode !== "evaluation" || isPracticeDisplayOnly) return;
+      if (answerSyncTimerRef.current) clearTimeout(answerSyncTimerRef.current);
+      answerSyncTimerRef.current = setTimeout(() => {
+        void syncSessionAnswersToServer(activeSession.session_id, draftAnswers).catch(() => {});
+      }, 4000);
+    },
+    [isPracticeDisplayOnly, mode],
+  );
 
   const storageKey = testCode
     ? `reflect_active_test_${testCode}_${mode}_${isTimed ? "timed" : "untimed"}`
@@ -404,7 +448,7 @@ export default function TestRunnerPage() {
 
   // Restore active session (or break / post-SDT OCR review) & catch up wall-clock timer
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!evalProgressReady || typeof window === "undefined") return;
     if (mode === "evaluation" && testCode === "SDT") {
       const rawOcr = window.localStorage.getItem("reflect_eval_ocr_state");
       if (rawOcr) {
@@ -455,6 +499,7 @@ export default function TestRunnerPage() {
         answers: Record<string, string>;
         startedAtMs: number;
         phaseDeadlineMs: number;
+        watPageTurnGap?: boolean;
       };
       const now = Date.now();
       let idx = saved.currentIndex;
@@ -505,6 +550,7 @@ export default function TestRunnerPage() {
       setSession(saved.session);
       setCurrentIndex(idx);
       setTatPhase(phase);
+      setWatPageTurnGap(Boolean(saved.watPageTurnGap));
       setSrtPage(saved.srtPage);
       setAnswers(saved.answers || {});
       setStartedAtMs(saved.startedAtMs);
@@ -515,7 +561,7 @@ export default function TestRunnerPage() {
     } catch {
       window.localStorage.removeItem(storageKey);
     }
-  }, [isTimed, storageKey, testCode]);
+  }, [evalProgressReady, isTimed, storageKey, testCode]);
 
   const writeProgress = useCallback(
     (nextAnswers: Record<string, string>) => {
@@ -527,13 +573,28 @@ export default function TestRunnerPage() {
           currentIndex,
           tatPhase,
           srtPage,
+          watPageTurnGap,
           answers: nextAnswers,
           startedAtMs,
           phaseDeadlineMs,
         }),
       );
+      scheduleServerProgressSync();
+      scheduleAnswerSync(session, nextAnswers);
     },
-    [currentIndex, ended, phaseDeadlineMs, session, srtPage, startedAtMs, storageKey, tatPhase],
+    [
+      currentIndex,
+      ended,
+      phaseDeadlineMs,
+      scheduleAnswerSync,
+      scheduleServerProgressSync,
+      session,
+      srtPage,
+      startedAtMs,
+      storageKey,
+      tatPhase,
+      watPageTurnGap,
+    ],
   );
 
   const recordAnswer = useCallback(
@@ -569,6 +630,7 @@ export default function TestRunnerPage() {
     setShowOcrStep(false);
     clearPersistedSession();
     if (mode === "evaluation") {
+      void abandonServerBatteryProgress().catch(() => {});
       clearAllEvaluationState();
     }
     if (typeof document !== "undefined" && document.fullscreenElement) {
@@ -617,7 +679,11 @@ export default function TestRunnerPage() {
     window.history.pushState({ testLocked: true }, "", window.location.href);
     const handlePopState = () => {
       window.history.pushState({ testLocked: true }, "", window.location.href);
-      setError("Please tap 'End Test' to exit the active test.");
+      setError(
+        mode === "evaluation"
+          ? "Please tap 'End Evaluation' only if you want to quit — your progress is saved if you refresh."
+          : "Please tap 'End Test' to exit the active test.",
+      );
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);
@@ -687,6 +753,7 @@ export default function TestRunnerPage() {
           if (testCode) {
             batteryMap[testCode] = activeSession.session_id;
             window.localStorage.setItem(batteryKey, JSON.stringify(batteryMap));
+            scheduleServerProgressSync();
           }
         }
 
@@ -707,6 +774,7 @@ export default function TestRunnerPage() {
                 `reflect_eval_active_break_${testCode}`,
                 JSON.stringify(breakState),
               );
+              scheduleServerProgressSync();
             }
             setEnded(true);
             setSession(null);
@@ -743,6 +811,7 @@ export default function TestRunnerPage() {
                 ocrEngines: {},
               }),
             );
+            scheduleServerProgressSync();
           }
           setEnded(true);
           setSession(null);
@@ -780,7 +849,7 @@ export default function TestRunnerPage() {
         setSubmitting(false);
       }
     },
-    [isPracticeDisplayOnly, mode, router, submitting, testCode],
+    [isPracticeDisplayOnly, mode, router, scheduleServerProgressSync, submitting, testCode],
   );
 
   // State updates land after the next render, so a ref stops a second click in the same frame.
@@ -974,6 +1043,7 @@ export default function TestRunnerPage() {
           "reflect_eval_active_route",
           `/tests/${target}?mode=evaluation&timed=${isTimed}`,
         );
+        scheduleServerProgressSync();
       }
       setActiveBreak(null);
       router.push(`/tests/${target}?mode=evaluation&timed=${isTimed}`);
@@ -981,7 +1051,7 @@ export default function TestRunnerPage() {
     tickBreak();
     const interval = window.setInterval(tickBreak, 1000);
     return () => window.clearInterval(interval);
-  }, [activeBreak, isTimed, router, testCode]);
+  }, [activeBreak, isTimed, router, scheduleServerProgressSync, testCode]);
 
   // SRT 2-page pagination (30 situations per page)
   const srtPages = useMemo(() => {
@@ -1093,6 +1163,7 @@ export default function TestRunnerPage() {
           "reflect_eval_active_route",
           `/tests/${rawSlug}?mode=evaluation&timed=${isTimed}`,
         );
+        scheduleServerProgressSync();
       }
       const now = Date.now();
       setSession(created);
@@ -1130,6 +1201,17 @@ export default function TestRunnerPage() {
     } finally {
       setStarting(false);
     }
+  }
+
+  if (mode === "evaluation" && !evalProgressReady) {
+    return (
+      <div className="flex min-h-screen flex-col text-ink">
+        <DashboardNav />
+        <main className="mx-auto max-w-6xl px-6 py-20 sm:px-8">
+          <p className="text-sm text-muted">Restoring your saved evaluation…</p>
+        </main>
+      </div>
+    );
   }
 
   if (!testCode) {
@@ -1388,6 +1470,7 @@ export default function TestRunnerPage() {
           }),
         },
       );
+      void abandonServerBatteryProgress().catch(() => {});
       clearAllEvaluationState();
       setShowOcrStep(false);
       setSubmittedNotice(
@@ -1458,7 +1541,7 @@ export default function TestRunnerPage() {
             className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
-            End Test
+            End Evaluation
           </button>
         </header>
         <main className="mx-auto w-full max-w-[210mm] flex-1 px-4 py-10 sm:px-0 print:max-w-none print:px-0 print:py-0">
@@ -1586,7 +1669,7 @@ export default function TestRunnerPage() {
             className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:bg-accent hover:text-white"
           >
             <X className="h-3.5 w-3.5" />
-            End Test
+            End Evaluation
           </button>
         </header>
         <main className="flex flex-1 items-center justify-center px-6 py-14 sm:px-8">
@@ -1665,7 +1748,9 @@ export default function TestRunnerPage() {
           End Evaluation?
         </h3>
         <p className="mt-2 text-xs leading-relaxed text-muted">
-          You exited fullscreen mode. Ending now will discard this evaluation session without saving progress.
+          {mode === "evaluation"
+            ? "Your progress is saved on the server. Refreshing is safe. Choose End Evaluation only if you want to quit the full battery — no credit is used."
+            : "Choose End Test to leave practice. Your in-progress answers on this page are not submitted."}
         </p>
         <div className="mt-5 flex items-center gap-3">
           <button
@@ -1673,7 +1758,7 @@ export default function TestRunnerPage() {
             onClick={handleEndTest}
             className="flex-1 rounded-md bg-red-700 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-red-800"
           >
-            End Test
+            {mode === "evaluation" ? "End Evaluation" : "End Test"}
           </button>
           <button
             type="button"

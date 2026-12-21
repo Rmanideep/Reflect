@@ -1,6 +1,7 @@
 """SQLAlchemy ORM models exported for Alembic metadata discovery."""
 
 from app.database.models.billing import PaymentOrder
+from app.database.models.evaluation_battery import EvaluationBatteryProgress
 from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
 from app.database.models.identity import (
     CandidateProfile,
@@ -27,6 +28,7 @@ __all__ = [
     "CandidateProfile",
     "CandidateResponse",
     "Evaluation",
+    "EvaluationBatteryProgress",
     "EvaluationRequest",
     "EvaluationRun",
     "FeedbackMessage",
