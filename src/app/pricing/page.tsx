@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, Lock, Mic, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Check, Lock, Sparkles } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -15,48 +15,7 @@ import {
   startRazorpayCheckout,
   verifyPathFor,
 } from "@/lib/razorpay";
-
-const FREE_INCLUDED = [
-  "Unlimited TAT, WAT, SRT and SDT practice sets",
-  "Timed and untimed modes with SSB bell cues",
-  "Interview practice journey with saved answers",
-  "50 Lecturette cards with live dictation",
-  "Your first full evaluation free",
-];
-
-const FREE_EXCLUDED = [
-  "AI analysis of practice sets",
-  "Interview and Lecturette AI feedback",
-  "Monthly full evaluations",
-];
-
-const PRO_GROUPS = [
-  {
-    title: "Psych tests",
-    icon: BookOpen,
-    items: [
-      "Every practice set analysed: highlighted answers, flags, and how to improve",
-      "OLQ recurrence and a dashboard for each test",
-      "Download any analysis as PDF",
-    ],
-  },
-  {
-    title: "Interview",
-    icon: Mic,
-    items: [
-      "AI feedback with OLQ tagging and better wording",
-      "Personalised questions generated from your PIQ",
-    ],
-  },
-  {
-    title: "GTO Lecturette",
-    icon: Users,
-    items: [
-      "Speech analysis: pace, filler words, pauses, and modulation",
-      "Structure, OLQs, and daily speaking habits",
-    ],
-  },
-];
+import { EVALUATION_FEATURES, FREE_EXCLUDED, FREE_INCLUDED, PRO_GROUPS } from "@/lib/plans";
 
 function formatDate(iso: string | null): string {
   if (!iso) return "";
@@ -420,12 +379,7 @@ export default function PricingPage() {
               </div>
 
               <ul className="mt-6 space-y-3 border-t border-white/15 pt-6 text-sm text-white/95">
-                {[
-                  "Full 2h 30m Psych Test (TAT, WAT, SRT, SDT)",
-                  "Live handwritten PDF booklet OCR extraction",
-                  "PIQ cross-check & complete profile with strengths and weaknesses",
-                  "Line-by-line Red / Amber / Green PDF dossier",
-                ].map((item) => (
+                {EVALUATION_FEATURES.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check
                       className="mt-0.5 h-4 w-4 shrink-0 text-accent-mist"
