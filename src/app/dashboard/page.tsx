@@ -2,15 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  BarChart3,
-  Calendar,
-  ClipboardCheck,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Calendar, Download, X } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE, apiFetch, getStoredToken } from "@/lib/api";
+import { API_BASE, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface SsbScheduleItem {
@@ -76,14 +70,6 @@ interface ReportHistoryItem {
   created_at: string;
 }
 
-interface RecurringOLQ {
-  olq: string;
-  test_types: string[];
-  occurrence_count: number;
-  constructive_count: number;
-  needs_reflection_count: number;
-}
-
 interface BookletHighlight {
   test_type: string;
   color: "green" | "yellow" | "red";
@@ -97,7 +83,6 @@ interface ReportDetail {
   report_id: string;
   summary: string;
   created_at: string;
-  recurring_olqs?: RecurringOLQ[];
   booklet_highlights?: BookletHighlight[];
   skipped_flags?: Array<unknown>;
 }
@@ -147,23 +132,36 @@ const OFFICIAL_15_OLQS = [
   "Stamina",
 ] as const;
 
-const SHORT_OLQ: Record<string, string> = {
-  "Effective Intelligence": "Eff. Intel",
-  "Reasoning Ability": "Reasoning",
-  "Organizing Ability": "Organizing",
-  "Power of Expression": "Expression",
-  "Social Adaptability": "Social Ad.",
-  Cooperation: "Coop.",
-  "Sense of Responsibility": "Responsib.",
-  Initiative: "Initiative",
-  "Self-Confidence": "Self-Conf.",
-  "Speed of Decision": "Decision",
-  "Ability to Influence the Group": "Influence",
-  Liveliness: "Liveliness",
-  Determination: "Determin.",
-  Courage: "Courage",
-  Stamina: "Stamina",
-};
+const OLQ_FACTORS: Array<{ name: string; olqs: string[] }> = [
+  {
+    name: "Planning & Organising",
+    olqs: ["Effective Intelligence", "Reasoning Ability", "Organizing Ability", "Power of Expression"],
+  },
+  {
+    name: "Social Adjustment",
+    olqs: ["Social Adaptability", "Cooperation", "Sense of Responsibility"],
+  },
+  {
+    name: "Social Effectiveness",
+    olqs: ["Initiative", "Self-Confidence", "Speed of Decision", "Ability to Influence the Group", "Liveliness"],
+  },
+  { name: "Dynamic", olqs: ["Determination", "Courage", "Stamina"] },
+];
+
+const ANSWER_MARKS = [
+  { key: "green", label: "Strong", dot: "bg-accent", text: "text-accent" },
+  { key: "yellow", label: "Neutral", dot: "bg-amber-400", text: "text-amber-700" },
+  { key: "red", label: "Flagged", dot: "bg-red-600", text: "text-red-700" },
+] as const;
+
+function formatAttemptDate(iso: string): string {
+  return parseServerDate(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 function getTimeGreeting(): string {
   const hr = new Date().getHours();
@@ -189,7 +187,8 @@ export default function DashboardPage() {
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [selectedTestFilter, setSelectedTestFilter] = useState<TestFilter>("ALL");
   const [loadingData, setLoadingData] = useState(true);
-  const [hoveredOlq, setHoveredOlq] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [failedReportId, setFailedReportId] = useState<string | null>(null);
 
   // Army quote index (stays constant within a login session, changes on next login)
   const [quoteIdx, setQuoteIdx] = useState<number>(0);
@@ -265,36 +264,17 @@ export default function DashboardPage() {
     }
 
     let cancelled = false;
-    async function loadOne(reportId: string): Promise<void> {
-      try {
-        const detail = await apiFetch<ReportDetail>(`/api/v1/reports/${reportId}`);
-        if (!cancelled) {
-          setDetailsById((prev) => ({ ...prev, [reportId]: detail }));
-        }
-      } catch {
-        // Leave that attempt out of the chart if it cannot be loaded.
-      }
-    }
     async function loadDashboard() {
       setLoadingData(true);
       try {
         const list = await apiFetch<ReportHistoryItem[]>("/api/v1/reports");
         if (cancelled) return;
         setReports(list);
-
-        const completed = list.filter((r) => r.report_id);
-        const firstId = completed[0]?.report_id ?? null;
-        if (firstId) setSelectedReportId(firstId);
-        if (!firstId) return;
-
-        await loadOne(firstId);
-        if (cancelled) return;
-        setLoadingData(false);
-        const rest = completed.slice(1, 8).map((r) => r.report_id).filter((id): id is string => Boolean(id));
-        await Promise.all(rest.map((id) => loadOne(id)));
+        const firstId = list.find((r) => r.report_id)?.report_id ?? null;
+        setSelectedReportId(firstId);
+        if (!firstId) setLoadingData(false);
       } catch {
         // Empty dashboard if offline or unauthenticated
-      } finally {
         if (!cancelled) setLoadingData(false);
       }
     }
@@ -303,6 +283,28 @@ export default function DashboardPage() {
       cancelled = true;
     };
   }, [authLoading, user]);
+
+  useEffect(() => {
+    if (!selectedReportId || detailsById[selectedReportId]) {
+      if (selectedReportId) setLoadingData(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingData(true);
+    apiFetch<ReportDetail>(`/api/v1/reports/${selectedReportId}`)
+      .then((detail) => {
+        if (!cancelled) setDetailsById((prev) => ({ ...prev, [selectedReportId]: detail }));
+      })
+      .catch(() => {
+        if (!cancelled) setFailedReportId(selectedReportId);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingData(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedReportId, detailsById]);
 
   function persistSchedules(next: SsbScheduleItem[]) {
     setSsbSchedules(next);
@@ -382,59 +384,10 @@ export default function DashboardPage() {
     [reports],
   );
 
+  const latestReportId = completedReports[0]?.report_id ?? null;
   const activeReport = selectedReportId ? detailsById[selectedReportId] ?? null : null;
-
-  const olqBars = useMemo(() => {
-    if (selectedTestFilter === "ALL") {
-      const lookup = new Map(
-        (activeReport?.recurring_olqs ?? []).map((o) => [
-          formatOlq(o.olq).toLowerCase(),
-          o,
-        ]),
-      );
-      return OFFICIAL_15_OLQS.map((name) => {
-        const entry = lookup.get(name.toLowerCase());
-        return {
-          name,
-          short: SHORT_OLQ[name] ?? name,
-          strong: entry?.constructive_count ?? 0,
-          needsWork: entry?.needs_reflection_count ?? 0,
-          total: entry?.occurrence_count ?? 0,
-        };
-      });
-    }
-
-    const strongMap = new Map<string, number>();
-    const weakMap = new Map<string, number>();
-    for (const h of activeReport?.booklet_highlights ?? []) {
-      if ((h.test_type || "").toUpperCase() !== selectedTestFilter) continue;
-      for (const rawOlq of h.potential_olqs ?? []) {
-        const key = formatOlq(rawOlq).toLowerCase();
-        if (h.color === "green") {
-          strongMap.set(key, (strongMap.get(key) ?? 0) + 1);
-        } else if (h.color === "red") {
-          weakMap.set(key, (weakMap.get(key) ?? 0) + 1);
-        }
-      }
-    }
-    return OFFICIAL_15_OLQS.map((name) => {
-      const k = name.toLowerCase();
-      const s = strongMap.get(k) ?? 0;
-      const w = weakMap.get(k) ?? 0;
-      return {
-        name,
-        short: SHORT_OLQ[name] ?? name,
-        strong: s,
-        needsWork: w,
-        total: s + w,
-      };
-    });
-  }, [activeReport, selectedTestFilter]);
-
-  const maxOlqBar = useMemo(
-    () => Math.max(4, ...olqBars.map((b) => Math.max(b.strong + b.needsWork, b.total))),
-    [olqBars],
-  );
+  const reportPending =
+    loadingData || (Boolean(selectedReportId) && !activeReport && failedReportId !== selectedReportId);
 
   const activeHighlights = useMemo(() => {
     const all = activeReport?.booklet_highlights ?? [];
@@ -442,44 +395,41 @@ export default function DashboardPage() {
     return all.filter((b) => (b.test_type || "").toUpperCase() === selectedTestFilter);
   }, [activeReport, selectedTestFilter]);
 
-  const greenCount = activeHighlights.filter((b) => b.color === "green").length;
-  const yellowCount = activeHighlights.filter((b) => b.color === "yellow").length;
-  const redCount = activeHighlights.filter((b) => b.color === "red").length;
-  const activeOlqCount = olqBars.filter((o) => o.strong > 0).length;
+  const olqCounts = useMemo(() => {
+    const byKey = new Map<string, number>();
+    for (const h of activeHighlights) {
+      if (h.color !== "green") continue;
+      for (const raw of new Set((h.potential_olqs ?? []).map((o) => formatOlq(o).toLowerCase()))) {
+        byKey.set(raw, (byKey.get(raw) ?? 0) + 1);
+      }
+    }
+    return Object.fromEntries(
+      OFFICIAL_15_OLQS.map((name) => [name, byKey.get(name.toLowerCase()) ?? 0]),
+    ) as Record<string, number>;
+  }, [activeHighlights]);
 
-  // Test-wise breakdown across TAT, WAT, SRT, SDT for the selected report
+  const maxOlqCount = Math.max(1, ...Object.values(olqCounts));
+  const activeOlqCount = Object.values(olqCounts).filter((n) => n > 0).length;
+
+  const markCounts = useMemo(() => {
+    const counts = { green: 0, yellow: 0, red: 0 };
+    for (const h of activeHighlights) counts[h.color] += 1;
+    return counts;
+  }, [activeHighlights]);
+
   const testWiseBreakdown = useMemo(() => {
     const all = activeReport?.booklet_highlights ?? [];
     return (["TAT", "WAT", "SRT", "SDT"] as const).map((code) => {
       const items = all.filter((b) => (b.test_type || "").toUpperCase() === code);
-      const green = items.filter((b) => b.color === "green").length;
-      const yellow = items.filter((b) => b.color === "yellow").length;
-      const red = items.filter((b) => b.color === "red").length;
-      return { code, total: items.length, green, yellow, red };
+      return {
+        code,
+        total: items.length,
+        green: items.filter((b) => b.color === "green").length,
+        yellow: items.filter((b) => b.color === "yellow").length,
+        red: items.filter((b) => b.color === "red").length,
+      };
     });
   }, [activeReport]);
-
-  // Trend series across up to 8 recent completed reports (filtered by selectedTestFilter)
-  const trendSeries = useMemo(() => {
-    const ordered = [...completedReports]
-      .slice(0, 8)
-      .reverse()
-      .map((r, idx) => {
-        const d = r.report_id ? detailsById[r.report_id] : undefined;
-        const items = (d?.booklet_highlights ?? []).filter(
-          (b) => selectedTestFilter === "ALL" || (b.test_type || "").toUpperCase() === selectedTestFilter,
-        );
-        const greens = items.filter((b) => b.color === "green").length;
-        const reds = items.filter((b) => b.color === "red").length;
-        return {
-          label: `#${idx + 1}`,
-          date: new Date(r.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-          greens,
-          reds,
-        };
-      });
-    return ordered;
-  }, [completedReports, detailsById, selectedTestFilter]);
 
   const firstName = useMemo(() => {
     const raw = user?.full_name?.trim().split(" ")[0] || "";
@@ -489,20 +439,25 @@ export default function DashboardPage() {
   const activeQuote = ARMY_QUOTES[quoteIdx % ARMY_QUOTES.length];
 
   async function handleDownloadPdf(reportId: string) {
-    const token = getStoredToken();
-    const res = await fetch(`${API_BASE}/api/v1/reports/${reportId}/pdf`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    });
-    if (!res.ok) return;
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `reflect_ssb_report_${reportId.slice(0, 8)}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    setDownloadingPdf(true);
+    try {
+      const token = getStoredToken();
+      const res = await fetch(`${API_BASE}/api/v1/reports/${reportId}/pdf`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `reflect_ssb_report_${reportId.slice(0, 8)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } finally {
+      setDownloadingPdf(false);
+    }
   }
 
   const readinessPct = completedReports.length > 0 ? Math.min(100, Math.round((activeOlqCount / 15) * 100)) : 22;
@@ -600,21 +555,31 @@ export default function DashboardPage() {
                       </p>
                     </div>
                     <div>
-                      <p className="text-muted">Psychology</p>
-                      <p className="font-mono font-semibold text-ink">
-                        {activeReport ? `${greenCount} Green · ${redCount} Red` : "—"}
-                      </p>
+                      <p className="text-muted">Answers</p>
+                      {activeReport ? (
+                        <ul className="mt-1 space-y-0.5">
+                          {ANSWER_MARKS.map((m) => (
+                            <li key={m.key} className="flex items-center gap-1.5">
+                              <span className={`h-2 w-2 rounded-full ${m.dot}`} />
+                              <span className="font-mono font-semibold text-ink">{markCounts[m.key]}</span>
+                              <span className="text-muted">{m.label}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="font-mono font-semibold text-ink">—</p>
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
 
               <Link
-                href={activeReport ? `/reports/${activeReport.report_id}` : "/evaluation"}
+                href={latestReportId ? `/reports/${latestReportId}` : "/evaluation"}
                 className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#1f3522] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
               >
                 <span>
-                  {activeReport ? "View latest dossier" : "Start full psych evaluation"}
+                  {latestReportId ? "View latest report" : "Start full psych evaluation"}
                 </span>
                 <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
@@ -678,23 +643,85 @@ export default function DashboardPage() {
             </button>
           </section>
 
-          {/* Test-Wise Filter & Per-Test Breakdown Bar */}
-          {activeReport && (
-            <section className="glass rounded-[1.75rem] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Selected evaluation: attempt switcher, per-test answer mix, OLQ counts */}
+          {reportPending ? (
+            <section className="glass rounded-[1.75rem] p-6">
+              <p className="py-10 text-center text-xs text-muted">Loading your evaluation...</p>
+            </section>
+          ) : !activeReport && failedReportId && failedReportId === selectedReportId ? (
+            <section className="glass rounded-[1.75rem] p-8 text-center">
+              <p className="text-sm text-ink">This report couldn&apos;t be loaded.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFailedReportId(null);
+                  setSelectedReportId(completedReports[0]?.report_id ?? null);
+                }}
+                className="mt-3 text-xs font-medium text-accent hover:underline"
+              >
+                Back to latest attempt
+              </button>
+            </section>
+          ) : !activeReport ? (
+            <section className="glass rounded-[1.75rem] p-8 text-center">
+              <h2 className="font-serif text-xl font-normal text-ink">No evaluation yet</h2>
+              <p className="mt-1 text-xs text-muted">
+                Complete a full evaluation to see which Officer-Like Qualities your answers show.
+              </p>
+              <Link
+                href="/evaluation"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
+              >
+                Start full evaluation
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+              </Link>
+            </section>
+          ) : (
+            <section className="glass rounded-[1.75rem] p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <h2 className="font-serif text-xl font-normal text-ink">
-                    Test-Wise Progress Breakdown
-                  </h2>
+                  <h2 className="font-serif text-xl font-normal text-ink">Your evaluation</h2>
                   <p className="mt-0.5 text-xs text-muted">
-                    Select any test to filter all graphs and OLQ breakdowns below
+                    How your answers were marked, and which qualities they showed
                   </p>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Choose evaluation attempt"
+                    value={selectedReportId || ""}
+                    onChange={(e) => setSelectedReportId(e.target.value)}
+                    className="rounded-full border border-hairline bg-subtle px-3.5 py-2 text-xs text-ink focus:border-accent focus:outline-none"
+                  >
+                    {completedReports.map((r, i) => (
+                      <option key={r.report_id!} value={r.report_id!}>
+                        Attempt {completedReports.length - i} · {formatAttemptDate(r.created_at)}
+                      </option>
+                    ))}
+                  </select>
+                  <Link
+                    href={`/reports/${activeReport.report_id}`}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
+                  >
+                    View Report
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={downloadingPdf}
+                    onClick={() => void handleDownloadPdf(activeReport.report_id)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-white disabled:opacity-60"
+                  >
+                    <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    {downloadingPdf ? "Downloading..." : "Download Report"}
+                  </button>
+                </div>
+              </div>
 
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <div
                   role="tablist"
-                  aria-label="Filter dashboard graphs by test"
-                  className="inline-flex rounded-lg border border-hairline bg-subtle p-1"
+                  aria-label="Show results for one test"
+                  className="inline-flex rounded-full border border-hairline bg-subtle p-1"
                 >
                   {TEST_FILTER_OPTIONS.map((opt) => {
                     const active = selectedTestFilter === opt;
@@ -705,25 +732,29 @@ export default function DashboardPage() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => setSelectedTestFilter(opt)}
-                        className={`rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
-                          active
-                            ? "bg-accent text-white"
-                            : "text-muted hover:text-ink"
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                          active ? "bg-accent text-white" : "text-muted hover:text-ink"
                         }`}
                       >
-                        {opt === "ALL" ? "All Tests" : opt}
+                        {opt === "ALL" ? "All tests" : opt}
                       </button>
                     );
                   })}
                 </div>
+                <div className="flex items-center gap-4 text-[11px] text-muted">
+                  {ANSWER_MARKS.map((m) => (
+                    <span key={m.key} className="inline-flex items-center gap-1.5">
+                      <span className={`h-2.5 w-2.5 rounded-full ${m.dot}`} />
+                      {m.label}
+                    </span>
+                  ))}
+                </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {testWiseBreakdown.map((tb) => {
                   const selected = selectedTestFilter === tb.code;
                   const denom = Math.max(1, tb.total);
-                  const greenPct = Math.round((tb.green / denom) * 100);
-                  const redPct = Math.round((tb.red / denom) * 100);
                   return (
                     <button
                       key={tb.code}
@@ -731,395 +762,95 @@ export default function DashboardPage() {
                       onClick={() =>
                         setSelectedTestFilter((prev) => (prev === tb.code ? "ALL" : tb.code))
                       }
-                      className={`rounded-lg border p-3.5 text-left transition-all ${
+                      className={`rounded-2xl border p-4 text-left transition-all ${
                         selected
                           ? "border-accent bg-subtle ring-1 ring-accent/30"
-                          : "border-hairline bg-subtle/40 hover:border-accent/50"
+                          : "border-hairline bg-white/40 hover:border-accent/50"
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-semibold text-ink">{tb.code}</span>
-                        <span className="font-mono text-[11px] text-muted">{tb.total} items</span>
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-sm font-semibold text-ink">{tb.code}</span>
+                        <span className="text-[11px] text-muted">{tb.total} answers</span>
                       </div>
-                      <div className="mt-2 flex items-center gap-3 font-mono text-[11px]">
-                        <span className="text-accent">{tb.green} Strong</span>
-                        <span className="text-red-700">{tb.red} Flagged</span>
+                      <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-hairline">
+                        {ANSWER_MARKS.map((m) => (
+                          <div
+                            key={m.key}
+                            className={`${m.dot} transition-all duration-500`}
+                            style={{ width: `${(tb[m.key] / denom) * 100}%` }}
+                          />
+                        ))}
                       </div>
-                      <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-hairline">
-                        <div className="bg-accent transition-all duration-500" style={{ width: `${greenPct}%` }} />
-                        <div className="bg-red-700 transition-all duration-500" style={{ width: `${redPct}%` }} />
+                      <div className="mt-3 grid grid-cols-3 gap-1 text-center">
+                        {ANSWER_MARKS.map((m) => (
+                          <div key={m.key}>
+                            <p
+                              className={`font-mono text-base font-semibold ${
+                                tb[m.key] > 0 ? m.text : "text-muted/50"
+                              }`}
+                            >
+                              {tb[m.key]}
+                            </p>
+                            <p className="text-[10px] text-muted">{m.label}</p>
+                          </div>
+                        ))}
                       </div>
                     </button>
                   );
                 })}
               </div>
-            </section>
-          )}
 
-          {/* Row 2: OLQs Bar Graph (with Test Attempt Switcher) + Progress Trend */}
-          <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Left (7 cols): Interactive Animated OLQ Bar Graph */}
-            <div className="glass rounded-[1.75rem] p-6 lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-serif text-xl font-normal text-ink">
-                    OLQ Exhibitions Bar Graph
-                  </h2>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Strong vs. Needs Work tags across all 15 Officer-Like Qualities
-                  </p>
-                </div>
-
-                {completedReports.length > 0 && (
-                  <select
-                    aria-label="Switch attempted evaluation report"
-                    value={selectedReportId || ""}
-                    onChange={(e) => setSelectedReportId(e.target.value)}
-                    className="rounded-2xl border border-hairline bg-subtle px-3 py-1.5 font-mono text-xs text-ink focus:border-accent focus:outline-none"
-                  >
-                    {completedReports.map((r, i) => (
-                      <option key={r.report_id!} value={r.report_id!}>
-                        Attempt #{completedReports.length - i} ·{" "}
-                        {new Date(r.created_at).toLocaleDateString()}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {loadingData ? (
-                <p className="py-16 text-center text-xs text-muted">
-                  Loading OLQ graph...
-                </p>
-              ) : !activeReport ? (
-                <div className="my-10 border border-dashed border-hairline bg-subtle p-8 text-center">
-                  <p className="text-sm text-ink">No evaluation report yet.</p>
-                  <p className="mt-1 text-xs text-muted">
-                    Complete an evaluation to see your 15 OLQ bars populate live.
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-6">
-                  <div className="mb-3 flex items-center justify-between text-[11px] text-muted">
-                    <div className="flex items-center gap-4">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 bg-accent" />
-                        Strong
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 bg-ink/25" />
-                        Needs Work
-                      </span>
-                    </div>
-                    {hoveredOlq && (
-                      <span className="font-mono text-ink">{hoveredOlq}</span>
-                    )}
-                  </div>
-
-                  <div className="flex h-52 items-end gap-1.5 border-b border-hairline pb-2 pt-4">
-                    {olqBars.map((bar) => {
-                      const strongH = Math.round((bar.strong / maxOlqBar) * 100);
-                      const weakH = Math.round((bar.needsWork / maxOlqBar) * 100);
-                      return (
-                        <div
-                          key={bar.name}
-                          onMouseEnter={() =>
-                            setHoveredOlq(
-                              `${bar.name}: ${bar.strong} Strong, ${bar.needsWork} Needs Work`,
-                            )
-                          }
-                          onMouseLeave={() => setHoveredOlq(null)}
-                          className="group flex h-full flex-1 flex-col items-center justify-end gap-1"
-                        >
-                          <div className="flex h-full w-full items-end justify-center gap-0.5">
-                            <div
-                              style={{ height: `${Math.max(bar.strong > 0 ? 8 : 2, strongH)}%` }}
-                              className="w-2.5 rounded-t-xs bg-accent transition-all duration-500 group-hover:bg-accent-hover"
-                            />
-                            <div
-                              style={{ height: `${Math.max(bar.needsWork > 0 ? 8 : 0, weakH)}%` }}
-                              className="w-2 rounded-t-xs bg-ink/25 transition-all duration-500"
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-2 flex gap-1.5">
-                    {olqBars.map((bar) => (
-                      <span
-                        key={bar.name}
-                        className="flex-1 truncate text-center font-mono text-[9px] text-muted"
-                        title={bar.name}
-                      >
-                        {bar.short}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Right (5 cols): Attempt Progress Line Chart */}
-            <div className="glass rounded-[1.75rem] p-6 lg:col-span-5">
-              <h2 className="font-serif text-xl font-normal text-ink">
-                Attempt Progress Trend
-              </h2>
-              <p className="mt-0.5 text-xs text-muted">
-                Green (constructive) vs. Red (flagged) responses across attempts
-              </p>
-
-              {trendSeries.length === 0 ? (
-                <div className="my-10 border border-dashed border-hairline bg-subtle p-8 text-center">
+              <div className="mt-8 border-t border-hairline pt-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-serif text-lg font-normal text-ink">
+                    Officer-Like Qualities shown
+                    {selectedTestFilter !== "ALL" ? ` in ${selectedTestFilter}` : ""}
+                  </h3>
                   <p className="text-xs text-muted">
-                    Trend line will appear once you have saved evaluations.
+                    <span className="font-mono font-semibold text-ink">{activeOlqCount}</span> of 15
+                    qualities shown · number = strong answers tagged with that quality
                   </p>
                 </div>
-              ) : (
-                <div className="mt-6">
-                  {(() => {
-                    const maxY = Math.max(
-                      10,
-                      ...trendSeries.flatMap((t) => [t.greens, t.reds]),
-                    );
-                    const w = 320;
-                    const h = 165;
-                    const pad = 24;
-                    const xAt = (i: number) =>
-                      trendSeries.length === 1
-                        ? w / 2
-                        : pad + (i * (w - 2 * pad)) / (trendSeries.length - 1);
-                    const yAt = (v: number) =>
-                      h - pad - (v / maxY) * (h - 2 * pad);
 
-                    const greenPts = trendSeries
-                      .map((t, i) => `${xAt(i).toFixed(1)},${yAt(t.greens).toFixed(1)}`)
-                      .join(" ");
-                    const redPts = trendSeries
-                      .map((t, i) => `${xAt(i).toFixed(1)},${yAt(t.reds).toFixed(1)}`)
-                      .join(" ");
-
-                    return (
-                      <svg viewBox={`0 0 ${w} ${h}`} className="h-48 w-full">
-                        {[0.25, 0.5, 0.75, 1].map((f) => {
-                          const y = yAt(maxY * f);
+                <div className="mt-5 grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
+                  {OLQ_FACTORS.map((factor) => (
+                    <div key={factor.name}>
+                      <p className="mb-2 text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
+                        {factor.name}
+                      </p>
+                      <ul className="space-y-2">
+                        {factor.olqs.map((name) => {
+                          const count = olqCounts[name] ?? 0;
                           return (
-                            <line
-                              key={f}
-                              x1={pad}
-                              y1={y}
-                              x2={w - pad}
-                              y2={y}
-                              stroke="#eaeaea"
-                              strokeWidth={1}
-                            />
+                            <li key={name} className="flex items-center gap-3">
+                              <span
+                                className={`w-44 shrink-0 text-xs ${count > 0 ? "text-ink" : "text-muted"}`}
+                              >
+                                {name}
+                              </span>
+                              <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-hairline/70">
+                                <span
+                                  className="block h-full rounded-full bg-accent transition-all duration-500"
+                                  style={{ width: `${(count / maxOlqCount) * 100}%` }}
+                                />
+                              </span>
+                              <span
+                                className={`w-8 shrink-0 text-right font-mono text-xs font-semibold ${
+                                  count > 0 ? "text-ink" : "text-muted/60"
+                                }`}
+                              >
+                                {count}
+                              </span>
+                            </li>
                           );
                         })}
-                        {trendSeries.length > 1 && (
-                          <>
-                            <polyline
-                              fill="none"
-                              stroke="#305235"
-                              strokeWidth={2}
-                              points={greenPts}
-                            />
-                            <polyline
-                              fill="none"
-                              stroke="#b91c1c"
-                              strokeWidth={1.75}
-                              strokeDasharray="4 3"
-                              points={redPts}
-                            />
-                          </>
-                        )}
-                        {trendSeries.map((t, i) => (
-                          <g key={t.label}>
-                            <circle cx={xAt(i)} cy={yAt(t.greens)} r={3.5} fill="#305235" />
-                            <circle cx={xAt(i)} cy={yAt(t.reds)} r={3} fill="#b91c1c" />
-                            <text
-                              x={xAt(i)}
-                              y={h - 6}
-                              textAnchor="middle"
-                              className="fill-muted font-mono text-[9px]"
-                            >
-                              {t.date}
-                            </text>
-                          </g>
-                        ))}
-                      </svg>
-                    );
-                  })()}
-                  <div className="mt-2 flex items-center gap-4 text-[11px] text-muted">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 bg-accent" />
-                      Green Responses
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 bg-red-700" />
-                      Red Flagged
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* Row 2.5: 4 Official OLQ Factor Conglomerates (from Selected Evaluation Report) */}
-          {activeReport && (
-            <section className="glass rounded-[1.75rem] p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-serif text-xl font-normal text-ink">
-                    4 Official OLQ Factor Groups
-                  </h2>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Factor-level standing from your selected evaluation report
-                  </p>
-                </div>
-                <Link
-                  href={`/reports/${activeReport.report_id}#answer-booklet`}
-                  className="text-xs font-medium text-accent hover:underline"
-                >
-                  Open Answer Booklet →
-                </Link>
-              </div>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {[
-                  {
-                    name: "Factor I: Planning & Organizing",
-                    olqs: ["Effective Intelligence", "Reasoning Ability", "Organizing Ability", "Power of Expression"],
-                  },
-                  {
-                    name: "Factor II: Social Adjustment",
-                    olqs: ["Social Adaptability", "Cooperation", "Sense of Responsibility"],
-                  },
-                  {
-                    name: "Factor III: Social Effectiveness",
-                    olqs: ["Initiative", "Self-Confidence", "Speed of Decision", "Ability to Influence the Group", "Liveliness"],
-                  },
-                  {
-                    name: "Factor IV: Dynamic",
-                    olqs: ["Determination", "Courage", "Stamina"],
-                  },
-                ].map((factor) => {
-                  const matched = olqBars.filter((b) => factor.olqs.includes(b.name));
-                  const strongSum = matched.reduce((acc, b) => acc + b.strong, 0);
-                  const weakSum = matched.reduce((acc, b) => acc + b.needsWork, 0);
-                  const total = Math.max(1, strongSum + weakSum);
-                  const strongPct = Math.round((strongSum / total) * 100);
-                  return (
-                    <div key={factor.name} className="rounded-lg border border-hairline bg-subtle/50 p-4">
-                      <p className="text-xs font-semibold text-ink">{factor.name}</p>
-                      <div className="mt-2.5 flex items-baseline justify-between font-mono text-xs">
-                        <span className="text-accent">{strongSum} Strong</span>
-                        <span className="text-red-700">{weakSum} Weak</span>
-                      </div>
-                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-hairline">
-                        <div
-                          className="h-full rounded-full bg-accent transition-all duration-500"
-                          style={{ width: `${strongSum + weakSum > 0 ? strongPct : 0}%` }}
-                        />
-                      </div>
+                      </ul>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
             </section>
           )}
-
-          {/* Row 3: Recent Attempted Tests Table */}
-          <section className="glass rounded-[1.75rem] p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-xl font-normal text-ink">
-                Attempted Evaluations
-              </h2>
-              <Link
-                href="/reports"
-                className="text-xs font-medium text-accent hover:underline"
-              >
-                View All
-              </Link>
-            </div>
-
-            {completedReports.length === 0 ? (
-              <p className="mt-4 text-xs text-muted">
-                No completed evaluations yet. Start an evaluation or practice session from the sidebar.
-              </p>
-            ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-hairline text-muted">
-                      <th className="py-2.5 font-medium">Attempt</th>
-                      <th className="py-2.5 font-medium">Date</th>
-                      <th className="py-2.5 font-medium">Active OLQs</th>
-                      <th className="py-2.5 font-medium">Green / Red</th>
-                      <th className="py-2.5 text-right font-medium">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-hairline">
-                    {completedReports.slice(0, 6).map((item, idx) => {
-                      const d = item.report_id ? detailsById[item.report_id] : undefined;
-                      const greens = (d?.booklet_highlights ?? []).filter((b) => b.color === "green").length;
-                      const reds = (d?.booklet_highlights ?? []).filter((b) => b.color === "red").length;
-                      const olqs = d?.recurring_olqs?.length ?? 0;
-                      const isSel = item.report_id === selectedReportId;
-                      return (
-                        <tr
-                          key={item.evaluation_id}
-                          onClick={() => item.report_id && setSelectedReportId(item.report_id)}
-                          className={`cursor-pointer transition-colors ${
-                            isSel ? "bg-subtle" : "hover:bg-subtle/50"
-                          }`}
-                        >
-                          <td className="py-3 font-medium text-ink">
-                            Evaluation #{completedReports.length - idx}
-                          </td>
-                          <td className="py-3 font-mono text-muted">
-                            {new Date(item.created_at).toLocaleDateString()}
-                          </td>
-                          <td className="py-3 font-mono text-ink">{olqs} / 15</td>
-                          <td className="py-3 font-mono">
-                            <span className="text-accent">{greens}</span>
-                            {" / "}
-                            <span className="text-red-700">{reds}</span>
-                          </td>
-                          <td className="py-3 text-right">
-                            <div className="inline-flex items-center gap-3">
-                              <Link
-                                href={`/reports/${item.report_id}`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="font-medium text-accent hover:underline"
-                              >
-                                Report
-                              </Link>
-                              <Link
-                                href={`/reports/${item.report_id}#answer-booklet`}
-                                onClick={(e) => e.stopPropagation()}
-                                className="text-ink hover:text-accent hover:underline"
-                              >
-                                Booklet
-                              </Link>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (item.report_id) void handleDownloadPdf(item.report_id);
-                                }}
-                                className="text-muted hover:text-ink"
-                              >
-                                PDF
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
 
       {/* Right-Side Slide-Over Drawer: My SSB Schedule */}
       <div

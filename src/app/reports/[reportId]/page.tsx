@@ -404,7 +404,7 @@ export default function ReportDetailPage() {
                       className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      {downloadingPdf ? "Generating PDF..." : "Download Report PDF"}
+                      {downloadingPdf ? "Generating PDF..." : "Download Report"}
                     </button>
                     <button
                       type="button"

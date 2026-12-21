@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, FileText } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface ReportHistoryItem {
@@ -31,7 +31,7 @@ export default function ReportsPage() {
     setError(null);
     try {
       const data = await apiFetch<ReportHistoryItem[]>("/api/v1/reports");
-      setReports(data.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
+      setReports(data.sort((a, b) => parseServerDate(b.created_at).getTime() - parseServerDate(a.created_at).getTime()));
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -93,6 +93,10 @@ export default function ReportsPage() {
     }
   }
 
+  const finishedIds = reports
+    .map((r) => r.report_id)
+    .filter((id): id is string => Boolean(id));
+
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
         <div className="animate-fade-up space-y-6">
@@ -148,9 +152,9 @@ export default function ReportsPage() {
             </div>
           ) : (
             <div className="divide-y divide-hairline overflow-hidden glass rounded-[1.75rem]">
-              {reports.map((item, idx) => {
-                const evalNumber = idx + 1;
-                const formattedDate = new Date(item.created_at).toLocaleString(
+              {reports.map((item) => {
+                const finishedIdx = finishedIds.indexOf(item.report_id ?? "");
+                const formattedDate = parseServerDate(item.created_at).toLocaleString(
                   undefined,
                   {
                     dateStyle: "medium",
@@ -165,7 +169,9 @@ export default function ReportsPage() {
                   >
                     <div>
                       <p className="text-sm font-medium text-ink">
-                        Evaluation #{evalNumber}
+                        {finishedIdx >= 0
+                          ? `Evaluation ${finishedIds.length - finishedIdx}`
+                          : "Evaluation in progress"}
                       </p>
                       <p className="mt-0.5 text-xs text-muted">{formattedDate}</p>
                     </div>
@@ -179,22 +185,16 @@ export default function ReportsPage() {
                           View Report
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
-                        <Link
-                          href={`/reports/${item.report_id}#answer-booklet`}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-hairline bg-subtle px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
-                        >
-                          Answer Booklet
-                        </Link>
                         <button
                           type="button"
                           onClick={() => handleDownloadPdf(item.report_id!)}
                           disabled={downloadingId === item.report_id}
-                          className="inline-flex shrink-0 items-center gap-2 rounded-md border border-accent bg-canvas px-3.5 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-white disabled:opacity-60"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent bg-canvas px-3.5 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-white disabled:opacity-60"
                         >
-                          <FileText className="h-3.5 w-3.5" />
+                          <Download className="h-3.5 w-3.5" />
                           {downloadingId === item.report_id
                             ? "Downloading..."
-                            : "Report PDF"}
+                            : "Download Report"}
                         </button>
                       </div>
                     ) : (
