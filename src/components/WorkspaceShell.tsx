@@ -16,7 +16,6 @@ import {
   LogOut,
   MessageSquare,
   Mic,
-  Sparkles,
   User,
   Users,
   X,
@@ -39,8 +38,9 @@ const WORKSPACE_LINKS = [
 ];
 
 const COMING_SOON = [
-  { label: "GTO", icon: Users },
-  { label: "Profile Builder", icon: Sparkles },
+  { label: "GD", icon: Users },
+  { label: "Lecturette", icon: Mic },
+  { label: "GPE", icon: ClipboardCheck },
 ];
 
 export function WorkspaceShell({
@@ -256,22 +256,29 @@ export function WorkspaceShell({
                 </Link>
               );
             })}
-            {COMING_SOON.map(({ label, icon: Icon }) => (
-              <div
-                key={label}
-                aria-disabled="true"
-                title={`${label} is coming soon`}
-                className="flex cursor-default items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm text-white/45"
-              >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0 text-white/40" strokeWidth={1.75} />
-                  <span>{label}</span>
-                </span>
-                <span className="rounded-full bg-white/10 px-1.5 py-px text-[9px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-[#d4a024]">
-                  Soon
-                </span>
+            <div className="pt-4">
+              <p className="px-3.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/40">
+                GTO
+              </p>
+              <div className="space-y-1">
+                {COMING_SOON.map(({ label, icon: Icon }) => (
+                  <div
+                    key={label}
+                    aria-disabled="true"
+                    title={`${label} is coming soon`}
+                    className="flex cursor-default items-center justify-between rounded-2xl px-3.5 py-2 text-sm text-white/45"
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0 text-white/40" strokeWidth={1.75} />
+                      <span>{label}</span>
+                    </span>
+                    <span className="rounded-full bg-white/10 px-1.5 py-px text-[9px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-[#d4a024]">
+                      Soon
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </nav>
         </div>
 
@@ -421,7 +428,7 @@ export function WorkspaceShell({
           })}
           {COMING_SOON.map(({ label }) => (
             <span key={label} aria-disabled="true" className="shrink-0 cursor-default text-xs text-muted/70">
-              {label} <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-accent">Soon</span>
+              GTO · {label} <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-accent">Soon</span>
             </span>
           ))}
         </nav>
