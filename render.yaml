@@ -1,6 +1,6 @@
 databases:
   - name: reflect-db
-    plan: starter
+    plan: free
     databaseName: reflect
     user: reflect
 
@@ -8,7 +8,7 @@ services:
   - type: web
     name: reflect-backend
     runtime: python
-    plan: starter
+    plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --timeout-keep-alive 75
@@ -64,12 +64,12 @@ services:
       - key: FRONTEND_URL
         value: https://reflect-inky.vercel.app
       - key: EVAL_MAX_CONCURRENT
-        value: "4"
+        value: "2"
       - key: OCR_MAX_CONCURRENT
-        value: "3"
+        value: "2"
       - key: DB_POOL_SIZE
-        value: "10"
+        value: "5"
       - key: DB_MAX_OVERFLOW
-        value: "20"
+        value: "10"
       - key: ACCESS_TOKEN_EXPIRE_MINUTES
         value: "2880"
