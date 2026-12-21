@@ -15,6 +15,7 @@ from app.database.models.test_engine import (
     TestSessionItem,
     TestType,
 )
+from app.test_engine.practice_sets import FIRST_EDITION
 from app.test_engine.schemas import (
     ExportedResponseItem,
     ResponseSubmitOut,
@@ -225,7 +226,8 @@ def seed_annotated_stimuli_if_empty(db: Session) -> dict[str, int]:
     """Seed test_content from backend/data/annotated/ CSVs.
 
     TAT is always re-synced from annotated_tat.csv so re-annotations reach existing
-    databases. WAT, SRT and SDT are seeded only when their test type is empty.
+    databases. SDT is seeded only when empty. WAT and SRT are seeded when empty and
+    later receive rows from newer set_label batches that are not in the database yet.
     """
     import csv
 
@@ -247,10 +249,16 @@ def seed_annotated_stimuli_if_empty(db: Session) -> dict[str, int]:
         if not csv_path.is_file():
             continue
         test_type = types_map[code]
-        has_any = db.scalar(
-            select(TestContent.id).where(TestContent.test_type_id == test_type.id).limit(1)
-        )
-        if has_any is not None:
+        existing_texts = {
+            " ".join((text or "").lower().split())
+            for text in db.scalars(
+                select(TestContent.prompt_text).where(TestContent.test_type_id == test_type.id)
+            ).all()
+        }
+        # Once seeded, only later WAT/SRT batches are added: re-adding first-batch rows
+        # would reshuffle the practice sets candidates have already attempted.
+        top_up_only = bool(existing_texts)
+        if top_up_only and code == "SDT":
             continue
 
         added = 0
@@ -259,12 +267,20 @@ def seed_annotated_stimuli_if_empty(db: Session) -> dict[str, int]:
             for row in csv.DictReader(fh):
                 category = (row.get("category") or "").strip()
                 prompt_text = (row.get(field) or "").strip()
+                set_label = (row.get("set_label") or "").strip() or None
                 if not prompt_text:
                     continue
+                if top_up_only and set_label in (None, FIRST_EDITION):
+                    continue
+                normalized = " ".join(prompt_text.lower().split())
+                if normalized in existing_texts:
+                    continue
+                existing_texts.add(normalized)
                 db.add(
                     TestContent(
                         test_type_id=test_type.id,
                         prompt_text=prompt_text,
+                        set_label=set_label,
                         default_duration_seconds=duration,
                         annotation_tags={"category": category} if category else None,
                         is_active=True,
