@@ -179,10 +179,10 @@ export default function ReportsPage() {
                     {item.report_id ? (
                       <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
                         <Link
-                          href={`/reports/${item.report_id}`}
+                          href={`/reports/${item.report_id}/analysis`}
                           className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
                         >
-                          View Report
+                          Analysis
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                         <button

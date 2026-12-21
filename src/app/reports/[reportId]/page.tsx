@@ -3,7 +3,8 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Download, Minus, Plus, Printer } from "lucide-react";
+import { ArrowLeft, Download, Printer } from "lucide-react";
+import { ZoomControl, useReportZoom } from "@/components/ZoomControl";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { API_BASE, ApiError, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -283,9 +284,6 @@ function renderHighlightedResponse(
   );
 }
 
-const ZOOM_LEVELS = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6] as const;
-const ZOOM_STORAGE_KEY = "reflect_report_zoom";
-
 export default function ReportDetailPage() {
   const params = useParams<{ reportId: string }>();
   const { user, loading: authLoading } = useAuth();
@@ -297,21 +295,8 @@ export default function ReportDetailPage() {
   const [sectionFilter, setSectionFilter] = useState<BookletSectionFilter>("ALL");
   const [colorFilter, setColorFilter] = useState<BookletColorFilter>("ALL");
   const [showAllSkipped, setShowAllSkipped] = useState(false);
-  const [zoomIdx, setZoomIdx] = useState<number>(ZOOM_LEVELS.indexOf(1));
-
-  useEffect(() => {
-    const saved = Number(window.localStorage.getItem(ZOOM_STORAGE_KEY));
-    const idx = ZOOM_LEVELS.findIndex((z) => z === saved);
-    if (idx >= 0) setZoomIdx(idx);
-  }, []);
-
-  function changeZoom(nextIdx: number) {
-    const clamped = Math.min(ZOOM_LEVELS.length - 1, Math.max(0, nextIdx));
-    setZoomIdx(clamped);
-    window.localStorage.setItem(ZOOM_STORAGE_KEY, String(ZOOM_LEVELS[clamped]));
-  }
-
-  const zoom = ZOOM_LEVELS[zoomIdx];
+  const zoomState = useReportZoom();
+  const zoom = zoomState.zoom;
 
   async function handleDownloadPdf() {
     if (!report || downloadingPdf) return;
@@ -405,39 +390,7 @@ export default function ReportDetailPage() {
           </Link>
 
           {report && (
-            <div
-              role="group"
-              aria-label="Zoom report"
-              className="inline-flex items-center rounded-full border border-hairline bg-white/70 p-1 shadow-sm"
-            >
-              <button
-                type="button"
-                aria-label="Zoom out"
-                disabled={zoomIdx === 0}
-                onClick={() => changeZoom(zoomIdx - 1)}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-ink transition-colors hover:bg-subtle disabled:opacity-35 disabled:hover:bg-transparent"
-              >
-                <Minus className="h-3.5 w-3.5" strokeWidth={2} />
-              </button>
-              <button
-                type="button"
-                aria-label="Reset zoom to 100%"
-                title="Reset to 100%"
-                onClick={() => changeZoom(ZOOM_LEVELS.indexOf(1))}
-                className="min-w-12 px-1 text-center font-mono text-[11px] font-semibold text-ink tabular-nums transition-colors hover:text-accent"
-              >
-                {Math.round(zoom * 100)}%
-              </button>
-              <button
-                type="button"
-                aria-label="Zoom in"
-                disabled={zoomIdx === ZOOM_LEVELS.length - 1}
-                onClick={() => changeZoom(zoomIdx + 1)}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-ink transition-colors hover:bg-subtle disabled:opacity-35 disabled:hover:bg-transparent"
-              >
-                <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-              </button>
-            </div>
+            <ZoomControl state={zoomState} />
           )}
           </div>
 

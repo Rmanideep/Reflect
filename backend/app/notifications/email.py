@@ -106,18 +106,18 @@ def send_report_ready_email(recipient_email: str, report_id: str) -> bool:
         return False
 
     report_link = (
-        f"{settings.frontend_url}/reports/{report_id}"
+        f"{settings.frontend_url}/reports/{report_id}/analysis"
         if settings.frontend_url
-        else f"http://localhost:3000/reports/{report_id}"
+        else f"http://localhost:3000/reports/{report_id}/analysis"
     )
     sent = _transmit(
         to=recipient_email,
         subject="Your Reflect SSB Evaluation Report is Ready",
         text=(
             "Hello,\n\n"
-            "Your Reflect Psychological Evaluation Report (including your color-coded Answer Booklet "
-            "and recurring OLQ breakdown) is now ready.\n\n"
-            f"View your report: {report_link}\n\n"
+            "Your Reflect psychological evaluation is ready. Open your analysis to see the key "
+            "takeaways and your OLQ profile, and download the full report from there.\n\n"
+            f"View your analysis: {report_link}\n\n"
             "— Reflect Team"
         ),
     )

@@ -6,6 +6,15 @@ import { ArrowUpRight, Calendar, Check, ChevronDown, Download, X } from "lucide-
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { API_BASE, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import {
+  ANSWER_MARKS,
+  OLQ_FACTORS,
+  countMarks,
+  countOlqs,
+  filterByTest,
+  formatAttemptDate,
+  testBreakdown,
+} from "@/lib/evaluation";
 
 interface SsbScheduleItem {
   id: string;
@@ -114,53 +123,6 @@ const ARMY_QUOTES: Array<{ quote: string; author: string }> = [
   },
 ];
 
-const OFFICIAL_15_OLQS = [
-  "Effective Intelligence",
-  "Reasoning Ability",
-  "Organizing Ability",
-  "Power of Expression",
-  "Social Adaptability",
-  "Cooperation",
-  "Sense of Responsibility",
-  "Initiative",
-  "Self-Confidence",
-  "Speed of Decision",
-  "Ability to Influence the Group",
-  "Liveliness",
-  "Determination",
-  "Courage",
-  "Stamina",
-] as const;
-
-const OLQ_FACTORS: Array<{ name: string; olqs: string[] }> = [
-  {
-    name: "Planning & Organising",
-    olqs: ["Effective Intelligence", "Reasoning Ability", "Organizing Ability", "Power of Expression"],
-  },
-  {
-    name: "Social Adjustment",
-    olqs: ["Social Adaptability", "Cooperation", "Sense of Responsibility"],
-  },
-  {
-    name: "Social Effectiveness",
-    olqs: ["Initiative", "Self-Confidence", "Speed of Decision", "Ability to Influence the Group", "Liveliness"],
-  },
-  { name: "Dynamic", olqs: ["Determination", "Courage", "Stamina"] },
-];
-
-const ANSWER_MARKS = [
-  { key: "green", label: "Strong", dot: "bg-accent", text: "text-accent" },
-  { key: "yellow", label: "Neutral", dot: "bg-amber-400", text: "text-amber-700" },
-  { key: "red", label: "Flagged", dot: "bg-red-600", text: "text-red-700" },
-] as const;
-
-function formatAttemptDate(iso: string): string {
-  const d = parseServerDate(iso);
-  const day = d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  const time = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
-  return `${day} · ${time}`;
-}
-
 interface AttemptOption {
   id: string;
   number: number;
@@ -267,15 +229,6 @@ function getTimeGreeting(): string {
   if (hr < 12) return "Good morning";
   if (hr < 17) return "Good afternoon";
   return "Good evening";
-}
-
-function formatOlq(olq: string): string {
-  if (!olq.includes("_")) return olq;
-  return olq
-    .split("_")
-    .filter(Boolean)
-    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-    .join(" ");
 }
 
 export default function DashboardPage() {
@@ -488,47 +441,18 @@ export default function DashboardPage() {
   const reportPending =
     loadingData || (Boolean(selectedReportId) && !activeReport && failedReportId !== selectedReportId);
 
-  const activeHighlights = useMemo(() => {
-    const all = activeReport?.booklet_highlights ?? [];
-    if (selectedTestFilter === "ALL") return all;
-    return all.filter((b) => (b.test_type || "").toUpperCase() === selectedTestFilter);
-  }, [activeReport, selectedTestFilter]);
-
-  const olqCounts = useMemo(() => {
-    const byKey = new Map<string, number>();
-    for (const h of activeHighlights) {
-      if (h.color !== "green") continue;
-      for (const raw of new Set((h.potential_olqs ?? []).map((o) => formatOlq(o).toLowerCase()))) {
-        byKey.set(raw, (byKey.get(raw) ?? 0) + 1);
-      }
-    }
-    return Object.fromEntries(
-      OFFICIAL_15_OLQS.map((name) => [name, byKey.get(name.toLowerCase()) ?? 0]),
-    ) as Record<string, number>;
-  }, [activeHighlights]);
-
+  const activeHighlights = useMemo(
+    () => filterByTest(activeReport?.booklet_highlights ?? [], selectedTestFilter),
+    [activeReport, selectedTestFilter],
+  );
+  const olqCounts = useMemo(() => countOlqs(activeHighlights), [activeHighlights]);
   const maxOlqCount = Math.max(1, ...Object.values(olqCounts));
   const activeOlqCount = Object.values(olqCounts).filter((n) => n > 0).length;
-
-  const markCounts = useMemo(() => {
-    const counts = { green: 0, yellow: 0, red: 0 };
-    for (const h of activeHighlights) counts[h.color] += 1;
-    return counts;
-  }, [activeHighlights]);
-
-  const testWiseBreakdown = useMemo(() => {
-    const all = activeReport?.booklet_highlights ?? [];
-    return (["TAT", "WAT", "SRT", "SDT"] as const).map((code) => {
-      const items = all.filter((b) => (b.test_type || "").toUpperCase() === code);
-      return {
-        code,
-        total: items.length,
-        green: items.filter((b) => b.color === "green").length,
-        yellow: items.filter((b) => b.color === "yellow").length,
-        red: items.filter((b) => b.color === "red").length,
-      };
-    });
-  }, [activeReport]);
+  const markCounts = useMemo(() => countMarks(activeHighlights), [activeHighlights]);
+  const testWiseBreakdown = useMemo(
+    () => testBreakdown(activeReport?.booklet_highlights ?? []),
+    [activeReport],
+  );
 
   const firstName = useMemo(() => {
     const raw = user?.full_name?.trim().split(" ")[0] || "";
@@ -674,11 +598,11 @@ export default function DashboardPage() {
               </div>
 
               <Link
-                href={latestReportId ? `/reports/${latestReportId}` : "/evaluation"}
+                href={latestReportId ? `/reports/${latestReportId}/analysis` : "/evaluation"}
                 className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#1f3522] px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
               >
                 <span>
-                  {latestReportId ? "View latest report" : "Start full psych evaluation"}
+                  {latestReportId ? "View latest analysis" : "Start full psych evaluation"}
                 </span>
                 <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
@@ -795,10 +719,10 @@ export default function DashboardPage() {
                     onSelect={setSelectedReportId}
                   />
                   <Link
-                    href={`/reports/${activeReport.report_id}`}
+                    href={`/reports/${activeReport.report_id}/analysis`}
                     className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
                   >
-                    View Report
+                    Analysis
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </Link>
                   <button

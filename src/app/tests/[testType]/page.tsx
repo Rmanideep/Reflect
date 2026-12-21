@@ -838,7 +838,7 @@ export default function TestRunnerPage() {
         }
 
         if (evalRes.report_id) {
-          router.push(`/reports/${evalRes.report_id}`);
+          router.push(`/reports/${evalRes.report_id}/analysis`);
         } else {
           router.push("/reports");
         }
