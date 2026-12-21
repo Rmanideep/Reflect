@@ -277,7 +277,53 @@ def seed_annotated_stimuli_if_empty(db: Session) -> dict[str, int]:
 
     if seeded_counts:
         db.commit()
+
+    reworded = apply_srt_rewrites(db, annotated_root / "srt" / "srt_rewrites.csv")
+    if reworded:
+        seeded_counts["SRT_REWORDED"] = reworded
     return seeded_counts
+
+
+def apply_srt_rewrites(db: Session, csv_path: Path) -> int:
+    """Reword SRT stimuli in place (same row, same set) from an original -> situation CSV.
+
+    Rows still carrying the original text get the new wording; rows already carrying the
+    new wording (fresh seeds) only get the original recorded, which keeps set order stable.
+    """
+    import csv
+
+    if not csv_path.is_file():
+        return 0
+
+    def norm(text: str | None) -> str:
+        return " ".join((text or "").lower().split())
+
+    with csv_path.open("r", encoding="utf-8", newline="") as fh:
+        pairs = [
+            (row["original"].strip(), row["situation"].strip())
+            for row in csv.DictReader(fh)
+            if (row.get("original") or "").strip() and (row.get("situation") or "").strip()
+        ]
+    by_original = {norm(old): (old, new) for old, new in pairs}
+    by_new = {norm(new): (old, new) for old, new in pairs}
+
+    srt_type = _get_test_type(db, "SRT")
+    changed = 0
+    for item in db.scalars(select(TestContent).where(TestContent.test_type_id == srt_type.id)).all():
+        tags = dict(item.annotation_tags) if isinstance(item.annotation_tags, dict) else {}
+        if tags.get("original_text"):
+            continue
+        key = norm(item.prompt_text)
+        match = by_original.get(key) or by_new.get(key)
+        if match is None:
+            continue
+        old, new = match
+        item.prompt_text = new
+        item.annotation_tags = {**tags, "original_text": old}
+        changed += 1
+    if changed:
+        db.commit()
+    return changed
 
 
 def list_tat_media_files(db: Session | None = None) -> list[TatMediaFile]:
