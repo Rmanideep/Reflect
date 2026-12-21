@@ -84,3 +84,103 @@ def analyze_interview_answer(
         "model_provider": response.model_provider,
         "model_identifier": response.model_identifier,
     }
+
+
+_PIQ_GEN_SYSTEM_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO).
+Generate exactly 5 sharp, personalized Personal Interview questions grounded STRICTLY in the candidate's PIQ details below.
+
+Rules:
+- Reference specific facts, education, sports, responsibilities, or achievements actually listed in the PIQ.
+- Never invent facts, colleges, jobs, or awards not present in the PIQ.
+- Include at least 1 question probing strengths/weaknesses grounded in their PIQ choices and 1 situational/depth follow-up.
+- Tag each question with 1 to 2 OLQs from: {", ".join(OFFICIAL_15_OLQS)}.
+- Respond ONLY with valid JSON:
+{{
+  "questions": [
+    {{
+      "prompt": "Personalized IO question...",
+      "olqs": ["OLQ Name"],
+      "follow_up": "Likely probing follow-up...",
+      "checklist": ["check 1", "check 2", "check 3"]
+    }}
+  ]
+}}"""
+
+
+def generate_piq_questions(
+    *,
+    education_summary: str | None,
+    activities_and_sports: str | None,
+    responsibilities_held: str | None,
+    achievements: str | None,
+    target_entry: str | None = None,
+    attempt_status: str | None = None,
+) -> list[dict[str, Any]]:
+    """Generate 5 personalized IO interview questions from a candidate's PIQ (Pro only)."""
+    piq_lines: list[str] = []
+    if target_entry:
+        piq_lines.append(f"Target Entry: {target_entry}")
+    if attempt_status:
+        piq_lines.append(f"Attempt Status: {attempt_status}")
+    if education_summary and education_summary.strip():
+        piq_lines.append(f"Education: {education_summary.strip()}")
+    if activities_and_sports and activities_and_sports.strip():
+        piq_lines.append(f"Sports & Activities: {activities_and_sports.strip()}")
+    if responsibilities_held and responsibilities_held.strip():
+        piq_lines.append(f"Responsibilities Held: {responsibilities_held.strip()}")
+    if achievements and achievements.strip():
+        piq_lines.append(f"Achievements: {achievements.strip()}")
+
+    if not piq_lines:
+        raise ValueError("Add your PIQ details in My Profile before generating personalized questions.")
+
+    provider = get_practice_provider() or get_llm_provider()
+    user_prompt = "Candidate PIQ Profile:\n" + "\n".join(piq_lines)
+    response = provider.generate_json(_PIQ_GEN_SYSTEM_PROMPT, user_prompt)
+    raw_content = re.sub(r",\s*([\]}])", r"\1", response.content.strip())
+    try:
+        parsed = json.loads(raw_content)
+    except json.JSONDecodeError as exc:
+        raise LLMProviderError(f"AI returned invalid JSON for PIQ questions: {exc}") from exc
+
+    raw_qs = parsed.get("questions") if isinstance(parsed, dict) else None
+    if not isinstance(raw_qs, list) or not raw_qs:
+        raise LLMProviderError("AI did not return any personalized PIQ questions.")
+
+    questions: list[dict[str, Any]] = []
+    for idx, item in enumerate(raw_qs[:5], start=1):
+        if not isinstance(item, dict):
+            continue
+        prompt = str(item.get("prompt") or "").strip()
+        if not prompt:
+            continue
+        olqs: list[str] = []
+        for raw_olq in item.get("olqs") or []:
+            canon = normalize_olq(str(raw_olq))
+            if canon and canon not in olqs:
+                olqs.append(canon)
+        checklist = [
+            str(c).strip()
+            for c in (item.get("checklist") or [])
+            if str(c).strip()
+        ][:3]
+        if not checklist:
+            checklist = [
+                "Matches exact details on your PIQ form",
+                "Uses a specific personal example",
+                "Clear, calm spoken tone",
+            ]
+        questions.append(
+            {
+                "id": f"piq-personal-q{idx}",
+                "prompt": prompt,
+                "olqs": olqs[:2],
+                "audience": "all",
+                "follow_up": str(item.get("follow_up") or "Can you give one concrete example?").strip(),
+                "checklist": checklist,
+            }
+        )
+
+    if not questions:
+        raise LLMProviderError("AI returned empty personalized PIQ questions.")
+    return questions

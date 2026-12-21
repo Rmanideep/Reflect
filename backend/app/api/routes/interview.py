@@ -15,11 +15,71 @@ from app.api.routes.billing import is_pro_active
 from app.core.config import get_settings
 from app.core.security import get_current_user
 from app.database.connection import get_db
-from app.database.models.identity import CandidateProfile, User
-from app.database.models.interview import InterviewAnswer, InterviewLessonProgress
-from app.interview.ai_analysis import analyze_interview_answer
+from app.database.models.identity import CandidateProfile, PIQProfile, User
+from app.database.models.interview import (
+    InterviewAnswer,
+    InterviewLessonProgress,
+    InterviewPersonalizedLesson,
+)
+from app.interview.ai_analysis import analyze_interview_answer, generate_piq_questions
 from app.interview.curriculum import UNITS, get_all_lessons_ordered, get_lesson_by_id
 from app.interview.pdf_export import build_interview_lesson_pdf
+
+PIQ_LESSON_ID = "piq-personal"
+PIQ_UNIT_META: dict[str, Any] = {
+    "id": "unit-piq",
+    "number": 7,
+    "code": "PIQ",
+    "title": "Your Personalized PIQ",
+}
+
+
+def _build_piq_lesson_dict(questions: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "id": PIQ_LESSON_ID,
+        "title": "Personalized PIQ Questionnaire",
+        "subtitle": "Questions built directly from your own PIQ form.",
+        "estimated_minutes": 6,
+        "xp": 40,
+        "io_focus": "Probes consistency between what you declared in your PIQ and how naturally you explain it.",
+        "tip": "Every date, hobby, achievement, and responsibility in your PIQ is fair game—back each claim with one real detail.",
+        "weak_example": "I wrote basketball in my PIQ because I used to watch matches with friends.",
+        "strong_example": "I listed basketball because I played inter-hostel point guard for two years and still shoot drills three mornings a week.",
+        "questions": questions,
+    }
+
+
+def _resolve_lesson(
+    db: Session,
+    user: User,
+    lesson_id: str,
+    pro_active: bool,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    if lesson_id == PIQ_LESSON_ID:
+        if not pro_active:
+            settings = get_settings()
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=(
+                    f"Personalized PIQ lessons are part of Pro "
+                    f"(₹{settings.pro_price_inr} for {settings.pro_pass_days} days)."
+                ),
+            )
+        row = db.scalar(
+            select(InterviewPersonalizedLesson).where(
+                InterviewPersonalizedLesson.user_id == user.id
+            )
+        )
+        questions = list(row.questions) if row and row.questions else []
+        return PIQ_UNIT_META, _build_piq_lesson_dict(questions)
+
+    found = get_lesson_by_id(lesson_id)
+    if found is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview lesson not found.",
+        )
+    return found
 
 router = APIRouter(prefix="/api/v1/interview", tags=["Interview Practice"])
 
@@ -113,9 +173,43 @@ def _build_course_payload(db: Session, user_id: Any) -> dict[str, Any]:
     total_lessons = len(ordered)
     completed_count = len(completed_by_lesson)
     streak = _compute_streak([row.completed_at for row in progress_rows])
+    pro_active = is_pro_active(db, user_id)
+
+    piq_profile = db.scalar(select(PIQProfile).where(PIQProfile.user_id == user_id))
+    has_piq = bool(
+        piq_profile
+        and any(
+            (getattr(piq_profile, field) or "").strip()
+            for field in (
+                "education_summary",
+                "activities_and_sports",
+                "responsibilities_held",
+                "achievements",
+            )
+        )
+    )
+    piq_row = (
+        db.scalar(
+            select(InterviewPersonalizedLesson).where(
+                InterviewPersonalizedLesson.user_id == user_id
+            )
+        )
+        if pro_active
+        else None
+    )
+    piq_questions = list(piq_row.questions) if piq_row and piq_row.questions else []
 
     return {
-        "pro_active": is_pro_active(db, user_id),
+        "pro_active": pro_active,
+        "piq_lesson": {
+            "id": PIQ_LESSON_ID,
+            "locked": not pro_active,
+            "has_piq": has_piq,
+            "generated": len(piq_questions) > 0,
+            "question_count": len(piq_questions),
+            "answered_count": answered_counts.get(PIQ_LESSON_ID, 0),
+            "completed": PIQ_LESSON_ID in completed_by_lesson,
+        },
         "stats": {
             "xp": total_xp,
             "streak_days": streak,
@@ -137,6 +231,81 @@ def get_interview_course(
     return _build_course_payload(db, current_user.id)
 
 
+@router.post("/piq-lesson/generate")
+def generate_personalized_piq_lesson(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Generate (or regenerate) a personalized 5-question lesson from the user's PIQ (Pro only)."""
+    if not is_pro_active(db, current_user.id):
+        settings = get_settings()
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=(
+                f"Personalized PIQ lessons are part of Pro "
+                f"(₹{settings.pro_price_inr} for {settings.pro_pass_days} days)."
+            ),
+        )
+
+    piq = db.scalar(select(PIQProfile).where(PIQProfile.user_id == current_user.id))
+    profile = db.scalar(
+        select(CandidateProfile).where(CandidateProfile.user_id == current_user.id)
+    )
+    if piq is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Upload or fill in your PIQ details under My Profile first.",
+        )
+
+    try:
+        questions = generate_piq_questions(
+            education_summary=piq.education_summary,
+            activities_and_sports=piq.activities_and_sports,
+            responsibilities_held=piq.responsibilities_held,
+            achievements=piq.achievements,
+            target_entry=profile.target_entry if profile else None,
+            attempt_status=profile.attempt_status if profile else None,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except LLMProviderError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    snapshot = {
+        "education_summary": piq.education_summary,
+        "activities_and_sports": piq.activities_and_sports,
+        "responsibilities_held": piq.responsibilities_held,
+        "achievements": piq.achievements,
+    }
+    row = db.scalar(
+        select(InterviewPersonalizedLesson).where(
+            InterviewPersonalizedLesson.user_id == current_user.id
+        )
+    )
+    if row is None:
+        row = InterviewPersonalizedLesson(
+            user_id=current_user.id,
+            questions=questions,
+            piq_snapshot=snapshot,
+        )
+        db.add(row)
+    else:
+        row.questions = questions
+        row.piq_snapshot = snapshot
+
+    db.commit()
+    return {
+        "lesson": _build_piq_lesson_dict(questions),
+        "generated": True,
+    }
+
+
 @router.get("/lessons/{lesson_id}")
 def get_interview_lesson(
     lesson_id: str,
@@ -144,13 +313,8 @@ def get_interview_lesson(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Return a single lesson with its prompts and the user's saved answers."""
-    found = get_lesson_by_id(lesson_id)
-    if found is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview lesson not found.",
-        )
-    unit, lesson = found
+    pro_active = is_pro_active(db, current_user.id)
+    unit, lesson = _resolve_lesson(db, current_user, lesson_id, pro_active)
 
     answer_rows = db.scalars(
         select(InterviewAnswer).where(
@@ -158,7 +322,6 @@ def get_interview_lesson(
             InterviewAnswer.lesson_id == lesson_id,
         )
     ).all()
-    pro_active = is_pro_active(db, current_user.id)
     answers_map = {
         row.question_id: {
             "answer_text": row.answer_text,
@@ -176,11 +339,15 @@ def get_interview_lesson(
         )
     )
 
-    ordered = get_all_lessons_ordered()
-    ids = [l["id"] for _u, l in ordered]
-    idx = ids.index(lesson_id)
-    prev_id = ids[idx - 1] if idx > 0 else None
-    next_id = ids[idx + 1] if idx + 1 < len(ids) else None
+    if lesson_id == PIQ_LESSON_ID:
+        prev_id = None
+        next_id = None
+    else:
+        ordered = get_all_lessons_ordered()
+        ids = [l["id"] for _u, l in ordered]
+        idx = ids.index(lesson_id)
+        prev_id = ids[idx - 1] if idx > 0 else None
+        next_id = ids[idx + 1] if idx + 1 < len(ids) else None
 
     return {
         "pro_active": pro_active,
@@ -208,13 +375,8 @@ def save_interview_answer(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Save or update the candidate's answer and checklist ticks for a lesson prompt."""
-    found = get_lesson_by_id(lesson_id)
-    if found is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview lesson not found.",
-        )
-    _unit, lesson = found
+    pro_active = is_pro_active(db, current_user.id)
+    _unit, lesson = _resolve_lesson(db, current_user, lesson_id, pro_active)
     valid_qids = {q["id"] for q in lesson["questions"]}
     if question_id not in valid_qids:
         raise HTTPException(
@@ -258,13 +420,8 @@ def complete_interview_lesson(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Mark a lesson complete and award XP (idempotent — XP is awarded once per lesson)."""
-    found = get_lesson_by_id(lesson_id)
-    if found is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview lesson not found.",
-        )
-    _unit, lesson = found
+    pro_active = is_pro_active(db, current_user.id)
+    _unit, lesson = _resolve_lesson(db, current_user, lesson_id, pro_active)
 
     existing = db.scalar(
         select(InterviewLessonProgress).where(
@@ -315,13 +472,7 @@ def analyze_lesson_answer(
             ),
         )
 
-    found = get_lesson_by_id(lesson_id)
-    if found is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview lesson not found.",
-        )
-    unit, lesson = found
+    unit, lesson = _resolve_lesson(db, current_user, lesson_id, True)
     question = next((q for q in lesson["questions"] if q["id"] == question_id), None)
     if question is None:
         raise HTTPException(
@@ -376,14 +527,8 @@ def export_lesson_pdf(
     db: Session = Depends(get_db),
 ) -> Response:
     """Export a lesson's recorded responses as PDF (AI analysis included for Pro users only)."""
-    found = get_lesson_by_id(lesson_id)
-    if found is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview lesson not found.",
-        )
-    unit, lesson = found
     pro_active = is_pro_active(db, current_user.id)
+    unit, lesson = _resolve_lesson(db, current_user, lesson_id, pro_active)
 
     answer_rows = db.scalars(
         select(InterviewAnswer).where(

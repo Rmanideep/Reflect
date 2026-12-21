@@ -10,16 +10,16 @@ import {
   CheckCircle2,
   ChevronDown,
   Download,
-  Lightbulb,
   Lock,
   Mic,
   MicOff,
+  RefreshCw,
   Sparkles,
   Trophy,
   Upload,
   X,
 } from "lucide-react";
-import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
+import { ApiError, API_BASE, apiFetch, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface InterviewQuestion {
@@ -49,8 +49,6 @@ interface AIAnalysis {
   strengths: string;
   improvements: string[];
   better_wording: string;
-  model_provider?: string;
-  model_identifier?: string;
 }
 
 interface SavedAnswer {
@@ -100,14 +98,12 @@ interface SpeechRecognitionLike {
 }
 
 const CONFETTI_PIECES = [
-  { left: "12%", color: "#1f3522", delay: "0ms" },
-  { left: "24%", color: "#d4a024", delay: "80ms" },
-  { left: "36%", color: "#4f7a53", delay: "140ms" },
-  { left: "48%", color: "#d4a024", delay: "40ms" },
-  { left: "60%", color: "#1f3522", delay: "120ms" },
-  { left: "72%", color: "#6e9e71", delay: "60ms" },
-  { left: "84%", color: "#d4a024", delay: "160ms" },
-  { left: "90%", color: "#1f3522", delay: "100ms" },
+  { left: "14%", color: "#1f3522", delay: "0ms" },
+  { left: "26%", color: "#d4a024", delay: "80ms" },
+  { left: "40%", color: "#4f7a53", delay: "130ms" },
+  { left: "54%", color: "#d4a024", delay: "40ms" },
+  { left: "68%", color: "#1f3522", delay: "110ms" },
+  { left: "82%", color: "#6e9e71", delay: "60ms" },
 ];
 
 export default function InterviewLessonPage() {
@@ -119,7 +115,6 @@ export default function InterviewLessonPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // stepIndex: 0 = briefing, 1..N = questions, N+1 = complete
   const [stepIndex, setStepIndex] = useState(0);
   const [exampleTab, setExampleTab] = useState<"strong" | "weak">("strong");
   const [draftAnswers, setDraftAnswers] = useState<Record<string, string>>({});
@@ -127,12 +122,34 @@ export default function InterviewLessonPage() {
   const [analyses, setAnalyses] = useState<Record<string, AIAnalysis | null>>({});
   const [analyzingQid, setAnalyzingQid] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [regeneratingPiq, setRegeneratingPiq] = useState(false);
   const [showFollowUp, setShowFollowUp] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState<string | null>(null);
   const [completeResult, setCompleteResult] = useState<CompleteResponse | null>(null);
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  function hydrateLesson(res: LessonDetailResponse) {
+    setData(res);
+    const initialText: Record<string, string> = {};
+    const initialChecks: Record<string, boolean[]> = {};
+    const initialAnalyses: Record<string, AIAnalysis | null> = {};
+    for (const q of res.lesson.questions) {
+      initialText[q.id] = res.answers[q.id]?.answer_text ?? "";
+      const savedChecks = res.answers[q.id]?.checklist_state;
+      initialChecks[q.id] =
+        savedChecks && savedChecks.length === q.checklist.length
+          ? savedChecks
+          : q.checklist.map(() => false);
+      initialAnalyses[q.id] = res.pro_active
+        ? (res.answers[q.id]?.ai_analysis ?? null)
+        : null;
+    }
+    setDraftAnswers(initialText);
+    setDraftChecks(initialChecks);
+    setAnalyses(initialAnalyses);
+  }
 
   useEffect(() => {
     if (authLoading) return;
@@ -144,27 +161,10 @@ export default function InterviewLessonPage() {
 
     let cancelled = false;
     setLoading(true);
+    setError(null);
     apiFetch<LessonDetailResponse>(`/api/v1/interview/lessons/${params.lessonId}`)
       .then((res) => {
-        if (cancelled) return;
-        setData(res);
-        const initialText: Record<string, string> = {};
-        const initialChecks: Record<string, boolean[]> = {};
-        const initialAnalyses: Record<string, AIAnalysis | null> = {};
-        for (const q of res.lesson.questions) {
-          initialText[q.id] = res.answers[q.id]?.answer_text ?? "";
-          const savedChecks = res.answers[q.id]?.checklist_state;
-          initialChecks[q.id] =
-            savedChecks && savedChecks.length === q.checklist.length
-              ? savedChecks
-              : q.checklist.map(() => false);
-          initialAnalyses[q.id] = res.pro_active
-            ? (res.answers[q.id]?.ai_analysis ?? null)
-            : null;
-        }
-        setDraftAnswers(initialText);
-        setDraftChecks(initialChecks);
-        setAnalyses(initialAnalyses);
+        if (!cancelled) hydrateLesson(res);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -203,34 +203,42 @@ export default function InterviewLessonPage() {
   if (!user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-        <p className="text-sm text-ink">Sign in to practice this interview lesson.</p>
-        <div className="mt-4 flex gap-3">
+        <p className="text-[15px] text-ink">Sign in to open this interview lesson.</p>
+        <div className="mt-5 flex gap-3">
           <Link href="/login" className="btn-primary">
             Sign in
           </Link>
           <Link href="/interview" className="btn-secondary">
-            Back to Path
+            Back to course
           </Link>
         </div>
       </div>
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-        <p className="text-sm text-red-700">{error || "Lesson not found."}</p>
-        <Link href="/interview" className="btn-secondary mt-4">
-          Back to Interview Path
-        </Link>
+        <p className="max-w-md text-[15px] text-ink">
+          {error || "This lesson could not be loaded."}
+        </p>
+        <div className="mt-5 flex gap-3">
+          <Link href="/pricing" className="btn-primary">
+            View Pro plan
+          </Link>
+          <Link href="/interview" className="btn-secondary">
+            Back to course
+          </Link>
+        </div>
       </div>
     );
   }
 
   const { lesson, unit } = data;
+  const isPiqLesson = lesson.id === "piq-personal";
   const totalQuestions = lesson.questions.length;
-  const totalSteps = totalQuestions + 1; // briefing + questions
-  const isCompleteScreen = stepIndex > totalQuestions;
+  const totalSteps = totalQuestions + 1;
+  const isCompleteScreen = totalQuestions > 0 && stepIndex > totalQuestions;
   const activeQuestion: InterviewQuestion | null =
     stepIndex >= 1 && stepIndex <= totalQuestions
       ? lesson.questions[stepIndex - 1]
@@ -242,6 +250,11 @@ export default function InterviewLessonPage() {
 
   function wordCount(text: string): number {
     return text.trim() ? text.trim().split(/\s+/).length : 0;
+  }
+
+  function showToast(msg: string) {
+    setSavedToast(msg);
+    window.setTimeout(() => setSavedToast(null), 1800);
   }
 
   async function persistAnswer(q: InterviewQuestion): Promise<boolean> {
@@ -258,8 +271,7 @@ export default function InterviewLessonPage() {
           }),
         },
       );
-      setSavedToast("Answer saved");
-      window.setTimeout(() => setSavedToast(null), 1800);
+      showToast("Saved");
       return true;
     } catch (err) {
       setError(
@@ -271,12 +283,39 @@ export default function InterviewLessonPage() {
     }
   }
 
+  async function handleRegeneratePiq() {
+    if (regeneratingPiq) return;
+    setRegeneratingPiq(true);
+    setError(null);
+    try {
+      await apiFetch("/api/v1/interview/piq-lesson/generate", { method: "POST" });
+      const refreshed = await apiFetch<LessonDetailResponse>(
+        "/api/v1/interview/lessons/piq-personal",
+      );
+      hydrateLesson(refreshed);
+      setStepIndex(0);
+      showToast("Updated from your PIQ");
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not refresh questions from your PIQ.",
+      );
+    } finally {
+      setRegeneratingPiq(false);
+    }
+  }
+
   async function handleNext() {
     if (listening) {
       recognitionRef.current?.stop();
       setListening(false);
     }
     if (stepIndex === 0) {
+      if (totalQuestions === 0) {
+        await handleRegeneratePiq();
+        return;
+      }
       setStepIndex(1);
       return;
     }
@@ -290,7 +329,6 @@ export default function InterviewLessonPage() {
       return;
     }
 
-    // Complete the lesson
     setSaving(true);
     try {
       const done = await apiFetch<CompleteResponse>(
@@ -301,7 +339,7 @@ export default function InterviewLessonPage() {
       setStepIndex(totalQuestions + 1);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : "Could not mark lesson complete.",
+        err instanceof ApiError ? err.message : "Could not complete lesson.",
       );
     } finally {
       setSaving(false);
@@ -327,10 +365,9 @@ export default function InterviewLessonPage() {
         ...prev,
         [q.id]: text.slice(0, 5800),
       }));
-      setSavedToast(`Loaded ${file.name}`);
-      window.setTimeout(() => setSavedToast(null), 2000);
+      showToast(`Loaded ${file.name}`);
     } catch {
-      setError("Could not read that file. Please upload a .txt or .md note.");
+      setError("Could not read that file. Upload a .txt or .md note.");
     }
   }
 
@@ -346,9 +383,7 @@ export default function InterviewLessonPage() {
     };
     const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!Ctor) {
-      setError(
-        "Voice dictation is not supported in this browser. You can type or upload a text note instead.",
-      );
+      setError("Voice dictation is not supported in this browser.");
       return;
     }
     const rec = new Ctor();
@@ -411,7 +446,7 @@ export default function InterviewLessonPage() {
       a.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not export lesson PDF.");
+      setError(err instanceof Error ? err.message : "Could not export PDF.");
     } finally {
       setExportingPdf(false);
     }
@@ -429,8 +464,7 @@ export default function InterviewLessonPage() {
         { method: "POST" },
       );
       setAnalyses((prev) => ({ ...prev, [q.id]: res.ai_analysis }));
-      setSavedToast("AI analysis ready");
-      window.setTimeout(() => setSavedToast(null), 1800);
+      showToast("Analysis ready");
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Could not analyze this answer.",
@@ -442,19 +476,19 @@ export default function InterviewLessonPage() {
 
   return (
     <div className="flex min-h-screen flex-col text-ink">
-      {/* Top Progress Bar Header */}
-      <header className="sticky top-0 z-30 border-b border-white/50 glass-nav px-4 py-3.5 sm:px-6">
+      {/* Top Progress Header */}
+      <header className="sticky top-0 z-30 border-b border-hairline bg-canvas/85 px-4 py-3.5 backdrop-blur-md sm:px-6">
         <div className="mx-auto flex max-w-3xl items-center gap-4">
           <Link
             href="/interview"
             aria-label="Exit lesson"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/60 text-ink transition-colors hover:bg-white"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-white text-ink transition-colors hover:bg-subtle"
           >
             <X className="h-4 w-4" strokeWidth={2} />
           </Link>
 
           <div className="flex-1">
-            <div className="h-3 w-full overflow-hidden rounded-full bg-accent/12">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-accent/12">
               <div
                 className="h-full rounded-full bg-accent transition-all duration-500 ease-out"
                 style={{ width: `${progressPct}%` }}
@@ -466,104 +500,104 @@ export default function InterviewLessonPage() {
             type="button"
             disabled={exportingPdf}
             onClick={() => void handleExportPdf()}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-4 w-4" />
             <span className="hidden sm:inline">
               {exportingPdf ? "Exporting..." : "Export PDF"}
             </span>
           </button>
-
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-mist/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-accent">
-            <Sparkles className="h-3 w-3" />
-            +{lesson.xp} XP
-          </span>
         </div>
       </header>
 
-      {/* Main Animated Step Body */}
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 py-8 sm:px-6 sm:py-10">
+      {/* Main Step Area */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 py-10 sm:px-6 sm:py-12">
         {error && (
-          <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm text-red-700">
             {error}
           </div>
         )}
 
         {savedToast && (
-          <div className="fixed right-5 bottom-24 z-40 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white shadow-lg">
-            <Check className="h-3.5 w-3.5" />
+          <div className="fixed right-5 bottom-24 z-40 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white shadow-lg">
+            <Check className="h-4 w-4" />
             {savedToast}
           </div>
         )}
 
-        {/* STEP 0: Micro-Briefing Card */}
+        {/* Briefing Step */}
         {stepIndex === 0 && (
-          <div key="briefing" className="interview-step-in glass rounded-[1.75rem] p-7 sm:p-9">
-            <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-accent uppercase">
-              Unit {unit.number} · {unit.code} · Briefing
-            </p>
-            <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
-              {lesson.title}
-            </h1>
-            <p className="mt-2 text-sm text-muted">{lesson.subtitle}</p>
-
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-hairline bg-white/65 p-4">
-                <p className="text-[11px] font-semibold tracking-[0.1em] text-accent uppercase">
-                  What the IO Tests
+          <div key="briefing" className="interview-step-in space-y-8 rounded-2xl border border-hairline bg-white/85 p-7 sm:p-10">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h1 className="type-page text-ink">{lesson.title}</h1>
+                <p className="mt-2.5 max-w-[60ch] text-[15px] leading-relaxed text-muted">
+                  {lesson.subtitle}
                 </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink">
+              </div>
+              {isPiqLesson && (
+                <button
+                  type="button"
+                  disabled={regeneratingPiq}
+                  onClick={() => void handleRegeneratePiq()}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-subtle px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-accent/40 disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${regeneratingPiq ? "animate-spin" : ""}`} />
+                  {regeneratingPiq ? "Refreshing..." : "Refresh from PIQ"}
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 border-y border-hairline py-6 sm:grid-cols-2">
+              <div>
+                <p className="text-sm font-medium text-accent">What the IO checks</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-ink">
                   {lesson.io_focus}
                 </p>
               </div>
-              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-                <p className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.1em] text-amber-800 uppercase">
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  Key Strategy
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink">
+              <div>
+                <p className="text-sm font-medium text-ink">Approach</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
                   {lesson.tip}
                 </p>
               </div>
             </div>
 
-            {/* Interactive Weak vs Strong Toggle */}
-            <div className="mt-6 rounded-2xl border border-hairline bg-white/60 p-5">
+            {/* Weak vs Strong Framing */}
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs font-semibold text-ink">
-                  Compare answer framing
-                </p>
+                <p className="text-sm font-medium text-ink">Example framing</p>
                 <div className="inline-flex rounded-full bg-subtle p-1">
                   <button
                     type="button"
                     onClick={() => setExampleTab("strong")}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-full px-3.5 py-1 text-sm font-medium transition-colors ${
                       exampleTab === "strong"
                         ? "bg-accent text-white"
                         : "text-muted hover:text-ink"
                     }`}
                   >
-                    Grounded Answer
+                    Grounded
                   </button>
                   <button
                     type="button"
                     onClick={() => setExampleTab("weak")}
-                    className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-full px-3.5 py-1 text-sm font-medium transition-colors ${
                       exampleTab === "weak"
                         ? "bg-red-700 text-white"
                         : "text-muted hover:text-ink"
                     }`}
                   >
-                    Avoid This
+                    Avoid
                   </button>
                 </div>
               </div>
 
               <p
-                className={`mt-3 rounded-xl border-l-4 px-4 py-3 text-sm leading-relaxed ${
+                className={`rounded-2xl px-5 py-4 text-[15px] leading-relaxed ${
                   exampleTab === "strong"
-                    ? "border-accent bg-accent-mist/40 text-ink"
-                    : "border-red-500 bg-red-50/80 text-red-950"
+                    ? "bg-accent-mist/45 text-ink"
+                    : "bg-red-50 text-red-950"
                 }`}
               >
                 &ldquo;
@@ -574,74 +608,66 @@ export default function InterviewLessonPage() {
               </p>
             </div>
 
-            <p className="mt-5 text-xs text-muted">
-              Next: Answer {totalQuestions} prompted interview questions in your own words (type, dictate, or upload a note).
+            <p className="text-sm tabular-nums text-muted">
+              {totalQuestions > 0
+                ? `${totalQuestions} prompts · ${lesson.estimated_minutes} min`
+                : "Generate questions from your PIQ to start."}
             </p>
           </div>
         )}
 
-        {/* STEP 1..N: Question Prompt & Answer Upload */}
+        {/* Question Step */}
         {activeQuestion && (
           <div
             key={activeQuestion.id}
-            className="interview-step-in glass rounded-[1.75rem] p-6 sm:p-8"
+            className="interview-step-in space-y-6 rounded-2xl border border-hairline bg-white/85 p-7 sm:p-10"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-semibold tracking-[0.14em] text-accent uppercase">
-                Prompt {stepIndex} of {totalQuestions}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+              <span className="tabular-nums">
+                {unit.code} · Question {stepIndex} of {totalQuestions}
               </span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {activeQuestion.audience === "repeater" && (
-                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800 uppercase">
-                    Repeater + Fresher
-                  </span>
-                )}
-                {activeQuestion.olqs.map((olq) => (
-                  <span
-                    key={olq}
-                    className="rounded-full border border-accent/20 bg-accent-mist/50 px-2.5 py-0.5 text-[10px] font-medium text-accent"
-                  >
-                    {olq}
-                  </span>
-                ))}
-              </div>
+              {activeQuestion.audience === "repeater" && (
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                  Fresher &amp; Repeater
+                </span>
+              )}
             </div>
 
-            <h2 className="mt-3 font-serif text-2xl font-normal leading-snug tracking-tight text-ink sm:text-[1.75rem]">
+            <h2 className="font-serif text-[1.75rem] font-normal leading-[1.22] tracking-tight text-ink sm:text-[2.1rem]">
               {activeQuestion.prompt}
             </h2>
 
-            {/* Answer Input Toolbar */}
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-muted">
-                Your answer ({wordCount(draftAnswers[activeQuestion.id] || "")} words)
+            {/* Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <span className="text-sm tabular-nums text-muted">
+                {wordCount(draftAnswers[activeQuestion.id] || "")} words
               </span>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => toggleVoiceInput(activeQuestion)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
                     listening
-                      ? "border-red-400 bg-red-50 text-red-700"
-                      : "border-hairline bg-white/70 text-ink hover:border-accent/40"
+                      ? "border-red-300 bg-red-50 text-red-700"
+                      : "border-hairline bg-white text-ink hover:border-accent/40"
                   }`}
                 >
                   {listening ? (
                     <>
-                      <MicOff className="h-3.5 w-3.5" />
-                      Stop Mic
+                      <MicOff className="h-4 w-4" />
+                      Stop
                     </>
                   ) : (
                     <>
-                      <Mic className="h-3.5 w-3.5 text-accent" />
+                      <Mic className="h-4 w-4 text-accent" />
                       Dictate
                     </>
                   )}
                 </button>
 
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-hairline bg-white/70 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/40">
-                  <Upload className="h-3.5 w-3.5 text-accent" />
-                  Upload Note
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-accent/40">
+                  <Upload className="h-4 w-4 text-accent" />
+                  Upload note
                   <input
                     type="file"
                     accept=".txt,.md,text/plain"
@@ -665,16 +691,109 @@ export default function InterviewLessonPage() {
                   [activeQuestion.id]: e.target.value,
                 }))
               }
-              placeholder="Write naturally as if speaking to the Interviewing Officer..."
-              className="field mt-2.5 text-sm leading-relaxed"
+              placeholder="Write your answer naturally, as you would say it to the IO..."
+              className="field text-[15px] leading-relaxed"
             />
 
-            {/* Self-Check OLQ Rubric */}
-            <div className="mt-5 rounded-2xl border border-hairline bg-white/55 p-4">
-              <p className="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">
-                Self-Check Before Moving On
-              </p>
-              <div className="mt-2.5 space-y-2">
+            {/* Pro AI Analysis */}
+            <div className="border-t border-hairline pt-6">
+              {data.pro_active ? (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+                      <Sparkles className="h-4 w-4 text-accent" />
+                      AI feedback
+                    </span>
+                    <button
+                      type="button"
+                      disabled={analyzingQid === activeQuestion.id}
+                      onClick={() => void handleAnalyzeAnswer(activeQuestion)}
+                      className="btn-secondary min-h-9 px-4 py-1.5 text-sm disabled:opacity-50"
+                    >
+                      {analyzingQid === activeQuestion.id
+                        ? "Analyzing..."
+                        : analyses[activeQuestion.id]
+                          ? "Analyze again"
+                          : "Analyze answer"}
+                    </button>
+                  </div>
+
+                  {analyses[activeQuestion.id] && (
+                    <div className="interview-step-in space-y-4 rounded-2xl bg-accent-mist/30 p-5 text-[15px]">
+                      {analyses[activeQuestion.id]!.olqs.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {analyses[activeQuestion.id]!.olqs.map((olq) => (
+                            <span
+                              key={olq}
+                              className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-white"
+                            >
+                              {olq}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {analyses[activeQuestion.id]!.strengths && (
+                        <p className="leading-relaxed text-ink">
+                          <span className="font-medium text-accent">Worked well: </span>
+                          {analyses[activeQuestion.id]!.strengths}
+                        </p>
+                      )}
+
+                      {analyses[activeQuestion.id]!.improvements.length > 0 && (
+                        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink">
+                          {analyses[activeQuestion.id]!.improvements.map((imp) => (
+                            <li key={imp}>{imp}</li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {analyses[activeQuestion.id]!.better_wording && (
+                        <div className="space-y-2 border-t border-accent/15 pt-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-sm font-medium text-accent">
+                              Better wording
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraftAnswers((prev) => ({
+                                  ...prev,
+                                  [activeQuestion.id]:
+                                    analyses[activeQuestion.id]!.better_wording,
+                                }));
+                                showToast("Wording applied");
+                              }}
+                              className="text-sm font-medium text-accent hover:underline"
+                            >
+                              Use this
+                            </button>
+                          </div>
+                          <p className="leading-relaxed text-ink">
+                            &ldquo;{analyses[activeQuestion.id]!.better_wording}&rdquo;
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-subtle px-4 py-3 text-sm">
+                  <span className="inline-flex items-center gap-2 text-muted">
+                    <Lock className="h-4 w-4 shrink-0 text-accent" />
+                    OLQ tagging, better wording, and AI feedback require Pro.
+                  </span>
+                  <Link href="/pricing" className="font-medium text-accent hover:underline">
+                    Upgrade
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Self-Check List */}
+            <div className="space-y-2.5 border-t border-hairline pt-6">
+              <p className="text-sm font-medium text-ink">Self-check</p>
+              <div className="space-y-2">
                 {activeQuestion.checklist.map((item, idx) => {
                   const checked = draftChecks[activeQuestion.id]?.[idx] ?? false;
                   return (
@@ -682,10 +801,10 @@ export default function InterviewLessonPage() {
                       key={item}
                       type="button"
                       onClick={() => toggleCheck(activeQuestion.id, idx)}
-                      className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left text-xs transition-all duration-150 ${
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${
                         checked
-                          ? "border-accent/35 bg-accent-mist/55 text-accent font-medium"
-                          : "border-hairline bg-white/70 text-ink hover:border-accent/30"
+                          ? "bg-accent-mist/45 text-accent"
+                          : "text-ink hover:bg-subtle"
                       }`}
                     >
                       <span
@@ -704,117 +823,8 @@ export default function InterviewLessonPage() {
               </div>
             </div>
 
-            {/* AI Analysis (Pro Users Only) */}
-            <div className="mt-5">
-              {data.pro_active ? (
-                <div className="rounded-2xl border border-accent/25 bg-accent-mist/25 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      AI Interview Analysis (Pro)
-                    </span>
-                    <button
-                      type="button"
-                      disabled={analyzingQid === activeQuestion.id}
-                      onClick={() => void handleAnalyzeAnswer(activeQuestion)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      {analyzingQid === activeQuestion.id
-                        ? "Analyzing..."
-                        : analyses[activeQuestion.id]
-                          ? "Re-analyze"
-                          : "Analyze Answer"}
-                    </button>
-                  </div>
-
-                  {analyses[activeQuestion.id] && (
-                    <div className="interview-step-in mt-4 space-y-3 border-t border-accent/15 pt-3.5 text-xs">
-                      {analyses[activeQuestion.id]!.olqs.length > 0 && (
-                        <div>
-                          <p className="font-semibold text-muted uppercase tracking-[0.08em] text-[10px]">
-                            OLQs Shown
-                          </p>
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {analyses[activeQuestion.id]!.olqs.map((olq) => (
-                              <span
-                                key={olq}
-                                className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-medium text-white"
-                              >
-                                {olq}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {analyses[activeQuestion.id]!.strengths && (
-                        <div>
-                          <p className="font-semibold text-accent">What Worked Well</p>
-                          <p className="mt-0.5 leading-relaxed text-ink">
-                            {analyses[activeQuestion.id]!.strengths}
-                          </p>
-                        </div>
-                      )}
-
-                      {analyses[activeQuestion.id]!.improvements.length > 0 && (
-                        <div>
-                          <p className="font-semibold text-ink">Improvements</p>
-                          <ul className="mt-1 list-disc space-y-1 pl-4 text-ink">
-                            {analyses[activeQuestion.id]!.improvements.map((imp) => (
-                              <li key={imp}>{imp}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {analyses[activeQuestion.id]!.better_wording && (
-                        <div className="rounded-xl border border-accent/25 bg-white/80 p-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="font-semibold text-accent">Better Wording</p>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDraftAnswers((prev) => ({
-                                  ...prev,
-                                  [activeQuestion.id]: analyses[activeQuestion.id]!.better_wording,
-                                }));
-                                setSavedToast("Replaced with refined wording");
-                                window.setTimeout(() => setSavedToast(null), 1800);
-                              }}
-                              className="text-[11px] font-medium text-accent hover:underline"
-                            >
-                              Use wording
-                            </button>
-                          </div>
-                          <p className="mt-1 leading-relaxed text-ink">
-                            &ldquo;{analyses[activeQuestion.id]!.better_wording}&rdquo;
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-white/55 px-4 py-3 text-xs">
-                  <div className="flex items-center gap-2 text-muted">
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-accent" />
-                    <span>
-                      <strong className="text-ink">AI Analysis is a Pro feature</strong> — OLQ tagging, better wording, and improvement feedback.
-                    </span>
-                  </div>
-                  <Link
-                    href="/pricing"
-                    className="shrink-0 font-semibold text-accent hover:underline"
-                  >
-                    Upgrade →
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* Expandable IO Follow-up Probe */}
-            <div className="mt-4">
+            {/* Expandable IO Follow-up */}
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={() =>
@@ -823,33 +833,32 @@ export default function InterviewLessonPage() {
                     [activeQuestion.id]: !prev[activeQuestion.id],
                   }))
                 }
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
               >
                 <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${
+                  className={`h-4 w-4 transition-transform ${
                     showFollowUp[activeQuestion.id] ? "rotate-180" : ""
                   }`}
                 />
                 {showFollowUp[activeQuestion.id]
-                  ? "Hide likely IO follow-up"
-                  : "Show likely IO follow-up"}
+                  ? "Hide follow-up question"
+                  : "Show likely follow-up"}
               </button>
               {showFollowUp[activeQuestion.id] && (
-                <p className="mt-2 rounded-xl border border-accent/20 bg-accent-mist/35 px-4 py-2.5 text-xs text-ink">
-                  <strong>IO Follow-up:</strong> &ldquo;{activeQuestion.follow_up}&rdquo;
+                <p className="mt-2.5 rounded-xl bg-subtle px-4 py-3 text-sm leading-relaxed text-ink">
+                  &ldquo;{activeQuestion.follow_up}&rdquo;
                 </p>
               )}
             </div>
           </div>
         )}
 
-        {/* COMPLETE CELEBRATION SCREEN */}
+        {/* Complete Screen */}
         {isCompleteScreen && (
           <div
             key="complete"
-            className="glass relative overflow-hidden rounded-[1.75rem] px-6 py-12 text-center sm:px-10"
+            className="relative overflow-hidden rounded-2xl border border-hairline bg-white/85 px-6 py-12 text-center sm:px-10"
           >
-            {/* Subtle celebratory confetti */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-28">
               {CONFETTI_PIECES.map((c, idx) => (
                 <span
@@ -864,40 +873,31 @@ export default function InterviewLessonPage() {
               ))}
             </div>
 
-            <div className="interview-pop-in mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-accent text-white shadow-lg">
-              <Trophy className="h-9 w-9 text-[#d4a024]" strokeWidth={2} />
+            <div className="interview-pop-in mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent text-white shadow-sm">
+              <Trophy className="h-8 w-8 text-[#d4a024]" strokeWidth={1.85} />
             </div>
 
-            <h1 className="mt-5 font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
-              Lesson Complete!
-            </h1>
-            <p className="mt-2 text-sm text-muted">
-              You saved your answers for{" "}
-              <strong className="text-ink">{lesson.title}</strong>.
+            <h1 className="type-page mt-6 text-ink">Lesson complete</h1>
+            <p className="mt-2 text-[15px] text-muted">
+              Your answers for <span className="text-ink">{lesson.title}</span> are saved.
             </p>
 
-            <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-3">
-              <div className="rounded-2xl bg-white/70 p-3.5">
-                <p className="text-[10px] font-semibold tracking-wider text-muted uppercase">
-                  XP Earned
-                </p>
-                <p className="mt-1 font-mono text-lg font-bold text-accent">
+            <div className="mx-auto mt-7 flex max-w-md justify-center gap-8 border-y border-hairline py-4 text-sm tabular-nums">
+              <div>
+                <p className="text-muted">XP earned</p>
+                <p className="mt-0.5 text-lg font-medium text-accent">
                   +{completeResult?.xp_awarded ?? 0}
                 </p>
               </div>
-              <div className="rounded-2xl bg-white/70 p-3.5">
-                <p className="text-[10px] font-semibold tracking-wider text-muted uppercase">
-                  Streak
-                </p>
-                <p className="mt-1 font-mono text-lg font-bold text-amber-700">
-                  {completeResult?.stats.streak_days ?? 1}d
+              <div>
+                <p className="text-muted">Streak</p>
+                <p className="mt-0.5 text-lg font-medium text-ink">
+                  {completeResult?.stats.streak_days ?? 1} days
                 </p>
               </div>
-              <div className="rounded-2xl bg-white/70 p-3.5">
-                <p className="text-[10px] font-semibold tracking-wider text-muted uppercase">
-                  Done
-                </p>
-                <p className="mt-1 font-mono text-lg font-bold text-ink">
+              <div>
+                <p className="text-muted">Completed</p>
+                <p className="mt-0.5 text-lg font-medium text-ink">
                   {completeResult?.stats.completed_lessons ?? 1}/
                   {completeResult?.stats.total_lessons ?? 18}
                 </p>
@@ -912,7 +912,7 @@ export default function InterviewLessonPage() {
                 className="btn-secondary"
               >
                 <Download className="h-4 w-4" />
-                {exportingPdf ? "Exporting..." : "Export Lesson PDF"}
+                {exportingPdf ? "Exporting..." : "Export PDF"}
               </button>
               {data.next_lesson_id ? (
                 <button
@@ -920,26 +920,23 @@ export default function InterviewLessonPage() {
                   onClick={() => router.push(`/interview/${data.next_lesson_id}`)}
                   className="btn-primary"
                 >
-                  Next Lesson
+                  Next lesson
                   <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
                 <Link href="/interview" className="btn-primary">
                   <CheckCircle2 className="h-4 w-4" />
-                  Finish Course
+                  Back to course
                 </Link>
               )}
-              <Link href="/interview" className="btn-secondary">
-                Back to Course Path
-              </Link>
             </div>
           </div>
         )}
       </main>
 
-      {/* Bottom Action Dock */}
+      {/* Bottom Action Bar */}
       {!isCompleteScreen && (
-        <footer className="sticky bottom-0 z-30 border-t border-white/50 glass-nav px-4 py-3.5 sm:px-6">
+        <footer className="sticky bottom-0 z-30 border-t border-hairline bg-canvas/90 px-4 py-3.5 backdrop-blur-md sm:px-6">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
             <button
               type="button"
@@ -953,17 +950,19 @@ export default function InterviewLessonPage() {
 
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || regeneratingPiq}
               onClick={() => void handleNext()}
               className="btn-primary disabled:opacity-60"
             >
               {saving
                 ? "Saving..."
                 : stepIndex === 0
-                  ? "Start Prompts"
+                  ? totalQuestions === 0
+                    ? "Generate questions"
+                    : "Start lesson"
                   : stepIndex < totalQuestions
-                    ? "Save & Next"
-                    : "Save & Complete Lesson"}
+                    ? "Save & next"
+                    : "Finish lesson"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

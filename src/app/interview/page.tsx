@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Check,
   Flame,
+  Lock,
   Mic,
   Play,
   Sparkles,
-  Trophy,
 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -41,7 +42,19 @@ interface UnitSummary {
   lessons: LessonSummary[];
 }
 
+interface PiqLessonSummary {
+  id: string;
+  locked: boolean;
+  has_piq: boolean;
+  generated: boolean;
+  question_count: number;
+  answered_count: number;
+  completed: boolean;
+}
+
 interface CourseResponse {
+  pro_active: boolean;
+  piq_lesson: PiqLessonSummary;
   stats: {
     xp: number;
     streak_days: number;
@@ -53,13 +66,18 @@ interface CourseResponse {
   units: UnitSummary[];
 }
 
-// Alternating horizontal offsets for the Duolingo-style winding lesson path
-const NODE_OFFSETS = ["translate-x-0", "-translate-x-10 sm:-translate-x-16", "translate-x-10 sm:translate-x-16"];
+const NODE_OFFSETS = [
+  "translate-x-0",
+  "-translate-x-8 sm:-translate-x-14",
+  "translate-x-8 sm:translate-x-14",
+];
 
 export default function InterviewCoursePage() {
+  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [course, setCourse] = useState<CourseResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [generatingPiq, setGeneratingPiq] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedUnitId, setSelectedUnitId] = useState<string>("ALL");
 
@@ -93,6 +111,30 @@ export default function InterviewCoursePage() {
     };
   }, [authLoading, user]);
 
+  async function handleOpenPiqLesson() {
+    if (!course || course.piq_lesson.locked || generatingPiq) return;
+    if (course.piq_lesson.generated) {
+      router.push("/interview/piq-personal");
+      return;
+    }
+    setGeneratingPiq(true);
+    setError(null);
+    try {
+      await apiFetch("/api/v1/interview/piq-lesson/generate", {
+        method: "POST",
+      });
+      router.push("/interview/piq-personal");
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not generate personalized PIQ questions.",
+      );
+    } finally {
+      setGeneratingPiq(false);
+    }
+  }
+
   const progressPct = useMemo(() => {
     if (!course || course.stats.total_lessons === 0) return 0;
     return Math.round(
@@ -100,176 +142,172 @@ export default function InterviewCoursePage() {
     );
   }, [course]);
 
-  const ringCirc = 2 * Math.PI * 24;
-  const ringOffset = ringCirc - (progressPct / 100) * ringCirc;
-
   const visibleUnits = useMemo(() => {
     if (!course) return [];
     if (selectedUnitId === "ALL") return course.units;
     return course.units.filter((u) => u.id === selectedUnitId);
   }, [course, selectedUnitId]);
 
-  const currentLessonId = course?.stats.current_lesson_id ?? course?.units[0]?.lessons[0]?.id;
+  const currentLessonId =
+    course?.stats.current_lesson_id ?? course?.units[0]?.lessons[0]?.id;
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8">
-      <div className="animate-fade-up space-y-6">
-        {/* Hero Header + Stats Bar */}
-        <section className="glass rounded-[1.75rem] p-6 sm:p-8">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:px-8 sm:py-12">
+      <div className="space-y-10">
+        {/* Page Header */}
+        <header className="space-y-6">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-xl">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-accent-mist/60 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-accent uppercase">
-                <Mic className="h-3 w-3" strokeWidth={2} />
-                Personal Interview Course
-              </div>
-              <h1 className="mt-3 font-serif text-3xl font-normal tracking-tight text-ink sm:text-4xl">
-                Master every CIQ, one lesson at a time.
-              </h1>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                Structured around real SSB Interviewing Officer rounds. Draft or
-                upload your own answers to each prompt, check them against the
-                OLQ rubric, and keep your streak alive.
+              <h1 className="type-page text-ink">Interview Practice</h1>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-muted">
+                Work through every CIQ round, record your own answers, and export any lesson to PDF.
               </p>
             </div>
 
-            {course && (
-              <div className="flex items-center gap-4 self-start rounded-2xl border border-hairline bg-white/60 px-5 py-4 md:self-auto">
-                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
-                  <svg className="h-14 w-14 -rotate-90" viewBox="0 0 58 58">
-                    <circle
-                      cx="29"
-                      cy="29"
-                      r="24"
-                      fill="none"
-                      stroke="#e5e9e4"
-                      strokeWidth="5"
-                    />
-                    <circle
-                      cx="29"
-                      cy="29"
-                      r="24"
-                      fill="none"
-                      stroke="#1f3522"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCirc}
-                      strokeDashoffset={ringOffset}
-                      className="transition-all duration-700 ease-out"
-                    />
-                  </svg>
-                  <span className="absolute font-mono text-xs font-semibold text-ink">
-                    {progressPct}%
-                  </span>
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-muted">Course progress</p>
-                  <p className="font-mono text-sm font-semibold text-ink">
-                    {course.stats.completed_lessons}/{course.stats.total_lessons} lessons
-                  </p>
-                </div>
-              </div>
+            {course && currentLessonId && (
+              <Link
+                href={`/interview/${currentLessonId}`}
+                className="btn-primary shrink-0 self-start sm:self-auto"
+              >
+                {course.stats.completed_lessons === 0
+                  ? "Start lesson 1"
+                  : "Continue"}
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+              </Link>
             )}
           </div>
 
           {course && (
-            <div className="mt-6 grid grid-cols-2 gap-3 border-t border-hairline pt-5 sm:grid-cols-4">
-              <div className="flex items-center gap-3 rounded-2xl bg-white/55 px-4 py-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                  <Flame className="h-4 w-4" strokeWidth={2} />
+            <div className="space-y-3 border-y border-hairline py-4">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm tabular-nums text-muted">
+                <span className="inline-flex items-center gap-1.5 text-ink">
+                  <Flame className="h-4 w-4 text-amber-700" strokeWidth={2} />
+                  {course.stats.streak_days} day streak
                 </span>
-                <div>
-                  <p className="text-[11px] text-muted">Streak</p>
-                  <p className="font-mono text-sm font-semibold text-ink">
-                    {course.stats.streak_days}{" "}
-                    {course.stats.streak_days === 1 ? "day" : "days"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 rounded-2xl bg-white/55 px-4 py-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-mist text-accent">
-                  <Sparkles className="h-4 w-4" strokeWidth={2} />
+                <span className="inline-flex items-center gap-1.5 text-ink">
+                  <Sparkles className="h-4 w-4 text-accent" strokeWidth={2} />
+                  {course.stats.xp} XP
                 </span>
-                <div>
-                  <p className="text-[11px] text-muted">Total XP</p>
-                  <p className="font-mono text-sm font-semibold text-ink">
-                    {course.stats.xp} XP
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 rounded-2xl bg-white/55 px-4 py-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-mist text-accent">
-                  <Trophy className="h-4 w-4" strokeWidth={2} />
+                <span>
+                  {course.stats.completed_lessons} of {course.stats.total_lessons} lessons completed
                 </span>
-                <div>
-                  <p className="text-[11px] text-muted">Answers Saved</p>
-                  <p className="font-mono text-sm font-semibold text-ink">
-                    {course.stats.answers_saved}
-                  </p>
-                </div>
+                <span className="sm:ml-auto">
+                  {course.stats.answers_saved} answers saved
+                </span>
               </div>
-
-              <div className="flex items-center justify-center sm:justify-end">
-                {currentLessonId ? (
-                  <Link
-                    href={`/interview/${currentLessonId}`}
-                    className="btn-primary w-full sm:w-auto"
-                  >
-                    {course.stats.completed_lessons === 0
-                      ? "Start Lesson 1"
-                      : "Continue Path"}
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-                  </Link>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-mist px-4 py-2 text-xs font-semibold text-accent">
-                    <Check className="h-4 w-4" />
-                    All lessons complete
-                  </span>
-                )}
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent/10">
+                <div
+                  className="h-full rounded-full bg-accent transition-all duration-500 ease-out"
+                  style={{ width: `${progressPct}%` }}
+                />
               </div>
             </div>
           )}
-        </section>
+        </header>
 
-        {/* Unit Filter Pills */}
+        {/* Pro-only Personalized PIQ Lesson */}
         {course && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <section className="rounded-2xl border border-hairline bg-white/80 p-6 sm:p-7">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="max-w-lg space-y-1.5">
+                <div className="flex items-center gap-2.5">
+                  <h2 className="font-serif text-2xl font-normal tracking-tight text-ink">
+                    Personalized PIQ Questionnaire
+                  </h2>
+                  {course.piq_lesson.locked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-muted">
+                      <Lock className="h-3 w-3" />
+                      Pro
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-accent-mist px-2.5 py-0.5 text-xs font-medium text-accent">
+                      Pro
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm leading-relaxed text-muted">
+                  {course.piq_lesson.locked
+                    ? "Unlock custom interview questions built directly from your uploaded PIQ form."
+                    : course.piq_lesson.generated
+                      ? `${course.piq_lesson.answered_count} of ${course.piq_lesson.question_count} custom PIQ questions answered.`
+                      : course.piq_lesson.has_piq
+                        ? "Generate 5 tailored IO questions from your saved PIQ details."
+                        : "Add your PIQ details in My Profile to generate custom questions."}
+                </p>
+              </div>
+
+              <div className="shrink-0">
+                {course.piq_lesson.locked ? (
+                  <Link href="/pricing" className="btn-secondary">
+                    <Lock className="h-4 w-4" />
+                    Unlock with Pro
+                  </Link>
+                ) : course.piq_lesson.has_piq || course.piq_lesson.generated ? (
+                  <button
+                    type="button"
+                    disabled={generatingPiq}
+                    onClick={() => void handleOpenPiqLesson()}
+                    className="btn-primary disabled:opacity-60"
+                  >
+                    {generatingPiq
+                      ? "Generating..."
+                      : course.piq_lesson.generated
+                        ? "Open lesson"
+                        : "Generate questions"}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : (
+                  <Link href="/profile" className="btn-secondary">
+                    Add PIQ in Profile
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Unit Filters */}
+        {course && (
+          <nav
+            aria-label="Filter interview units"
+            className="flex items-center gap-2 overflow-x-auto pb-1"
+          >
             <button
               type="button"
               onClick={() => setSelectedUnitId("ALL")}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                 selectedUnitId === "ALL"
                   ? "bg-accent text-white"
-                  : "border border-white/70 bg-white/60 text-muted hover:text-ink"
+                  : "bg-white/60 text-muted hover:bg-white hover:text-ink"
               }`}
             >
-              All Units ({course.units.length})
+              All units
             </button>
             {course.units.map((u) => (
               <button
                 key={u.id}
                 type="button"
                 onClick={() => setSelectedUnitId(u.id)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium tabular-nums transition-colors ${
                   selectedUnitId === u.id
                     ? "bg-accent text-white"
-                    : "border border-white/70 bg-white/60 text-muted hover:text-ink"
+                    : "bg-white/60 text-muted hover:bg-white hover:text-ink"
                 }`}
               >
-                {u.code} · {u.completed_count}/{u.total_lessons}
+                {u.code}
               </button>
             ))}
-          </div>
+          </nav>
         )}
 
-        {/* Loading / Error / Unauth states */}
+        {/* Content States */}
         {!authLoading && !user ? (
-          <div className="glass rounded-[1.75rem] p-8 text-center">
-            <p className="text-sm text-ink">
-              Sign in to start the SSB Personal Interview course and save your answers.
+          <div className="rounded-2xl border border-hairline bg-white/80 p-10 text-center">
+            <p className="text-[15px] text-ink">
+              Sign in to start the Interview Practice course and save your answers.
             </p>
-            <div className="mt-5 flex justify-center gap-3">
+            <div className="mt-6 flex justify-center gap-3">
               <Link href="/login" className="btn-primary">
                 Sign in
               </Link>
@@ -279,133 +317,91 @@ export default function InterviewCoursePage() {
             </div>
           </div>
         ) : loading ? (
-          <div className="glass rounded-[1.75rem] p-12 text-center text-sm text-muted">
-            Loading your interview path...
+          <div className="py-16 text-center text-sm text-muted">
+            Loading course...
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-xs text-red-700">
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
             {error}
           </div>
         ) : (
-          /* Winding Unit Paths */
-          <div className="space-y-8">
-            {visibleUnits.map((unit) => {
-              const unitPct =
-                unit.total_lessons > 0
-                  ? Math.round((unit.completed_count / unit.total_lessons) * 100)
-                  : 0;
-              return (
-                <section
-                  key={unit.id}
-                  className="glass overflow-hidden rounded-[1.75rem]"
-                >
-                  {/* Unit Banner */}
-                  <div className="glass-tint flex flex-col gap-4 px-6 py-5 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8">
-                    <div>
-                      <p className="font-mono text-[11px] font-semibold tracking-[0.14em] text-accent-mist uppercase">
-                        Unit {unit.number} · {unit.code}
-                      </p>
-                      <h2 className="mt-1 font-serif text-2xl font-normal tracking-tight text-white">
-                        {unit.title}
-                      </h2>
-                      <p className="mt-1 text-xs text-white/75">{unit.subtitle}</p>
-                    </div>
-                    <div className="flex flex-col items-start gap-2 sm:items-end">
-                      <span className="font-mono text-xs font-medium text-accent-mist">
-                        {unit.completed_count} / {unit.total_lessons} completed
-                      </span>
-                      <div className="h-2 w-36 overflow-hidden rounded-full bg-white/15">
+          <div className="space-y-14">
+            {visibleUnits.map((unit) => (
+              <section key={unit.id} className="space-y-6">
+                <div className="flex flex-col gap-2 border-b border-hairline pb-4 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <h2 className="font-serif text-[1.75rem] font-normal tracking-tight text-ink">
+                      {unit.code} · {unit.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-muted">{unit.subtitle}</p>
+                  </div>
+                  <span className="text-sm tabular-nums text-muted">
+                    {unit.completed_count}/{unit.total_lessons} done
+                  </span>
+                </div>
+
+                {/* Winding Course Path */}
+                <div className="relative py-4">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-12 bottom-12 left-1/2 hidden w-px -translate-x-1/2 border-l-2 border-dashed border-accent/18 sm:block"
+                  />
+
+                  <div className="relative z-10 flex flex-col items-center gap-9">
+                    {unit.lessons.map((lesson, idx) => {
+                      const offsetClass = NODE_OFFSETS[idx % NODE_OFFSETS.length];
+                      const isCurrent = lesson.is_current;
+                      const isDone = lesson.completed;
+
+                      return (
                         <div
-                          className="h-full rounded-full bg-[#d4a024] transition-all duration-500"
-                          style={{ width: `${unitPct}%` }}
-                        />
-                      </div>
-                    </div>
-                  </div>
+                          key={lesson.id}
+                          className={`flex w-full max-w-sm flex-col items-center transition-transform duration-300 ${offsetClass}`}
+                        >
+                          {isCurrent && (
+                            <span className="interview-float-cta mb-2.5 rounded-full bg-accent px-3 py-1 text-xs font-medium text-white shadow-sm">
+                              Start next
+                            </span>
+                          )}
 
-                  {/* Winding Lesson Nodes */}
-                  <div className="relative px-6 py-10 sm:px-10">
-                    {/* Subtle central vertical path line */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-14 bottom-14 left-1/2 hidden w-px -translate-x-1/2 border-l-2 border-dashed border-accent/20 sm:block"
-                    />
-
-                    <div className="relative z-10 flex flex-col items-center gap-8">
-                      {unit.lessons.map((lesson, idx) => {
-                        const offsetClass = NODE_OFFSETS[idx % NODE_OFFSETS.length];
-                        const isCurrent = lesson.is_current;
-                        const isDone = lesson.completed;
-                        const answeredRatio = `${lesson.answered_count}/${lesson.question_count}`;
-
-                        return (
-                          <div
-                            key={lesson.id}
-                            className={`flex w-full max-w-md flex-col items-center transition-transform duration-300 ${offsetClass}`}
+                          <Link
+                            href={`/interview/${lesson.id}`}
+                            className="group flex flex-col items-center text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
                           >
-                            {isCurrent && (
-                              <span className="interview-float-cta mb-2 inline-flex items-center gap-1 rounded-full bg-[#d4a024] px-3 py-1 text-[10px] font-bold tracking-[0.12em] text-[#121f14] uppercase shadow-sm">
-                                Start Next
-                              </span>
-                            )}
-
-                            <Link
-                              href={`/interview/${lesson.id}`}
-                              className="group flex flex-col items-center text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                            <div
+                              className={`flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full border-2 transition-all duration-200 group-hover:scale-105 group-active:scale-95 ${
+                                isDone
+                                  ? "border-accent bg-accent text-white shadow-sm"
+                                  : isCurrent
+                                    ? "interview-node-current border-[#d4a024] bg-accent text-white"
+                                    : "border-hairline bg-white text-accent shadow-xs hover:border-accent/40"
+                              }`}
                             >
-                              {/* Stepping-stone Circle Node */}
-                              <div
-                                className={`relative flex h-20 w-20 items-center justify-center rounded-full border-4 transition-all duration-200 group-hover:scale-105 group-active:scale-95 ${
-                                  isDone
-                                    ? "border-accent-mist bg-accent text-white shadow-md"
-                                    : isCurrent
-                                      ? "interview-node-current border-[#d4a024] bg-accent text-white"
-                                      : "border-white/90 bg-white/80 text-accent shadow-sm hover:border-accent/40"
-                                }`}
-                              >
-                                {isDone ? (
-                                  <Check className="h-8 w-8" strokeWidth={2.5} />
-                                ) : isCurrent ? (
-                                  <Play className="h-7 w-7 translate-x-0.5 fill-current" />
-                                ) : (
-                                  <Mic className="h-6 w-6" strokeWidth={1.85} />
-                                )}
+                              {isDone ? (
+                                <Check className="h-7 w-7" strokeWidth={2.4} />
+                              ) : isCurrent ? (
+                                <Play className="h-6 w-6 translate-x-0.5 fill-current" />
+                              ) : (
+                                <Mic className="h-6 w-6" strokeWidth={1.75} />
+                              )}
+                            </div>
 
-                                {/* Small XP pill badge */}
-                                <span
-                                  className={`absolute -bottom-2 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold shadow-xs ${
-                                    isDone
-                                      ? "bg-accent-mist text-accent"
-                                      : "bg-white text-ink"
-                                  }`}
-                                >
-                                  +{lesson.xp} XP
-                                </span>
-                              </div>
-
-                              {/* Lesson Label */}
-                              <div className="mt-4 max-w-[260px]">
-                                <h3 className="text-sm font-semibold text-ink transition-colors group-hover:text-accent">
-                                  {lesson.title}
-                                </h3>
-                                <p className="mt-0.5 text-xs text-muted">
-                                  {lesson.subtitle}
-                                </p>
-                                <div className="mt-1.5 flex items-center justify-center gap-2 font-mono text-[11px] text-muted">
-                                  <span>{answeredRatio} saved</span>
-                                  <span>·</span>
-                                  <span>{lesson.estimated_minutes} min</span>
-                                </div>
-                              </div>
-                            </Link>
-                          </div>
-                        );
-                      })}
-                    </div>
+                            <div className="mt-3.5 max-w-[260px]">
+                              <h3 className="text-[15px] font-medium text-ink transition-colors group-hover:text-accent">
+                                {lesson.title}
+                              </h3>
+                              <p className="mt-1 text-sm tabular-nums text-muted">
+                                {lesson.answered_count}/{lesson.question_count} saved · {lesson.estimated_minutes} min
+                              </p>
+                            </div>
+                          </Link>
+                        </div>
+                      );
+                    })}
                   </div>
-                </section>
-              );
-            })}
+                </div>
+              </section>
+            ))}
           </div>
         )}
       </div>

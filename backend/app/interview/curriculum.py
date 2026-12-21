@@ -746,6 +746,18 @@ UNITS: list[dict[str, Any]] = [
                             "Clear lesson applied afterwards",
                         ],
                     },
+                    {
+                        "id": "u5-l2-q4",
+                        "prompt": "Where do your parents' or friends' view of your strengths and weaknesses differ from your own?",
+                        "olqs": ["Reasoning Ability", "Social Adaptability"],
+                        "audience": "all",
+                        "follow_up": "Which piece of feedback from them surprised you most?",
+                        "checklist": [
+                            "Honest comparison matching your SDT",
+                            "Shows openness to outside feedback",
+                            "No defensive excuses",
+                        ],
+                    },
                 ],
             },
             {

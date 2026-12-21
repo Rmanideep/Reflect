@@ -47,3 +47,18 @@ class InterviewLessonProgress(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=utc_now,
         nullable=False,
     )
+
+
+class InterviewPersonalizedLesson(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Pro-only personalized PIQ interview questionnaire generated from the candidate's PIQ."""
+
+    __tablename__ = "interview_personalized_lessons"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    questions: Mapped[list[dict]] = mapped_column(JSON, default=list, nullable=False)
+    piq_snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)

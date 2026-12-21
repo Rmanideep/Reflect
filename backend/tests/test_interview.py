@@ -12,7 +12,7 @@ from sqlalchemy.pool import StaticPool
 from app.database.base import Base
 from app.database.connection import get_db
 import app.database.models  # noqa: F401
-from app.database.models.identity import User
+from app.database.models.identity import PIQProfile, User
 from app.database.models.practice import ProPass
 from app.interview.curriculum import UNITS, get_all_lessons_ordered
 from app.main import app
@@ -99,7 +99,7 @@ class InterviewCourseTest(unittest.TestCase):
         self.assertEqual(len(lesson_ids), len(set(lesson_ids)))
 
         question_ids = [q["id"] for _u, lesson in lessons for q in lesson["questions"]]
-        self.assertEqual(len(question_ids), 54)
+        self.assertEqual(len(question_ids), 55)
         self.assertEqual(len(question_ids), len(set(question_ids)))
 
     def test_course_answer_save_complete_and_isolation(self) -> None:
@@ -217,7 +217,17 @@ class InterviewCourseTest(unittest.TestCase):
         self.assertNotIn("Better Wording:", free_text)
         self.assertNotIn("OLQs Shown:", free_text)
 
-        # Grant active Pro pass to User 1
+        # Free user cannot access or generate personalized PIQ lesson (402)
+        s_free_piq_get, _ = asyncio.run(
+            _asgi_request("GET", "/api/v1/interview/lessons/piq-personal", token=token1)
+        )
+        self.assertEqual(s_free_piq_get, 402)
+        s_free_piq_gen, _ = asyncio.run(
+            _asgi_request("POST", "/api/v1/interview/piq-lesson/generate", token=token1)
+        )
+        self.assertEqual(s_free_piq_gen, 402)
+
+        # Grant active Pro pass and PIQ profile to User 1
         db_override = next(app.dependency_overrides[get_db]())
         u1 = db_override.query(User).filter(User.email == "cad1@example.com").one()
         now = datetime.now(timezone.utc)
@@ -232,8 +242,42 @@ class InterviewCourseTest(unittest.TestCase):
                 paid_at=now - timedelta(days=1),
             )
         )
+        db_override.add(
+            PIQProfile(
+                user_id=u1.id,
+                education_summary="B.Tech CSE, 8.4 CGPA",
+                activities_and_sports="Inter-hostel football defender",
+                responsibilities_held="Hostel Mess Secretary",
+            )
+        )
         db_override.commit()
         db_override.close()
+
+        mock_piq_qs = [
+            {
+                "id": "piq-personal-q1",
+                "prompt": "As Hostel Mess Secretary, what concrete problem did you solve?",
+                "olqs": ["Organizing Ability", "Initiative"],
+                "audience": "all",
+                "follow_up": "How did you handle complaints?",
+                "checklist": ["Exact role", "Action taken", "Outcome"],
+            }
+        ]
+        with patch("app.api.routes.interview.generate_piq_questions", return_value=mock_piq_qs):
+            s_piq_gen, b_piq_gen = asyncio.run(
+                _asgi_request("POST", "/api/v1/interview/piq-lesson/generate", token=token1)
+            )
+        self.assertEqual(s_piq_gen, 200)
+        self.assertTrue(json.loads(b_piq_gen)["generated"])
+
+        s_piq_get, b_piq_get = asyncio.run(
+            _asgi_request("GET", "/api/v1/interview/lessons/piq-personal", token=token1)
+        )
+        self.assertEqual(s_piq_get, 200)
+        self.assertEqual(
+            json.loads(b_piq_get)["lesson"]["questions"][0]["id"],
+            "piq-personal-q1",
+        )
 
         mock_analysis = {
             "olqs": ["Effective Intelligence", "Power of Expression"],

@@ -12,6 +12,7 @@ from app.database.models.identity import (
 from app.database.models.interview import (
     InterviewAnswer,
     InterviewLessonProgress,
+    InterviewPersonalizedLesson,
 )
 from app.database.models.practice import (
     EvaluationRequest,
@@ -39,6 +40,7 @@ __all__ = [
     "EvidenceItem",
     "InterviewAnswer",
     "InterviewLessonProgress",
+    "InterviewPersonalizedLesson",
     "PIQProfile",
     "PaymentOrder",
     "PracticeAnalysis",
