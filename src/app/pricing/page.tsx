@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Lock, Mic, Sparkles, Users } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -15,6 +15,48 @@ import {
   startRazorpayCheckout,
   verifyPathFor,
 } from "@/lib/razorpay";
+
+const FREE_INCLUDED = [
+  "Unlimited TAT, WAT, SRT and SDT practice sets",
+  "Timed and untimed modes with SSB bell cues",
+  "Interview practice journey with saved answers",
+  "50 Lecturette cards with live dictation",
+  "Your first full evaluation free",
+];
+
+const FREE_EXCLUDED = [
+  "AI analysis of practice sets",
+  "Interview and Lecturette AI feedback",
+  "Monthly full evaluations",
+];
+
+const PRO_GROUPS = [
+  {
+    title: "Psych tests",
+    icon: BookOpen,
+    items: [
+      "Every practice set analysed: highlighted answers, flags, and how to improve",
+      "OLQ recurrence and a dashboard for each test",
+      "Download any analysis as PDF",
+    ],
+  },
+  {
+    title: "Interview",
+    icon: Mic,
+    items: [
+      "AI feedback with OLQ tagging and better wording",
+      "Personalised questions generated from your PIQ",
+    ],
+  },
+  {
+    title: "GTO Lecturette",
+    icon: Users,
+    items: [
+      "Speech analysis: pace, filler words, pauses, and modulation",
+      "Structure, OLQs, and daily speaking habits",
+    ],
+  },
+];
 
 function formatDate(iso: string | null): string {
   if (!iso) return "";
@@ -230,7 +272,7 @@ export default function PricingPage() {
                     Practice Workspace
                   </h2>
                   <p className="mt-1.5 text-sm text-muted">
-                    Unlimited practice across all 4 SSB tests.
+                    Free practice across SSB tests, interview, and GTO.
                   </p>
                 </div>
                 <span className="font-mono text-2xl font-semibold text-ink">
@@ -239,17 +281,21 @@ export default function PricingPage() {
               </div>
 
               <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-muted">
-                {[
-                  "Fixed practice sets for every test, matched to your gender",
-                  "Each set balanced like the real test",
-                  "Timed and untimed practice modes",
-                  "SSB bell cues & 15s page-turn intervals",
-                ].map((item) => (
+                {FREE_INCLUDED.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check
-                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                      strokeWidth={2}
-                    />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+                Not included
+              </p>
+              <ul className="mt-3 space-y-2.5 text-sm text-muted/70">
+                {FREE_EXCLUDED.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted/60" strokeWidth={2} />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -267,9 +313,10 @@ export default function PricingPage() {
             </div>
           </div>
 
-          {/* Pro: practice analysis + monthly full evaluations */}
-          <div className="relative flex flex-col justify-between glass rounded-[1.75rem] border border-accent/30 p-7">
-            <span className="absolute -top-3 left-7 rounded-full bg-accent px-3 py-1 text-[11px] font-medium text-white">
+          {/* Pro: analysis across every module + monthly full evaluations */}
+          <div className="relative flex flex-col justify-between rounded-[1.75rem] border-2 border-[#d4a024]/70 bg-white/80 p-7 shadow-[0_24px_60px_rgb(31_53_34_/_0.16)] backdrop-blur-xl lg:-my-3 lg:py-10">
+            <span className="absolute -top-3.5 left-7 inline-flex items-center gap-1.5 rounded-full bg-[#d4a024] px-3 py-1 text-[11px] font-semibold text-[#121f14] shadow-sm">
+              <Sparkles className="h-3 w-3" strokeWidth={2.25} />
               Best value
             </span>
             <div>
@@ -277,7 +324,7 @@ export default function PricingPage() {
                 <div>
                   <h2 className="font-serif text-2xl font-normal text-ink">Pro</h2>
                   <p className="mt-1.5 text-sm text-muted">
-                    Every practice set analysed, with a dashboard per test.
+                    AI analysis on everything you practise.
                   </p>
                 </div>
                 <div className="text-right">
@@ -290,20 +337,38 @@ export default function PricingPage() {
                 </div>
               </div>
 
-              <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-muted">
-                {[
-                  "Unlimited practice set analysis",
-                  "Highlighted answers, flags and how to improve",
-                  "OLQ recurrence per set and a dashboard per test",
-                  `${entitlement?.pro_full_evaluations_per_pass || 3} full evaluations every month`,
-                  "Download any analysis as PDF",
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-6 rounded-2xl bg-[#d4a024]/12 px-4 py-3 text-sm text-ink">
+                <span className="font-semibold">
+                  {entitlement?.pro_full_evaluations_per_pass || 3} full evaluations
+                </span>{" "}
+                every month, worth ₹
+                {(entitlement?.pro_full_evaluations_per_pass || 3) * (entitlement?.price_inr ?? 149)}
+              </div>
+
+              <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
+                Everything in Practice, plus
+              </p>
+              <div className="mt-3 space-y-5">
+                {PRO_GROUPS.map((group) => {
+                  const Icon = group.icon;
+                  return (
+                    <div key={group.title}>
+                      <p className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+                        <Icon className="h-4 w-4 text-accent" strokeWidth={1.85} />
+                        {group.title}
+                      </p>
+                      <ul className="mt-2 space-y-2 text-sm text-muted">
+                        {group.items.map((item) => (
+                          <li key={item} className="flex items-start gap-2.5">
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#b8860b]" strokeWidth={2.25} />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="mt-8 space-y-2.5 pt-2">
@@ -311,7 +376,7 @@ export default function PricingPage() {
                 type="button"
                 disabled={payLoading || !user}
                 onClick={() => handleBuy("pro")}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#162718] disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-sm font-medium text-white shadow-[0_8px_20px_rgb(31_53_34_/_0.22)] transition-all hover:-translate-y-0.5 hover:bg-[#162718] disabled:opacity-60 disabled:hover:translate-y-0"
               >
                 {payLoading && checkoutProduct === "pro"
                   ? "Opening Razorpay..."
@@ -319,9 +384,13 @@ export default function PricingPage() {
                     ? `Add 30 days · ₹${entitlement.pro_price_inr}`
                     : `Get Pro · ₹${entitlement?.pro_price_inr ?? 299}`}
               </button>
-              {entitlement?.pro_active && (
+              {entitlement?.pro_active ? (
                 <p className="text-center text-[11px] text-muted">
                   Renewing adds 30 days after {formatDate(entitlement.pro_expires_at)}.
+                </p>
+              ) : (
+                <p className="text-center text-[11px] text-muted">
+                  One-time payment. No auto-renewal.
                 </p>
               )}
             </div>

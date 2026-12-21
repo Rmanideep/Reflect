@@ -425,15 +425,60 @@ section[id] {
 /* Interview Practice Duolingo-style course animations */
 @keyframes node-halo {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgb(31 53 34 / 0.35), 0 10px 24px rgb(31 53 34 / 0.22);
+    box-shadow: 0 6px 0 0 #8a6a12, 0 0 0 0 rgb(212 160 36 / 0.45), 0 14px 26px rgb(31 53 34 / 0.22);
   }
   50% {
-    box-shadow: 0 0 0 10px rgb(31 53 34 / 0), 0 14px 28px rgb(31 53 34 / 0.28);
+    box-shadow: 0 6px 0 0 #8a6a12, 0 0 0 14px rgb(212 160 36 / 0), 0 16px 30px rgb(31 53 34 / 0.28);
   }
 }
 
 .interview-node-current {
   animation: node-halo 2.2s ease-in-out infinite;
+}
+
+/* Pressable map nodes: a solid "base" shadow that shrinks as the node is pressed */
+.journey-node-done {
+  box-shadow: 0 6px 0 0 #142417, 0 12px 22px rgb(31 53 34 / 0.18);
+}
+
+.journey-node-idle {
+  box-shadow: 0 6px 0 0 rgb(28 28 30 / 0.1), 0 10px 20px rgb(31 53 34 / 0.08);
+}
+
+.group:active .journey-node-done {
+  box-shadow: 0 2px 0 0 #142417, 0 6px 12px rgb(31 53 34 / 0.16);
+}
+
+.group:active .journey-node-idle {
+  box-shadow: 0 2px 0 0 rgb(28 28 30 / 0.1), 0 6px 12px rgb(31 53 34 / 0.06);
+}
+
+@keyframes journey-march {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.journey-march {
+  animation: journey-march 1.6s linear infinite;
+}
+
+@keyframes journey-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.journey-draw {
+  stroke-dasharray: 1;
+  animation: journey-draw 1.4s cubic-bezier(0.65, 0, 0.35, 1) 200ms both;
+}
+
+.journey-traveler {
+  filter: drop-shadow(0 0 6px rgb(212 160 36 / 0.7));
 }
 
 @keyframes float-cta {
@@ -510,8 +555,14 @@ section[id] {
   .interview-float-cta,
   .interview-step-in,
   .interview-pop-in,
-  .interview-confetti {
+  .interview-confetti,
+  .journey-march,
+  .journey-draw {
     animation: none;
+  }
+
+  .journey-traveler {
+    display: none;
   }
 
   .ridge-climber {
