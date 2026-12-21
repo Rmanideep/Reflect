@@ -28,6 +28,7 @@ interface LessonSummary {
   completed: boolean;
   completed_at: string | null;
   is_current: boolean;
+  locked: boolean;
   olqs: string[];
 }
 
@@ -40,6 +41,7 @@ interface UnitSummary {
   olqs: string[];
   completed_count: number;
   total_lessons: number;
+  locked: boolean;
   lessons: LessonSummary[];
 }
 
@@ -82,6 +84,30 @@ function buildTrailPath(points: TrailPoint[]): string {
     d += ` C ${a.x} ${a.y + pull}, ${b.x} ${b.y - pull}, ${b.x} ${b.y}`;
   }
   return d;
+}
+
+const NODE_SHELL_CLASS =
+  "group flex flex-col items-center text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent";
+
+function NodeShell({ lesson, children }: { lesson: LessonSummary; children: React.ReactNode }) {
+  if (lesson.locked) {
+    return (
+      <div
+        role="link"
+        aria-disabled="true"
+        aria-label={`${lesson.title} (locked)`}
+        title="Complete the previous lesson to unlock"
+        className={`${NODE_SHELL_CLASS} cursor-not-allowed`}
+      >
+        {children}
+      </div>
+    );
+  }
+  return (
+    <Link href={`/interview/${lesson.id}`} className={NODE_SHELL_CLASS}>
+      {children}
+    </Link>
+  );
 }
 
 function JourneyTrail({ lessons }: { lessons: LessonSummary[] }) {
@@ -181,6 +207,7 @@ function JourneyTrail({ lessons }: { lessons: LessonSummary[] }) {
         {lessons.map((lesson, idx) => {
           const isCurrent = lesson.is_current;
           const isDone = lesson.completed;
+          const isLocked = lesson.locked;
           const wave = Math.sin((idx * Math.PI) / 3).toFixed(3);
 
           return (
@@ -199,21 +226,24 @@ function JourneyTrail({ lessons }: { lessons: LessonSummary[] }) {
                   </span>
                 )}
 
-                <Link
-                  href={`/interview/${lesson.id}`}
-                  className="group flex flex-col items-center text-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                >
+                <NodeShell lesson={lesson}>
                   <div
                     data-trail-node
-                    className={`journey-node relative flex h-20 w-20 items-center justify-center rounded-full border-4 transition-[transform,box-shadow] duration-200 ease-out group-hover:-translate-y-1 group-active:translate-y-1 ${
+                    className={`journey-node relative flex h-20 w-20 items-center justify-center rounded-full border-4 transition-[transform,box-shadow] duration-200 ease-out ${
+                      isLocked ? "" : "group-hover:-translate-y-1 group-active:translate-y-1"
+                    } ${
                       isDone
                         ? "journey-node-done border-accent-mist bg-accent text-white"
                         : isCurrent
                           ? "interview-node-current border-[#d4a024] bg-accent text-white"
-                          : "journey-node-idle border-white bg-white text-accent group-hover:border-accent/30"
+                          : isLocked
+                            ? "journey-node-locked border-[#eceee9] bg-[#f1f2ee] text-muted/60"
+                            : "journey-node-idle border-white bg-white text-accent group-hover:border-accent/30"
                     }`}
                   >
-                    {isDone ? (
+                    {isLocked ? (
+                      <Lock className="h-6 w-6" strokeWidth={1.85} />
+                    ) : isDone ? (
                       <Check className="h-8 w-8 transition-transform duration-300 group-hover:scale-110" strokeWidth={2.5} />
                     ) : isCurrent ? (
                       <Play className="h-7 w-7 translate-x-0.5 fill-current transition-transform duration-300 group-hover:scale-110" />
@@ -223,22 +253,36 @@ function JourneyTrail({ lessons }: { lessons: LessonSummary[] }) {
 
                     <span
                       className={`absolute -bottom-3 rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums shadow-xs ${
-                        isDone ? "bg-accent-mist text-accent" : "bg-white text-ink"
+                        isDone
+                          ? "bg-accent-mist text-accent"
+                          : isLocked
+                            ? "bg-white/80 text-muted"
+                            : "bg-white text-ink"
                       }`}
                     >
                       +{lesson.xp} XP
                     </span>
                   </div>
 
-                  <div className="mt-6 max-w-[260px] rounded-2xl border border-white/70 bg-white/75 px-4 py-2.5 shadow-xs backdrop-blur-md transition-colors group-hover:border-accent/20">
-                    <h3 className="text-[15px] font-medium text-ink transition-colors group-hover:text-accent">
+                  <div
+                    className={`mt-6 max-w-[260px] rounded-2xl border border-white/70 bg-white/75 px-4 py-2.5 shadow-xs backdrop-blur-md transition-colors ${
+                      isLocked ? "opacity-60" : "group-hover:border-accent/20"
+                    }`}
+                  >
+                    <h3
+                      className={`text-[15px] font-medium text-ink transition-colors ${
+                        isLocked ? "" : "group-hover:text-accent"
+                      }`}
+                    >
                       {lesson.title}
                     </h3>
                     <p className="mt-0.5 text-sm tabular-nums text-muted">
-                      {lesson.answered_count}/{lesson.question_count} saved · {lesson.estimated_minutes} min
+                      {isLocked
+                        ? "Complete the previous lesson to unlock"
+                        : `${lesson.answered_count}/${lesson.question_count} saved · ${lesson.estimated_minutes} min`}
                     </p>
                   </div>
-                </Link>
+                </NodeShell>
               </div>
             </div>
           );
@@ -561,6 +605,8 @@ export default function InterviewCoursePage() {
         ) : (
           <div className="space-y-8">
             {visibleUnits.map((unit) => {
+              const unitIdx = course?.units.findIndex((u) => u.id === unit.id) ?? -1;
+              const prevUnit = unitIdx > 0 ? course?.units[unitIdx - 1] : undefined;
               const unitPct =
                 unit.total_lessons > 0
                   ? Math.round((unit.completed_count / unit.total_lessons) * 100)
@@ -576,6 +622,12 @@ export default function InterviewCoursePage() {
                         {unit.code} · {unit.title}
                       </h2>
                       <p className="mt-1 text-sm text-white/75">{unit.subtitle}</p>
+                      {unit.locked && (
+                        <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-accent-mist">
+                          <Lock className="h-3 w-3" />
+                          {prevUnit ? `Complete ${prevUnit.code} to unlock` : "Locked"}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-col items-start gap-2 sm:items-end">
                       <span className="text-sm tabular-nums text-accent-mist">

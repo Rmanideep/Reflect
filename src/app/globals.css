@@ -445,6 +445,10 @@ section[id] {
   box-shadow: 0 6px 0 0 rgb(28 28 30 / 0.1), 0 10px 20px rgb(31 53 34 / 0.08);
 }
 
+.journey-node-locked {
+  box-shadow: 0 6px 0 0 rgb(28 28 30 / 0.06);
+}
+
 .group:active .journey-node-done {
   box-shadow: 0 2px 0 0 #142417, 0 6px 12px rgb(31 53 34 / 0.16);
 }

@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProviderError
@@ -81,6 +82,44 @@ def _resolve_lesson(
         )
     return found
 
+def _completed_lesson_ids(db: Session, user_id: Any) -> set[str]:
+    return set(
+        db.scalars(
+            select(InterviewLessonProgress.lesson_id).where(
+                InterviewLessonProgress.user_id == user_id
+            )
+        ).all()
+    )
+
+
+def _locked_lesson_ids(completed: set[str]) -> set[str]:
+    """A course lesson unlocks only once the lesson before it is completed."""
+    ids = [lesson["id"] for _u, lesson in get_all_lessons_ordered()]
+    return {
+        lid
+        for idx, lid in enumerate(ids)
+        if idx > 0 and ids[idx - 1] not in completed and lid not in completed
+    }
+
+
+def _ensure_unlocked(db: Session, user_id: Any, lesson_id: str) -> None:
+    if lesson_id == PIQ_LESSON_ID:
+        return
+    completed = _completed_lesson_ids(db, user_id)
+    if lesson_id not in _locked_lesson_ids(completed):
+        return
+    ordered = get_all_lessons_ordered()
+    ids = [lesson["id"] for _u, lesson in ordered]
+    prev_unit, prev_lesson = ordered[ids.index(lesson_id) - 1]
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            f"Complete \"{prev_lesson['title']}\" ({prev_unit['code']}) first "
+            "to unlock this lesson."
+        ),
+    )
+
+
 router = APIRouter(prefix="/api/v1/interview", tags=["Interview Practice"])
 
 
@@ -115,6 +154,7 @@ def _build_course_payload(db: Session, user_id: Any) -> dict[str, Any]:
     ).all()
 
     completed_by_lesson = {row.lesson_id: row for row in progress_rows}
+    locked_ids = _locked_lesson_ids(set(completed_by_lesson))
     answered_counts: dict[str, int] = {}
     for row in answer_rows:
         if row.answer_text and row.answer_text.strip():
@@ -150,6 +190,7 @@ def _build_course_payload(db: Session, user_id: Any) -> dict[str, Any]:
                         completed_by_lesson[lid].completed_at.isoformat() if done else None
                     ),
                     "is_current": lid == current_lesson_id,
+                    "locked": lid in locked_ids,
                     "olqs": sorted(
                         {olq for q in lesson["questions"] for olq in q.get("olqs", [])}
                     ),
@@ -164,6 +205,7 @@ def _build_course_payload(db: Session, user_id: Any) -> dict[str, Any]:
                 "subtitle": unit["subtitle"],
                 "olqs": unit["olqs"],
                 "completed_count": unit_completed,
+                "locked": bool(lessons_out) and lessons_out[0]["locked"],
                 "total_lessons": len(lessons_out),
                 "lessons": lessons_out,
             }
@@ -315,6 +357,7 @@ def get_interview_lesson(
     """Return a single lesson with its prompts and the user's saved answers."""
     pro_active = is_pro_active(db, current_user.id)
     unit, lesson = _resolve_lesson(db, current_user, lesson_id, pro_active)
+    _ensure_unlocked(db, current_user.id, lesson_id)
 
     answer_rows = db.scalars(
         select(InterviewAnswer).where(
@@ -377,6 +420,7 @@ def save_interview_answer(
     """Save or update the candidate's answer and checklist ticks for a lesson prompt."""
     pro_active = is_pro_active(db, current_user.id)
     _unit, lesson = _resolve_lesson(db, current_user, lesson_id, pro_active)
+    _ensure_unlocked(db, current_user.id, lesson_id)
     valid_qids = {q["id"] for q in lesson["questions"]}
     if question_id not in valid_qids:
         raise HTTPException(
@@ -399,11 +443,27 @@ def save_interview_answer(
             checklist_state=payload.checklist_state,
         )
         db.add(existing)
+        try:
+            db.commit()
+        except IntegrityError:
+            # A concurrent save created the row first; update that one instead.
+            db.rollback()
+            existing = db.scalar(
+                select(InterviewAnswer).where(
+                    InterviewAnswer.user_id == current_user.id,
+                    InterviewAnswer.question_id == question_id,
+                )
+            )
+            if existing is None:
+                raise
+            existing.answer_text = payload.answer_text.strip()
+            existing.checklist_state = payload.checklist_state
+            db.commit()
     else:
         existing.answer_text = payload.answer_text.strip()
         existing.checklist_state = payload.checklist_state
+        db.commit()
 
-    db.commit()
     db.refresh(existing)
     return {
         "question_id": existing.question_id,
@@ -422,6 +482,7 @@ def complete_interview_lesson(
     """Mark a lesson complete and award XP (idempotent — XP is awarded once per lesson)."""
     pro_active = is_pro_active(db, current_user.id)
     _unit, lesson = _resolve_lesson(db, current_user, lesson_id, pro_active)
+    _ensure_unlocked(db, current_user.id, lesson_id)
 
     existing = db.scalar(
         select(InterviewLessonProgress).where(
@@ -429,6 +490,30 @@ def complete_interview_lesson(
             InterviewLessonProgress.lesson_id == lesson_id,
         )
     )
+    if existing is None:
+        question_ids = {q["id"] for q in lesson["questions"]}
+        answered_ids = {
+            row.question_id
+            for row in db.scalars(
+                select(InterviewAnswer).where(
+                    InterviewAnswer.user_id == current_user.id,
+                    InterviewAnswer.lesson_id == lesson_id,
+                )
+            ).all()
+            if row.answer_text and row.answer_text.strip()
+        }
+        missing = len(question_ids - answered_ids)
+        if not question_ids or missing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Answer all {len(question_ids)} questions to complete this lesson "
+                    f"({missing} still empty)."
+                    if question_ids
+                    else "This lesson has no questions yet."
+                ),
+            )
+
     newly_completed = False
     if existing is None:
         existing = InterviewLessonProgress(
@@ -439,7 +524,12 @@ def complete_interview_lesson(
         )
         db.add(existing)
         newly_completed = True
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            # A concurrent request completed it first; XP was awarded there.
+            db.rollback()
+            newly_completed = False
     else:
         existing.completed_at = datetime.now(timezone.utc)
         db.commit()
@@ -473,6 +563,7 @@ def analyze_lesson_answer(
         )
 
     unit, lesson = _resolve_lesson(db, current_user, lesson_id, True)
+    _ensure_unlocked(db, current_user.id, lesson_id)
     question = next((q for q in lesson["questions"] if q["id"] == question_id), None)
     if question is None:
         raise HTTPException(
@@ -529,6 +620,7 @@ def export_lesson_pdf(
     """Export a lesson's recorded responses as PDF (AI analysis included for Pro users only)."""
     pro_active = is_pro_active(db, current_user.id)
     unit, lesson = _resolve_lesson(db, current_user, lesson_id, pro_active)
+    _ensure_unlocked(db, current_user.id, lesson_id)
 
     answer_rows = db.scalars(
         select(InterviewAnswer).where(
