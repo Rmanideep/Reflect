@@ -4,8 +4,8 @@ import { useState } from "react";
 import { ApiError, apiFetch } from "@/lib/api";
 import { AuthUser, useAuth } from "@/lib/auth";
 
-export const ATTEMPT_OPTIONS = ["Fresher", "Repeater"];
-export const ENTRY_OPTIONS = [
+const ATTEMPT_OPTIONS = ["Fresher", "Repeater"];
+const ENTRY_OPTIONS = [
   "10+2 Entry (NDA, NA, TES)",
   "Graduate Entry (CDS, AFCAT, SSC Tech)",
 ];

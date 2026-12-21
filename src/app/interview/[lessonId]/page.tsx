@@ -19,7 +19,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { ApiError, API_BASE, apiFetch, getStoredToken } from "@/lib/api";
+import { ApiError, apiFetch, downloadPdf } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface InterviewQuestion {
@@ -439,23 +439,11 @@ export default function InterviewLessonPage() {
       if (activeQuestion && (draftAnswers[activeQuestion.id] || "").trim()) {
         await persistAnswer(activeQuestion);
       }
-      const token = getStoredToken();
-      const res = await fetch(`${API_BASE}/api/v1/interview/lessons/${lesson.id}/pdf`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.detail || `Failed to export PDF (${res.status})`);
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `reflect_interview_${lesson.id}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      await downloadPdf(
+        `/api/v1/interview/lessons/${lesson.id}/pdf`,
+        `reflect_interview_${lesson.id}.pdf`,
+        "Failed to export PDF",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not export PDF.");
     } finally {

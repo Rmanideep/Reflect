@@ -203,8 +203,7 @@ section[id] {
 }
 
 .btn-primary,
-.btn-secondary,
-.btn-ghost {
+.btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -250,8 +249,7 @@ section[id] {
 }
 
 .btn-primary:active,
-.btn-secondary:active,
-.btn-ghost:active {
+.btn-secondary:active {
   transform: scale(0.985);
 }
 
@@ -343,22 +341,6 @@ section[id] {
 @keyframes climb-bob {
   0%, 100% { transform: rotate(-4deg) translateY(0.5px); }
   50% { transform: rotate(-3deg) translateY(-1.5px); }
-}
-
-@keyframes pulseSoft {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(0.85);
-  }
-}
-
-.animate-pulse-soft {
-  animation: pulseSoft 2.2s ease-in-out infinite;
 }
 
 /* Route changes: old page eases out, new page rises in. Chrome stays put. */

@@ -1,6 +1,6 @@
 from collections.abc import Generator
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -49,10 +49,3 @@ def get_db() -> Generator[Session, None, None]:
         yield db
     finally:
         db.close()
-
-
-def check_database_connection() -> bool:
-    """Verify live database connectivity with a lightweight SELECT 1 query."""
-    with engine.connect() as connection:
-        connection.execute(text("SELECT 1"))
-    return True

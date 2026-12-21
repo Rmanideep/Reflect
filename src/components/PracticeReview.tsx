@@ -9,14 +9,14 @@ import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
 import { PracticeAnalysis } from "@/lib/practice";
 import { BillingEntitlement } from "@/lib/razorpay";
 
-export interface ReviewSessionItem {
+interface ReviewSessionItem {
   session_item_id: string;
   sequence_order: number;
   prompt_text: string | null;
   media_url: string | null;
 }
 
-export interface ReviewSession {
+interface ReviewSession {
   session_id: string;
   test_type: "TAT" | "WAT" | "SRT" | "SDT";
   items: ReviewSessionItem[];

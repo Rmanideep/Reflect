@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
+import { ApiError, apiFetch, downloadPdf } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface LecturetteTopic {
@@ -694,23 +694,11 @@ export default function LecturettePage() {
     setExportingId(att.id);
     setError(null);
     try {
-      const token = getStoredToken();
-      const res = await fetch(`${API_BASE}/api/v1/lecturette/attempts/${att.id}/pdf`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.detail || `Export failed (${res.status})`);
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `reflect_lecturette_${att.id.slice(0, 8)}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      await downloadPdf(
+        `/api/v1/lecturette/attempts/${att.id}/pdf`,
+        `reflect_lecturette_${att.id.slice(0, 8)}.pdf`,
+        "Export failed",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not export PDF.");
     } finally {

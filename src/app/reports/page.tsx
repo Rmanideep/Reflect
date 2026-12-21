@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Download } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE, ApiError, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
+import { ApiError, apiFetch, downloadPdf, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface ReportHistoryItem {
@@ -67,23 +67,11 @@ export default function ReportsPage() {
     setDownloadingId(reportId);
     setError(null);
     try {
-      const token = getStoredToken();
-      const res = await fetch(`${API_BASE}/api/v1/reports/${reportId}/pdf`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.detail || `Failed to download PDF (${res.status})`);
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `reflect_ssb_report_${reportId.slice(0, 8)}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      await downloadPdf(
+        `/api/v1/reports/${reportId}/pdf`,
+        `reflect_ssb_report_${reportId.slice(0, 8)}.pdf`,
+        "Failed to download PDF",
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to download report PDF.",

@@ -2,7 +2,7 @@
 
 import React from "react";
 
-export type BookletTestCode = "TAT" | "WAT" | "SRT" | "SDT";
+type BookletTestCode = "TAT" | "WAT" | "SRT" | "SDT";
 
 interface EditableAnswerBookletProps {
   bookletResponses: Record<BookletTestCode, Record<number, string>>;

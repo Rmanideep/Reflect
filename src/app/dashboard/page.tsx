@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Calendar, Check, ChevronDown, Download, X } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE, apiFetch, getStoredToken, parseServerDate } from "@/lib/api";
+import { apiFetch, downloadPdf, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import {
   ANSWER_MARKS,
@@ -464,20 +464,9 @@ export default function DashboardPage() {
   async function handleDownloadPdf(reportId: string) {
     setDownloadingPdf(true);
     try {
-      const token = getStoredToken();
-      const res = await fetch(`${API_BASE}/api/v1/reports/${reportId}/pdf`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      });
-      if (!res.ok) return;
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `reflect_ssb_report_${reportId.slice(0, 8)}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      await downloadPdf(`/api/v1/reports/${reportId}/pdf`, `reflect_ssb_report_${reportId.slice(0, 8)}.pdf`);
+    } catch {
+      // The dashboard has no error banner; the button simply resets.
     } finally {
       setDownloadingPdf(false);
     }
