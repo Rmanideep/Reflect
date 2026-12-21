@@ -204,6 +204,7 @@ class Settings:
     pro_pass_days: int
     pro_full_evaluations_per_pass: int
     pro_daily_evaluation_limit: int
+    pro_daily_practice_analyses_per_test: int
     free_eval_reset_at: datetime | None
     admin_secret: str | None
     frontend_url: str | None
@@ -269,6 +270,10 @@ def get_settings() -> Settings:
         pro_full_evaluations_per_pass=int(os.getenv("PRO_FULL_EVALUATIONS_PER_PASS", "3")),
         # Fair-use cap on unlimited Pro full evaluations per rolling 24 hours (0 = no cap).
         pro_daily_evaluation_limit=int(os.getenv("PRO_DAILY_EVALUATION_LIMIT", "2")),
+        # Hidden fair-use cap on Pro practice analyses per test per rolling 24 hours (0 = no cap).
+        pro_daily_practice_analyses_per_test=int(
+            os.getenv("PRO_DAILY_PRACTICE_ANALYSES_PER_TEST", "6")
+        ),
         free_eval_reset_at=_parse_reset_at(
             os.getenv("FREE_EVAL_RESET_AT", DEFAULT_FREE_EVAL_RESET_AT)
         ),

@@ -1,11 +1,11 @@
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import threading
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.routes.billing import is_pro_active
@@ -243,6 +243,25 @@ def _start_practice_analysis(
 
     set_row = db.scalar(select(PracticeSessionSet).where(PracticeSessionSet.session_id == session_id))
     code = test_engine_service.get_test_session(db, session_id).test_type
+
+    daily_cap = get_settings().pro_daily_practice_analyses_per_test
+    if daily_cap > 0:
+        used_today = db.scalar(
+            select(func.count())
+            .select_from(PracticeAnalysis)
+            .where(
+                PracticeAnalysis.user_id == current_user.id,
+                PracticeAnalysis.test_type == code,
+                PracticeAnalysis.status != "failed",
+                PracticeAnalysis.created_at > now - timedelta(hours=24),
+            )
+        )
+        if (used_today or 0) >= daily_cap:
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"You've reached today's analysis limit for {code}. Please try again tomorrow.",
+            )
     analysis = PracticeAnalysis(
         user_id=current_user.id,
         session_id=session_id,

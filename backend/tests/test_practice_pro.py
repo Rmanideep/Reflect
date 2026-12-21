@@ -1,13 +1,13 @@
 import asyncio
 from collections import Counter
 import dataclasses
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import json
 import unittest
 from unittest import mock
 import uuid
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -440,6 +440,106 @@ class ProPracticeFlowTest(unittest.TestCase):
 
         status, body, _ = call("GET", "/api/v1/practice/dashboard?test_type=WAT", token=token)
         self.assertEqual(len(json.loads(body)["analyses"]), 2)
+
+    def test_daily_practice_analysis_cap_is_per_test_and_rolls_over(self) -> None:
+        from app.api.routes import practice as practice_routes
+        from app.database.models.practice import PracticeAnalysis
+        from app.database.models.test_engine import CandidateResponse
+
+        with self.Session() as db:
+            srt = service.ensure_default_test_types(db)["SRT"]
+            for i in range(30):
+                db.add(
+                    TestContent(
+                        test_type_id=srt.id,
+                        prompt_text=f"Situation number {i}. You...",
+                        is_active=True,
+                    )
+                )
+            db.commit()
+
+        profile = {
+            "full_name": "Cap Tester",
+            "gender": "Male",
+            "attempt_status": "Fresher",
+            "target_entry": "Graduate Entry (CDS, AFCAT, SSC Tech)",
+        }
+        token, user_id = self._signup("dailycap@example.com", **profile)
+        self._buy_pro(token)
+        capped = dataclasses.replace(self.sandbox, pro_daily_practice_analyses_per_test=2)
+        patcher = mock.patch.object(practice_routes, "get_settings", return_value=capped)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        def new_session(code: str) -> dict:
+            status, body, _ = call(
+                "POST",
+                "/api/v1/test-engine/sessions",
+                {"user_id": user_id, "test_type": code, "mode": "practice", "item_count": 10},
+            )
+            self.assertEqual(status, 201, body)
+            return json.loads(body)
+
+        def analyze(session: dict) -> tuple[int, dict]:
+            answers = {str(i["sequence_order"]): "I act calmly" for i in session["items"]}
+            status, body, _ = call(
+                "POST",
+                f"/api/v1/practice/sessions/{session['session_id']}/analyze",
+                {"answers": answers, "use_ai": False},
+                token,
+            )
+            return status, json.loads(body)
+
+        first = new_session("WAT")
+        self.assertEqual(analyze(first)[0], 202)
+        self.assertEqual(analyze(new_session("WAT"))[0], 202)
+
+        # Opening an already analysed set again is free.
+        status, again = analyze(first)
+        self.assertEqual(status, 202)
+
+        blocked_session = new_session("WAT")
+        status, blocked = analyze(blocked_session)
+        self.assertEqual(status, 429)
+        self.assertIn("today's analysis limit for WAT", blocked["detail"])
+        self.assertNotIn("2", blocked["detail"])
+        with self.Session() as db:
+            saved = db.scalars(
+                select(CandidateResponse).where(
+                    CandidateResponse.session_id == uuid.UUID(blocked_session["session_id"])
+                )
+            ).all()
+            self.assertEqual(len(saved), 10)
+            self.assertEqual(
+                db.scalar(
+                    select(func.count()).select_from(PracticeAnalysis).where(
+                        PracticeAnalysis.test_type == "WAT"
+                    )
+                ),
+                2,
+            )
+
+        # Another test has its own allowance.
+        self.assertEqual(analyze(new_session("SRT"))[0], 202)
+
+        # Failed runs do not use up the allowance.
+        with self.Session() as db:
+            row = db.scalars(
+                select(PracticeAnalysis).where(PracticeAnalysis.test_type == "WAT")
+            ).first()
+            row.status = "failed"
+            db.commit()
+        self.assertEqual(analyze(blocked_session)[0], 202)
+        self.assertEqual(analyze(new_session("WAT"))[0], 429)
+
+        # After 24 hours the allowance is back.
+        with self.Session() as db:
+            for row in db.scalars(
+                select(PracticeAnalysis).where(PracticeAnalysis.test_type == "WAT")
+            ).all():
+                row.created_at = datetime.now(timezone.utc) - timedelta(hours=25)
+            db.commit()
+        self.assertEqual(analyze(new_session("WAT"))[0], 202)
 
 
 if __name__ == "__main__":
