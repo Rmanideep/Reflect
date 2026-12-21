@@ -3,7 +3,8 @@
 Every candidate of the same gender sees the same Set N. Sets follow the test engine's
 balance rules: TAT has 1 negative + 1 hazy + 9 normal/moderate pictures and the blank
 slide; WAT has 59 words with negatives capped at a third plus 1 repeated word; SRT
-has 60 situations; SDT has the 5 canonical questions.
+has 60 situations; SDT has the 5 canonical questions. WAT and SRT sets are numbered
+batch by batch (set_label), so a new batch adds sets after the existing ones.
 """
 
 from collections import Counter
@@ -21,6 +22,8 @@ TAT_SET_PICTURES = 9
 WAT_SET_UNIQUE_WORDS = 59
 WAT_DUPLICATE_GAP = 20
 SRT_SET_SIZE = 60
+# Stimuli without a set_label (seeded from the original CSV) belong to the first batch.
+FIRST_EDITION = "set-01"
 
 
 @dataclass
@@ -140,6 +143,22 @@ def _srt_sets(candidates: list[TestContent]) -> list[PracticeSet]:
     ]
 
 
+def _edition(item: TestContent) -> str:
+    return (item.set_label or "").strip().lower() or FIRST_EDITION
+
+
+def _by_edition(candidates: list[TestContent], build) -> list[PracticeSet]:
+    """Build sets per stimulus batch so adding a batch never reshuffles earlier sets."""
+    editions: dict[str, list[TestContent]] = {}
+    for item in candidates:
+        editions.setdefault(_edition(item), []).append(item)
+    sets: list[PracticeSet] = []
+    for label in sorted(editions):
+        for practice_set in build(editions[label]):
+            sets.append(PracticeSet(number=len(sets) + 1, items=practice_set.items))
+    return sets
+
+
 def build_practice_sets(
     test_type: TestCode,
     candidates: list[TestContent],
@@ -150,9 +169,9 @@ def build_practice_sets(
     if test_type == "TAT":
         return _tat_sets(candidates, gender or "neutral", tat_blank)
     if test_type == "WAT":
-        return _wat_sets(candidates)
+        return _by_edition(candidates, _wat_sets)
     if test_type == "SRT":
-        return _srt_sets(candidates)
+        return _by_edition(candidates, _srt_sets)
     if candidates:
         return [PracticeSet(number=1, items=list(candidates))]
     return []

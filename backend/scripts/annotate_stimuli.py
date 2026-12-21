@@ -484,10 +484,10 @@ def sync_wat_stimuli(
         ).all()
         with out_csv.open("w", encoding="utf-8", newline="") as fh:
             writer = csv.writer(fh)
-            writer.writerow(["word", "category"])
+            writer.writerow(["word", "category", "set_label"])
             for row in all_wat:
                 cat = (row.annotation_tags or {}).get("category", "neutral")
-                writer.writerow([row.prompt_text or "", cat])
+                writer.writerow([row.prompt_text or "", cat, row.set_label or ""])
     return added
 
 
@@ -543,10 +543,10 @@ def sync_srt_stimuli(
         ).all()
         with out_csv.open("w", encoding="utf-8", newline="") as fh:
             writer = csv.writer(fh)
-            writer.writerow(["situation", "category"])
+            writer.writerow(["situation", "category", "set_label"])
             for row in all_srt:
                 cat = (row.annotation_tags or {}).get("category", "")
-                writer.writerow([row.prompt_text or "", cat])
+                writer.writerow([row.prompt_text or "", cat, row.set_label or ""])
     return added
 
 
