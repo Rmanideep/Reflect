@@ -1,0 +1,190 @@
+import asyncio
+import json
+import unittest
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.database.base import Base
+from app.database.connection import get_db
+import app.database.models  # noqa: F401
+from app.interview.curriculum import UNITS, get_all_lessons_ordered
+from app.main import app
+
+
+async def _asgi_request(
+    method: str,
+    path: str,
+    payload: dict | None = None,
+    token: str | None = None,
+) -> tuple[int, bytes]:
+    body_bytes = json.dumps(payload).encode("utf-8") if payload is not None else b""
+    headers: list[tuple[bytes, bytes]] = [
+        (b"content-type", b"application/json"),
+        (b"content-length", str(len(body_bytes)).encode("ascii")),
+    ]
+    if token:
+        headers.append((b"authorization", f"Bearer {token}".encode("ascii")))
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": method,
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode("ascii"),
+        "query_string": b"",
+        "headers": headers,
+        "server": ("127.0.0.1", 8000),
+    }
+
+    status_code = 500
+    response_parts: list[bytes] = []
+    sent = False
+
+    async def receive() -> dict:
+        nonlocal sent
+        if not sent:
+            sent = True
+            return {"type": "http.request", "body": body_bytes, "more_body": False}
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: dict) -> None:
+        nonlocal status_code
+        if message["type"] == "http.response.start":
+            status_code = message["status"]
+        elif message["type"] == "http.response.body":
+            response_parts.append(message.get("body", b""))
+
+    await app(scope, receive, send)
+    return status_code, b"".join(response_parts)
+
+
+class InterviewCourseTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(self.engine)
+        TestingSessionLocal = sessionmaker(bind=self.engine, autocommit=False, autoflush=False)
+
+        def override_get_db():
+            db: Session = TestingSessionLocal()
+            try:
+                yield db
+            finally:
+                db.close()
+
+        app.dependency_overrides[get_db] = override_get_db
+
+    def tearDown(self) -> None:
+        app.dependency_overrides.clear()
+        self.engine.dispose()
+
+    def test_curriculum_integrity(self) -> None:
+        self.assertEqual(len(UNITS), 6)
+        lessons = get_all_lessons_ordered()
+        self.assertEqual(len(lessons), 18)
+
+        lesson_ids = [lesson["id"] for _u, lesson in lessons]
+        self.assertEqual(len(lesson_ids), len(set(lesson_ids)))
+
+        question_ids = [q["id"] for _u, lesson in lessons for q in lesson["questions"]]
+        self.assertEqual(len(question_ids), 54)
+        self.assertEqual(len(question_ids), len(set(question_ids)))
+
+    def test_course_answer_save_complete_and_isolation(self) -> None:
+        # Signup two users
+        s1, b1 = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/signup",
+                {
+                    "email": "cad1@example.com",
+                    "password": "password123",
+                    "full_name": "Cadet One",
+                    "consent_accepted": True,
+                },
+            )
+        )
+        self.assertEqual(s1, 201)
+        token1 = json.loads(b1)["access_token"]
+
+        _, b2 = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/signup",
+                {
+                    "email": "cad2@example.com",
+                    "password": "password123",
+                    "full_name": "Cadet Two",
+                    "consent_accepted": True,
+                },
+            )
+        )
+        token2 = json.loads(b2)["access_token"]
+
+        # Unauthenticated rejected
+        s_unauth, _ = asyncio.run(_asgi_request("GET", "/api/v1/interview/course"))
+        self.assertEqual(s_unauth, 401)
+
+        # Fetch course
+        s_course, b_course = asyncio.run(
+            _asgi_request("GET", "/api/v1/interview/course", token=token1)
+        )
+        self.assertEqual(s_course, 200)
+        course = json.loads(b_course)
+        self.assertEqual(course["stats"]["xp"], 0)
+        self.assertEqual(course["stats"]["total_lessons"], 18)
+        self.assertEqual(course["stats"]["current_lesson_id"], "u1-l1")
+
+        # Save answer for u1-l1-q1
+        s_save, b_save = asyncio.run(
+            _asgi_request(
+                "PUT",
+                "/api/v1/interview/lessons/u1-l1/answers/u1-l1-q1",
+                {
+                    "answer_text": "10th: 92%, 12th: 85% PCM, B.Tech CSE: 8.4 CGPA.",
+                    "checklist_state": [True, True, True],
+                },
+                token=token1,
+            )
+        )
+        self.assertEqual(s_save, 200)
+        self.assertEqual(json.loads(b_save)["checklist_state"], [True, True, True])
+
+        # Complete lesson once -> awards 25 XP & streak 1
+        s_done, b_done = asyncio.run(
+            _asgi_request("POST", "/api/v1/interview/lessons/u1-l1/complete", token=token1)
+        )
+        self.assertEqual(s_done, 200)
+        done1 = json.loads(b_done)
+        self.assertTrue(done1["newly_completed"])
+        self.assertEqual(done1["xp_awarded"], 25)
+        self.assertEqual(done1["stats"]["streak_days"], 1)
+        self.assertEqual(done1["stats"]["current_lesson_id"], "u1-l2")
+
+        # Re-completing is idempotent (0 extra XP)
+        _, b_done2 = asyncio.run(
+            _asgi_request("POST", "/api/v1/interview/lessons/u1-l1/complete", token=token1)
+        )
+        done2 = json.loads(b_done2)
+        self.assertFalse(done2["newly_completed"])
+        self.assertEqual(done2["xp_awarded"], 0)
+        self.assertEqual(done2["stats"]["xp"], 25)
+
+        # User 2 is isolated
+        _, b_u2 = asyncio.run(
+            _asgi_request("GET", "/api/v1/interview/lessons/u1-l1", token=token2)
+        )
+        u2_lesson = json.loads(b_u2)
+        self.assertFalse(u2_lesson["completed"])
+        self.assertEqual(u2_lesson["answers"], {})
+
+
+if __name__ == "__main__":
+    unittest.main()

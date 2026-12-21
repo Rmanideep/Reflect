@@ -1,0 +1,287 @@
+"""API routes for the Duolingo-style SSB Personal Interview practice course."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.security import get_current_user
+from app.database.connection import get_db
+from app.database.models.identity import User
+from app.database.models.interview import InterviewAnswer, InterviewLessonProgress
+from app.interview.curriculum import UNITS, get_all_lessons_ordered, get_lesson_by_id
+
+router = APIRouter(prefix="/api/v1/interview", tags=["Interview Practice"])
+
+
+class SaveAnswerRequest(BaseModel):
+    answer_text: str = Field(default="", max_length=6000)
+    checklist_state: list[bool] = Field(default_factory=list)
+
+
+def _compute_streak(completed_dates: list[datetime]) -> int:
+    """Count consecutive UTC days (ending today or yesterday) with a completed lesson."""
+    if not completed_dates:
+        return 0
+    unique_days = sorted({dt.astimezone(timezone.utc).date() for dt in completed_dates}, reverse=True)
+    today = datetime.now(timezone.utc).date()
+    if unique_days[0] < today - timedelta(days=1):
+        return 0
+    streak = 1
+    for prev, curr in zip(unique_days, unique_days[1:]):
+        if prev - curr == timedelta(days=1):
+            streak += 1
+        else:
+            break
+    return streak
+
+
+def _build_course_payload(db: Session, user_id: Any) -> dict[str, Any]:
+    progress_rows = db.scalars(
+        select(InterviewLessonProgress).where(InterviewLessonProgress.user_id == user_id)
+    ).all()
+    answer_rows = db.scalars(
+        select(InterviewAnswer).where(InterviewAnswer.user_id == user_id)
+    ).all()
+
+    completed_by_lesson = {row.lesson_id: row for row in progress_rows}
+    answered_counts: dict[str, int] = {}
+    for row in answer_rows:
+        if row.answer_text and row.answer_text.strip():
+            answered_counts[row.lesson_id] = answered_counts.get(row.lesson_id, 0) + 1
+
+    ordered = get_all_lessons_ordered()
+    current_lesson_id: str | None = None
+    for _unit, lesson in ordered:
+        if lesson["id"] not in completed_by_lesson:
+            current_lesson_id = lesson["id"]
+            break
+
+    units_out: list[dict[str, Any]] = []
+    for unit in UNITS:
+        lessons_out: list[dict[str, Any]] = []
+        unit_completed = 0
+        for lesson in unit["lessons"]:
+            lid = lesson["id"]
+            done = lid in completed_by_lesson
+            if done:
+                unit_completed += 1
+            lessons_out.append(
+                {
+                    "id": lid,
+                    "title": lesson["title"],
+                    "subtitle": lesson["subtitle"],
+                    "estimated_minutes": lesson["estimated_minutes"],
+                    "xp": lesson["xp"],
+                    "question_count": len(lesson["questions"]),
+                    "answered_count": answered_counts.get(lid, 0),
+                    "completed": done,
+                    "completed_at": (
+                        completed_by_lesson[lid].completed_at.isoformat() if done else None
+                    ),
+                    "is_current": lid == current_lesson_id,
+                    "olqs": sorted(
+                        {olq for q in lesson["questions"] for olq in q.get("olqs", [])}
+                    ),
+                }
+            )
+        units_out.append(
+            {
+                "id": unit["id"],
+                "number": unit["number"],
+                "code": unit["code"],
+                "title": unit["title"],
+                "subtitle": unit["subtitle"],
+                "olqs": unit["olqs"],
+                "completed_count": unit_completed,
+                "total_lessons": len(lessons_out),
+                "lessons": lessons_out,
+            }
+        )
+
+    total_xp = sum(row.xp_earned for row in progress_rows)
+    total_lessons = len(ordered)
+    completed_count = len(completed_by_lesson)
+    streak = _compute_streak([row.completed_at for row in progress_rows])
+
+    return {
+        "stats": {
+            "xp": total_xp,
+            "streak_days": streak,
+            "completed_lessons": completed_count,
+            "total_lessons": total_lessons,
+            "answers_saved": sum(answered_counts.values()),
+            "current_lesson_id": current_lesson_id,
+        },
+        "units": units_out,
+    }
+
+
+@router.get("/course")
+def get_interview_course(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Return the full SSB Interview Practice course map and the user's progress."""
+    return _build_course_payload(db, current_user.id)
+
+
+@router.get("/lessons/{lesson_id}")
+def get_interview_lesson(
+    lesson_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Return a single lesson with its prompts and the user's saved answers."""
+    found = get_lesson_by_id(lesson_id)
+    if found is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview lesson not found.",
+        )
+    unit, lesson = found
+
+    answer_rows = db.scalars(
+        select(InterviewAnswer).where(
+            InterviewAnswer.user_id == current_user.id,
+            InterviewAnswer.lesson_id == lesson_id,
+        )
+    ).all()
+    answers_map = {
+        row.question_id: {
+            "answer_text": row.answer_text,
+            "checklist_state": row.checklist_state or [],
+            "updated_at": row.updated_at.isoformat(),
+        }
+        for row in answer_rows
+    }
+
+    progress = db.scalar(
+        select(InterviewLessonProgress).where(
+            InterviewLessonProgress.user_id == current_user.id,
+            InterviewLessonProgress.lesson_id == lesson_id,
+        )
+    )
+
+    ordered = get_all_lessons_ordered()
+    ids = [l["id"] for _u, l in ordered]
+    idx = ids.index(lesson_id)
+    prev_id = ids[idx - 1] if idx > 0 else None
+    next_id = ids[idx + 1] if idx + 1 < len(ids) else None
+
+    return {
+        "unit": {
+            "id": unit["id"],
+            "number": unit["number"],
+            "code": unit["code"],
+            "title": unit["title"],
+        },
+        "lesson": lesson,
+        "answers": answers_map,
+        "completed": progress is not None,
+        "completed_at": progress.completed_at.isoformat() if progress else None,
+        "prev_lesson_id": prev_id,
+        "next_lesson_id": next_id,
+    }
+
+
+@router.put("/lessons/{lesson_id}/answers/{question_id}")
+def save_interview_answer(
+    lesson_id: str,
+    question_id: str,
+    payload: SaveAnswerRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Save or update the candidate's answer and checklist ticks for a lesson prompt."""
+    found = get_lesson_by_id(lesson_id)
+    if found is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview lesson not found.",
+        )
+    _unit, lesson = found
+    valid_qids = {q["id"] for q in lesson["questions"]}
+    if question_id not in valid_qids:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Question not found in this lesson.",
+        )
+
+    existing = db.scalar(
+        select(InterviewAnswer).where(
+            InterviewAnswer.user_id == current_user.id,
+            InterviewAnswer.question_id == question_id,
+        )
+    )
+    if existing is None:
+        existing = InterviewAnswer(
+            user_id=current_user.id,
+            lesson_id=lesson_id,
+            question_id=question_id,
+            answer_text=payload.answer_text.strip(),
+            checklist_state=payload.checklist_state,
+        )
+        db.add(existing)
+    else:
+        existing.answer_text = payload.answer_text.strip()
+        existing.checklist_state = payload.checklist_state
+
+    db.commit()
+    db.refresh(existing)
+    return {
+        "question_id": existing.question_id,
+        "answer_text": existing.answer_text,
+        "checklist_state": existing.checklist_state or [],
+        "updated_at": existing.updated_at.isoformat(),
+    }
+
+
+@router.post("/lessons/{lesson_id}/complete")
+def complete_interview_lesson(
+    lesson_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Mark a lesson complete and award XP (idempotent — XP is awarded once per lesson)."""
+    found = get_lesson_by_id(lesson_id)
+    if found is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview lesson not found.",
+        )
+    _unit, lesson = found
+
+    existing = db.scalar(
+        select(InterviewLessonProgress).where(
+            InterviewLessonProgress.user_id == current_user.id,
+            InterviewLessonProgress.lesson_id == lesson_id,
+        )
+    )
+    newly_completed = False
+    if existing is None:
+        existing = InterviewLessonProgress(
+            user_id=current_user.id,
+            lesson_id=lesson_id,
+            xp_earned=int(lesson["xp"]),
+            completed_at=datetime.now(timezone.utc),
+        )
+        db.add(existing)
+        newly_completed = True
+        db.commit()
+    else:
+        existing.completed_at = datetime.now(timezone.utc)
+        db.commit()
+
+    course = _build_course_payload(db, current_user.id)
+    return {
+        "lesson_id": lesson_id,
+        "newly_completed": newly_completed,
+        "xp_awarded": int(lesson["xp"]) if newly_completed else 0,
+        "stats": course["stats"],
+    }

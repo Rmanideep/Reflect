@@ -9,6 +9,10 @@ from app.database.models.identity import (
     PIQProfile,
     User,
 )
+from app.database.models.interview import (
+    InterviewAnswer,
+    InterviewLessonProgress,
+)
 from app.database.models.practice import (
     EvaluationRequest,
     EvaluationRun,
@@ -33,6 +37,8 @@ __all__ = [
     "EvaluationRun",
     "FeedbackMessage",
     "EvidenceItem",
+    "InterviewAnswer",
+    "InterviewLessonProgress",
     "PIQProfile",
     "PaymentOrder",
     "PracticeAnalysis",

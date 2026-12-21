@@ -30,6 +30,7 @@ import { useAuth } from "@/lib/auth";
 const WORKSPACE_LINKS = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Practice", href: "/practice", icon: BookOpen },
+  { label: "Interview Practice", href: "/interview", icon: Mic },
   { label: "Evaluation", href: "/evaluation", icon: ClipboardCheck },
   { label: "Reports", href: "/reports", icon: FileText },
   { label: "Sample Booklet", href: "/sample-booklet", icon: BarChart3 },
@@ -39,7 +40,6 @@ const WORKSPACE_LINKS = [
 
 const COMING_SOON = [
   { label: "GTO", icon: Users },
-  { label: "Interview Practice", icon: Mic },
   { label: "Profile Builder", icon: Sparkles },
 ];
 

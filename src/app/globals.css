@@ -422,6 +422,81 @@ section[id] {
   animation: none;
 }
 
+/* Interview Practice Duolingo-style course animations */
+@keyframes node-halo {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgb(31 53 34 / 0.35), 0 10px 24px rgb(31 53 34 / 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgb(31 53 34 / 0), 0 14px 28px rgb(31 53 34 / 0.28);
+  }
+}
+
+.interview-node-current {
+  animation: node-halo 2.2s ease-in-out infinite;
+}
+
+@keyframes float-cta {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.interview-float-cta {
+  animation: float-cta 2s ease-in-out infinite;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.interview-step-in {
+  animation: step-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.interview-pop-in {
+  animation: pop-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(-10px) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(96px) rotate(220deg) scale(0.75);
+  }
+}
+
+.interview-confetti {
+  animation: confetti-fall 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -430,7 +505,12 @@ section[id] {
   .animate-fade-up,
   .animate-pulse-soft,
   .ridge-climber,
-  .climber-figure {
+  .climber-figure,
+  .interview-node-current,
+  .interview-float-cta,
+  .interview-step-in,
+  .interview-pop-in,
+  .interview-confetti {
     animation: none;
   }
 
