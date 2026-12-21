@@ -7,7 +7,7 @@ import re
 from typing import Any
 
 from app.ai.providers.base import LLMProviderError
-from app.ai.providers.registry import get_llm_provider
+from app.ai.providers.registry import get_llm_provider, get_practice_provider
 from app.evaluation_engine.cross_test import OFFICIAL_15_OLQS, normalize_olq
 
 _SYSTEM_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO) coach.
@@ -40,7 +40,7 @@ def analyze_interview_answer(
     if len(cleaned.split()) < 4:
         raise ValueError("Write a slightly longer answer (at least 4 words) before running AI analysis.")
 
-    provider = get_llm_provider()
+    provider = get_practice_provider() or get_llm_provider()
     user_prompt = (
         f"Unit: {unit_code} — {lesson_title}\n"
         f"What the IO is testing: {io_focus}\n"
