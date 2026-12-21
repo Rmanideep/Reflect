@@ -15,6 +15,12 @@ export class ApiError extends Error {
   }
 }
 
+// The backend stores UTC timestamps; some come back without an offset.
+export function parseServerDate(value: string): Date {
+  const hasZone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
+  return new Date(hasZone ? value : `${value}Z`);
+}
+
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(TOKEN_STORAGE_KEY);
