@@ -76,7 +76,7 @@ def create_app() -> FastAPI:
     frontend_url = os.getenv("FRONTEND_URL", "").strip().rstrip("/")
     if settings.environment == "production":
         # Only the real site may call the API from a browser. Same-origin
-        # Vercel rewrites do not need CORS. No wildcard *.vercel.app.
+        # Cloudflare Workers / Next.js rewrites do not need CORS. No wildcard origins.
         cors_origins = [frontend_url] if frontend_url else []
     else:
         cors_origins = [

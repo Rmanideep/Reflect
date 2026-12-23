@@ -819,7 +819,7 @@ export default function TestRunnerPage() {
           return;
         }
 
-        const evalRes = await apiFetch<{ report_id?: string }>(
+        const evalRes = await apiFetch<{ status?: string; message?: string; report_id?: string }>(
           "/api/v1/evaluations/battery",
           {
             method: "POST",
@@ -827,6 +827,7 @@ export default function TestRunnerPage() {
               session_ids: sessionIds,
               use_ai: true,
               fallback_to_deterministic: true,
+              async_mode: true,
             }),
           },
         );

@@ -62,7 +62,7 @@ services:
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
       - key: FRONTEND_URL
-        value: https://reflect-inky.vercel.app
+        value: https://www.reflectssb.in
       - key: EVAL_MAX_CONCURRENT
         value: "2"
       - key: OCR_MAX_CONCURRENT
