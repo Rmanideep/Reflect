@@ -1252,6 +1252,9 @@ export default function TestRunnerPage() {
     setBookletUploading(true);
     setError(null);
     try {
+      if (file.size > 20 * 1024 * 1024) {
+        throw new Error("PDF file exceeds the 20 MB limit. Please compress or split it.");
+      }
       const token = getStoredToken();
       if (!token) {
         throw new Error(
@@ -1260,27 +1263,30 @@ export default function TestRunnerPage() {
       }
       const form = new FormData();
       form.append("file", file);
+      form.append("session_ids", JSON.stringify(ocrSessionIds));
+      setBookletMeta("Uploading your booklet and queueing evaluation...");
+
       let res: Response | null = null;
-      for (let attempt = 0; attempt < 4; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const candidateRes = await fetch(
-            `${API_BASE}/api/v1/ocr/extract-booklet-stream`,
+            `${API_BASE}/api/v1/evaluations/battery-from-booklet`,
             {
               method: "POST",
               headers: { Authorization: `Bearer ${token}` },
               body: form,
             },
           );
-          if (candidateRes.status >= 502 && candidateRes.status <= 504 && attempt < 3) {
-            setBookletMeta("Server busy — waiting in queue and retrying automatically...");
+          if (candidateRes.status >= 502 && candidateRes.status <= 504 && attempt < 2) {
+            setBookletMeta("Server busy — retrying upload automatically...");
             await new Promise((r) => setTimeout(r, 4000));
             continue;
           }
           res = candidateRes;
           break;
         } catch (netErr) {
-          if (attempt < 3) {
-            setBookletMeta("Connection interrupted — retrying OCR automatically...");
+          if (attempt < 2) {
+            setBookletMeta("Connection interrupted — retrying upload automatically...");
             await new Promise((r) => setTimeout(r, 4000));
             continue;
           }
@@ -1288,104 +1294,24 @@ export default function TestRunnerPage() {
         }
       }
       if (!res) {
-        throw new Error("Booklet OCR request could not reach the server.");
+        throw new Error("Booklet upload could not reach the server.");
       }
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.detail || "Booklet OCR extraction failed.");
-      }
-
-      const nextBooklet: Record<ValidTest, Record<number, string>> = {
-        TAT: {},
-        WAT: {},
-        SRT: {},
-        SDT: {},
+      const body = (await res.json().catch(() => ({}))) as {
+        detail?: string;
+        message?: string;
       };
-      let totalPages = 0;
-
-      if (res.body) {
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() ?? "";
-
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed) continue;
-            const event = JSON.parse(trimmed) as {
-              status?: string;
-              error?: string;
-              page?: number;
-              total_pages?: number;
-              section?: ValidTest;
-              items?: Record<string, string>;
-            };
-            if (event.status === "queued") {
-              setBookletMeta(
-                "High traffic — you are in the OCR queue. Please keep this page open; your test is safe and will process automatically...",
-              );
-              continue;
-            }
-            if (event.error) {
-              throw new Error(event.error);
-            }
-            if (event.total_pages) totalPages = event.total_pages;
-            if (event.section && event.items && nextBooklet[event.section]) {
-              const updatedSection = { ...nextBooklet[event.section] };
-              for (const [k, v] of Object.entries(event.items)) {
-                const n = Number(k);
-                if (!Number.isNaN(n) && v.trim()) {
-                  updatedSection[n] = v.trim();
-                }
-              }
-              nextBooklet[event.section] = updatedSection;
-              setBookletResponses({
-                TAT: { ...nextBooklet.TAT },
-                WAT: { ...nextBooklet.WAT },
-                SRT: { ...nextBooklet.SRT },
-                SDT: { ...nextBooklet.SDT },
-              });
-              setBookletMeta(
-                `Extracting page ${event.page} of ${event.total_pages} (${event.section}) — you can review and edit filled boxes below while remaining pages load...`,
-              );
-              if (typeof window !== "undefined") {
-                window.localStorage.setItem(
-                  "reflect_eval_ocr_state",
-                  JSON.stringify({
-                    ocrSessionIds,
-                    ocrTexts,
-                    ocrEngines,
-                    bookletResponses: nextBooklet,
-                  }),
-                );
-              }
-            }
-          }
-        }
+      if (!res.ok) {
+        throw new Error(body.detail || "Booklet upload failed. Please try again.");
       }
 
-      setBookletMeta(
-        `Extracted ${totalPages} page(s). Please review and fix any spelling mistakes below before submitting.`,
+      clearAllEvaluationState();
+      setShowOcrStep(false);
+      setSubmittedNotice(
+        body.message ||
+          `Your booklet has been uploaded. Your evaluation will be ready soon — we will notify you at ${user?.email || "your registered email"} and you can check it anytime under Reports.`,
       );
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(
-          "reflect_eval_ocr_state",
-          JSON.stringify({
-            ocrSessionIds,
-            ocrTexts,
-            ocrEngines,
-            bookletResponses: nextBooklet,
-          }),
-        );
-      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Booklet OCR extraction failed.");
+      setError(err instanceof Error ? err.message : "Booklet upload failed.");
     } finally {
       setBookletUploading(false);
     }
