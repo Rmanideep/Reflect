@@ -49,7 +49,12 @@ async def extract_full_booklet_pdf_stream(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please upload a PDF file (.pdf) for full booklet extraction.",
         )
-    raw = await file.read()
+    raw = await file.read(20 * 1024 * 1024 + 1)
+    if len(raw) > 20 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="PDF file exceeds the 20 MB limit. Please compress or split it.",
+        )
     if not raw:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -99,7 +104,12 @@ async def extract_handwritten_sheet(
             detail="Unsupported format. Upload PDF, JPG, JPEG, PNG, or WEBP.",
         )
 
-    raw = await file.read()
+    raw = await file.read(10 * 1024 * 1024 + 1)
+    if len(raw) > 10 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="File exceeds the 10 MB limit. Please upload a smaller image or PDF.",
+        )
     if not raw:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
