@@ -8,13 +8,14 @@ import urllib.parse
 import urllib.request
 import uuid
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.routes.billing import is_pro_active
 from app.core.config import get_settings
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import (
     create_access_token,
     get_current_user,
@@ -77,8 +78,9 @@ class AuthResponse(BaseModel):
 
 
 @router.post("/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> AuthResponse:
+def signup(payload: SignupRequest, request: Request, db: Session = Depends(get_db)) -> AuthResponse:
     """Register a candidate account after explicit consent."""
+    enforce_rate_limit(request, "signup", max_requests=10, window_seconds=600)
     if not payload.consent_accepted:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -130,8 +132,9 @@ def signup(payload: SignupRequest, db: Session = Depends(get_db)) -> AuthRespons
 
 
 @router.post("/login", response_model=AuthResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)) -> AuthResponse:
     """Authenticate an existing candidate and issue a bearer token."""
+    enforce_rate_limit(request, "login", max_requests=20, window_seconds=300)
     normalized_email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == normalized_email))
     if user is None or not verify_password(payload.password, user.hashed_password):
@@ -232,8 +235,9 @@ def delete_account(
 
 
 @router.post("/google", response_model=AuthResponse)
-def google_auth(payload: GoogleAuthRequest, db: Session = Depends(get_db)) -> AuthResponse:
+def google_auth(payload: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)) -> AuthResponse:
     """Sign in or sign up using a verified Google ID token."""
+    enforce_rate_limit(request, "google", max_requests=20, window_seconds=300)
     settings = get_settings()
     if not settings.google_client_id:
         raise HTTPException(
@@ -324,8 +328,10 @@ class ResetPasswordRequest(BaseModel):
 @router.post("/forgot-password")
 def forgot_password(
     payload: ForgotPasswordRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
+    enforce_rate_limit(request, "forgot-password", max_requests=5, window_seconds=900)
     """Generate a 15-minute 6-digit reset code and email it if SMTP is configured."""
     normalized_email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == normalized_email))
@@ -358,8 +364,10 @@ def forgot_password(
 @router.post("/reset-password")
 def reset_password(
     payload: ResetPasswordRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
+    enforce_rate_limit(request, "reset-password", max_requests=10, window_seconds=900)
     """Verify the 6-digit reset code and update the user's password."""
     normalized_email = payload.email.strip().lower()
     entry = _RESET_CODES.get(normalized_email)
