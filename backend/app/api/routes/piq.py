@@ -101,7 +101,12 @@ async def upload_piq_pdf(
             detail="Only PDF files (.pdf) are accepted for PIQ upload.",
         )
 
-    content = await file.read()
+    content = await file.read(10 * 1024 * 1024 + 1)
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="PIQ PDF exceeds the 10 MB limit. Please upload a smaller file.",
+        )
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
