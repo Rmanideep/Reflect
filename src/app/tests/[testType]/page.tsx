@@ -283,6 +283,13 @@ export default function TestRunnerPage() {
   const [evaluatingBattery, setEvaluatingBattery] = useState(false);
   const batterySubmitRef = useRef(false);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
+  const [uploadedBookletUrl, setUploadedBookletUrl] = useState<string | null>(null);
+  const [uploadedBookletName, setUploadedBookletName] = useState<string | null>(null);
+  useEffect(() => {
+    return () => {
+      if (uploadedBookletUrl) URL.revokeObjectURL(uploadedBookletUrl);
+    };
+  }, [uploadedBookletUrl]);
   const [showEscEndPrompt, setShowEscEndPrompt] = useState(false);
   const [evalLock, setEvalLock] = useState<{ price: number; proReason: string | null } | null>(null);
   const [evalProgressReady, setEvalProgressReady] = useState(mode !== "evaluation");
@@ -1304,7 +1311,13 @@ export default function TestRunnerPage() {
         throw new Error(body.detail || "Booklet upload failed. Please try again.");
       }
 
+      void abandonServerBatteryProgress().catch(() => {});
       clearAllEvaluationState();
+      setUploadedBookletUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(file);
+      });
+      setUploadedBookletName(file.name || "answer-booklet.pdf");
       setShowOcrStep(false);
       setSubmittedNotice(
         body.message ||
@@ -1381,6 +1394,15 @@ export default function TestRunnerPage() {
                 View Reports
                 <ArrowRight className="h-4 w-4" />
               </Link>
+              {uploadedBookletUrl && (
+                <a
+                  href={uploadedBookletUrl}
+                  download={uploadedBookletName || "answer-booklet.pdf"}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/70 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+                >
+                  Download Booklet
+                </a>
+              )}
               <Link
                 href="/dashboard"
                 className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
@@ -1388,6 +1410,11 @@ export default function TestRunnerPage() {
                 Back to Dashboard
               </Link>
             </div>
+            {uploadedBookletUrl && (
+              <p className="mt-4 text-xs leading-relaxed text-muted">
+                Your uploaded booklet is only kept temporarily for this session and is automatically cleared from our servers after processing.
+              </p>
+            )}
           </div>
         </main>
       </div>
