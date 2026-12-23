@@ -18,14 +18,14 @@ from app.ocr.service import (
 
 router = APIRouter(prefix="/api/v1/ocr", tags=["OCR Engine"])
 
-_ocr_semaphore: threading.Semaphore | None = None
+_ocr_sem: threading.Semaphore | None = None
 
 
 def _ocr_semaphore() -> threading.Semaphore:
-    global _ocr_semaphore
-    if _ocr_semaphore is None:
-        _ocr_semaphore = threading.Semaphore(get_settings().ocr_max_concurrent)
-    return _ocr_semaphore
+    global _ocr_sem
+    if _ocr_sem is None:
+        _ocr_sem = threading.Semaphore(get_settings().ocr_max_concurrent)
+    return _ocr_sem
 
 ALLOWED_OCR_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
 MAX_OCR_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -59,11 +59,6 @@ async def extract_full_booklet_pdf_stream(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Uploaded PDF file is empty.",
-        )
-    if len(raw) > MAX_OCR_UPLOAD_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Uploaded PDF exceeds the 25 MB limit.",
         )
 
     def _ndjson_generator():

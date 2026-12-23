@@ -43,14 +43,14 @@ from app.test_engine import service as test_engine_service
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/evaluations", tags=["Evaluation Engine"])
 
-_eval_semaphore: threading.Semaphore | None = None
+_eval_sem: threading.Semaphore | None = None
 
 
 def _eval_semaphore() -> threading.Semaphore:
-    global _eval_semaphore
-    if _eval_semaphore is None:
-        _eval_semaphore = threading.Semaphore(get_settings().eval_max_concurrent)
-    return _eval_semaphore
+    global _eval_sem
+    if _eval_sem is None:
+        _eval_sem = threading.Semaphore(get_settings().eval_max_concurrent)
+    return _eval_sem
 # Serialises the check-then-insert in _claim_request; the unique constraint covers other processes.
 _CLAIM_LOCK = threading.Lock()
 
