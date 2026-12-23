@@ -15,6 +15,7 @@
     }
   },
   "vars": {
-    "BACKEND_INTERNAL_URL": "https://reflect-backend-uori.onrender.com"
+    "BACKEND_INTERNAL_URL": "https://reflect-backend-uori.onrender.com",
+    "MEDIA_PUBLIC_URL": "https://pub-48106004ef3a4345bb31bc5e2406b83c.r2.dev"
   }
 }
