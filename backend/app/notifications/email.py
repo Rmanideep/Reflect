@@ -28,6 +28,40 @@ def _transmit(
     reply_to: str | None = None,
 ) -> bool:
     settings = get_settings()
+
+    # Primary path: Resend HTTPS API (works on Render Free and avoids blocked SMTP ports).
+    if settings.resend_api_key:
+        sender = settings.resend_from or settings.smtp_from or "Reflect <noreply@reflectssb.in>"
+        payload: dict[str, object] = {
+            "from": sender,
+            "to": [to],
+            "subject": subject,
+            "text": text,
+        }
+        if html:
+            payload["html"] = html
+        if reply_to:
+            payload["reply_to"] = reply_to
+        request = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=json.dumps(payload).encode(),
+            headers={
+                "Authorization": f"Bearer {settings.resend_api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": "ReflectSSB/1.0",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                data = json.loads(response.read().decode() or "{}")
+            if data.get("id"):
+                return True
+            logger.warning("Resend declined a message to %s: %s", to, data)
+        except Exception as exc:  # pragma: no cover - network dependency
+            logger.warning("Resend email failed for %s: %s", to, exc)
+        return False
+
     password = _app_password(settings.smtp_password)
     sender = settings.smtp_from or settings.smtp_user
     if not settings.smtp_host or not sender or not settings.smtp_user or not password:
