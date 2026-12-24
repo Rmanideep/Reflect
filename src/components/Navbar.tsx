@@ -11,21 +11,22 @@ const navLinks = [
   { label: "Why Reflect", href: "#why-reflect" },
   { label: "Tests", href: "#about" },
   { label: "How it works", href: "#how-it-works" },
+  { label: "Pricing", href: "#pricing" },
 ];
 
-function AppComingSoon() {
+function AppComingSoon({ onClick }: { onClick?: () => void }) {
   return (
-    <span
-      aria-disabled="true"
-      title="The ReflectSSB app is coming soon"
-      className="inline-flex cursor-default items-center gap-1.5 text-sm font-medium text-muted"
+    <Link
+      href="/app"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
     >
       <Smartphone className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
       ReflectSSB App
       <span className="rounded-full bg-accent/10 px-1.5 py-px text-[9px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-accent">
         Soon
       </span>
-    </span>
+    </Link>
   );
 }
 
@@ -172,7 +173,7 @@ export function Navbar({
                 {link.label}
               </a>
             ))}
-            <AppComingSoon />
+            <AppComingSoon onClick={() => setMobileOpen(false)} />
             <div className="mt-2 flex flex-col gap-3 border-t border-hairline pt-4">
               {onOpenAuth ? (
                 <>

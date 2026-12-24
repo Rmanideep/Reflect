@@ -3,10 +3,11 @@ import { AuthModalMode } from "@/components/AuthModal";
 import { Logo } from "@/components/Logo";
 
 const footerLinks = [
-  { label: "Why Reflect", href: "#why-reflect" },
-  { label: "Tests", href: "#about" },
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Pricing", href: "#pricing" },
+  { label: "Why Reflect", href: "/#why-reflect" },
+  { label: "Tests", href: "/#about" },
+  { label: "How it works", href: "/#how-it-works" },
+  { label: "Pricing", href: "/#pricing" },
+  { label: "App", href: "/app" },
 ];
 
 export function Footer({
