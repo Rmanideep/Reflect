@@ -166,21 +166,30 @@ export function Hero({
                 <p className="text-sm leading-relaxed text-ink">
                   Asha noticed her teammate was overwhelmed before the deadline.{" "}
                   <span
-                    className={`rounded-md px-1 underline decoration-accent/60 underline-offset-4 transition-colors duration-200 ${
-                      hoveredQuality === "initiative" || hoveredQuality === "cooperation"
-                        ? "bg-accent/20 text-ink"
-                        : "bg-accent/10"
+                    className={`rounded-md px-1 underline decoration-emerald-600/60 underline-offset-4 transition-colors duration-200 ${
+                      hoveredQuality === "initiative"
+                        ? "bg-emerald-300/80 text-ink"
+                        : "bg-[#c8efd4] text-ink"
                     }`}
                   >
                     She broke the pending work into three sections, took the data
                     charts
                   </span>
-                  , and coordinated the final review.{" "}
+                  ,{" "}
                   <span
-                    className={`border-b transition-colors duration-200 ${
+                    className={`rounded-md px-1 underline decoration-amber-500/70 underline-offset-4 transition-colors duration-200 ${
+                      hoveredQuality === "cooperation"
+                        ? "bg-amber-300/80 text-ink"
+                        : "bg-[#f8e7a0] text-ink"
+                    }`}
+                  >
+                    and coordinated the final review.
+                  </span>{" "}
+                  <span
+                    className={`rounded-md px-1 underline decoration-red-500/70 underline-offset-4 transition-colors duration-200 ${
                       hoveredQuality === "determination"
-                        ? "border-ink bg-subtle px-1 text-ink"
-                        : "border-ink/30 text-muted"
+                        ? "bg-red-300/80 text-ink"
+                        : "bg-[#f6cccc] text-ink"
                     }`}
                   >
                     She hoped the panel would like it.
@@ -199,8 +208,8 @@ export function Hero({
                     }
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium transition-all duration-150 ${
                       hoveredQuality === "initiative"
-                        ? "border-accent bg-accent text-white"
-                        : "border-accent/25 bg-accent/5 text-accent hover:border-accent"
+                        ? "border-emerald-700 bg-emerald-600 text-white"
+                        : "border-emerald-600/30 bg-[#c8efd4]/55 text-emerald-900 hover:border-emerald-600"
                     }`}
                   >
                     <Check className="h-3 w-3" strokeWidth={2.2} />
@@ -217,8 +226,8 @@ export function Hero({
                     }
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium transition-all duration-150 ${
                       hoveredQuality === "cooperation"
-                        ? "border-accent bg-accent text-white"
-                        : "border-accent/25 bg-accent/5 text-accent hover:border-accent"
+                        ? "border-amber-600 bg-amber-500 text-white"
+                        : "border-amber-500/40 bg-[#f8e7a0]/65 text-amber-950 hover:border-amber-600"
                     }`}
                   >
                     <Check className="h-3 w-3" strokeWidth={2.2} />
@@ -237,8 +246,8 @@ export function Hero({
                     }
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium transition-all duration-150 ${
                       hoveredQuality === "determination"
-                        ? "border-ink bg-ink text-white"
-                        : "border-hairline bg-white/50 text-muted hover:border-ink/40 hover:text-ink"
+                        ? "border-red-700 bg-red-600 text-white"
+                        : "border-red-500/35 bg-[#f6cccc]/65 text-red-900 hover:border-red-600"
                     }`}
                   >
                     <AlertCircle className="h-3 w-3" strokeWidth={2} />
@@ -252,60 +261,74 @@ export function Hero({
                   <div className="flex items-center gap-3">
                     <span
                       className={`w-24 transition-colors ${
-                        hoveredQuality === "initiative" ? "font-medium text-accent" : "text-ink"
+                        hoveredQuality === "initiative" ? "font-medium text-emerald-800" : "text-ink"
                       }`}
                     >
                       Initiative
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/70">
                       <div
-                        className={`h-full rounded-full bg-accent transition-all duration-300 ${
+                        className={`h-full rounded-full bg-emerald-600 transition-all duration-300 ${
                           hoveredQuality === "initiative" ? "w-5/6" : "w-4/5"
                         }`}
                       />
                     </div>
-                    <span className="w-14 text-right font-mono text-[11px] text-accent">
+                    <span className="w-14 text-right font-mono text-[11px] text-emerald-700">
                       Clear
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
                     <span
                       className={`w-24 transition-colors ${
-                        hoveredQuality === "cooperation" ? "font-medium text-accent" : "text-ink"
+                        hoveredQuality === "cooperation" ? "font-medium text-amber-800" : "text-ink"
                       }`}
                     >
                       Cooperation
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/70">
                       <div
-                        className={`h-full rounded-full bg-accent transition-all duration-300 ${
+                        className={`h-full rounded-full bg-amber-500 transition-all duration-300 ${
                           hoveredQuality === "cooperation" ? "w-4/5" : "w-3/5"
                         }`}
                       />
                     </div>
-                    <span className="w-14 text-right font-mono text-[11px] text-ink">
+                    <span className="w-14 text-right font-mono text-[11px] text-amber-700">
                       Steady
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
                     <span
                       className={`w-24 transition-colors ${
-                        hoveredQuality === "determination" ? "font-medium text-ink" : "text-muted"
+                        hoveredQuality === "determination" ? "font-medium text-red-800" : "text-ink"
                       }`}
                     >
                       Determination
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/70">
                       <div
-                        className={`h-full rounded-full bg-ink/35 transition-all duration-300 ${
-                          hoveredQuality === "determination" ? "w-1/2 bg-ink/60" : "w-2/5"
+                        className={`h-full rounded-full bg-red-600 transition-all duration-300 ${
+                          hoveredQuality === "determination" ? "w-1/2" : "w-2/5"
                         }`}
                       />
                     </div>
-                    <span className="w-14 text-right font-mono text-[11px] text-muted">
+                    <span className="w-14 text-right font-mono text-[11px] text-red-700">
                       Thin
                     </span>
                   </div>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-hairline pt-3 text-[11px] text-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                    Practical
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-amber-500" />
+                    Ordinary
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-red-600" />
+                    Needs work
+                  </span>
                 </div>
               </div>
             </div>
