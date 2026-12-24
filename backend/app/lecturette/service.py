@@ -13,10 +13,30 @@ import urllib.request
 
 from app.ai.providers.base import LLMProviderError
 from app.ai.providers.gemini_provider import GeminiProvider
+from app.ai.providers.openai_compatible_provider import OpenAICompatibleProvider
 from app.ai.providers.registry import get_llm_provider, get_practice_provider
 from app.core.config import get_settings
 
 LECTURETTE_GEMINI_MODEL = "gemini-3.1-flash-lite"
+LECTURETTE_OPENROUTER_MODEL = "google/gemini-3.1-flash-lite"
+
+
+def _audio_mime_to_format(audio_mime: str) -> str:
+    """Convert a browser/upload audio MIME type into OpenRouter input_audio format."""
+    base = (audio_mime or "audio/webm").split(";", 1)[0].strip().lower()
+    mapping = {
+        "audio/webm": "webm",
+        "audio/wav": "wav",
+        "audio/x-wav": "wav",
+        "audio/mpeg": "mp3",
+        "audio/mp3": "mp3",
+        "audio/mp4": "mp4",
+        "audio/x-m4a": "m4a",
+        "audio/m4a": "m4a",
+        "audio/ogg": "ogg",
+        "audio/flac": "flac",
+    }
+    return mapping.get(base, "webm")
 from app.evaluation_engine.cross_test import OFFICIAL_15_OLQS, normalize_olq
 from app.evaluation_engine.pdf_report import (
     ACCENT,
@@ -68,12 +88,22 @@ def analyze_lecturette_talk(
         raise ValueError("Record or write at least 10 words of your talk before analyzing.")
 
     settings = get_settings()
+    ai_provider = (settings.ai.provider or "").strip().lower()
+    ai_api_key = (settings.ai.api_key or "").strip()
     gemini_key = (
         os.getenv("GEMINI_API_KEY", "").strip()
-        or (settings.ai.api_key if settings.ai.provider == "gemini" else "")
+        or (ai_api_key if ai_provider == "gemini" else "")
         or ""
     ).strip()
-    if gemini_key:
+
+    if ai_provider == "openrouter" and ai_api_key:
+        provider = OpenAICompatibleProvider(
+            provider_name="openrouter",
+            api_key=ai_api_key,
+            model=LECTURETTE_OPENROUTER_MODEL,
+            extra_headers={"X-Title": "Reflect", "HTTP-Referer": settings.frontend_url or ""},
+        )
+    elif gemini_key:
         provider = GeminiProvider(api_key=gemini_key, model=LECTURETTE_GEMINI_MODEL)
     else:
         provider = get_practice_provider() or get_llm_provider()
@@ -189,14 +219,17 @@ def analyze_lecturette_with_audio(
     audio_mime: str,
     speech_metrics: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], str]:
-    """Use Gemini multimodal audio + transcript to produce an accurate transcript and GTO analysis."""
+    """Use Gemini 3.1 Flash Lite audio + transcript (via OpenRouter or direct Gemini) for GTO analysis."""
     settings = get_settings()
-    api_key = (
+    ai_provider = (settings.ai.provider or "").strip().lower()
+    ai_api_key = (settings.ai.api_key or "").strip()
+    gemini_key = (
         os.getenv("GEMINI_API_KEY", "").strip()
-        or (settings.ai.api_key if settings.ai.provider == "gemini" else "")
+        or (ai_api_key if ai_provider == "gemini" else "")
         or ""
     ).strip()
-    if not api_key:
+    use_openrouter = ai_provider == "openrouter" and bool(ai_api_key)
+    if not use_openrouter and not gemini_key:
         return (
             analyze_lecturette_talk(
                 topic_title=topic_title,
@@ -208,7 +241,6 @@ def analyze_lecturette_with_audio(
             speech_text.strip(),
         )
 
-    model = LECTURETTE_GEMINI_MODEL
     mins, secs = divmod(max(0, duration_seconds), 60)
     metrics_block = (
         json.dumps(speech_metrics, indent=2)
@@ -226,42 +258,83 @@ def analyze_lecturette_with_audio(
         "clarity, filler words like um/uh/like, pronunciation, and vocal energy/modulation).\n"
         "Return ONLY valid JSON with all keys from the system prompt plus \"accurate_transcript\"."
     )
-    payload = {
-        "systemInstruction": {"parts": [{"text": _SYSTEM_PROMPT}]},
-        "contents": [
-            {
-                "role": "user",
-                "parts": [
-                    {"text": prompt},
-                    {
-                        "inlineData": {
-                            "mimeType": audio_mime or "audio/webm",
-                            "data": base64.b64encode(audio_bytes).decode("ascii"),
-                        }
-                    },
-                ],
-            }
-        ],
-        "generationConfig": {
+    audio_b64 = base64.b64encode(audio_bytes).decode("ascii")
+
+    if use_openrouter:
+        model = LECTURETTE_OPENROUTER_MODEL
+        model_provider = "openrouter"
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": _SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "input_audio",
+                            "input_audio": {
+                                "data": audio_b64,
+                                "format": _audio_mime_to_format(audio_mime),
+                            },
+                        },
+                    ],
+                },
+            ],
+            "response_format": {"type": "json_object"},
             "temperature": 0.2,
-            "responseMimeType": "application/json",
-        },
-    }
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model}:generateContent?key={api_key}"
-    )
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+        }
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {ai_api_key}",
+                "Content-Type": "application/json",
+                "X-Title": "Reflect",
+                "HTTP-Referer": settings.frontend_url or "",
+            },
+            method="POST",
+        )
+    else:
+        model = LECTURETTE_GEMINI_MODEL
+        model_provider = "gemini"
+        payload = {
+            "systemInstruction": {"parts": [{"text": _SYSTEM_PROMPT}]},
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [
+                        {"text": prompt},
+                        {
+                            "inlineData": {
+                                "mimeType": audio_mime or "audio/webm",
+                                "data": audio_b64,
+                            }
+                        },
+                    ],
+                }
+            ],
+            "generationConfig": {
+                "temperature": 0.2,
+                "responseMimeType": "application/json",
+            },
+        }
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model}:generateContent?key={gemini_key}"
+        )
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
     try:
         with urllib.request.urlopen(req, timeout=90) as resp:
             body = json.loads(resp.read().decode("utf-8") or "{}")
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
-        # Clean fallback to text-only analysis if Gemini audio endpoint fails transiently.
+        # Clean fallback to text-only analysis if audio endpoint fails transiently.
         if len(speech_text.strip().split()) >= 10:
             return (
                 analyze_lecturette_talk(
@@ -275,12 +348,21 @@ def analyze_lecturette_with_audio(
             )
         raise LLMProviderError(f"Audio analysis request failed: {exc}") from exc
 
-    text_out = ""
-    for cand in body.get("candidates") or []:
-        for part in (cand.get("content") or {}).get("parts") or []:
-            if isinstance(part, dict) and part.get("text"):
-                text_out += part["text"]
-    cleaned_json = re.sub(r",\s*([\]}])", r"\1", text_out.strip())
+    if use_openrouter:
+        try:
+            content = body["choices"][0]["message"]["content"]
+            text_out = content if isinstance(content, str) else json.dumps(content)
+        except (KeyError, IndexError, TypeError) as exc:
+            raise LLMProviderError("Unexpected OpenRouter response for audio analysis.") from exc
+    else:
+        text_out = ""
+        for cand in body.get("candidates") or []:
+            for part in (cand.get("content") or {}).get("parts") or []:
+                if isinstance(part, dict) and part.get("text"):
+                    text_out += part["text"]
+
+    cleaned_json = re.sub(r"^```(?:json)?\s*|\s*```$", "", text_out.strip())
+    cleaned_json = re.sub(r",\s*([\]}])", r"\1", cleaned_json.strip())
     try:
         parsed = json.loads(cleaned_json)
     except json.JSONDecodeError as exc:
@@ -291,7 +373,7 @@ def analyze_lecturette_with_audio(
     accurate = str(parsed.get("accurate_transcript") or "").strip()
     final_transcript = accurate if len(accurate.split()) >= 5 else speech_text.strip()
     result = _normalize_analysis_payload(parsed)
-    result["model_provider"] = "gemini"
+    result["model_provider"] = model_provider
     result["model_identifier"] = model
     return result, final_transcript
 
