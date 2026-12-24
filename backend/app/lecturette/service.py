@@ -12,8 +12,11 @@ import urllib.error
 import urllib.request
 
 from app.ai.providers.base import LLMProviderError
+from app.ai.providers.gemini_provider import GeminiProvider
 from app.ai.providers.registry import get_llm_provider, get_practice_provider
 from app.core.config import get_settings
+
+LECTURETTE_GEMINI_MODEL = "gemini-3.1-flash-lite"
 from app.evaluation_engine.cross_test import OFFICIAL_15_OLQS, normalize_olq
 from app.evaluation_engine.pdf_report import (
     ACCENT,
@@ -64,7 +67,16 @@ def analyze_lecturette_talk(
     if len(cleaned.split()) < 10:
         raise ValueError("Record or write at least 10 words of your talk before analyzing.")
 
-    provider = get_practice_provider() or get_llm_provider()
+    settings = get_settings()
+    gemini_key = (
+        os.getenv("GEMINI_API_KEY", "").strip()
+        or (settings.ai.api_key if settings.ai.provider == "gemini" else "")
+        or ""
+    ).strip()
+    if gemini_key:
+        provider = GeminiProvider(api_key=gemini_key, model=LECTURETTE_GEMINI_MODEL)
+    else:
+        provider = get_practice_provider() or get_llm_provider()
     mins, secs = divmod(max(0, duration_seconds), 60)
     metrics_block = (
         json.dumps(speech_metrics, indent=2)
@@ -196,7 +208,7 @@ def analyze_lecturette_with_audio(
             speech_text.strip(),
         )
 
-    model = (os.getenv("GEMINI_MODEL", "").strip() or "gemini-2.5-flash")
+    model = LECTURETTE_GEMINI_MODEL
     mins, secs = divmod(max(0, duration_seconds), 60)
     metrics_block = (
         json.dumps(speech_metrics, indent=2)
@@ -278,7 +290,10 @@ def analyze_lecturette_with_audio(
 
     accurate = str(parsed.get("accurate_transcript") or "").strip()
     final_transcript = accurate if len(accurate.split()) >= 5 else speech_text.strip()
-    return _normalize_analysis_payload(parsed), final_transcript
+    result = _normalize_analysis_payload(parsed)
+    result["model_provider"] = "gemini"
+    result["model_identifier"] = model
+    return result, final_transcript
 
 
 def build_lecturette_pdf(
