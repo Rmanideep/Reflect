@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, Smartphone, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Logo } from "@/components/Logo";
 import { useAuth } from "@/lib/auth";
@@ -14,18 +14,14 @@ const navLinks = [
   { label: "Pricing", href: "#pricing" },
 ];
 
-function AppComingSoon({ onClick }: { onClick?: () => void }) {
+function AppLink({ onClick }: { onClick?: () => void }) {
   return (
     <Link
       href="/app"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+      className="text-sm font-medium text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
     >
-      <Smartphone className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-      ReflectSSB App
-      <span className="rounded-full bg-accent/10 px-1.5 py-px text-[9px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-accent">
-        Soon
-      </span>
+      App
     </Link>
   );
 }
@@ -117,7 +113,7 @@ export function Navbar({
                 {link.label}
               </a>
             ))}
-            <AppComingSoon />
+            <AppLink />
           </nav>
         </div>
 
@@ -178,7 +174,7 @@ export function Navbar({
                 {link.label}
               </a>
             ))}
-            <AppComingSoon onClick={() => setMobileOpen(false)} />
+            <AppLink onClick={() => setMobileOpen(false)} />
             <div className="mt-2 flex flex-col gap-3 border-t border-hairline pt-4">
               {onOpenAuth ? (
                 <>
