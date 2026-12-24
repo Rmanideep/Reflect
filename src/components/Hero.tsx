@@ -172,15 +172,15 @@ export function Hero({
 
           <div className="animate-fade-up relative lg:col-span-6">
             <div className="overflow-hidden rounded-2xl border border-hairline bg-white/90 shadow-[0_18px_50px_rgb(31_53_34_/_0.09)] backdrop-blur-md">
-              {/* Quiet report header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-4">
+              {/* Deep olive report header matching Reflect's brand surface */}
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#162718] px-6 py-4 text-[#f4f6f2]">
                 <div>
-                  <p className="text-sm font-medium text-ink">Sample TAT Review</p>
-                  <p className="text-xs text-muted">
+                  <p className="text-sm font-medium text-[#f4f6f2]">Sample TAT Review</p>
+                  <p className="text-xs text-[#d7e3d0]/80">
                     Slide 04 · Two teammates facing a missed deadline
                   </p>
                 </div>
-                <span className="text-xs font-medium text-accent">
+                <span className="text-xs font-medium text-[#d7e3d0]">
                   Tap a highlight
                 </span>
               </div>
