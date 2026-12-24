@@ -19,7 +19,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { ApiError, apiFetch, downloadPdf } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch, downloadPdf, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface InterviewQuestion {
@@ -129,6 +129,7 @@ export default function InterviewLessonPage() {
   const [completeResult, setCompleteResult] = useState<CompleteResponse | null>(null);
   const [loadErrorStatus, setLoadErrorStatus] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
+  const [extractingNote, setExtractingNote] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   function hydrateLesson(res: LessonDetailResponse) {
@@ -366,6 +367,74 @@ export default function InterviewLessonPage() {
   }
 
   async function handleFileUpload(q: InterviewQuestion, file: File) {
+    setError(null);
+    const lowerName = file.name.toLowerCase();
+    const isBinaryDoc =
+      lowerName.endsWith(".pdf") ||
+      lowerName.endsWith(".jpg") ||
+      lowerName.endsWith(".jpeg") ||
+      lowerName.endsWith(".png") ||
+      lowerName.endsWith(".webp") ||
+      file.type === "application/pdf" ||
+      file.type.startsWith("image/");
+
+    if (isBinaryDoc) {
+      if (file.size > 10 * 1024 * 1024) {
+        setError("File exceeds the 10 MB limit. Please upload a smaller image or PDF.");
+        return;
+      }
+      setExtractingNote(true);
+      try {
+        const token = getStoredToken();
+        const form = new FormData();
+        form.append("file", file, file.name);
+        const res = await fetch(`${API_BASE}/api/v1/ocr/extract`, {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: form,
+        });
+        const body = (await res.json().catch(() => ({}))) as {
+          extracted_text?: string;
+          detail?: string;
+        };
+        if (!res.ok) {
+          throw new ApiError(body.detail || "Could not extract text from that file.", res.status);
+        }
+        const extracted = (body.extracted_text || "").trim();
+        if (!extracted) {
+          setError("No readable text was found in that file.");
+          return;
+        }
+        const clipped = extracted.slice(0, 5800);
+        setDraftAnswers((prev) => ({
+          ...prev,
+          [q.id]: clipped,
+        }));
+        // Persist extracted text so it is ready immediately for Qwen 35B analysis.
+        try {
+          await apiFetch(`/api/v1/interview/lessons/${lesson.id}/answers/${q.id}`, {
+            method: "PUT",
+            body: JSON.stringify({
+              answer_text: clipped,
+              checklist_state: draftChecks[q.id] ?? q.checklist.map(() => false),
+            }),
+          });
+        } catch {
+          // Keep extracted text in the draft box even if background save fails.
+        }
+        showToast(`Extracted ${file.name}`);
+      } catch (err) {
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not extract text from that photo or PDF.",
+        );
+      } finally {
+        setExtractingNote(false);
+      }
+      return;
+    }
+
     try {
       const text = await file.text();
       if (!text.trim()) {
@@ -378,7 +447,7 @@ export default function InterviewLessonPage() {
       }));
       showToast(`Loaded ${file.name}`);
     } catch {
-      setError("Could not read that file. Upload a .txt or .md note.");
+      setError("Could not read that file. Upload a .txt, .md, .pdf, or photo (JPG/PNG/WEBP).");
     }
   }
 
@@ -664,12 +733,17 @@ export default function InterviewLessonPage() {
                   )}
                 </button>
 
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-accent/40">
+                <label
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-accent/40 ${
+                    extractingNote ? "pointer-events-none opacity-60" : ""
+                  }`}
+                >
                   <Upload className="h-4 w-4 text-accent" />
-                  Upload note
+                  {extractingNote ? "Extracting..." : "Upload note"}
                   <input
                     type="file"
-                    accept=".txt,.md,text/plain"
+                    accept=".txt,.md,.pdf,.jpg,.jpeg,.png,.webp,text/plain,application/pdf,image/jpeg,image/png,image/webp"
+                    disabled={extractingNote}
                     className="sr-only"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
