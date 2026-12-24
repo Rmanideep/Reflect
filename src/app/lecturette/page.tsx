@@ -586,12 +586,6 @@ export default function LecturettePage() {
     setSecondsLeft(seconds);
   }
 
-  function handleStartPrep() {
-    if (!selectedTopic) return;
-    setError(null);
-    setStage("prep");
-  }
-
   function returnToDeck() {
     stopAudioCapture();
     setShowEndPrompt(false);
@@ -906,7 +900,11 @@ export default function LecturettePage() {
                       <button
                         key={topic.title}
                         type="button"
-                        onClick={() => setSelectedTopic(topic)}
+                        onClick={() => {
+                          setSelectedTopic(topic);
+                          setError(null);
+                          setStage("prep");
+                        }}
                         className={`flex w-full items-baseline rounded-xl border px-5 py-4 text-left transition-all ${
                           active
                             ? "border-[#1f3522] bg-[#1f3522] text-white shadow-sm"
@@ -925,17 +923,8 @@ export default function LecturettePage() {
                   <p className="text-sm text-[#6b5d44]">
                     {selectedTopic
                       ? `Selected: ${selectedTopic.title}`
-                      : "Prep clock is running. Pick one topic."}
+                      : "Prep clock is running. Pick one topic to start."}
                   </p>
-                  <button
-                    type="button"
-                    disabled={!selectedTopic}
-                    onClick={handleStartPrep}
-                    className="btn-primary disabled:opacity-40"
-                  >
-                    <Play className="h-4 w-4 fill-current" />
-                    Prepare notes
-                  </button>
                 </div>
               </section>
             )}
