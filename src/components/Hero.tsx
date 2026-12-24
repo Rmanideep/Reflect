@@ -2,17 +2,42 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
 
-type FocusQuality = "initiative" | "cooperation" | "determination" | null;
+type FocusQuality = "green" | "yellow" | "red";
+
+const HERO_DEMO: Record<
+  FocusQuality,
+  { label: string; quality: string; note: string; linked: string }
+> = {
+  green: {
+    label: "Practical",
+    quality: "Initiative & Organising Ability",
+    note: "Concrete first step under pressure: split the load, took ownership of the hardest part, and set a check-in.",
+    linked: "Matches your SRT #14 and WAT \"PLAN\"",
+  },
+  yellow: {
+    label: "Ordinary",
+    quality: "Cooperation",
+    note: "Reasonable teamwork, but generic. Name who reviewed what and how you resolved the bottleneck.",
+    linked: "Consistent with your SDT peer note",
+  },
+  red: {
+    label: "Needs work",
+    quality: "Determination",
+    note: "Passive closing wish. End with what actually happened and what you improved afterwards.",
+    linked: "Flagged across 3 TAT endings",
+  },
+};
 
 export function Hero({
   onOpenAuth,
 }: {
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
-  const [hoveredQuality, setHoveredQuality] = useState<FocusQuality>(null);
+  const [selected, setSelected] = useState<FocusQuality>("green");
+  const active = HERO_DEMO[selected];
 
   return (
     <section className="relative overflow-hidden">
@@ -144,192 +169,118 @@ export function Hero({
           </div>
 
           <div className="animate-fade-up relative lg:col-span-6">
-            <div className="glass relative rounded-[1.75rem] p-5 sm:p-7">
-              <div className="glass-strong mb-4 flex items-center gap-3 rounded-[1.25rem] px-4 py-3 transition-transform duration-300 hover:-translate-y-0.5">
-                <div className="flex h-9 w-12 shrink-0 items-center justify-center rounded-xl border border-white/70 bg-white/50">
-                  <div className="flex items-end gap-1">
-                    <span className="h-4 w-1.5 rounded-t-full bg-ink/25" />
-                    <span className="h-5 w-1.5 rounded-t-full bg-ink/35" />
-                  </div>
-                </div>
+            <div className="overflow-hidden rounded-2xl border border-hairline bg-white/90 shadow-[0_18px_50px_rgb(31_53_34_/_0.09)] backdrop-blur-md">
+              {/* Quiet report header */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-4">
                 <div>
-                  <p className="font-mono text-[11px] font-medium tracking-tight text-accent">
-                    TAT · Slide 04
-                  </p>
+                  <p className="text-sm font-medium text-ink">Sample TAT Review</p>
                   <p className="text-xs text-muted">
-                    Two teammates reviewing an overdue plan
+                    Slide 04 · Two teammates facing a missed deadline
                   </p>
                 </div>
+                <span className="text-xs font-medium text-accent">
+                  Tap a highlight
+                </span>
               </div>
 
-              <div className="glass-strong rounded-[1.35rem] p-5 sm:p-6">
-                <p className="text-sm leading-relaxed text-ink">
-                  Asha noticed her teammate was overwhelmed before the deadline.{" "}
-                  <span
-                    className={`rounded-md px-1 underline decoration-emerald-600/60 underline-offset-4 transition-colors duration-200 ${
-                      hoveredQuality === "initiative"
-                        ? "bg-emerald-300/80 text-ink"
-                        : "bg-[#c8efd4] text-ink"
+              {/* Clean story reading surface */}
+              <div className="px-6 py-6 sm:px-7">
+                <p className="font-serif text-[1.08rem] leading-[1.75] text-ink">
+                  Arjun noticed his unit&apos;s project report was stuck with
+                  two days left.{" "}
+                  <button
+                    type="button"
+                    onMouseEnter={() => setSelected("green")}
+                    onFocus={() => setSelected("green")}
+                    onClick={() => setSelected("green")}
+                    className={`inline rounded px-1 py-0.5 text-left transition-colors ${
+                      selected === "green"
+                        ? "bg-[#c8efd4] text-ink ring-1 ring-emerald-600/50"
+                        : "bg-[#c8efd4]/55 text-ink hover:bg-[#c8efd4]"
                     }`}
                   >
-                    She broke the pending work into three sections, took the data
-                    charts
-                  </span>
-                  ,{" "}
-                  <span
-                    className={`rounded-md px-1 underline decoration-amber-500/70 underline-offset-4 transition-colors duration-200 ${
-                      hoveredQuality === "cooperation"
-                        ? "bg-amber-300/80 text-ink"
-                        : "bg-[#f8e7a0] text-ink"
+                    He split the pending chapters by strength, took the field
+                    data himself, and fixed a morning review.
+                  </button>{" "}
+                  <button
+                    type="button"
+                    onMouseEnter={() => setSelected("yellow")}
+                    onFocus={() => setSelected("yellow")}
+                    onClick={() => setSelected("yellow")}
+                    className={`inline rounded px-1 py-0.5 text-left transition-colors ${
+                      selected === "yellow"
+                        ? "bg-[#f8e7a0] text-ink ring-1 ring-amber-500/60"
+                        : "bg-[#f8e7a0]/55 text-ink hover:bg-[#f8e7a0]"
                     }`}
                   >
-                    and coordinated the final review.
-                  </span>{" "}
-                  <span
-                    className={`rounded-md px-1 underline decoration-red-500/70 underline-offset-4 transition-colors duration-200 ${
-                      hoveredQuality === "determination"
-                        ? "bg-red-300/80 text-ink"
-                        : "bg-[#f6cccc] text-ink"
+                    He checked in with the team to keep things moving.
+                  </button>{" "}
+                  <button
+                    type="button"
+                    onMouseEnter={() => setSelected("red")}
+                    onFocus={() => setSelected("red")}
+                    onClick={() => setSelected("red")}
+                    className={`inline rounded px-1 py-0.5 text-left transition-colors ${
+                      selected === "red"
+                        ? "bg-[#f6cccc] text-ink ring-1 ring-red-500/50"
+                        : "bg-[#f6cccc]/55 text-ink hover:bg-[#f6cccc]"
                     }`}
                   >
-                    She hoped the panel would like it.
-                  </span>
+                    He hoped the officers would like the presentation.
+                  </button>
                 </p>
 
-                <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-hairline pt-4 text-xs">
-                  <button
-                    type="button"
-                    onMouseEnter={() => setHoveredQuality("initiative")}
-                    onMouseLeave={() => setHoveredQuality(null)}
-                    onFocus={() => setHoveredQuality("initiative")}
-                    onBlur={() => setHoveredQuality(null)}
-                    onClick={() =>
-                      setHoveredQuality((q) => (q === "initiative" ? null : "initiative"))
-                    }
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium transition-all duration-150 ${
-                      hoveredQuality === "initiative"
-                        ? "border-emerald-700 bg-emerald-600 text-white"
-                        : "border-emerald-600/30 bg-[#c8efd4]/55 text-emerald-900 hover:border-emerald-600"
-                    }`}
-                  >
-                    <Check className="h-3 w-3" strokeWidth={2.2} />
-                    Initiative
-                  </button>
-                  <button
-                    type="button"
-                    onMouseEnter={() => setHoveredQuality("cooperation")}
-                    onMouseLeave={() => setHoveredQuality(null)}
-                    onFocus={() => setHoveredQuality("cooperation")}
-                    onBlur={() => setHoveredQuality(null)}
-                    onClick={() =>
-                      setHoveredQuality((q) => (q === "cooperation" ? null : "cooperation"))
-                    }
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium transition-all duration-150 ${
-                      hoveredQuality === "cooperation"
-                        ? "border-amber-600 bg-amber-500 text-white"
-                        : "border-amber-500/40 bg-[#f8e7a0]/65 text-amber-950 hover:border-amber-600"
-                    }`}
-                  >
-                    <Check className="h-3 w-3" strokeWidth={2.2} />
-                    Cooperation
-                  </button>
-                  <button
-                    type="button"
-                    onMouseEnter={() => setHoveredQuality("determination")}
-                    onMouseLeave={() => setHoveredQuality(null)}
-                    onFocus={() => setHoveredQuality("determination")}
-                    onBlur={() => setHoveredQuality(null)}
-                    onClick={() =>
-                      setHoveredQuality((q) =>
-                        q === "determination" ? null : "determination",
-                      )
-                    }
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium transition-all duration-150 ${
-                      hoveredQuality === "determination"
-                        ? "border-red-700 bg-red-600 text-white"
-                        : "border-red-500/35 bg-[#f6cccc]/65 text-red-900 hover:border-red-600"
-                    }`}
-                  >
-                    <AlertCircle className="h-3 w-3" strokeWidth={2} />
-                    Determination
-                  </button>
+                {/* Selector pills matching Reflect's real report colors */}
+                <div className="mt-5 flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      { key: "green", label: "Practical", dot: "bg-emerald-600", activeCls: "border-emerald-600/50 bg-[#c8efd4]/70 text-emerald-950" },
+                      { key: "yellow", label: "Ordinary", dot: "bg-amber-500", activeCls: "border-amber-500/60 bg-[#f8e7a0]/80 text-amber-950" },
+                      { key: "red", label: "Needs work", dot: "bg-red-600", activeCls: "border-red-500/50 bg-[#f6cccc]/80 text-red-950" },
+                    ] as const
+                  ).map((item) => {
+                    const isActive = selected === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setSelected(item.key)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                          isActive
+                            ? item.activeCls
+                            : "border-hairline bg-white text-muted hover:text-ink"
+                        }`}
+                      >
+                        <span className={`h-2 w-2 rounded-full ${item.dot}`} />
+                        {item.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div className="glass-strong mt-4 rounded-[1.35rem] p-5">
-                <div className="space-y-3 text-xs">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`w-24 transition-colors ${
-                        hoveredQuality === "initiative" ? "font-medium text-emerald-800" : "text-ink"
-                      }`}
-                    >
-                      Initiative
-                    </span>
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/70">
-                      <div
-                        className={`h-full rounded-full bg-emerald-600 transition-all duration-300 ${
-                          hoveredQuality === "initiative" ? "w-5/6" : "w-4/5"
-                        }`}
-                      />
-                    </div>
-                    <span className="w-14 text-right font-mono text-[11px] text-emerald-700">
-                      Clear
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`w-24 transition-colors ${
-                        hoveredQuality === "cooperation" ? "font-medium text-amber-800" : "text-ink"
-                      }`}
-                    >
-                      Cooperation
-                    </span>
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/70">
-                      <div
-                        className={`h-full rounded-full bg-amber-500 transition-all duration-300 ${
-                          hoveredQuality === "cooperation" ? "w-4/5" : "w-3/5"
-                        }`}
-                      />
-                    </div>
-                    <span className="w-14 text-right font-mono text-[11px] text-amber-700">
-                      Steady
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`w-24 transition-colors ${
-                        hoveredQuality === "determination" ? "font-medium text-red-800" : "text-ink"
-                      }`}
-                    >
-                      Determination
-                    </span>
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/70">
-                      <div
-                        className={`h-full rounded-full bg-red-600 transition-all duration-300 ${
-                          hoveredQuality === "determination" ? "w-1/2" : "w-2/5"
-                        }`}
-                      />
-                    </div>
-                    <span className="w-14 text-right font-mono text-[11px] text-red-700">
-                      Thin
-                    </span>
-                  </div>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-hairline pt-3 text-[11px] text-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                    Practical
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-amber-500" />
-                    Ordinary
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-red-600" />
-                    Needs work
+              {/* Dynamic assessor note (one clean divider, no nested card) */}
+              <div className="border-t border-hairline bg-subtle/55 px-6 py-5 sm:px-7">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-ink">{active.quality}</p>
+                  <span
+                    className={`text-xs font-medium ${
+                      selected === "green"
+                        ? "text-emerald-700"
+                        : selected === "yellow"
+                          ? "text-amber-700"
+                          : "text-red-700"
+                    }`}
+                  >
+                    {active.label}
                   </span>
                 </div>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                  {active.note}
+                </p>
+                <p className="mt-2.5 text-xs font-medium text-accent">
+                  {active.linked}
+                </p>
               </div>
             </div>
           </div>
