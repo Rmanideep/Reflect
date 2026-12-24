@@ -92,6 +92,11 @@ export function Navbar({
         <div className="flex items-center gap-8 lg:gap-10">
           <Link
             href={user ? "/dashboard" : "/"}
+            onClick={() => {
+              if (!user && typeof window !== "undefined" && window.location.pathname === "/") {
+                window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+              }
+            }}
             className="inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight text-ink transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:text-lg"
           >
             <Logo className="h-6 w-6 sm:h-7 sm:w-7" />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Newsreader } from "next/font/google";
+import { ScrollToTopOnLoad } from "@/components/ScrollToTopOnLoad";
 import { AuthProvider } from "@/lib/auth";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -36,6 +37,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
     >
       <body className="min-h-screen text-ink antialiased">
+        <ScrollToTopOnLoad />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

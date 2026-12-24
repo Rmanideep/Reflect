@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Logo } from "@/components/Logo";
+import { useAuth } from "@/lib/auth";
 
 const footerLinks = [
   { label: "Why Reflect", href: "/#why-reflect" },
@@ -15,11 +18,20 @@ export function Footer({
 }: {
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
+  const { user } = useAuth();
+
+  function handleLogoClick() {
+    if (!user && typeof window !== "undefined" && window.location.pathname === "/") {
+      window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+    }
+  }
+
   return (
     <footer className="mt-6 px-3 pb-3 sm:px-5 sm:pb-4">
       <div className="glass-nav mx-auto flex max-w-7xl flex-col gap-4 rounded-3xl px-4 py-3.5 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:rounded-full sm:px-6 sm:py-0">
         <Link
-          href="/"
+          href={user ? "/dashboard" : "/"}
+          onClick={handleLogoClick}
           className="inline-flex items-center gap-2.5 text-[17px] font-semibold tracking-tight text-ink transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:text-lg"
         >
           <Logo className="h-6 w-6 sm:h-7 sm:w-7" />
