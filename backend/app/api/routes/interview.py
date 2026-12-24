@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.ai.providers.base import LLMProviderError
 from app.api.routes.billing import is_pro_active
 from app.core.config import get_settings
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
 from app.database.connection import get_db
 from app.database.models.identity import CandidateProfile, PIQProfile, User
@@ -22,9 +23,19 @@ from app.database.models.interview import (
     InterviewLessonProgress,
     InterviewPersonalizedLesson,
 )
+from app.database.models.lecturette import LecturetteTranscriptCache
 from app.interview.ai_analysis import analyze_interview_answer, generate_piq_questions
 from app.interview.curriculum import UNITS, get_all_lessons_ordered, get_lesson_by_id
 from app.interview.pdf_export import build_interview_lesson_pdf
+from app.lecturette.audio_pipeline import (
+    AudioProcessingError,
+    cleanup_temp_file,
+    compute_audio_hash,
+    convert_to_standard_wav,
+    validate_audio_upload,
+)
+from app.lecturette.evaluator import resolve_lecturette_models, resolve_openrouter_key
+from app.lecturette.openrouter_client import transcribe_audio_openrouter
 
 PIQ_LESSON_ID = "piq-personal"
 PIQ_UNIT_META: dict[str, Any] = {
@@ -656,3 +667,91 @@ def export_lesson_pdf(
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post("/transcribe")
+async def transcribe_interview_audio(
+    request: Request,
+    audio: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Transcribe a recorded Personal Interview answer with OpenRouter Whisper Large V3 Turbo."""
+    _ = current_user
+    enforce_rate_limit(request, bucket="interview_transcribe", max_requests=20, window_seconds=300)
+
+    openrouter_key = resolve_openrouter_key()
+    if not openrouter_key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="OpenRouter API key is not configured for transcription.",
+        )
+
+    max_bytes = 10 * 1024 * 1024
+    audio_bytes = await audio.read(max_bytes + 1)
+    try:
+        audio_fmt = validate_audio_upload(
+            audio_bytes, audio.content_type, audio.filename, max_bytes=max_bytes
+        )
+    except AudioProcessingError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    audio_hash = compute_audio_hash(audio_bytes)
+    cached = db.scalar(
+        select(LecturetteTranscriptCache).where(
+            LecturetteTranscriptCache.audio_hash == audio_hash
+        )
+    )
+    if cached is not None:
+        return {"text": cached.transcript_text, "model": cached.model, "cached": True}
+
+    settings = get_settings()
+    stt_model = resolve_lecturette_models()["stt"]
+    send_bytes = audio_bytes
+    send_fmt = audio_fmt
+    duration_seconds = 0.0
+    tmp_wav = None
+    try:
+        try:
+            pre = convert_to_standard_wav(
+                audio_bytes, audio_fmt, sample_rate=16000, max_duration_seconds=300.0
+            )
+            tmp_wav = pre.wav_path
+            send_bytes = pre.wav_path.read_bytes()
+            send_fmt = "wav"
+            duration_seconds = pre.duration_seconds
+        except AudioProcessingError:
+            # If FFmpeg isn't available in runtime, fall back to raw validated upload bytes.
+            send_bytes = audio_bytes
+            send_fmt = audio_fmt
+
+        try:
+            stt = transcribe_audio_openrouter(
+                api_key=openrouter_key,
+                audio_bytes=send_bytes,
+                audio_format=send_fmt,
+                duration_seconds=duration_seconds,
+                model=stt_model,
+                app_url=settings.frontend_url,
+            )
+        except LLMProviderError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+            ) from exc
+    finally:
+        cleanup_temp_file(tmp_wav)
+
+    if stt.text:
+        db.add(
+            LecturetteTranscriptCache(
+                audio_hash=audio_hash,
+                model=stt.model,
+                transcript_text=stt.text,
+                language=stt.language,
+                segments=stt.segments,
+                duration_seconds=duration_seconds or None,
+            )
+        )
+        db.commit()
+
+    return {"text": stt.text, "model": stt.model, "cached": False}

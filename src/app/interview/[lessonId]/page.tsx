@@ -129,8 +129,12 @@ export default function InterviewLessonPage() {
   const [completeResult, setCompleteResult] = useState<CompleteResponse | null>(null);
   const [loadErrorStatus, setLoadErrorStatus] = useState<number | null>(null);
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [extractingNote, setExtractingNote] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const baseDraftRef = useRef<string>("");
 
   function hydrateLesson(res: LessonDetailResponse) {
     setData(res);
@@ -451,9 +455,42 @@ export default function InterviewLessonPage() {
     }
   }
 
+  async function transcribeRecordedAnswer(q: InterviewQuestion, blob: Blob, basePrefix: string) {
+    if (blob.size < 200 || blob.size > 10 * 1024 * 1024) return;
+    setTranscribing(true);
+    try {
+      const token = getStoredToken();
+      const form = new FormData();
+      const ext = blob.type.includes("mp4") ? "m4a" : "webm";
+      form.append("audio", blob, `interview.${ext}`);
+      const res = await fetch(`${API_BASE}/api/v1/interview/transcribe`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      const body = (await res.json().catch(() => ({}))) as { text?: string };
+      const refined = (body.text || "").trim();
+      if (res.ok && refined) {
+        const merged = basePrefix ? `${basePrefix} ${refined}`.trim() : refined;
+        setDraftAnswers((prev) => ({
+          ...prev,
+          [q.id]: merged.slice(0, 5800),
+        }));
+        showToast("Refined with Whisper");
+      }
+    } catch {
+      // Keep live browser dictation text if Whisper transcription fails.
+    } finally {
+      setTranscribing(false);
+    }
+  }
+
   function toggleVoiceInput(q: InterviewQuestion) {
     if (listening) {
       recognitionRef.current?.stop();
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
       setListening(false);
       return;
     }
@@ -466,6 +503,33 @@ export default function InterviewLessonPage() {
       setError("Voice dictation is not supported in this browser.");
       return;
     }
+    baseDraftRef.current = (draftAnswers[q.id] || "").trim();
+    audioChunksRef.current = [];
+
+    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined") {
+      navigator.mediaDevices
+        .getUserMedia({ audio: true })
+        .then((stream) => {
+          const recorder = new MediaRecorder(stream);
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
+          };
+          recorder.onstop = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            const blob = new Blob(audioChunksRef.current, {
+              type: recorder.mimeType || "audio/webm",
+            });
+            audioChunksRef.current = [];
+            void transcribeRecordedAnswer(q, blob, baseDraftRef.current);
+          };
+          mediaRecorderRef.current = recorder;
+          recorder.start();
+        })
+        .catch(() => {
+          // Continue with browser live dictation if MediaRecorder mic stream is unavailable.
+        });
+    }
+
     const rec = new Ctor();
     rec.lang = "en-IN";
     rec.continuous = true;
@@ -480,12 +544,22 @@ export default function InterviewLessonPage() {
       if (cleaned) {
         setDraftAnswers((prev) => ({
           ...prev,
-          [q.id]: `${(prev[q.id] || "").trim()} ${cleaned}`.trim(),
+          [q.id]: `${baseDraftRef.current} ${cleaned}`.trim().slice(0, 5800),
         }));
       }
     };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
+    rec.onerror = () => {
+      setListening(false);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+    };
+    rec.onend = () => {
+      setListening(false);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+    };
     recognitionRef.current = rec;
     setError(null);
     setListening(true);
@@ -724,6 +798,11 @@ export default function InterviewLessonPage() {
                     <>
                       <MicOff className="h-4 w-4" />
                       Stop
+                    </>
+                  ) : transcribing ? (
+                    <>
+                      <Mic className="h-4 w-4 text-accent" />
+                      Transcribing...
                     </>
                   ) : (
                     <>
