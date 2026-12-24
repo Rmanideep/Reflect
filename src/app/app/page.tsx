@@ -75,8 +75,8 @@ export default function MobileAppPage() {
                   <p className="wordmark mt-6 text-[1.8rem] text-ink">
                     ReflectSSB
                   </p>
-                  <p className="mt-2 max-w-[16rem] text-xs leading-relaxed text-muted">
-                    You are what you think you are.
+                  <p className="mt-2 max-w-[16rem] font-serif text-sm italic leading-relaxed text-muted">
+                    &ldquo;You are what you think you are.&rdquo;
                   </p>
                 </div>
 
