@@ -8,10 +8,10 @@ import { Logo } from "@/components/Logo";
 import { useAuth } from "@/lib/auth";
 
 const navLinks = [
-  { label: "Why Reflect", href: "#why-reflect" },
-  { label: "Tests", href: "#about" },
-  { label: "How it works", href: "#how-it-works" },
-  { label: "Pricing", href: "#pricing" },
+  { label: "Why Reflect", href: "/#why-reflect" },
+  { label: "Tests", href: "/#about" },
+  { label: "How it works", href: "/#how-it-works" },
+  { label: "Pricing", href: "/#pricing" },
 ];
 
 function AppLink({ onClick }: { onClick?: () => void }) {
@@ -55,8 +55,14 @@ export function Navbar({
     closeMenu = false,
   ) {
     const href = event.currentTarget.getAttribute("href") ?? "";
-    if (!href.startsWith("#")) return;
-    const target = document.getElementById(href.slice(1));
+    const hashIdx = href.indexOf("#");
+    if (hashIdx === -1) return;
+    const hash = href.slice(hashIdx);
+    if (window.location.pathname !== "/") {
+      if (closeMenu) setMobileOpen(false);
+      return;
+    }
+    const target = document.getElementById(hash.slice(1));
     if (!target) return;
     event.preventDefault();
     if (closeMenu) setMobileOpen(false);
@@ -69,8 +75,8 @@ export function Navbar({
     } else {
       scroll();
     }
-    if (window.location.hash !== href) {
-      window.history.pushState(null, "", href);
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, "", hash);
     }
   }
 

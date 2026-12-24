@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 
@@ -71,15 +70,6 @@ export default function MobileAppPage() {
                     <p className="text-sm font-medium">Google Play</p>
                   </div>
                 </div>
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link href="/signup" className="btn-primary min-h-12 px-6">
-                  Use Reflect on web
-                </Link>
-                <Link href="/" className="btn-secondary min-h-12 px-6">
-                  Back to home
-                </Link>
               </div>
             </div>
 
