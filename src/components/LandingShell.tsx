@@ -10,6 +10,7 @@ import { HowItWorksSection } from "@/components/HowItWorksSection";
 import { Navbar } from "@/components/Navbar";
 import { PricingSection } from "@/components/PricingSection";
 import { PrinciplesSection } from "@/components/PrinciplesSection";
+import { ProductIntro } from "@/components/ProductIntro";
 import { TestsSection } from "@/components/TestsSection";
 
 export function LandingShell({
@@ -24,6 +25,7 @@ export function LandingShell({
       <Navbar onOpenAuth={setAuthMode} />
       <main className="flex-1">
         <Hero onOpenAuth={setAuthMode} />
+        <ProductIntro onOpenAuth={setAuthMode} />
         <ComparisonSection />
         <TestsSection />
         <HowItWorksSection />

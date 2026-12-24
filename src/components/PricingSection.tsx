@@ -61,8 +61,8 @@ export function PricingSection({
                 </p>
                 <ul className="mt-3 space-y-2.5 text-sm">
                   {FREE_EXCLUDED.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 text-muted/70">
-                      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted/60" strokeWidth={2} />
+                    <li key={item} className="flex items-start gap-2.5 text-muted">
+                      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" strokeWidth={2} />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -107,8 +107,8 @@ export function PricingSection({
                 <p className="mt-2 text-sm text-muted">AI analysis on everything you practise.</p>
 
                 <div className="mt-6 rounded-2xl bg-accent/10 px-4 py-3 text-sm text-ink">
-                  <span className="font-semibold">{DEFAULT_PRICES.proEvaluations} full evaluations</span> every
-                  month, worth ₹{DEFAULT_PRICES.proEvaluations * DEFAULT_PRICES.evaluation}
+                  <span className="font-semibold">{DEFAULT_PRICES.proEvaluations} full evaluations</span> included
+                  in your {DEFAULT_PRICES.proDays}-day pass (worth ₹{DEFAULT_PRICES.proEvaluations * DEFAULT_PRICES.evaluation})
                 </div>
 
                 <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
@@ -142,12 +142,12 @@ export function PricingSection({
                   <button
                     type="button"
                     onClick={() => onOpenAuth("signup")}
-                    className="btn-secondary w-full"
+                    className="btn-primary w-full"
                   >
                     Get Pro
                   </button>
                 ) : (
-                  <Link href="/signup" className="btn-secondary w-full">
+                  <Link href="/signup" className="btn-primary w-full">
                     Get Pro
                   </Link>
                 )}

@@ -106,8 +106,9 @@ export function Hero({
 
             <p className="type-lede max-w-xl">
               One test never tells you the full story. Reflect reads your TAT,
-              WAT, SRT, and SDT together, in your own words. The report follows
-              the pattern across those answers. Your first evaluation is free.
+              WAT, SRT, and SDT together, and pairs them with voice-based
+              Lecturette and Personal Interview practice. Your first evaluation
+              is free.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
@@ -191,6 +192,11 @@ export function Hero({
                     type="button"
                     onMouseEnter={() => setHoveredQuality("initiative")}
                     onMouseLeave={() => setHoveredQuality(null)}
+                    onFocus={() => setHoveredQuality("initiative")}
+                    onBlur={() => setHoveredQuality(null)}
+                    onClick={() =>
+                      setHoveredQuality((q) => (q === "initiative" ? null : "initiative"))
+                    }
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium transition-all duration-150 ${
                       hoveredQuality === "initiative"
                         ? "border-accent bg-accent text-white"
@@ -204,6 +210,11 @@ export function Hero({
                     type="button"
                     onMouseEnter={() => setHoveredQuality("cooperation")}
                     onMouseLeave={() => setHoveredQuality(null)}
+                    onFocus={() => setHoveredQuality("cooperation")}
+                    onBlur={() => setHoveredQuality(null)}
+                    onClick={() =>
+                      setHoveredQuality((q) => (q === "cooperation" ? null : "cooperation"))
+                    }
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium transition-all duration-150 ${
                       hoveredQuality === "cooperation"
                         ? "border-accent bg-accent text-white"
@@ -217,6 +228,13 @@ export function Hero({
                     type="button"
                     onMouseEnter={() => setHoveredQuality("determination")}
                     onMouseLeave={() => setHoveredQuality(null)}
+                    onFocus={() => setHoveredQuality("determination")}
+                    onBlur={() => setHoveredQuality(null)}
+                    onClick={() =>
+                      setHoveredQuality((q) =>
+                        q === "determination" ? null : "determination",
+                      )
+                    }
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-medium transition-all duration-150 ${
                       hoveredQuality === "determination"
                         ? "border-ink bg-ink text-white"
