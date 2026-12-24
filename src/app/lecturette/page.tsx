@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { ApiError, apiFetch, downloadPdf } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch, downloadPdf, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface LecturetteTopic {
@@ -241,11 +241,24 @@ export default function LecturettePage() {
   const shouldListenRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const recordedBlobRef = useRef<Blob | null>(null);
+  const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
+  const [editingTranscript, setEditingTranscript] = useState(false);
+  const [draftTranscript, setDraftTranscript] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const meterTimerRef = useRef<number | null>(null);
   const dbSamplesRef = useRef<number[]>([]);
   const silenceStartRef = useRef<number | null>(null);
   const pauseCountRef = useRef<number>(0);
+
+  useEffect(() => {
+    return () => {
+      if (recordedAudioUrl) URL.revokeObjectURL(recordedAudioUrl);
+    };
+  }, [recordedAudioUrl]);
 
   const [saving, setSaving] = useState(false);
   const [activeAttempt, setActiveAttempt] = useState<LecturetteAttempt | null>(null);
@@ -270,6 +283,15 @@ export default function LecturettePage() {
       window.clearInterval(meterTimerRef.current);
       meterTimerRef.current = null;
     }
+    try {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+    } catch {
+      // ignore
+    }
+    mediaRecorderRef.current = null;
+
     if (audioCtxRef.current) {
       void audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
@@ -449,6 +471,49 @@ export default function LecturettePage() {
       if (navigator.mediaDevices?.getUserMedia) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         mediaStreamRef.current = stream;
+
+        // Record actual voice alongside live dictation so Pro users can listen back
+        // and send both audio + transcript for accurate Gemini transcription & GTO analysis.
+        try {
+          if (typeof MediaRecorder !== "undefined") {
+            const preferredMime = [
+              "audio/webm;codecs=opus",
+              "audio/webm",
+              "audio/mp4",
+            ].find((m) => {
+              try {
+                return MediaRecorder.isTypeSupported(m);
+              } catch {
+                return false;
+              }
+            });
+            const recorder = preferredMime
+              ? new MediaRecorder(stream, { mimeType: preferredMime, audioBitsPerSecond: 32000 })
+              : new MediaRecorder(stream);
+            recordedChunksRef.current = [];
+            recorder.ondataavailable = (ev) => {
+              if (ev.data && ev.data.size > 0) {
+                recordedChunksRef.current.push(ev.data);
+              }
+            };
+            recorder.onstop = () => {
+              const chunks = recordedChunksRef.current;
+              if (chunks.length > 0) {
+                const mime = recorder.mimeType || preferredMime || "audio/webm";
+                const blob = new Blob(chunks, { type: mime });
+                recordedBlobRef.current = blob;
+                setRecordedAudioUrl((prev) => {
+                  if (prev) URL.revokeObjectURL(prev);
+                  return URL.createObjectURL(blob);
+                });
+              }
+            };
+            recorder.start(1000);
+            mediaRecorderRef.current = recorder;
+          }
+        } catch {
+          // Recording is optional; live dictation still works.
+        }
         const AudioCtx =
           window.AudioContext ||
           (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -650,15 +715,71 @@ export default function LecturettePage() {
     }
   }
 
+  async function handleSaveTranscriptEdit(att: LecturetteAttempt) {
+    if (savingEdit) return;
+    setSavingEdit(true);
+    setError(null);
+    try {
+      const updated = await apiFetch<LecturetteAttempt>(
+        `/api/v1/lecturette/attempts/${att.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ speech_text: draftTranscript }),
+        },
+      );
+      setActiveAttempt(updated);
+      setAttempts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      setEditingTranscript(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not save transcript edits.");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   async function handleAnalyzeAttempt(att: LecturetteAttempt) {
     if (!proActive || analyzing) return;
     setAnalyzing(true);
     setError(null);
     try {
-      const updated = await apiFetch<LecturetteAttempt>(
-        `/api/v1/lecturette/attempts/${att.id}/analyze`,
-        { method: "POST" },
-      );
+      let updated: LecturetteAttempt;
+      const recordedBlob = recordedBlobRef.current;
+      if (recordedBlob && recordedBlob.size > 0 && recordedBlob.size <= 10 * 1024 * 1024) {
+        const token = getStoredToken();
+        const form = new FormData();
+        const ext = recordedBlob.type.includes("mp4") ? "m4a" : "webm";
+        form.append("audio", recordedBlob, `lecturette.${ext}`);
+        form.append(
+          "speech_text",
+          editingTranscript ? draftTranscript : att.speech_text,
+        );
+        const res = await fetch(
+          `${API_BASE}/api/v1/lecturette/attempts/${att.id}/analyze-with-audio`,
+          {
+            method: "POST",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            body: form,
+          },
+        );
+        const body = (await res.json().catch(() => ({}))) as LecturetteAttempt & { detail?: string };
+        if (!res.ok) {
+          throw new ApiError(body.detail || "Could not analyze voice recording.", res.status);
+        }
+        updated = body;
+        setEditingTranscript(false);
+      } else {
+        if (editingTranscript && draftTranscript.trim() !== att.speech_text) {
+          await apiFetch<LecturetteAttempt>(`/api/v1/lecturette/attempts/${att.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ speech_text: draftTranscript }),
+          });
+          setEditingTranscript(false);
+        }
+        updated = await apiFetch<LecturetteAttempt>(
+          `/api/v1/lecturette/attempts/${att.id}/analyze`,
+          { method: "POST" },
+        );
+      }
       setActiveAttempt(updated);
       setAttempts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
     } catch (err) {
@@ -1190,11 +1311,61 @@ export default function LecturettePage() {
               </div>
             </div>
 
+            {recordedAudioUrl && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-ink">Voice recording</p>
+                <audio controls src={recordedAudioUrl} className="w-full" />
+              </div>
+            )}
+
             <div className="space-y-2">
-              <p className="text-sm font-medium text-ink">Your transcript</p>
-              <p className="whitespace-pre-wrap rounded-2xl bg-white/70 p-5 text-[15px] leading-relaxed text-ink">
-                {activeAttempt.speech_text || "(No transcript recorded.)"}
-              </p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium text-ink">Your transcript</p>
+                {!editingTranscript && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftTranscript(activeAttempt.speech_text || "");
+                      setEditingTranscript(true);
+                    }}
+                    className="btn-secondary min-h-8 px-3.5 py-1 text-xs"
+                  >
+                    Edit transcript
+                  </button>
+                )}
+              </div>
+              {editingTranscript ? (
+                <div className="space-y-3">
+                  <textarea
+                    rows={7}
+                    value={draftTranscript}
+                    onChange={(e) => setDraftTranscript(e.target.value)}
+                    placeholder="Edit or paste your transcript here before analyzing..."
+                    className="field text-[15px] leading-relaxed"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={savingEdit}
+                      onClick={() => void handleSaveTranscriptEdit(activeAttempt)}
+                      className="btn-primary min-h-9 px-4 py-1.5 text-sm disabled:opacity-50"
+                    >
+                      {savingEdit ? "Saving..." : "Save changes"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingTranscript(false)}
+                      className="btn-secondary min-h-9 px-4 py-1.5 text-sm"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="whitespace-pre-wrap rounded-2xl bg-white/70 p-5 text-[15px] leading-relaxed text-ink">
+                  {activeAttempt.speech_text || "(No transcript recorded.)"}
+                </p>
+              )}
             </div>
 
             {/* Pro-Only Speech & AI Analysis */}
@@ -1213,10 +1384,14 @@ export default function LecturettePage() {
                       className="btn-primary min-h-9 px-4 py-1.5 text-sm disabled:opacity-50"
                     >
                       {analyzing
-                        ? "Analyzing..."
+                        ? recordedAudioUrl
+                          ? "Transcribing & analyzing..."
+                          : "Analyzing..."
                         : activeAttempt.ai_analysis
                           ? "Analyze again"
-                          : "Analyze talk"}
+                          : recordedAudioUrl
+                            ? "Analyze voice & talk"
+                            : "Analyze talk"}
                     </button>
                   </div>
 

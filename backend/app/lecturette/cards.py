@@ -232,7 +232,6 @@ LECTURETTE_CARDS: list[dict[str, Any]] = [
             {"level": "Easy", "title": _EASY_TOPICS[i]},
             {"level": "Social / Economic", "title": _SOCIAL_TOPICS[i]},
             {"level": "Defence / Current Affairs", "title": _DEFENCE_TOPICS[i]},
-            {"level": "Abstract", "title": _ABSTRACT_TOPICS[i]},
         ],
     }
     for i in range(50)
@@ -240,7 +239,7 @@ LECTURETTE_CARDS: list[dict[str, Any]] = [
 
 
 def build_custom_card() -> dict[str, Any]:
-    """Generate a fresh random 4-topic card matching the real SSB difficulty spread."""
+    """Generate a fresh random 3-topic card matching the SSB difficulty spread (no abstract)."""
     return {
         "id": f"custom-{random.randint(1000, 9999)}",
         "number": 0,
@@ -249,6 +248,5 @@ def build_custom_card() -> dict[str, Any]:
             {"level": "Easy", "title": random.choice(_EASY_TOPICS)},
             {"level": "Social / Economic", "title": random.choice(_SOCIAL_TOPICS)},
             {"level": "Defence / Current Affairs", "title": random.choice(_DEFENCE_TOPICS)},
-            {"level": "Abstract", "title": random.choice(_ABSTRACT_TOPICS)},
         ],
     }

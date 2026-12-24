@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import datetime
 import json
+import os
 import re
 from typing import Any
+import urllib.error
+import urllib.request
 
 from app.ai.providers.base import LLMProviderError
 from app.ai.providers.registry import get_llm_provider, get_practice_provider
+from app.core.config import get_settings
 from app.evaluation_engine.cross_test import OFFICIAL_15_OLQS, normalize_olq
 from app.evaluation_engine.pdf_report import (
     ACCENT,
@@ -121,6 +126,159 @@ def analyze_lecturette_talk(
         "model_provider": response.model_provider,
         "model_identifier": response.model_identifier,
     }
+
+
+def _normalize_analysis_payload(parsed: dict[str, Any]) -> dict[str, Any]:
+    olqs: list[str] = []
+    for item in parsed.get("olqs") or []:
+        canon = normalize_olq(str(item))
+        if canon and canon not in olqs:
+            olqs.append(canon)
+
+    struct_raw = parsed.get("structure") if isinstance(parsed.get("structure"), dict) else {}
+    deliv_raw = parsed.get("delivery") if isinstance(parsed.get("delivery"), dict) else {}
+    improvements = [
+        str(x).strip()
+        for x in (parsed.get("improvements") if isinstance(parsed.get("improvements"), list) else [])
+        if str(x).strip()
+    ][:5]
+    habits = [
+        str(x).strip()
+        for x in (parsed.get("habits") if isinstance(parsed.get("habits"), list) else [])
+        if str(x).strip()
+    ][:4]
+
+    return {
+        "olqs": olqs,
+        "structure": {
+            "intro": str(struct_raw.get("intro") or "").strip(),
+            "body": str(struct_raw.get("body") or "").strip(),
+            "conclusion": str(struct_raw.get("conclusion") or "").strip(),
+        },
+        "delivery": {
+            "pacing": str(deliv_raw.get("pacing") or "").strip(),
+            "modulation": str(deliv_raw.get("modulation") or "").strip(),
+            "fillers": str(deliv_raw.get("fillers") or "").strip(),
+        },
+        "strengths": str(parsed.get("strengths") or "").strip(),
+        "improvements": improvements,
+        "habits": habits,
+        "better_opening": str(parsed.get("better_opening") or "").strip(),
+    }
+
+
+def analyze_lecturette_with_audio(
+    *,
+    topic_title: str,
+    topic_level: str,
+    speech_text: str,
+    duration_seconds: int,
+    audio_bytes: bytes,
+    audio_mime: str,
+    speech_metrics: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], str]:
+    """Use Gemini multimodal audio + transcript to produce an accurate transcript and GTO analysis."""
+    settings = get_settings()
+    api_key = (
+        os.getenv("GEMINI_API_KEY", "").strip()
+        or (settings.ai.api_key if settings.ai.provider == "gemini" else "")
+        or ""
+    ).strip()
+    if not api_key:
+        return (
+            analyze_lecturette_talk(
+                topic_title=topic_title,
+                topic_level=topic_level,
+                speech_text=speech_text,
+                duration_seconds=duration_seconds,
+                speech_metrics=speech_metrics,
+            ),
+            speech_text.strip(),
+        )
+
+    model = (os.getenv("GEMINI_MODEL", "").strip() or "gemini-2.5-flash")
+    mins, secs = divmod(max(0, duration_seconds), 60)
+    metrics_block = (
+        json.dumps(speech_metrics, indent=2)
+        if speech_metrics
+        else "No live mic meter metrics captured."
+    )
+    prompt = (
+        f"Topic: {topic_title} ({topic_level})\n"
+        f"Duration spoken: {mins}m {secs:02d}s (target: 3m 00s, warning bell at 2m 30s)\n"
+        f"Live microphone metrics:\n{metrics_block}\n\n"
+        f"Candidate draft/edited transcript (may have recognition errors):\n{speech_text.strip()}\n\n"
+        "Listen carefully to the attached audio recording AND compare it with the draft transcript.\n"
+        "First produce an accurate verbatim transcript in JSON key \"accurate_transcript\".\n"
+        "Then evaluate BOTH content structure AND real voice delivery (actual tone, pauses, confidence, "
+        "clarity, filler words like um/uh/like, pronunciation, and vocal energy/modulation).\n"
+        "Return ONLY valid JSON with all keys from the system prompt plus \"accurate_transcript\"."
+    )
+    payload = {
+        "systemInstruction": {"parts": [{"text": _SYSTEM_PROMPT}]},
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {"text": prompt},
+                    {
+                        "inlineData": {
+                            "mimeType": audio_mime or "audio/webm",
+                            "data": base64.b64encode(audio_bytes).decode("ascii"),
+                        }
+                    },
+                ],
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.2,
+            "responseMimeType": "application/json",
+        },
+    }
+    url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model}:generateContent?key={api_key}"
+    )
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            body = json.loads(resp.read().decode("utf-8") or "{}")
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as exc:
+        # Clean fallback to text-only analysis if Gemini audio endpoint fails transiently.
+        if len(speech_text.strip().split()) >= 10:
+            return (
+                analyze_lecturette_talk(
+                    topic_title=topic_title,
+                    topic_level=topic_level,
+                    speech_text=speech_text,
+                    duration_seconds=duration_seconds,
+                    speech_metrics=speech_metrics,
+                ),
+                speech_text.strip(),
+            )
+        raise LLMProviderError(f"Audio analysis request failed: {exc}") from exc
+
+    text_out = ""
+    for cand in body.get("candidates") or []:
+        for part in (cand.get("content") or {}).get("parts") or []:
+            if isinstance(part, dict) and part.get("text"):
+                text_out += part["text"]
+    cleaned_json = re.sub(r",\s*([\]}])", r"\1", text_out.strip())
+    try:
+        parsed = json.loads(cleaned_json)
+    except json.JSONDecodeError as exc:
+        raise LLMProviderError(f"AI returned invalid JSON for audio analysis: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise LLMProviderError("AI returned an unexpected non-object response.")
+
+    accurate = str(parsed.get("accurate_transcript") or "").strip()
+    final_transcript = accurate if len(accurate.split()) >= 5 else speech_text.strip()
+    return _normalize_analysis_payload(parsed), final_transcript
 
 
 def build_lecturette_pdf(

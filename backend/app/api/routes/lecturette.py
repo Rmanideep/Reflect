@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -19,7 +19,11 @@ from app.database.connection import get_db
 from app.database.models.identity import CandidateProfile, User
 from app.database.models.lecturette import LecturetteAttempt
 from app.lecturette.cards import LECTURETTE_CARDS, build_custom_card
-from app.lecturette.service import analyze_lecturette_talk, build_lecturette_pdf
+from app.lecturette.service import (
+    analyze_lecturette_talk,
+    analyze_lecturette_with_audio,
+    build_lecturette_pdf,
+)
 
 router = APIRouter(prefix="/api/v1/lecturette", tags=["Lecturette"])
 
@@ -111,6 +115,92 @@ def create_lecturette_attempt(
     db.commit()
     db.refresh(row)
     return _serialize_attempt(row, pro_active)
+
+
+class UpdateAttemptRequest(BaseModel):
+    speech_text: str = Field(..., max_length=8000)
+
+
+@router.patch("/attempts/{attempt_id}")
+def update_lecturette_attempt(
+    attempt_id: uuid.UUID,
+    payload: UpdateAttemptRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Update a saved Lecturette transcript before analyzing."""
+    row = db.get(LecturetteAttempt, attempt_id)
+    if row is None or row.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Lecturette attempt not found.",
+        )
+    row.speech_text = payload.speech_text.strip()
+    db.commit()
+    db.refresh(row)
+    return _serialize_attempt(row, is_pro_active(db, current_user.id))
+
+
+@router.post("/attempts/{attempt_id}/analyze-with-audio")
+async def analyze_attempt_with_audio(
+    attempt_id: uuid.UUID,
+    audio: UploadFile = File(...),
+    speech_text: str = Form(default=""),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Run multimodal audio + transcript GTO analysis on a saved talk (Pro users only)."""
+    if not is_pro_active(db, current_user.id):
+        settings = get_settings()
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=(
+                f"Lecturette audio & AI analysis are part of Pro "
+                f"(₹{settings.pro_price_inr} for {settings.pro_pass_days} days). "
+                "Practice cards and PDF export remain free."
+            ),
+        )
+
+    row = db.get(LecturetteAttempt, attempt_id)
+    if row is None or row.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Lecturette attempt not found.",
+        )
+
+    audio_bytes = await audio.read(10 * 1024 * 1024 + 1)
+    if len(audio_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Audio recording exceeds the 10 MB limit.",
+        )
+    if not audio_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded audio recording is empty.",
+        )
+
+    draft_text = speech_text.strip() or row.speech_text
+    try:
+        analysis, accurate_transcript = analyze_lecturette_with_audio(
+            topic_title=row.topic_title,
+            topic_level=row.topic_level,
+            speech_text=draft_text,
+            duration_seconds=row.duration_seconds,
+            audio_bytes=audio_bytes,
+            audio_mime=(audio.content_type or "audio/webm").split(";")[0].strip(),
+            speech_metrics=row.speech_metrics,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+    row.speech_text = accurate_transcript[:8000]
+    row.ai_analysis = analysis
+    db.commit()
+    db.refresh(row)
+    return _serialize_attempt(row, True)
 
 
 @router.post("/attempts/{attempt_id}/analyze")
