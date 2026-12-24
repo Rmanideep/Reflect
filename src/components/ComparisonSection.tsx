@@ -16,7 +16,7 @@ const columns: ComparisonColumn[] = [
     summary:
       "Treat TAT, WAT, SRT, and SDT as isolated quizzes with memorised sample answers.",
     points: [
-      "Evaluates one test separately—misses patterns across your battery",
+      "Evaluates one test separately and misses patterns across your battery",
       "Generic model stories that encourage faking rather than clarity",
       "Surface-level tips without linking back to your own sentences",
     ],

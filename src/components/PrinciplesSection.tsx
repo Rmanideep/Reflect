@@ -17,7 +17,7 @@ const principles: Principle[] = [
   {
     title: "Reflection, not coaching to fake",
     description:
-      "No memorised answers or overpriced coaching scripts—built for clarity, self-awareness, and honest self-review.",
+      "No memorised answers or overpriced coaching scripts. Built for clarity, self-awareness, and honest self-review.",
   },
   {
     title: "No false precision",

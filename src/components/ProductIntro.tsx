@@ -20,7 +20,7 @@ const CHAPTERS: Chapter[] = [
     tab: "Psych Tests",
     title: "All four tests read together, the way an assessor actually reads them.",
     summary:
-      "You practise TAT, WAT, SRT, and SDT under real SSB timing — with bell cues, page-turn pauses, typing, or photos of your handwritten sheets.",
+      "You practise TAT, WAT, SRT, and SDT under real SSB timing, with gender-specific TAT picture sets, bell cues, page-turn pauses, typing, or photos of your handwritten sheets.",
     happens:
       "Fill in your PIQ once, complete each timed test at your own pace, and upload or type your answers when you are ready for review.",
     outcome:
@@ -35,25 +35,25 @@ const CHAPTERS: Chapter[] = [
     happens:
       "Reflect listens to your full three-minute talk, marks your pauses, pace, and filler words, and checks how cleanly you move from introduction to conclusion.",
     outcome:
-      "Detailed feedback on structure, topic depth, clarity, grammar, and daily speaking habits — plus a sharper sample opening and transcript you can export as PDF.",
+      "Detailed feedback on structure, topic depth, clarity, grammar, and daily speaking habits, plus a sharper sample opening and transcript you can export as PDF.",
   },
   {
     id: "interview",
     tab: "Interview",
     title: "Practise every question the Interviewing Officer actually asks.",
     summary:
-      "Work through 18 guided lessons across personal life, academics, current affairs, and defence awareness — plus questions built directly from your PIQ form.",
+      "Work through 18 guided lessons across personal life, academics, current affairs, and defence awareness, plus questions built directly from your PIQ form.",
     happens:
       "Answer by speaking, typing, or uploading notes, photos, or PDFs. Review your saved answers anytime and download your complete lesson as a clean PDF.",
     outcome:
-      "Honest feedback on what worked, what sounded vague, and a sharper way to frame your story using only your real experiences — never fake templates.",
+      "Honest feedback on what worked, what sounded vague, and a sharper way to frame your story using only your real experiences, never fake templates.",
   },
   {
     id: "plan",
     tab: "Free vs Pro",
     title: "Practise everything free. One month of Pro is enough to prepare.",
     summary:
-      "Free accounts can open every test, all 50+ GTO cards, every interview lesson, and download PDFs — only the detailed analysis is part of Pro.",
+      "Free accounts can open every test, all 50+ GTO cards, every interview lesson, and download PDFs. Only the detailed analysis is part of Pro.",
     happens:
       "Claim your first full psychology evaluation completely free. Upgrade to the ₹299 one-time 30-day pass only when you want feedback on daily practice.",
     outcome:

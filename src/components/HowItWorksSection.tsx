@@ -5,13 +5,13 @@ const steps = [
     step: "01",
     title: "Complete the battery",
     detail:
-      "Take a fullscreen Evaluation with authentic SSB bell cues and 15-second page-turn intervals—then upload your handwritten PDF booklet for live OCR extraction, or type directly.",
+      "Take a fullscreen Evaluation with authentic SSB bell cues and 15-second page-turn intervals, then upload your handwritten PDF booklet for live extraction or type directly.",
   },
   {
     step: "02",
     title: "Cross-test & PIQ synthesis",
     detail:
-      "Instead of judging one test in isolation, Reflect cross-checks TAT, WAT, SRT, SDT, and your PIQ profile—separating observed evidence from interpretation.",
+      "Instead of judging one test in isolation, Reflect cross-checks TAT, WAT, SRT, SDT, and your PIQ profile, separating observed evidence from interpretation.",
   },
   {
     step: "03",

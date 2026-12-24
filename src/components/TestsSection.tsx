@@ -18,9 +18,9 @@ const psychologyTests: PsychologyTest[] = [
     code: "TAT",
     name: "Thematic Apperception Test",
     description:
-      "Write structured stories from visual cues and examine recurring themes and outcomes.",
+      "Write structured stories from gender-specific visual cues and examine recurring themes and outcomes.",
     focus:
-      "Looks at how you frame the situation, initiate practical action, and resolve obstacles without unrealistic shortcuts.",
+      "Includes separate male and female picture sets matched to your profile. Looks at how you frame the situation, initiate practical action, and resolve obstacles without unrealistic shortcuts.",
     signalExample: "“Broke the overdue task into three parts and assigned owners.”",
     connectsWith: [
       { code: "SRT", reason: "practical execution" },
@@ -79,7 +79,7 @@ export function TestsSection() {
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="type-section text-ink">
-              Four tests, analysed together—never in isolation.
+              Four tests, analysed together. Never in isolation.
             </h2>
             <p className="type-lede">
               Each test captures a different angle of how you think. Reflect connects
@@ -128,13 +128,7 @@ export function TestsSection() {
               className="animate-fade-up flex flex-col justify-between bg-white/25 p-8 lg:col-span-5"
             >
               <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold tracking-[0.14em] text-accent uppercase">
-                    {activeTest.code} Focus
-                  </span>
-                </div>
-
-                <h3 className="mt-4 font-serif text-2xl font-normal tracking-tight text-ink">
+                <h3 className="font-serif text-2xl font-normal tracking-tight text-ink">
                   {activeTest.name}
                 </h3>
 
@@ -142,7 +136,7 @@ export function TestsSection() {
                   {activeTest.focus}
                 </p>
 
-                <div className="mt-5 rounded-2xl border-l-2 border-accent/40 bg-white/55 px-4 py-3">
+                <div className="mt-5 rounded-xl border border-hairline bg-white/60 px-4 py-3">
                   <p className="text-xs leading-relaxed text-ink">
                     {activeTest.signalExample}
                   </p>
