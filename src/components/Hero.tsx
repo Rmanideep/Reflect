@@ -129,14 +129,12 @@ export function Hero({
               You are what you think you are.
             </h1>
 
-            <p className="type-lede max-w-xl">
-              One test never tells you the full story. Reflect reads your TAT,
-              WAT, SRT, and SDT together, and pairs them with voice-based
-              Lecturette and Personal Interview practice. Your first evaluation
-              is free.
+            <p className="type-lede max-w-lg">
+              Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
+              alongside voice-based Lecturette and Interview practice.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5 sm:mt-10">
+            <div className="mt-8 flex flex-wrap items-center gap-4 sm:mt-10">
               {onOpenAuth ? (
                 <button
                   type="button"
@@ -161,11 +159,15 @@ export function Hero({
 
               <a
                 href="#why-reflect"
-                className="text-sm font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+                className="text-sm font-medium text-ink underline decoration-accent/35 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
               >
                 See how the tests connect
               </a>
             </div>
+
+            <p className="mt-4 text-xs text-muted">
+              First full evaluation free · Practise all tests, GTO &amp; Interview free
+            </p>
           </div>
 
           <div className="animate-fade-up relative lg:col-span-6">
