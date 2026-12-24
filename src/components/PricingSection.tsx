@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Check, Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Reveal } from "@/components/Reveal";
 import { DEFAULT_PRICES, EVALUATION_FEATURES, FREE_EXCLUDED, FREE_INCLUDED, PRO_GROUPS } from "@/lib/plans";
@@ -192,24 +192,16 @@ export function PricingSection({
                   <button
                     type="button"
                     onClick={() => onOpenAuth("signup")}
-                    className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90"
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-white px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90"
                   >
                     Claim your free evaluation
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                      strokeWidth={1.75}
-                    />
                   </button>
                 ) : (
                   <Link
                     href="/signup"
-                    className="group inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90"
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-white px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90"
                   >
                     Claim your free evaluation
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                      strokeWidth={1.75}
-                    />
                   </Link>
                 )}
               </div>

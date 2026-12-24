@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Map, Mic, Users } from "lucide-react";
+import { Map, Mic, Users } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 
 const GTO_MODULES = [
@@ -84,7 +84,6 @@ export default function GtoHubPage() {
                   {active ? (
                     <Link href={href} className="btn-primary w-full">
                       Start Lecturette
-                      <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                     </Link>
                   ) : (
                     <span className="btn-secondary w-full cursor-default opacity-70">

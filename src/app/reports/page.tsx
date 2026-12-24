@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch, downloadPdf, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -134,7 +134,6 @@ export default function ReportsPage() {
                   className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                 >
                   Start Evaluation
-                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  ArrowRight,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -1061,7 +1060,6 @@ export default function InterviewLessonPage() {
                   className="btn-primary"
                 >
                   Next lesson
-                  <ArrowRight className="h-4 w-4" />
                 </button>
               ) : (
                 <Link href="/interview" className="btn-primary">
@@ -1104,7 +1102,6 @@ export default function InterviewLessonPage() {
                   : stepIndex < totalQuestions
                     ? "Save & next"
                     : "Finish lesson"}
-              <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </footer>

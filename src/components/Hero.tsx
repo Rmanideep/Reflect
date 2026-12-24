@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
 
 type FocusQuality = "green" | "yellow" | "red";
@@ -132,8 +131,8 @@ export function Hero({
             <p className="type-lede max-w-xl">
               Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
               so feedback reflects your real pattern rather than one lucky story.
-              Practise all tests, GTO Lecturette, and Personal Interview in one
-              focused workspace.
+              Practise all tests, GTO, and Personal Interview in one focused
+              workspace.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3 sm:mt-10">
@@ -141,24 +140,16 @@ export function Hero({
                 <button
                   type="button"
                   onClick={() => onOpenAuth("signup")}
-                  className="btn-primary group min-h-12 px-6 text-sm"
+                  className="btn-primary min-h-12 px-6 text-sm"
                 >
                   Start free evaluation
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                    strokeWidth={1.75}
-                  />
                 </button>
               ) : (
                 <Link
                   href="/signup"
-                  className="btn-primary group min-h-12 px-6 text-sm"
+                  className="btn-primary min-h-12 px-6 text-sm"
                 >
                   Start free evaluation
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                    strokeWidth={1.75}
-                  />
                 </Link>
               )}
 

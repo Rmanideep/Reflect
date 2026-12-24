@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock, Printer, Upload, Volume2, X } from "lucide-react";
+import { ArrowLeft, Clock, Printer, Upload, Volume2, X } from "lucide-react";
 import { DashboardNav } from "@/components/DashboardNav";
 import { EditableAnswerBooklet } from "@/components/EditableAnswerBooklet";
 import { PracticeReview } from "@/components/PracticeReview";
@@ -1392,7 +1392,6 @@ export default function TestRunnerPage() {
                 className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
               >
                 View Reports
-                <ArrowRight className="h-4 w-4" />
               </Link>
               {uploadedBookletUrl && (
                 <a
@@ -1544,7 +1543,6 @@ export default function TestRunnerPage() {
               className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
             >
               {evaluatingBattery ? "Submitting..." : "Submit Responses"}
-              <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </main>
@@ -1623,7 +1621,6 @@ export default function TestRunnerPage() {
                 className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
               >
                 Skip Break &amp; Start {activeBreak.nextCode}
-                <ArrowRight className="h-4 w-4" />
               </button>
               <span className="text-xs text-muted">
                 Starts automatically when the timer reaches 00:00
@@ -1756,7 +1753,6 @@ export default function TestRunnerPage() {
                     className="inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-white hover:text-[#0A0A0A]"
                   >
                     Write Story
-                    <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
               )}
@@ -1797,7 +1793,6 @@ export default function TestRunnerPage() {
                           ? "Finish Practice"
                           : "Finish TAT"
                         : "Next Picture"}
-                      <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 )}
@@ -1841,7 +1836,6 @@ export default function TestRunnerPage() {
                       : isLastItem
                         ? "Finish & Evaluate"
                         : "Next Picture"}
-                    <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               </form>
@@ -1886,7 +1880,6 @@ export default function TestRunnerPage() {
                           ? "Finish Practice"
                           : "Finish WAT"
                         : "Next Word"}
-                      <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 )}
@@ -1934,7 +1927,6 @@ export default function TestRunnerPage() {
                         : isLastItem
                           ? "Finish & Evaluate"
                           : "Next Word"}
-                      <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 )}
@@ -2044,7 +2036,6 @@ export default function TestRunnerPage() {
                 className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-hover"
               >
                 Next Page
-                <ArrowRight className="h-4 w-4" />
               </button>
             ) : (
               <button
@@ -2058,7 +2049,6 @@ export default function TestRunnerPage() {
                   : isPracticeDisplayOnly
                     ? "Finish Practice"
                     : "Complete & Evaluate"}
-                <ArrowRight className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -2186,7 +2176,6 @@ export default function TestRunnerPage() {
                       className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                     >
                       Unlock Evaluation · ₹{evalLock.price}
-                      <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>
                 ) : (
@@ -2197,7 +2186,6 @@ export default function TestRunnerPage() {
                     className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                   >
                     {starting ? "Preparing session..." : `Start ${testCode}`}
-                    <ArrowRight className="h-4 w-4" />
                   </button>
                 )}
               </div>

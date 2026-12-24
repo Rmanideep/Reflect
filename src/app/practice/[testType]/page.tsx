@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { ColorSplit, OlqBars, SetTrend } from "@/components/PracticeCharts";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
@@ -91,7 +91,6 @@ export default function PracticeTestDashboardPage() {
                   className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#1f3522] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#162718]"
                 >
                   Choose a set
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </Link>
               </div>
             ) : (

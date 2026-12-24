@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Reveal } from "@/components/Reveal";
 
@@ -190,24 +190,16 @@ export function ProductIntro({
                     <button
                       type="button"
                       onClick={() => onOpenAuth("signup")}
-                      className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-[#f4f6f2] px-6 py-2.5 text-sm font-medium text-[#162718] transition-colors hover:bg-[#d7e3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d7e3d0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#162718]"
+                      className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#f4f6f2] px-6 py-2.5 text-sm font-medium text-[#162718] transition-colors hover:bg-[#d7e3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d7e3d0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#162718]"
                     >
                       Start practising free
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                        strokeWidth={1.75}
-                      />
                     </button>
                   ) : (
                     <a
                       href="/signup"
-                      className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-[#f4f6f2] px-6 py-2.5 text-sm font-medium text-[#162718] transition-colors hover:bg-[#d7e3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d7e3d0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#162718]"
+                      className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#f4f6f2] px-6 py-2.5 text-sm font-medium text-[#162718] transition-colors hover:bg-[#d7e3d0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d7e3d0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#162718]"
                     >
                       Start practising free
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                        strokeWidth={1.75}
-                      />
                     </a>
                   )}
                 </div>

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   Check,
   Flame,
   Lock,
@@ -473,7 +472,6 @@ export default function InterviewCoursePage() {
                     {course.stats.completed_lessons === 0
                       ? "Start Lesson 1"
                       : "Continue"}
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-mist px-4 py-2 text-sm font-medium text-accent">
@@ -535,12 +533,10 @@ export default function InterviewCoursePage() {
                       : course.piq_lesson.generated
                         ? "Open lesson"
                         : "Generate questions"}
-                    <ArrowRight className="h-4 w-4" />
                   </button>
                 ) : (
                   <Link href="/profile" className="btn-secondary">
                     Add PIQ in Profile
-                    <ArrowRight className="h-4 w-4" />
                   </Link>
                 )}
               </div>

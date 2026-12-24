@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Reveal } from "@/components/Reveal";
 
@@ -25,24 +24,16 @@ export function CallToAction({
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
-                className="btn-primary group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="btn-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Get your psych eval today
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                  strokeWidth={1.75}
-                />
               </button>
             ) : (
               <Link
                 href="/signup"
-                className="btn-primary group"
+                className="btn-primary"
               >
                 Get your psych eval today
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                  strokeWidth={1.75}
-                />
               </Link>
             )}
           </div>

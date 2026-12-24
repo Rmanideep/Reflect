@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
+import { CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -317,7 +317,6 @@ export default function EvaluationPage() {
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-accent transition-colors hover:text-accent-hover hover:underline hover:underline-offset-4"
                 >
                   Sample Psychology Booklet
-                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 {!piqReady && (
                   <Link
@@ -325,7 +324,6 @@ export default function EvaluationPage() {
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors hover:text-accent hover:underline hover:underline-offset-4"
                   >
                     Upload PIQ (Optional)
-                    <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 )}
               </div>
@@ -346,7 +344,6 @@ export default function EvaluationPage() {
                     className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                   >
                     Sign in to continue
-                    <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               ) : activeEvalRoute ? (
@@ -361,7 +358,6 @@ export default function EvaluationPage() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                   >
                     Resume Evaluation
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
                 </div>
               ) : entitlement && entitlement.pro_block_reason ? (
@@ -401,7 +397,6 @@ export default function EvaluationPage() {
                     {payLoading
                       ? "Opening Razorpay..."
                       : `Unlock Evaluation · ₹${entitlement.price_inr}`}
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </button>
                 </div>
               ) : (
@@ -434,7 +429,6 @@ export default function EvaluationPage() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                   >
                     Begin Evaluation
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                   </button>
                   {entitlement && !entitlement.pro_unlimited && (
                     <button

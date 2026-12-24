@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Lock, Sparkles } from "lucide-react";
+import { Check, Lock, Sparkles } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -267,7 +267,6 @@ export default function PricingPage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30 hover:bg-subtle"
               >
                 Open Practice
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </Link>
             </div>
           </div>
@@ -414,7 +413,6 @@ export default function PricingPage() {
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white/90 transition-colors hover:bg-white/10"
               >
                 Go to Evaluation
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
             </div>
           </div>

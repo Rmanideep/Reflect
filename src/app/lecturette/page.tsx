@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ArrowRight,
   ChevronDown,
   Clock,
   Download,
@@ -1178,7 +1177,6 @@ export default function LecturettePage() {
             <div className="flex justify-end">
               <button type="button" onClick={handleStartSpeak} className="btn-primary">
                 Start 3-min talk
-                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </section>
@@ -1284,7 +1282,6 @@ export default function LecturettePage() {
                 className="btn-primary disabled:opacity-60"
               >
                 {saving ? "Saving..." : "Finish & save talk"}
-                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </section>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Shuffle, Sparkles, Timer } from "lucide-react";
+import { BarChart3, Shuffle, Sparkles, Timer } from "lucide-react";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
@@ -163,7 +163,6 @@ function SetCard({
         className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1f3522] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#162718]"
       >
         {set.attempts === 0 ? "Start set" : "Practise again"}
-        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
       </Link>
     </li>
   );
@@ -342,7 +341,6 @@ export default function PracticePage() {
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-xs font-medium text-white transition-all duration-150 hover:bg-[#162718] active:scale-[0.985]"
               >
                 {primary.label}
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
             )}
             {setsData?.pro_active && (
