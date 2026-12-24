@@ -637,18 +637,6 @@ export default function InterviewLessonPage() {
               />
             </div>
           </div>
-
-          <button
-            type="button"
-            disabled={exportingPdf}
-            onClick={() => void handleExportPdf()}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            <span className="hidden sm:inline">
-              {exportingPdf ? "Exporting..." : "Export PDF"}
-            </span>
-          </button>
         </div>
       </header>
 
