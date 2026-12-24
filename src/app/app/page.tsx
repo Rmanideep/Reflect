@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Footer } from "@/components/Footer";
-import { Logo } from "@/components/Logo";
 import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
@@ -51,16 +50,33 @@ export default function MobileAppPage() {
                 {/* Dynamic island / speaker */}
                 <div className="mx-auto h-5 w-24 rounded-full bg-[#1c1c1e]" />
 
-                {/* Clean white screen: logo, name, one small phrase */}
+                {/* Clean white screen: green icon tile, name, small phrase */}
                 <div className="flex min-h-[500px] flex-col items-center justify-center px-8 text-center sm:min-h-[540px]">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-[1.5rem] border border-hairline bg-[#f7f8f6] shadow-sm">
-                    <Logo className="h-11 w-11" />
+                  <div className="flex h-20 w-20 items-center justify-center rounded-[1.5rem] bg-[#162718] shadow-[0_12px_28px_rgb(22_39_24_/_0.22)]">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                      className="h-11 w-11"
+                    >
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        stroke="#f4f6f2"
+                        strokeWidth="1.5"
+                      />
+                      <path
+                        d="M12 3a9 9 0 0 1 0 18Z"
+                        fill="#f4f6f2"
+                      />
+                    </svg>
                   </div>
                   <p className="wordmark mt-6 text-[1.8rem] text-ink">
                     ReflectSSB
                   </p>
-                  <p className="mt-2 text-sm text-muted">
-                    Coming soon to Android &amp; iOS
+                  <p className="mt-2 max-w-[16rem] text-xs leading-relaxed text-muted">
+                    You are what you think you are.
                   </p>
                 </div>
 
