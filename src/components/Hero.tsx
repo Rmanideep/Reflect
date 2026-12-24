@@ -129,27 +129,32 @@ export function Hero({
               You are what you think you are.
             </h1>
 
-            <p className="type-lede max-w-lg">
+            <p className="type-lede max-w-xl">
               Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
-              alongside voice-based Lecturette and Interview practice.
+              so feedback reflects your real pattern rather than one lucky story.
+              Practise all tests, GTO Lecturette, and Personal Interview in one
+              focused workspace.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4 sm:mt-10">
+            <div className="mt-8 flex flex-wrap items-center gap-3 sm:mt-10">
               {onOpenAuth ? (
                 <button
                   type="button"
                   onClick={() => onOpenAuth("signup")}
-                  className="btn-primary group"
+                  className="btn-primary group min-h-12 px-6 text-sm"
                 >
-                  Start your free evaluation
+                  Start free evaluation
                   <ArrowRight
                     className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                     strokeWidth={1.75}
                   />
                 </button>
               ) : (
-                <Link href="/signup" className="btn-primary group">
-                  Start your free evaluation
+                <Link
+                  href="/signup"
+                  className="btn-primary group min-h-12 px-6 text-sm"
+                >
+                  Start free evaluation
                   <ArrowRight
                     className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                     strokeWidth={1.75}
@@ -158,31 +163,22 @@ export function Hero({
               )}
 
               <a
-                href="#why-reflect"
-                className="text-sm font-medium text-ink underline decoration-accent/35 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+                href="#product-tour"
+                className="btn-secondary min-h-12 px-6 text-sm"
               >
-                See how the tests connect
+                See how it works
               </a>
             </div>
-
-            <p className="mt-4 text-xs text-muted">
-              First full evaluation free · Practise all tests, GTO &amp; Interview free
-            </p>
           </div>
 
           <div className="animate-fade-up relative lg:col-span-6">
             <div className="overflow-hidden rounded-2xl border border-hairline bg-white/90 shadow-[0_18px_50px_rgb(31_53_34_/_0.09)] backdrop-blur-md">
               {/* Deep olive report header matching Reflect's brand surface */}
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#162718] px-6 py-4 text-[#f4f6f2]">
-                <div>
-                  <p className="text-sm font-medium text-[#f4f6f2]">Sample TAT Review</p>
-                  <p className="text-xs text-[#d7e3d0]/80">
-                    Slide 04 · Two teammates facing a missed deadline
-                  </p>
-                </div>
-                <span className="text-xs font-medium text-[#d7e3d0]">
-                  Tap a highlight
-                </span>
+              <div className="bg-[#162718] px-6 py-4 text-[#f4f6f2]">
+                <p className="text-sm font-medium text-[#f4f6f2]">Sample TAT Review</p>
+                <p className="text-xs text-[#d7e3d0]/80">
+                  Slide 04 · Two teammates facing a missed deadline
+                </p>
               </div>
 
               {/* Clean story reading surface */}
