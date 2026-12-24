@@ -603,55 +603,65 @@ export default function DashboardPage() {
               onClick={() => openSsbDrawer()}
               className="group flex flex-col justify-between rounded-xl bg-accent p-6 text-left text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <div className="flex w-full items-center gap-3">
-                <span className="shrink-0 text-[11px] font-semibold tracking-[0.12em] text-white/70 uppercase">
+              <div className="flex w-full items-center justify-between gap-3">
+                <span className="text-xs font-medium tracking-[0.06em] text-[#d7e3d0]/85 uppercase">
                   SSB Countdown
                 </span>
-                <span className="h-px flex-1 bg-white/15" />
-                <Calendar className="h-3.5 w-3.5 text-white/70 transition-transform duration-150 group-hover:scale-110" strokeWidth={1.75} />
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-[#d7e3d0] transition-colors group-hover:bg-white/15">
+                  <Calendar className="h-4 w-4" strokeWidth={1.75} />
+                </span>
               </div>
 
-              <div className="my-auto flex items-baseline gap-3 py-5">
-                {daysToSsb !== null ? (
-                  <>
-                    <span className="font-mono text-5xl font-bold tracking-tight text-white">
+              {daysToSsb !== null ? (
+                <>
+                  <div className="my-auto flex items-baseline gap-3 py-5">
+                    <span className="font-serif text-5xl font-normal leading-none tracking-[-0.03em] text-[#f4f6f2] tabular-nums sm:text-[3.5rem]">
                       {daysToSsb >= 0 ? daysToSsb : 0}
                     </span>
-                    <span className="whitespace-pre-line text-[11px] font-semibold leading-tight tracking-[0.08em] text-white/80 uppercase">
+                    <span className="text-sm font-medium text-[#d7e3d0]/85">
                       {daysToSsb === 1
-                        ? "Day\nUntil SSB"
+                        ? "day left"
                         : daysToSsb === 0
-                          ? "Today is\nSSB Day"
+                          ? "Today is SSB"
                           : daysToSsb < 0
-                            ? "Target\nPassed"
-                            : "Days\nUntil SSB"}
+                            ? "date passed"
+                            : "days left"}
                     </span>
-                  </>
-                ) : (
-                  <div>
-                    <p className="font-serif text-2xl font-normal text-white">
-                      Set SSB Date
-                    </p>
-                    <p className="mt-1 text-xs text-white/70">
-                      Add your upcoming SSB schedule
+                  </div>
+
+                  <div className="w-full pt-2">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/12">
+                      <div
+                        className="h-full rounded-full bg-[#d7e3d0] transition-all duration-500"
+                        style={{ width: `${countdownProgress}%` }}
+                      />
+                    </div>
+                    <p className="mt-2.5 text-xs text-[#d7e3d0]/80">
+                      {activeSsb
+                        ? `${activeSsb.service} · ${activeSsb.board} · ${formatReadableDate(activeSsb.date)}`
+                        : "Update schedule"}
                     </p>
                   </div>
-                )}
-              </div>
+                </>
+              ) : (
+                <>
+                  <div className="my-auto py-5">
+                    <p className="font-serif text-[1.65rem] font-normal leading-tight tracking-[-0.02em] text-[#f4f6f2]">
+                      Set your SSB date
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#d7e3d0]/75">
+                      Keep your reporting day, board, and entry in view.
+                    </p>
+                  </div>
 
-              <div className="w-full pt-3">
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                  <div
-                    className="h-full rounded-full bg-[#d4a024] transition-all duration-500"
-                    style={{ width: `${countdownProgress}%` }}
-                  />
-                </div>
-                <p className="mt-2.5 text-xs text-white/80">
-                  {activeSsb
-                    ? `${activeSsb.service} · ${activeSsb.board} · ${formatReadableDate(activeSsb.date)}`
-                    : "Schedule SSB"}
-                </p>
-              </div>
+                  <div className="flex w-full items-center justify-between border-t border-white/12 pt-3.5">
+                    <span className="text-xs text-[#d7e3d0]/70">No date set yet</span>
+                    <span className="inline-flex min-h-8 items-center rounded-full bg-[#f4f6f2] px-3.5 text-xs font-medium text-[#162718] transition-colors group-hover:bg-[#d7e3d0]">
+                      Add date
+                    </span>
+                  </div>
+                </>
+              )}
             </button>
           </section>
 
