@@ -42,6 +42,9 @@ class Settings:
     ollama_timeout_seconds: float
     gemini_api_key: str | None
     gemini_model: str
+    openrouter_api_key: str | None
+    openrouter_model: str
+    openrouter_timeout_seconds: float
     smtp_host: str | None
     smtp_port: int
     smtp_user: str | None
@@ -94,6 +97,12 @@ def get_settings() -> Settings:
         ollama_timeout_seconds=float(os.getenv("OLLAMA_TIMEOUT", "600")),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip() or None,
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip() or "gemini-3.1-flash-lite",
+        openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip() or None,
+        openrouter_model=(
+            os.getenv("OPENROUTER_MODEL", "google/gemini-3.1-flash-lite").strip()
+            or "google/gemini-3.1-flash-lite"
+        ),
+        openrouter_timeout_seconds=float(os.getenv("OPENROUTER_TIMEOUT", "120")),
         smtp_host=os.getenv("SMTP_HOST", "").strip() or None,
         smtp_port=int(os.getenv("SMTP_PORT", "587")),
         smtp_user=os.getenv("SMTP_USER", "").strip() or None,
