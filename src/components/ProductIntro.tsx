@@ -103,10 +103,10 @@ export function ProductIntro({
   const chapter = CHAPTERS[activeIdx];
 
   return (
-    <section id="product-tour" className="py-20 sm:py-28">
+    <section id="product-tour" className="py-16 sm:py-20 lg:py-24">
       <div className="section-shell">
         <Reveal>
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
             <h2 className="type-section max-w-2xl text-ink">
               How Reflect works, start to finish.
             </h2>

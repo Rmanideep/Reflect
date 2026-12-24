@@ -23,7 +23,7 @@ const steps = [
 
 export function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="py-20 sm:py-28">
+    <section id="how-it-works" className="py-16 sm:py-20 lg:py-24">
       <div className="section-shell">
         <Reveal>
           <div className="max-w-xl">

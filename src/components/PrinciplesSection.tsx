@@ -105,7 +105,7 @@ export function PrinciplesSection() {
   const selected = FACTORS.find((f) => f.key === activeFactor) || FACTORS[0];
 
   return (
-    <section id="principles" className="py-20 sm:py-28">
+    <section id="principles" className="py-16 sm:py-20 lg:py-24">
       <div className="section-shell">
         <Reveal>
           <div className="grid grid-cols-1 items-start gap-14 lg:grid-cols-12 lg:gap-12">

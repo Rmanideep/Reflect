@@ -74,7 +74,7 @@ export function TestsSection() {
     psychologyTests.find((t) => t.code === selectedCode) || psychologyTests[0];
 
   return (
-    <section id="about" className="py-20 sm:py-28">
+    <section id="about" className="py-16 sm:py-20 lg:py-24">
       <div className="section-shell">
         <Reveal>
           <div className="max-w-2xl">
@@ -90,7 +90,7 @@ export function TestsSection() {
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="glass mt-12 grid grid-cols-1 overflow-hidden rounded-[1.75rem] lg:grid-cols-12">
+          <div className="glass mt-10 grid grid-cols-1 overflow-hidden rounded-[1.75rem] lg:grid-cols-12">
             <div className="divide-y divide-hairline lg:col-span-7 lg:border-r lg:border-white/40">
               {psychologyTests.map((test) => {
                 const isSelected = test.code === selectedCode;

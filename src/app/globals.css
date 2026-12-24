@@ -107,48 +107,51 @@ section[id] {
 
 .type-display {
   font-family: var(--font-serif);
-  font-size: clamp(2.6rem, 5.6vw, 4.25rem);
+  font-size: clamp(2.4rem, 5vw, 3.85rem);
   font-weight: 450;
-  letter-spacing: -0.034em;
-  line-height: 1.04;
+  letter-spacing: -0.028em;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 
 .type-section {
   font-family: var(--font-serif);
-  font-size: clamp(2rem, 3.5vw, 2.75rem);
+  font-size: clamp(1.85rem, 3.2vw, 2.55rem);
   font-weight: 450;
-  letter-spacing: -0.03em;
-  line-height: 1.12;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 .type-page {
   font-family: var(--font-serif);
-  font-size: clamp(1.875rem, 3vw, 2.5rem);
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
   font-weight: 450;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+  text-wrap: balance;
 }
 
 .type-card {
   font-family: var(--font-serif);
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: 450;
-  letter-spacing: -0.028em;
-  line-height: 1.2;
+  letter-spacing: -0.022em;
+  line-height: 1.25;
 }
 
 .type-lede {
-  max-width: 40rem;
-  margin-top: 1.25rem;
-  color: #6e6e73;
-  font-size: 1.0625rem;
-  letter-spacing: -0.011em;
-  line-height: 1.6;
+  max-width: 38rem;
+  margin-top: 1rem;
+  color: #5c5c61;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  line-height: 1.65;
 }
 
 @media (min-width: 640px) {
   .type-lede {
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
   }
 }
 

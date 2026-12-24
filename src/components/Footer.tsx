@@ -8,7 +8,7 @@ export function Footer({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   return (
-    <footer className="px-3 pb-4 sm:px-5 sm:pb-6">
+    <footer className="mt-6 px-3 pb-4 sm:px-5 sm:pb-6">
       <div className="glass mx-auto flex max-w-7xl flex-col gap-6 rounded-[1.75rem] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <Link
           href="/"
@@ -22,11 +22,17 @@ export function Footer({
           aria-label="Footer navigation"
           className="flex flex-wrap items-center gap-6 text-xs font-medium text-muted"
         >
+          <a href="#product-tour" className="transition-colors hover:text-ink">
+            Tour
+          </a>
           <a href="#how-it-works" className="transition-colors hover:text-ink">
             How it works
           </a>
           <a href="#about" className="transition-colors hover:text-ink">
-            About
+            Tests
+          </a>
+          <a href="#pricing" className="transition-colors hover:text-ink">
+            Pricing
           </a>
           {onOpenAuth ? (
             <button

@@ -8,32 +8,32 @@ export function CallToAction({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   return (
-    <section id="get-started" className="py-20 sm:py-28">
+    <section id="get-started" className="py-16 sm:py-20 lg:py-24">
       <div className="section-shell">
         <Reveal>
-          <div className="glass mx-auto max-w-3xl rounded-[2rem] px-6 py-12 text-center sm:px-12">
+          <div className="glass mx-auto max-w-3xl rounded-[2rem] px-6 py-12 text-center sm:px-12 sm:py-14">
           <h2 className="type-section text-ink">
-            Get your psych eval today. Know what you are.
+            Start your first evaluation free.
           </h2>
           <p className="type-lede mx-auto">
-            Practice across TAT, WAT, SRT, and SDT is free forever, and your first
-            Full Psychological Evaluation with PDF report is free.
+            Practise TAT, WAT, SRT, SDT, GTO, and Personal Interview free. Claim
+            your first full psychology evaluation with a downloadable PDF report.
           </p>
           <div className="mt-8 flex justify-center">
             {onOpenAuth ? (
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
-                className="btn-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="btn-primary min-h-12 px-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                Get your psych eval today
+                Start free evaluation
               </button>
             ) : (
               <Link
                 href="/signup"
-                className="btn-primary"
+                className="btn-primary min-h-12 px-7"
               >
-                Get your psych eval today
+                Start free evaluation
               </Link>
             )}
           </div>

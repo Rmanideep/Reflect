@@ -39,32 +39,32 @@ const columns: ComparisonColumn[] = [
     summary:
       "Analyses your handwritten or typed responses across all four tests and your PIQ together.",
     points: [
-      "Live handwritten booklet OCR + timed SSB projector battery",
+      "Handwritten booklet scanning + timed SSB projector battery",
       "Gender-based TAT picture sets & gender-aware SRT situations",
       "Cross-references TAT, WAT, SRT, SDT & PIQ into 15 OLQs",
-      "Downloadable PDF report with line-by-line Red/Amber/Green review",
+      "Downloadable PDF report with line-by-line colour-coded feedback",
     ],
   },
 ];
 
 export function ComparisonSection() {
   return (
-    <section id="why-reflect" className="py-20 sm:py-28">
+    <section id="why-reflect" className="py-16 sm:py-20 lg:py-24">
       <div className="section-shell">
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="type-section text-ink">
-              One test never tells the whole story. Knowing yourself shouldn’t cost a fortune.
+              One test never tells the whole story.
             </h2>
             <p className="type-lede">
-              In SSB psychology, assessors never judge you from a single isolated
-              story or word. Neither should your preparation.
+              In SSB psychology, assessors never judge you from a single story or
+              word. Knowing your real pattern shouldn’t cost a fortune either.
             </p>
           </div>
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {columns.map((col) => (
               <div
                 key={col.name}

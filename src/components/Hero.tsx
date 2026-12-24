@@ -121,8 +121,8 @@ export function Hero({
         </div>
       </div>
 
-      <div className="section-shell relative z-10 pt-16 pb-24 sm:pt-20 sm:pb-28">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-12">
+      <div className="section-shell relative z-10 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:py-20">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="animate-fade-up lg:col-span-6">
             <h1 className="type-display text-ink">
               You are what you think you are.

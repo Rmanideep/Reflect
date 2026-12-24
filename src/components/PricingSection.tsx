@@ -12,7 +12,7 @@ export function PricingSection({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   return (
-    <section id="pricing" className="py-20 sm:py-28">
+    <section id="pricing" className="py-16 sm:py-20 lg:py-24">
       <div className="section-shell">
         <Reveal>
           <div className="max-w-2xl">
@@ -28,7 +28,7 @@ export function PricingSection({
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Free Practice Plan */}
             <div className="glass flex flex-col justify-between rounded-[1.75rem] p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-md">
               <div>
