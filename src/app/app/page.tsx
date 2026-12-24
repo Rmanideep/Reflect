@@ -47,25 +47,25 @@ export default function MobileAppPage() {
 
             {/* Minimal Phone Showcase */}
             <div className="flex justify-center lg:col-span-6 lg:justify-end">
-              <div className="w-full max-w-[330px] rounded-[3rem] border-[7px] border-[#1c1c1e] bg-[#162718] p-3.5 shadow-[0_32px_80px_rgb(22_39_24_/_0.26)] sm:max-w-[350px]">
+              <div className="w-full max-w-[330px] rounded-[3rem] border-[7px] border-[#1c1c1e] bg-white p-3.5 shadow-[0_32px_80px_rgb(22_39_24_/_0.14)] sm:max-w-[350px]">
                 {/* Dynamic island / speaker */}
                 <div className="mx-auto h-5 w-24 rounded-full bg-[#1c1c1e]" />
 
-                {/* Clean screen: logo, name, one small phrase */}
+                {/* Clean white screen: logo, name, one small phrase */}
                 <div className="flex min-h-[500px] flex-col items-center justify-center px-8 text-center sm:min-h-[540px]">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-[1.5rem] bg-[#f4f6f2] shadow-md">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-[1.5rem] border border-hairline bg-[#f7f8f6] shadow-sm">
                     <Logo className="h-11 w-11" />
                   </div>
-                  <p className="wordmark mt-6 text-[1.8rem] text-[#f4f6f2]">
+                  <p className="wordmark mt-6 text-[1.8rem] text-ink">
                     ReflectSSB
                   </p>
-                  <p className="mt-2 text-sm text-[#d7e3d0]/80">
+                  <p className="mt-2 text-sm text-muted">
                     Coming soon to Android &amp; iOS
                   </p>
                 </div>
 
                 {/* Home indicator */}
-                <div className="mx-auto h-1 w-28 rounded-full bg-[#f4f6f2]/25" />
+                <div className="mx-auto h-1 w-28 rounded-full bg-[#1c1c1e]/20" />
               </div>
             </div>
           </div>
