@@ -40,6 +40,7 @@ const columns: ComparisonColumn[] = [
       "Analyses your handwritten or typed responses across all four tests and your PIQ together.",
     points: [
       "Live handwritten booklet OCR + timed SSB projector battery",
+      "Gender-based TAT picture sets & gender-aware SRT situations",
       "Cross-references TAT, WAT, SRT, SDT & PIQ into 15 OLQs",
       "Downloadable PDF report with line-by-line Red/Amber/Green review",
     ],
