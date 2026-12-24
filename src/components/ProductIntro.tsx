@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, FileText, Mic, Pause, Play, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Pause, Play } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Reveal } from "@/components/Reveal";
 
@@ -9,7 +9,6 @@ interface IntroScene {
   id: string;
   step: string;
   tab: string;
-  eyebrow: string;
   title: string;
   body: string;
   points: string[];
@@ -23,7 +22,6 @@ const SCENES: IntroScene[] = [
     id: "psych",
     step: "01",
     tab: "Psych Battery",
-    eyebrow: "Full 4-test assessment",
     title: "Your TAT, WAT, SRT & SDT read together — not in isolation.",
     body: "An SSB psychologist never judges you from one story. Reflect cross-checks all four tests against your PIQ to surface consistent patterns in your own words.",
     points: [
@@ -39,7 +37,6 @@ const SCENES: IntroScene[] = [
     id: "lecturette",
     step: "02",
     tab: "Voice Lecturette",
-    eyebrow: "GTO speaking coach",
     title: "Record a 3-minute talk. Hear exactly how you delivered it.",
     body: "Live dictation captures your words while Whisper V3 Turbo transcribes Indian English accurately. Acoustic metrics measure pace, pauses, fillers, and modulation.",
     points: [
@@ -55,7 +52,6 @@ const SCENES: IntroScene[] = [
     id: "interview",
     step: "03",
     tab: "Personal Interview",
-    eyebrow: "IO question practice",
     title: "Speak, type, or snap a photo of your notes. Get honest IO coaching.",
     body: "18 guided lessons plus personalized questions generated directly from your PIQ form. Every answer gets OLQ tags, specific improvements, and sharper phrasing.",
     points: [
@@ -71,7 +67,6 @@ const SCENES: IntroScene[] = [
     id: "report",
     step: "04",
     tab: "Honest Feedback",
-    eyebrow: "Why Reflect matters",
     title: "No fake praise. No robotic templates. Clear habits you can fix today.",
     body: "Coaching institutes give generic advice once a week. Reflect gives repeatable, evidence-backed practice every single day — at a fraction of coaching fees.",
     points: [
@@ -125,12 +120,6 @@ export function ProductIntro({
   }
 
   const scene = SCENES[activeIdx];
-  const SceneIcon =
-    scene.id === "lecturette"
-      ? Mic
-      : scene.id === "interview"
-        ? FileText
-        : Sparkles;
 
   return (
     <section id="product-tour" className="py-16 sm:py-24">
@@ -138,10 +127,7 @@ export function ProductIntro({
         <Reveal>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-                60-Second Walkthrough
-              </p>
-              <h2 className="type-section mt-2 text-ink">
+              <h2 className="type-section text-ink">
                 See what Reflect actually does for your SSB prep.
               </h2>
             </div>
@@ -203,11 +189,6 @@ export function ProductIntro({
             {/* Active stage */}
             <div className="grid grid-cols-1 gap-8 p-7 sm:p-10 lg:grid-cols-12 lg:items-center lg:gap-12">
               <div key={scene.id} className="space-y-5 lg:col-span-7">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium text-[#d7e3d0]">
-                  <SceneIcon className="h-3.5 w-3.5" />
-                  {scene.eyebrow}
-                </span>
-
                 <h3 className="font-serif text-2xl font-normal leading-tight tracking-[-0.025em] text-white sm:text-4xl">
                   {scene.title}
                 </h3>
