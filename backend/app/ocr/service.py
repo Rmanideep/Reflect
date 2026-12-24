@@ -27,7 +27,7 @@ def _call_gemini_vision(
     api_key = (settings.gemini_api_key or "").strip()
     if not api_key or api_key.startswith("YOUR_"):
         raise OCREngineError("GEMINI_API_KEY is not configured for OCR.")
-    model = (settings.gemini_model or "gemini-2.5-flash").strip()
+    model = (settings.gemini_model or "gemini-3.1-flash-lite").strip()
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
         f"{model}:generateContent?key={api_key}"
