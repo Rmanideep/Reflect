@@ -19,6 +19,10 @@ import {
   X,
 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
+import {
+  LecturetteDashboard,
+  LecturetteAssessmentPayload,
+} from "@/components/LecturetteDashboard";
 import { API_BASE, ApiError, apiFetch, downloadPdf, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -73,8 +77,13 @@ interface LecturetteAttempt {
   prep_notes: string;
   speech_text: string;
   duration_seconds: number;
+  status?: string;
+  has_audio?: boolean;
+  audio_url?: string | null;
+  overall_score?: number | null;
   speech_metrics: SpeechMetrics | null;
   ai_analysis: LecturetteAnalysis | null;
+  assessment_result?: LecturetteAssessmentPayload | null;
   created_at: string;
 }
 
@@ -754,7 +763,7 @@ export default function LecturettePage() {
           editingTranscript ? draftTranscript : att.speech_text,
         );
         const res = await fetch(
-          `${API_BASE}/api/v1/lecturette/attempts/${att.id}/analyze-with-audio`,
+          `${API_BASE}/api/v1/lecturette/attempts/${att.id}/assess?sync=true`,
           {
             method: "POST",
             headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -1395,7 +1404,23 @@ export default function LecturettePage() {
                     </button>
                   </div>
 
-                  {activeAttempt.speech_metrics && (
+                  {activeAttempt.assessment_result && (
+                    <LecturetteDashboard
+                      result={activeAttempt.assessment_result}
+                      audioUrl={
+                        recordedAudioUrl ||
+                        (activeAttempt.audio_url ? `${API_BASE}${activeAttempt.audio_url}` : null)
+                      }
+                      history={attempts.map((a) => ({
+                        id: a.id,
+                        topic_title: a.topic_title,
+                        overall_score: a.overall_score ?? null,
+                        created_at: a.created_at,
+                      }))}
+                    />
+                  )}
+
+                  {!activeAttempt.assessment_result && activeAttempt.speech_metrics && (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                       <div className="rounded-2xl bg-white/70 p-4">
                         <p className="text-xs text-muted">Words</p>
@@ -1430,7 +1455,7 @@ export default function LecturettePage() {
                     </div>
                   )}
 
-                  {activeAttempt.ai_analysis && (
+                  {!activeAttempt.assessment_result && activeAttempt.ai_analysis && (
                     <div className="space-y-5 rounded-2xl bg-accent-mist/35 p-6 text-[15px]">
                       {activeAttempt.ai_analysis.olqs.length > 0 && (
                         <div className="flex flex-wrap gap-2">

@@ -31,6 +31,16 @@ services:
         sync: false
       - key: AI_ESCALATION_MODEL
         sync: false
+      - key: LECTURETTE_STT_MODEL
+        sync: false
+      - key: LECTURETTE_ANALYSIS_MODEL
+        sync: false
+      - key: LECTURETTE_BUDGET_MODEL
+        sync: false
+      - key: LECTURETTE_FALLBACK_MODEL
+        sync: false
+      - key: LECTURETTE_PREMIUM_MODEL
+        sync: false
       - key: OCR_FALLBACK_MODELS
         sync: false
       - key: OCR_PROVIDER

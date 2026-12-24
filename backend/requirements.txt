@@ -7,5 +7,6 @@ psycopg[binary]==3.3.9
 pydantic==2.14.4
 pymupdf>=1.25.0
 python-multipart==0.0.34
+soundfile>=0.12.1
 sqlalchemy==2.1.9
 uvicorn==0.55.0
