@@ -7,7 +7,6 @@ import { Reveal } from "@/components/Reveal";
 interface PsychologyTest {
   code: string;
   name: string;
-  format: string;
   description: string;
   focus: string;
   signalExample: string;
@@ -18,7 +17,6 @@ const psychologyTests: PsychologyTest[] = [
   {
     code: "TAT",
     name: "Thematic Apperception Test",
-    format: "Visual story prompts · 4 min each",
     description:
       "Write structured stories from visual cues and examine recurring themes and outcomes.",
     focus:
@@ -32,7 +30,6 @@ const psychologyTests: PsychologyTest[] = [
   {
     code: "WAT",
     name: "Word Association Test",
-    format: "Timed words · 15 sec each",
     description:
       "Respond to timed word sequences and review clarity and framing across sets.",
     focus:
@@ -46,7 +43,6 @@ const psychologyTests: PsychologyTest[] = [
   {
     code: "SRT",
     name: "Situation Reaction Test",
-    format: "Practical dilemmas · 30 sec each",
     description:
       "Articulate practical responses to everyday dilemmas and evaluate consistency.",
     focus:
@@ -60,7 +56,6 @@ const psychologyTests: PsychologyTest[] = [
   {
     code: "SDT",
     name: "Self Description Test",
-    format: "5 structured perspectives · 15 min",
     description:
       "Reflect across personal perspectives to compare self-view with response patterns.",
     focus:
@@ -137,7 +132,6 @@ export function TestsSection() {
                   <span className="text-xs font-semibold tracking-[0.14em] text-accent uppercase">
                     {activeTest.code} Focus
                   </span>
-                  <span className="text-xs text-muted">{activeTest.format}</span>
                 </div>
 
                 <h3 className="mt-4 font-serif text-2xl font-normal tracking-tight text-ink">
