@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { API_BASE } from "@/lib/api";
+import { API_BASE, parseServerDate } from "@/lib/api";
 
 interface FeedbackRow {
   id: string;
@@ -23,6 +23,7 @@ interface AdminUserRow {
   free_remaining: number;
   paid_credits: number;
   total_available: number;
+  pro_expires_at: string | null;
 }
 
 export default function AdminPage() {
@@ -30,7 +31,9 @@ export default function AdminPage() {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [loading, setLoading] = useState(false);
-  const [grantingEmail, setGrantingEmail] = useState<string | null>(null);
+  const [granting, setGranting] = useState<{ email: string; kind: "credits" | "pro" } | null>(
+    null,
+  );
   const [creditsToAdd, setCreditsToAdd] = useState<number>(1);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -67,9 +70,32 @@ export default function AdminPage() {
     }
   }
 
+  type GrantEntitlement = {
+    free_remaining: number;
+    paid_credits: number;
+    total_available: number;
+    pro_expires_at: string | null;
+  };
+
+  function applyEntitlement(email: string, entitlement: GrantEntitlement) {
+    setUsers((prev) =>
+      prev.map((u) =>
+        u.email === email
+          ? {
+              ...u,
+              free_remaining: entitlement.free_remaining,
+              paid_credits: entitlement.paid_credits,
+              total_available: entitlement.total_available,
+              pro_expires_at: entitlement.pro_expires_at,
+            }
+          : u,
+      ),
+    );
+  }
+
   async function handleGrant(email: string, amount: number) {
-    if (!secret.trim() || grantingEmail) return;
-    setGrantingEmail(email);
+    if (!secret.trim() || granting) return;
+    setGranting({ email, kind: "credits" });
     setError(null);
     setNotice(null);
     try {
@@ -88,32 +114,69 @@ export default function AdminPage() {
       const data = (await res.json()) as {
         email: string;
         granted: number;
-        entitlement: {
-          free_remaining: number;
-          paid_credits: number;
-          total_available: number;
-        };
+        entitlement: GrantEntitlement;
       };
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.email === data.email
-            ? {
-                ...u,
-                free_remaining: data.entitlement.free_remaining,
-                paid_credits: data.entitlement.paid_credits,
-                total_available: data.entitlement.total_available,
-              }
-            : u,
-        ),
-      );
+      applyEntitlement(data.email, data.entitlement);
       setNotice(
         `Added ${data.granted} credit(s) to ${data.email} (Total: ${data.entitlement.total_available}).`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to grant credits.");
     } finally {
-      setGrantingEmail(null);
+      setGranting(null);
     }
+  }
+
+  async function handleGrantPro(email: string) {
+    if (!secret.trim() || granting) return;
+    if (
+      !window.confirm(
+        `Grant a 30-day Pro pass to ${email}? If they already have Pro, the extra 30 days start when the current pass ends.`,
+      )
+    ) {
+      return;
+    }
+    setGranting({ email, kind: "pro" });
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/billing/admin/grant-pro`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Secret": secret.trim(),
+        },
+        body: JSON.stringify({ email }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.detail || `Failed (${res.status})`);
+      }
+      const data = (await res.json()) as {
+        email: string;
+        entitlement: GrantEntitlement;
+      };
+      applyEntitlement(data.email, data.entitlement);
+      const until = formatProExpiry(data.entitlement.pro_expires_at);
+      setNotice(
+        until
+          ? `Granted 30-day Pro to ${data.email} (until ${until}).`
+          : `Granted 30-day Pro to ${data.email}.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to grant Pro.");
+    } finally {
+      setGranting(null);
+    }
+  }
+
+  function formatProExpiry(iso: string | null | undefined): string {
+    if (!iso) return "";
+    return parseServerDate(iso).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
   }
 
   return (
@@ -125,7 +188,7 @@ export default function AdminPage() {
               Admin · Users &amp; Credits
             </h1>
             <p className="mt-1 text-xs text-muted">
-              Protected by ADMIN_SECRET. View registered users and grant evaluation credits.
+              Protected by ADMIN_SECRET. Grant evaluation credits or a 30-day Pro pass.
             </p>
           </div>
           <Link
@@ -216,6 +279,7 @@ export default function AdminPage() {
                   <th className="px-4 py-3">Joined</th>
                   <th className="px-4 py-3">Evals Used</th>
                   <th className="px-4 py-3">Credits</th>
+                  <th className="px-4 py-3">Pro</th>
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
@@ -240,17 +304,34 @@ export default function AdminPage() {
                         ({u.free_remaining}F + {u.paid_credits}P)
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        disabled={grantingEmail === u.email}
-                        onClick={() => handleGrant(u.email, creditsToAdd)}
-                        className="rounded-full bg-accent px-3 py-1.5 text-[11px] font-medium text-white hover:bg-accent-hover disabled:opacity-50"
-                      >
-                        {grantingEmail === u.email
-                          ? "Adding..."
-                          : `+${creditsToAdd} Credit`}
-                      </button>
+                    <td className="px-4 py-3 font-mono text-ink">
+                      {formatProExpiry(u.pro_expires_at) || (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        <button
+                          type="button"
+                          disabled={granting !== null}
+                          onClick={() => handleGrant(u.email, creditsToAdd)}
+                          className="rounded-full bg-accent px-3 py-1.5 text-[11px] font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+                        >
+                          {granting?.email === u.email && granting.kind === "credits"
+                            ? "Adding..."
+                            : `+${creditsToAdd} Credit`}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={granting !== null}
+                          onClick={() => handleGrantPro(u.email)}
+                          className="rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-[11px] font-medium text-ink hover:border-ink/30 disabled:opacity-50"
+                        >
+                          {granting?.email === u.email && granting.kind === "pro"
+                            ? "Granting..."
+                            : "Grant Pro"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
