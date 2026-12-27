@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Mic, MicOff, Square, UserRound, Volume2 } from "lucide-react";
+import { Mic, MicOff, Square, Upload, UserRound, Volume2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
-import { ApiError, apiFetch } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
 
 type Mode = "choose" | "random" | "ciq";
 
@@ -125,7 +125,12 @@ export default function PiqSessionPage() {
   const [followupDrafts, setFollowupDrafts] = useState<Record<number, string>>({});
   const [replaysUsed, setReplaysUsed] = useState(0);
   const [activeCiqIdx, setActiveCiqIdx] = useState<number>(-1);
+  const [uploadingNote, setUploadingNote] = useState(false);
+  const [transcribingAudio, setTranscribingAudio] = useState(false);
   const dictationRunRef = useRef<number>(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   // Dictation (Speech-to-Text) state
   const [listening, setListening] = useState(false);
@@ -148,6 +153,13 @@ export default function PiqSessionPage() {
       }
       recognitionRef.current = null;
     }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {
+        // ignore stop errors
+      }
+    }
     setListening(false);
   }, []);
 
@@ -163,6 +175,105 @@ export default function PiqSessionPage() {
       stopListening();
     };
   }, [stopSpeaking, stopListening]);
+
+  async function handleNoteUpload(file: File | undefined) {
+    if (!file) return;
+    setUploadingNote(true);
+    setError(null);
+    try {
+      const name = file.name.toLowerCase();
+      if (name.endsWith(".txt") || file.type === "text/plain") {
+        const text = (await file.text()).trim();
+        if (!text) {
+          setError("That text file is empty.");
+          return;
+        }
+        setCiqAnswer((prev) => `${prev}${prev ? "\n" : ""}${text}`);
+        return;
+      }
+      const form = new FormData();
+      form.append("file", file);
+      const token = getStoredToken();
+      const res = await fetch(`${API_BASE}/api/v1/ocr/extract`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        extracted_text?: string;
+        detail?: string;
+      };
+      if (!res.ok) {
+        throw new ApiError(body.detail || "Could not extract text from that file.", res.status);
+      }
+      const extracted = (body.extracted_text || "").trim();
+      if (!extracted) {
+        setError("No readable text was found in that file.");
+        return;
+      }
+      setCiqAnswer((prev) => `${prev}${prev ? "\n" : ""}${extracted}`);
+    } catch (err) {
+      handleError(err, "Could not read that uploaded note.");
+    } finally {
+      setUploadingNote(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  async function toggleCiqRecording() {
+    if (listening) {
+      stopListening();
+      return;
+    }
+    setError(null);
+    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined") {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunksRef.current = [];
+        const recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
+        };
+        recorder.onstop = async () => {
+          stream.getTracks().forEach((track) => track.stop());
+          const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+          audioChunksRef.current = [];
+          mediaRecorderRef.current = null;
+          if (!blob.size) return;
+          setTranscribingAudio(true);
+          try {
+            const form = new FormData();
+            form.append("audio", blob, "ciq-answer.webm");
+            const token = getStoredToken();
+            const res = await fetch(`${API_BASE}/api/v1/interview/transcribe`, {
+              method: "POST",
+              headers: token ? { Authorization: `Bearer ${token}` } : {},
+              body: form,
+            });
+            const body = (await res.json().catch(() => ({}))) as { text?: string; detail?: string };
+            if (!res.ok) {
+              throw new ApiError(body.detail || "Could not transcribe recording.", res.status);
+            }
+            const transcript = (body.text || "").trim();
+            if (transcript) {
+              setCiqAnswer((prev) => `${prev}${prev ? " " : ""}${transcript}`);
+            }
+          } catch (err) {
+            handleError(err, "Could not transcribe your recording.");
+          } finally {
+            setTranscribingAudio(false);
+          }
+        };
+        mediaRecorderRef.current = recorder;
+        recorder.start();
+        setListening(true);
+        return;
+      } catch {
+        // Fall back to browser speech recognition if mic recorder is unavailable
+      }
+    }
+    toggleListening("ciq");
+  }
 
   function toggleListening(target: "random" | "ciq") {
     if (listening) {
@@ -516,21 +627,9 @@ export default function PiqSessionPage() {
           </div>
         )}
 
-        {/* Random Adaptive Mode */}
+        {/* Random Adaptive Mode (ephemeral live practice — no stored history) */}
         {mode === "random" && !needsPro && (
           <div className="space-y-5">
-            {randomTurns.map((t, idx) => (
-              <div key={idx} className="glass rounded-[1.5rem] p-5 space-y-2">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
-                  {idx === 0 ? "Opening question" : `Follow-up ${idx} of 3`}
-                </p>
-                <p className="text-sm font-medium text-ink">{t.question}</p>
-                <p className="rounded-xl bg-black/[0.03] px-3.5 py-2.5 text-sm leading-relaxed text-muted">
-                  {t.answer}
-                </p>
-              </div>
-            ))}
-
             {busy && !randomEval && (
               <div className="glass rounded-[1.5rem] p-6 text-sm text-muted">
                 {randomTurns.length === 0
@@ -776,31 +875,54 @@ export default function PiqSessionPage() {
                   )}
                 </div>
                 <p className="text-xs text-muted">
-                  Questions remain hidden until you submit. Recall and answer all {ciqSeq.questions.length} points sequentially.
+                  Questions remain hidden until you submit. Type your answer, upload notes (photo/PDF/TXT), or record speech to convert into text. Audio is discarded immediately after transcription.
                 </p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,.pdf,.txt,text/plain"
+                  className="hidden"
+                  onChange={(e) => void handleNoteUpload(e.target.files?.[0])}
+                />
                 <textarea
                   value={ciqAnswer}
                   onChange={(e) => setCiqAnswer(e.target.value)}
                   rows={8}
-                  placeholder="Speak or type your complete CIQ answer in order..."
+                  placeholder="Speak, upload notes, or type your complete CIQ answer in order..."
                   className="w-full rounded-2xl border border-black/10 bg-white/80 p-4 text-sm leading-relaxed text-ink outline-none focus:border-[#162718]"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={transcribingAudio}
+                      onClick={() => void toggleCiqRecording()}
+                      className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                        listening
+                          ? "bg-red-600 text-white"
+                          : "border border-black/10 bg-white/80 text-ink hover:bg-white"
+                      } disabled:opacity-60`}
+                    >
+                      {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                      {listening
+                        ? "Stop & convert to text"
+                        : transcribingAudio
+                          ? "Converting audio..."
+                          : "Record answer"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={uploadingNote}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-4 py-2 text-xs font-medium text-ink transition hover:bg-white disabled:opacity-60"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingNote ? "Reading note..." : "Upload note"}
+                    </button>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => toggleListening("ciq")}
-                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
-                      listening
-                        ? "bg-red-600 text-white"
-                        : "border border-black/10 bg-white/80 text-ink hover:bg-white"
-                    }`}
-                  >
-                    {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                    {listening ? "Stop dictation" : "Dictate answer"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
+                    disabled={busy || transcribingAudio || uploadingNote}
                     onClick={evaluateCiq}
                     className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-white transition hover:opacity-90 disabled:opacity-60"
                   >
@@ -853,6 +975,14 @@ export default function PiqSessionPage() {
                           </li>
                         ))}
                       </ul>
+                    </div>
+                  )}
+                  {ciqAnswer.trim() && (
+                    <div className="rounded-2xl bg-black/[0.03] p-4">
+                      <p className="text-xs font-medium text-ink">Your answer (text only)</p>
+                      <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted">
+                        {ciqAnswer.trim()}
+                      </p>
                     </div>
                   )}
                   {ciqEval.olqs.length > 0 && (
