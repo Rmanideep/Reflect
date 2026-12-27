@@ -79,6 +79,8 @@ export default function ScreeningOirPage() {
   const [booklet, setBooklet] = useState<1 | 2>(1);
   const [qIdx, setQIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [marked, setMarked] = useState<Record<string, boolean>>({});
+  const [visited, setVisited] = useState<Record<string, boolean>>({});
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [result, setResult] = useState<OirResult | null>(null);
   const [loading, setLoading] = useState(true);
@@ -146,7 +148,13 @@ export default function ScreeningOirPage() {
     : [];
   const currentQ = currentQuestions[qIdx];
 
-  // Keyboard shortcuts (A/B/C/D and arrows) during full-screen test
+  // Track visited questions for colour-coded OMR palette
+  useEffect(() => {
+    if (!currentQ) return;
+    setVisited((prev) => (prev[currentQ.id] ? prev : { ...prev, [currentQ.id]: true }));
+  }, [currentQ]);
+
+  // Keyboard shortcuts (A/B/C/D, M to mark for review, and arrows) during full-screen test
   useEffect(() => {
     if (!activeSet || result || !currentQ) return;
     function onKey(e: KeyboardEvent) {
@@ -154,6 +162,8 @@ export default function ScreeningOirPage() {
       if (k === "a" || k === "b" || k === "c" || k === "d") {
         const oi = ["a", "b", "c", "d"].indexOf(k);
         setAnswers((prev) => ({ ...prev, [currentQ.id]: oi }));
+      } else if (k === "m") {
+        setMarked((prev) => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }));
       } else if (e.key === "ArrowRight") {
         setQIdx((i) => Math.min(currentQuestions.length - 1, i + 1));
       } else if (e.key === "ArrowLeft") {
@@ -168,6 +178,8 @@ export default function ScreeningOirPage() {
     setError(null);
     setResult(null);
     setAnswers({});
+    setMarked({});
+    setVisited({});
     setBooklet(1);
     setQIdx(0);
     if (typeof document !== "undefined" && document.documentElement.requestFullscreen) {
@@ -296,15 +308,28 @@ export default function ScreeningOirPage() {
               </div>
             </div>
 
-            <div className="mx-auto mt-10 flex w-full max-w-2xl items-center justify-between border-t border-hairline pt-4">
-              <button
-                type="button"
-                disabled={qIdx === 0}
-                onClick={() => setQIdx((i) => Math.max(0, i - 1))}
-                className="rounded-full border border-hairline bg-white px-5 py-2 text-xs font-medium text-ink disabled:opacity-40"
-              >
-                Previous
-              </button>
+            <div className="mx-auto mt-10 flex w-full max-w-2xl flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={qIdx === 0}
+                  onClick={() => setQIdx((i) => Math.max(0, i - 1))}
+                  className="rounded-full border border-hairline bg-white px-5 py-2 text-xs font-medium text-ink disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMarked((prev) => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }))}
+                  className={`rounded-full border px-4 py-2 text-xs font-medium transition ${
+                    marked[currentQ.id]
+                      ? "border-amber-500 bg-amber-500 text-white"
+                      : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                  }`}
+                >
+                  {marked[currentQ.id] ? "Unmark review" : "Mark for review"}
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -330,18 +355,23 @@ export default function ScreeningOirPage() {
             <div className="grid grid-cols-10 gap-1.5 lg:grid-cols-5">
               {currentQuestions.map((q, idx) => {
                 const isCurr = idx === qIdx;
+                const isMarked = Boolean(marked[q.id]);
                 const isDone = answers[q.id] !== undefined;
+                const isVisited = Boolean(visited[q.id]);
+                const tone = isMarked
+                  ? "bg-amber-500 text-white"
+                  : isDone
+                    ? "bg-emerald-600 text-white"
+                    : isVisited
+                      ? "border border-red-200 bg-red-100 text-red-800"
+                      : "bg-subtle text-muted hover:text-ink";
                 return (
                   <button
                     key={q.id}
                     type="button"
                     onClick={() => setQIdx(idx)}
-                    className={`h-8 rounded-md text-[11px] font-medium tabular-nums transition ${
-                      isCurr
-                        ? "ring-2 ring-accent ring-offset-1 " + (isDone ? "bg-accent text-white" : "bg-white text-accent")
-                        : isDone
-                          ? "bg-accent/15 text-accent"
-                          : "bg-subtle text-muted hover:text-ink"
+                    className={`h-8 rounded-md text-[11px] font-medium tabular-nums transition ${tone} ${
+                      isCurr ? "ring-2 ring-accent ring-offset-1" : ""
                     }`}
                   >
                     {q.number}
@@ -349,8 +379,41 @@ export default function ScreeningOirPage() {
                 );
               })}
             </div>
+
+            {(() => {
+              const markedCount = currentQuestions.filter((q) => marked[q.id]).length;
+              const answeredCount = currentQuestions.filter(
+                (q) => !marked[q.id] && answers[q.id] !== undefined,
+              ).length;
+              const notAttemptedCount = currentQuestions.filter(
+                (q) => !marked[q.id] && answers[q.id] === undefined && visited[q.id],
+              ).length;
+              const notVisitedCount =
+                currentQuestions.length - markedCount - answeredCount - notAttemptedCount;
+              return (
+                <div className="mt-5 grid grid-cols-2 gap-2 border-t border-hairline pt-4 text-[11px] text-ink">
+                  <div className="flex items-center gap-2">
+                    <span className="h-3 w-3 shrink-0 rounded-sm bg-emerald-600" />
+                    <span className="tabular-nums">Answered ({answeredCount})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="h-3 w-3 shrink-0 rounded-sm bg-amber-500" />
+                    <span className="tabular-nums">Marked ({markedCount})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="h-3 w-3 shrink-0 rounded-sm border border-red-200 bg-red-100" />
+                    <span className="tabular-nums">Not attempted ({notAttemptedCount})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="h-3 w-3 shrink-0 rounded-sm bg-subtle" />
+                    <span className="tabular-nums">Not visited ({notVisitedCount})</span>
+                  </div>
+                </div>
+              );
+            })()}
+
             <p className="mt-4 text-[11px] text-muted">
-              Shortcuts: A / B / C / D to select, arrow keys to move.
+              Shortcuts: A / B / C / D select, M mark, arrow keys move.
             </p>
           </aside>
         </div>
