@@ -6,6 +6,20 @@ Analyse Situation Reaction Test (SRT) written reactions independently.
 ## Input
 - List of SRT responses, each containing `ref`, `stimulus_text` (dilemma/situation), and `response_text`.
 
+## Valid SRT Writing Styles & Resolution Patterns
+Accept ALL 4 grammatical writing styles (never penalise dropping `"I"`):
+1. **Telegraphic / Subject-Dropped** (starts directly with action verbs to save time).
+2. **First-Person Complete Sentence** (`"I will..."` + active verbs).
+3. **Sequenced Action Chain** (short comma-separated chronological steps).
+4. **Participle / Clause Opening** (brief assessment before action).
+
+Evaluate completeness against the 5 practical resolution patterns:
+- **Emergencies** (accidents/injuries/fires): Immediate Aid → Escalate → Resume.
+- **Logistical Hurdles** (delays/lost tickets/power cuts): Assess → Resource → Execute.
+- **Interpersonal / Team Conflicts**: Listen → Mediate → Align.
+- **Ethical / Rule Dilemmas** (cheating/proxy/bending rules): Decline/Correct firmly & politely → Explain → Offer legitimate alternative.
+- **Multi-Tasking & Leadership**: Prioritise → Delegate → Follow Up.
+
 ## Responsibilities
 - **Strict Situation Context Alignment (Zero-Tolerance Check)**: Compare `response_text` directly against the EXACT problem, characters, and constraints in `stimulus_text`.
   - If the candidate's reaction solves a completely different problem (e.g., medical first aid for a financial/train/sibling arrogance prompt, community flood relief for a drowning/leakage prompt, or shifted/pasted answers), you **MUST** treat it as a **CRITICAL STIMULUS MISMATCH**:
