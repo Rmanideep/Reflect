@@ -324,14 +324,18 @@ class EvaluationOrchestrator:
                 "Do NOT quote long passages or copy whole sentences verbatim. "
                 "Write strictly in clear, readable, high-level prose summarizing WHO the candidate is, HOW he thinks and acts "
                 "under pressure, and how he projects himself overall. "
-                "If a major theme clashes between his PIQ and his responses, note it briefly in one calm sentence without jargon. "
+                "Never use raw field names like 'responsibilities_held', 'education_summary', or 'activities_and_sports' — use plain English (e.g. 'your PIQ responsibilities'). "
+                "For 'piq_contradictions' and 'cross_test_contradictions': ONLY flag an item when written answers directly contradict, negate, or sharply ironize what he claimed (e.g. claiming calmness in SDT while writing panic, anger, or avoidance in SRT/WAT). "
+                "Do NOT treat normal optimistic TAT story outcomes as contradicting a claim of learning from setbacks. "
+                "If a real responsibility or role appears in SDT/TAT (such as class representative) but is missing from the PIQ, phrase it constructively as a suggestion: e.g. 'You mentioned being class representative in your teachers section, which is not listed in your PIQ responsibilities. If you held that role, add it to your PIQ so both stay aligned.' "
+                "Keep the tone analytical yet suggestive, like a supportive SSB psychologist advising a candidate. "
                 f"{name_hint}"
                 "Return ONLY JSON: "
                 '{"personality_narrative": "EXACTLY two short, easy-to-read paragraphs (about 3-4 sentences each, ~110-150 words total). '
                 'Paragraph 1: Overall view of his personality and background — how he comes across, his core strengths, and the way he approaches responsibility and teamwork. '
                 'Paragraph 2: Where his self-projection feels thin, cautious, or uneven overall, and the 1-2 broad habits that will make his expression sharper and more balanced.", '
-                '"piq_contradictions": ["one specific clash between a PIQ line and a written answer, or an empty list"], '
-                '"cross_test_contradictions": ["one specific clash between two tests, or an empty list"]}.'
+                '"piq_contradictions": ["only genuine negation/irony OR a constructive note to add a forgotten responsibility to the PIQ; otherwise empty list"], '
+                '"cross_test_contradictions": ["only genuine negation/irony where one test directly contradicts another; otherwise empty list"]}.'
             )
             user_prompt = (
                 f"## Candidate PIQ\n{piq_block}\n\n"
