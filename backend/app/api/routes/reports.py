@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,6 +16,46 @@ from app.evaluation_engine.pdf_report import build_report_pdf
 from app.evaluation_engine.reports import ReportHistoryItem, list_user_reports, resolve_candidate_name
 
 router = APIRouter(prefix="/api/v1/reports", tags=["Reports & History"])
+
+
+def _slim_dashboard_highlights(raw: object) -> list[dict[str, object]]:
+    """Trim booklet_highlights to only the fields the Dashboard aggregates."""
+    if not isinstance(raw, list):
+        return []
+    slim: list[dict[str, object]] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        slim.append(
+            {
+                "test_type": entry.get("test_type", ""),
+                "color": entry.get("color", "yellow"),
+                "potential_olqs": entry.get("potential_olqs") or [],
+            }
+        )
+    return slim
+
+
+class DashboardReportSummaryOut(BaseModel):
+    report_id: uuid.UUID
+    summary: str
+    booklet_highlights: list[dict[str, object]] = Field(default_factory=list)
+    created_at: datetime
+
+
+class DashboardInitOut(BaseModel):
+    reports: list[ReportHistoryItem] = Field(default_factory=list)
+    latest_detail: DashboardReportSummaryOut | None = None
+
+
+def _build_dashboard_summary(report: Report) -> DashboardReportSummaryOut:
+    sidecar = _report_details(report)
+    return DashboardReportSummaryOut(
+        report_id=report.id,
+        summary=report.summary,
+        booklet_highlights=_slim_dashboard_highlights(sidecar.get("booklet_highlights")),
+        created_at=report.created_at,
+    )
 
 
 def _report_details(report: Report) -> dict[str, object]:
@@ -73,13 +113,34 @@ def get_my_reports(
     return list_user_reports(current_user.id, db)
 
 
+@router.get("/dashboard/init", response_model=DashboardInitOut)
+def get_dashboard_init(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DashboardInitOut:
+    """Single round-trip bootstrap for the Dashboard: report list + slim latest report summary."""
+    reports = list_user_reports(current_user.id, db)
+    first_id = next((r.report_id for r in reports if r.report_id is not None), None)
+    latest_detail: DashboardReportSummaryOut | None = None
+    if first_id is not None:
+        report = db.get(Report, first_id)
+        if report is not None and report.user_id == current_user.id:
+            latest_detail = _build_dashboard_summary(report)
+    return DashboardInitOut(reports=reports, latest_detail=latest_detail)
+
+
 @router.get("/{report_id}", response_model=ReportDetailOut)
 def get_report_detail(
     report_id: uuid.UUID,
+    view: str | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ReportDetailOut:
-    """Retrieve a single saved report and its evidence items (user-isolated)."""
+    """Retrieve a single saved report and its evidence items (user-isolated).
+
+    Pass `?view=dashboard` to skip loading raw EvidenceItem rows and return only slim
+    booklet_highlights needed by the Dashboard overview.
+    """
     report = db.get(Report, report_id)
     if report is None or report.user_id != current_user.id:
         raise HTTPException(
@@ -94,11 +155,32 @@ def get_report_detail(
             detail="Evaluation record not found.",
         )
 
+    sidecar = _report_details(report)
+
+    if view == "dashboard":
+        return ReportDetailOut(
+            report_id=report.id,
+            evaluation_id=report.evaluation_id,
+            session_id=evaluation.session_id,
+            summary=report.summary,
+            limitations="",
+            reflection_prompts=[],
+            model_provider=None,
+            model_identifier=None,
+            prompt_version=None,
+            evidence_items=[],
+            personality_narrative=None,
+            booklet_highlights=_slim_dashboard_highlights(sidecar.get("booklet_highlights")),
+            recurring_olqs=[],
+            contradictions=[],
+            skipped_flags=[],
+            duplicate_word_checks=[],
+            created_at=report.created_at,
+        )
+
     items = db.scalars(
         select(EvidenceItem).where(EvidenceItem.evaluation_id == evaluation.id)
     ).all()
-
-    sidecar = _report_details(report)
 
     return ReportDetailOut(
         report_id=report.id,

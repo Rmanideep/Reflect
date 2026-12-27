@@ -12,6 +12,7 @@ class Evaluation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "evaluations"
     __table_args__ = (
         Index("ix_evaluations_user_session", "user_id", "session_id"),
+        Index("ix_evaluations_user_created", "user_id", "created_at"),
     )
 
     session_id: Mapped[uuid.UUID] = mapped_column(
@@ -83,6 +84,7 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "reports"
     __table_args__ = (
         Index("ix_reports_user_id", "user_id"),
+        Index("ix_reports_user_created", "user_id", "created_at"),
     )
 
     evaluation_id: Mapped[uuid.UUID] = mapped_column(

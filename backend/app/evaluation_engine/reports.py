@@ -180,40 +180,55 @@ class ReportGenerationEngine:
 
 
 def list_user_reports(user_id: uuid.UUID, db: Session) -> list[ReportHistoryItem]:
-    """Retrieve one canonical entry per submitted session for a candidate (no duplicates)."""
+    """Retrieve one canonical entry per submitted session for a candidate (no duplicates).
+
+    Selects only summary/metadata columns so large Report.details JSON blobs are never
+    pulled from Postgres when listing report history.
+    """
     stmt = (
-        select(Evaluation, Report)
+        select(
+            Evaluation.id.label("eval_id"),
+            Evaluation.session_id.label("session_id"),
+            Evaluation.status.label("eval_status"),
+            Evaluation.model_provider.label("model_provider"),
+            Evaluation.prompt_version.label("prompt_version"),
+            Evaluation.created_at.label("eval_created_at"),
+            Report.id.label("report_id"),
+            Report.summary.label("summary"),
+            Report.limitations.label("limitations"),
+            Report.reflection_prompts.label("reflection_prompts"),
+            Report.created_at.label("report_created_at"),
+        )
         .outerjoin(Report, Report.evaluation_id == Evaluation.id)
         .where(Evaluation.user_id == user_id)
         .order_by(Evaluation.created_at.desc())
     )
-    rows = db.execute(stmt).all()
+    rows = db.execute(stmt).mappings().all()
 
-    by_session: dict[uuid.UUID, tuple[Evaluation, Report | None]] = {}
-    for evaluation, report in rows:
-        existing = by_session.get(evaluation.session_id)
+    by_session: dict[uuid.UUID, dict] = {}
+    for row in rows:
+        sid = row["session_id"]
+        existing = by_session.get(sid)
         if existing is None:
-            by_session[evaluation.session_id] = (evaluation, report)
+            by_session[sid] = dict(row)
             continue
-        _prev_eval, prev_report = existing
-        # Prefer the entry that actually has a completed Report row; otherwise keep the newest.
-        if prev_report is None and report is not None:
-            by_session[evaluation.session_id] = (evaluation, report)
+        if existing["report_id"] is None and row["report_id"] is not None:
+            by_session[sid] = dict(row)
 
     items = [
         ReportHistoryItem(
-            report_id=report.id if report is not None else None,
-            evaluation_id=evaluation.id,
-            session_id=evaluation.session_id,
-            status="completed" if report is not None else evaluation.status,
-            summary=report.summary if report is not None else "",
-            limitations=report.limitations if report is not None else "",
-            reflection_prompts=(report.reflection_prompts or []) if report is not None else [],
-            model_provider=evaluation.model_provider,
-            prompt_version=evaluation.prompt_version,
-            created_at=report.created_at if report is not None else evaluation.created_at,
+            report_id=row["report_id"],
+            evaluation_id=row["eval_id"],
+            session_id=row["session_id"],
+            status="completed" if row["report_id"] is not None else row["eval_status"],
+            summary=row["summary"] or "",
+            limitations=row["limitations"] or "",
+            reflection_prompts=row["reflection_prompts"] or [],
+            model_provider=row["model_provider"],
+            prompt_version=row["prompt_version"],
+            created_at=row["report_created_at"] if row["report_id"] is not None else row["eval_created_at"],
         )
-        for evaluation, report in by_session.values()
+        for row in by_session.values()
     ]
     items.sort(key=lambda item: item.created_at, reverse=True)
     # Second pass: a single 4-test battery persists one Evaluation+Report row per test
