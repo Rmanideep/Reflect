@@ -505,13 +505,13 @@ export default function ScreeningOirPage() {
             <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
               OIR
             </h1>
-            <p className="max-w-[65ch] text-sm text-muted">
-              Officer Intelligence Rating in the standard two-booklet screening format.
+            <p className="text-sm text-muted">
+              Officer Intelligence Rating · Two-booklet timed test
             </p>
           </div>
           <Link
             href="/screening"
-            className="rounded-full border border-hairline bg-white/80 px-4 py-1.5 text-xs font-medium text-ink transition hover:bg-white"
+            className="rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition hover:bg-accent-hover"
           >
             Back to Screening
           </Link>

@@ -435,7 +435,7 @@ export default function ScreeningPpdtPage() {
           {phase !== "upload" && (
             <Link
               href="/screening"
-              className="rounded-full border border-hairline bg-white/80 px-4 py-1.5 text-xs font-medium text-ink transition hover:bg-white"
+              className="rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition hover:bg-accent-hover"
             >
               Back to Screening
             </Link>
