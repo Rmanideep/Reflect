@@ -86,6 +86,9 @@ export default function ScreeningOirPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showEscPrompt, setShowEscPrompt] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState<"all" | "correct" | "wrong" | "unanswered">("all");
+  const [reviewBooklet, setReviewBooklet] = useState<0 | 1 | 2>(0);
 
   useEffect(() => {
     apiFetch<{ sets: OirSetMeta[] }>("/api/v1/screening/oir/sets")
@@ -147,6 +150,23 @@ export default function ScreeningOirPage() {
       : activeSet.booklet_2
     : [];
   const currentQ = currentQuestions[qIdx];
+
+  // Show End Test prompt if user exits fullscreen or presses Escape during an active OIR test
+  useEffect(() => {
+    if (!activeSet || result) return;
+    const onFs = () => {
+      if (!document.fullscreenElement) setShowEscPrompt(true);
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowEscPrompt(true);
+    };
+    document.addEventListener("fullscreenchange", onFs);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFs);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [activeSet, result]);
 
   // Track visited questions for colour-coded OMR palette
   useEffect(() => {
@@ -211,6 +231,18 @@ export default function ScreeningOirPage() {
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const ss = String(secondsLeft % 60).padStart(2, "0");
 
+  function exitOirToMenu() {
+    setShowEscPrompt(false);
+    if (typeof document !== "undefined" && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    }
+    setActiveSet(null);
+    setResult(null);
+    setAnswers({});
+    setMarked({});
+    setVisited({});
+  }
+
   // Full-screen exam mode
   if (activeSet && !result && currentQ) {
     const bookletAnswered = currentQuestions.filter((q) => answers[q.id] !== undefined).length;
@@ -226,7 +258,7 @@ export default function ScreeningOirPage() {
               {activeSet.title} · {bookletAnswered}/{currentQuestions.length} answered · +1 mark, no negative marking
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <span className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-white tabular-nums">
               {mm}:{ss}
             </span>
@@ -242,8 +274,46 @@ export default function ScreeningOirPage() {
                   ? "Scoring..."
                   : "Finish & score"}
             </button>
+            <button
+              type="button"
+              onClick={exitOirToMenu}
+              className="rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100"
+            >
+              End
+            </button>
           </div>
         </div>
+        {showEscPrompt && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+            <div className="w-full max-w-sm rounded-2xl border border-hairline bg-white p-6 text-ink shadow-2xl">
+              <h3 className="font-serif text-xl font-normal">End OIR test?</h3>
+              <p className="mt-2 text-xs text-muted">
+                You exited full screen. Resume to continue in full screen, or end and return to the OIR sets.
+              </p>
+              <div className="mt-5 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEscPrompt(false);
+                    if (typeof document !== "undefined" && document.documentElement.requestFullscreen) {
+                      void document.documentElement.requestFullscreen().catch(() => {});
+                    }
+                  }}
+                  className="rounded-full border border-hairline px-4 py-1.5 text-xs font-medium text-ink hover:bg-subtle"
+                >
+                  Resume
+                </button>
+                <button
+                  type="button"
+                  onClick={exitOirToMenu}
+                  className="rounded-full bg-accent px-4 py-1.5 text-xs font-medium text-white hover:bg-accent-hover"
+                >
+                  End test
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Body: Question + OMR sheet */}
         <div className="grid flex-1 overflow-y-auto lg:grid-cols-12">
@@ -562,34 +632,141 @@ export default function ScreeningOirPage() {
               </div>
             </section>
 
-            <section className="glass rounded-2xl p-6 sm:p-8">
-              <h3 className="font-serif text-xl font-normal text-ink">Answer review</h3>
-              <ol className="mt-4 divide-y divide-hairline">
-                {result.review.map((r) => (
-                  <li key={r.id} className="space-y-2 py-4">
-                    <p className="text-sm font-medium text-ink">
-                      <span className="mr-2 text-xs text-muted tabular-nums">
-                        B{r.booklet} · Q{r.number}
-                      </span>
-                      {r.prompt}
+            {(() => {
+              const filtered = result.review.filter((r) => {
+                if (reviewBooklet !== 0 && r.booklet !== reviewBooklet) return false;
+                if (reviewFilter === "correct") return r.is_correct;
+                if (reviewFilter === "wrong") return !r.is_correct && r.selected_index !== null;
+                if (reviewFilter === "unanswered") return r.selected_index === null;
+                return true;
+              });
+              return (
+                <section className="glass rounded-2xl p-6 sm:p-8">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+                    <h3 className="font-serif text-xl font-normal text-ink">Answer review</h3>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      {([0, 1, 2] as const).map((b) => (
+                        <button
+                          key={b}
+                          type="button"
+                          onClick={() => setReviewBooklet(b)}
+                          className={`rounded-full px-3 py-1 font-medium transition ${
+                            reviewBooklet === b
+                              ? "bg-accent text-white"
+                              : "border border-hairline bg-white text-muted hover:text-ink"
+                          }`}
+                        >
+                          {b === 0 ? "Both booklets" : b === 1 ? "Verbal" : "Non-Verbal"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                    {(
+                      [
+                        ["all", `All (${result.total})`],
+                        ["correct", `Correct (${result.correct})`],
+                        ["wrong", `Wrong (${result.incorrect})`],
+                        ["unanswered", `Unanswered (${result.unanswered})`],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setReviewFilter(key)}
+                        className={`rounded-full px-3 py-1 font-medium tabular-nums transition ${
+                          reviewFilter === key
+                            ? "bg-ink text-white"
+                            : "bg-subtle text-muted hover:text-ink"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {filtered.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-muted">
+                      No questions match this filter.
                     </p>
-                    {r.prompt_visuals && r.prompt_visuals.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-2 text-ink">
-                        {r.prompt_visuals.map((v, i) => (
-                          <NonVerbalSvg key={i} spec={v} size={46} />
-                        ))}
-                      </div>
-                    )}
-                    <p className={`text-xs ${r.is_correct ? "text-emerald-700" : "text-red-700"}`}>
-                      {r.is_correct
-                        ? `Correct: ${r.options[r.correct_index]}`
-                        : `Your answer: ${r.selected_index !== null ? r.options[r.selected_index] : "Unanswered"} · Correct: ${r.options[r.correct_index]}`}
-                    </p>
-                    <p className="text-xs text-muted">{r.explanation}</p>
-                  </li>
-                ))}
-              </ol>
-            </section>
+                  ) : (
+                    <ol className="mt-3 divide-y divide-hairline">
+                      {filtered.map((r) => {
+                        const isSkipped = r.selected_index === null;
+                        const badgeClass = r.is_correct
+                          ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                          : isSkipped
+                            ? "bg-subtle text-muted border-hairline"
+                            : "bg-red-50 text-red-700 border-red-200";
+                        const badgeLabel = r.is_correct ? "Correct" : isSkipped ? "Skipped" : "Wrong";
+                        return (
+                          <li key={r.id} className="space-y-2.5 py-4">
+                            <div className="flex items-start justify-between gap-3">
+                              <p className="text-sm font-medium leading-snug text-ink">
+                                <span className="mr-2 text-xs font-normal text-muted tabular-nums">
+                                  B{r.booklet} · Q{r.number}
+                                </span>
+                                {r.prompt}
+                              </p>
+                              <span
+                                className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${badgeClass}`}
+                              >
+                                {badgeLabel}
+                              </span>
+                            </div>
+
+                            {r.prompt_visuals && r.prompt_visuals.length > 0 && (
+                              <div className="flex flex-wrap items-center gap-2 text-ink">
+                                {r.prompt_visuals.map((v, i) => (
+                                  <NonVerbalSvg key={i} spec={v} size={46} />
+                                ))}
+                              </div>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
+                              <span className="text-muted">
+                                Your answer:{" "}
+                                <span
+                                  className={`font-medium ${
+                                    r.is_correct
+                                      ? "text-emerald-700"
+                                      : isSkipped
+                                        ? "text-muted"
+                                        : "text-red-700"
+                                  }`}
+                                >
+                                  {isSkipped ? "Unanswered" : r.options[r.selected_index!]}
+                                </span>
+                              </span>
+                              <span className="text-muted">
+                                Correct:{" "}
+                                <span className="font-medium text-emerald-700">
+                                  {r.options[r.correct_index]}
+                                </span>
+                              </span>
+                            </div>
+
+                            {r.option_visuals && r.option_visuals[r.correct_index] && (
+                              <div className="flex items-center gap-3 pt-0.5 text-ink">
+                                <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/50 px-2.5 py-1.5">
+                                  <span className="text-[10px] font-medium text-emerald-800">
+                                    Answer ({r.options[r.correct_index]})
+                                  </span>
+                                  <NonVerbalSvg spec={r.option_visuals[r.correct_index]} size={38} />
+                                </div>
+                              </div>
+                            )}
+
+                            <p className="text-xs leading-relaxed text-muted">{r.explanation}</p>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </section>
+              );
+            })()}
           </div>
         )}
       </div>
