@@ -29,8 +29,8 @@ interface PpdtEvaluation {
   word_count: number;
 }
 
-const VIEW_SECONDS = 30;
-const PAPER_SECONDS = 300; // 1 min box marking + 4 min story writing on physical sheet
+const VIEW_SECONDS = 20;
+const PAPER_SECONDS = 270; // 4 min 30 sec on physical sheet
 
 const SAMPLE_STORY =
   "Arjun, a 22-year-old final-year engineering student, noticed waterlogging blocking the main approach road to his college after heavy overnight rain, delaying students arriving for morning exams. He checked the clogged storm drain near the gate with two classmates, alerted the campus maintenance supervisor, and organized five volunteers to clear plastic debris and set up warning cones around the open culvert. Within ninety minutes the water receded steadily, traffic resumed safely, and every student reached the examination hall on time.";
@@ -188,6 +188,11 @@ export default function ScreeningPpdtPage() {
 
   useEffect(() => {
     if (phase !== "viewing" && phase !== "writing_paper") return;
+    // Block browser Back button during an active test; only End can leave.
+    window.history.pushState({ ppdtLock: true }, "", window.location.href);
+    const handlePopState = () => {
+      window.history.pushState({ ppdtLock: true }, "", window.location.href);
+    };
     const handleFsChange = () => {
       if (!document.fullscreenElement) {
         setShowEscPrompt(true);
@@ -198,9 +203,11 @@ export default function ScreeningPpdtPage() {
         setShowEscPrompt(true);
       }
     };
+    window.addEventListener("popstate", handlePopState);
     document.addEventListener("fullscreenchange", handleFsChange);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.removeEventListener("popstate", handlePopState);
       document.removeEventListener("fullscreenchange", handleFsChange);
       window.removeEventListener("keydown", handleKeyDown);
     };
@@ -362,11 +369,14 @@ export default function ScreeningPpdtPage() {
     </div>
   ) : null;
 
-  // Full-screen viewing & paper writing modes: pure black screen with End button (+ timer while writing)
+  // Full-screen viewing & paper writing modes: pure black screen with timer and End button
   if (phase === "viewing" && picture) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
-        <div className="flex justify-end p-5">
+        <div className="flex items-center justify-between p-5">
+          <span className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold tabular-nums text-white">
+            {mm}:{ss}
+          </span>
           <button
             type="button"
             onClick={endAndDiscardPpdt}
@@ -445,17 +455,17 @@ export default function ScreeningPpdtPage() {
             <section className="glass divide-y divide-hairline rounded-2xl print:hidden">
               <div className="grid gap-6 px-6 py-6 sm:grid-cols-3 sm:divide-x sm:divide-hairline sm:px-8">
                 <div>
-                  <p className="text-sm font-semibold text-accent tabular-nums">30 sec</p>
+                  <p className="text-sm font-semibold text-accent tabular-nums">20 sec</p>
                   <p className="mt-1.5 text-sm font-medium text-ink">View picture</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">
                     Shown full-screen with a live countdown.
                   </p>
                 </div>
                 <div className="sm:pl-6">
-                  <p className="text-sm font-semibold text-accent tabular-nums">5 min</p>
+                  <p className="text-sm font-semibold text-accent tabular-nums">4 min 30 sec</p>
                   <p className="mt-1.5 text-sm font-medium text-ink">Write on paper</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">
-                    1 min box marking + 4 min story on your sheet.
+                    Box marking and story writing on your sheet.
                   </p>
                 </div>
                 <div className="sm:pl-6">

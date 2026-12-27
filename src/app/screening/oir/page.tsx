@@ -151,18 +151,24 @@ export default function ScreeningOirPage() {
     : [];
   const currentQ = currentQuestions[qIdx];
 
-  // Show End Test prompt if user exits fullscreen or presses Escape during an active OIR test
+  // Show End Test prompt if user exits fullscreen or presses Escape, and block browser Back during an active OIR test
   useEffect(() => {
     if (!activeSet || result) return;
+    window.history.pushState({ oirLock: true }, "", window.location.href);
+    const onPopState = () => {
+      window.history.pushState({ oirLock: true }, "", window.location.href);
+    };
     const onFs = () => {
       if (!document.fullscreenElement) setShowEscPrompt(true);
     };
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") setShowEscPrompt(true);
     };
+    window.addEventListener("popstate", onPopState);
     document.addEventListener("fullscreenchange", onFs);
     window.addEventListener("keydown", onEsc);
     return () => {
+      window.removeEventListener("popstate", onPopState);
       document.removeEventListener("fullscreenchange", onFs);
       window.removeEventListener("keydown", onEsc);
     };
