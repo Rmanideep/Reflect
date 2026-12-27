@@ -898,16 +898,60 @@ def build_report_pdf(
             continue
         words = val.split()
         short_val = val if len(words) <= 22 else " ".join(words[:22]) + "..."
-        strong_hits = [q for q in mapped_olqs if int(olq_lookup.get(q, {}).get("constructive_count", 0)) > 0]
+        primary_olq = mapped_olqs[0]
+        primary_entry = olq_lookup.get(primary_olq) or {}
+        primary_pos = int(primary_entry.get("constructive_count", 0))
+        primary_neg = int(primary_entry.get("needs_reflection_count", 0))
+        primary_tests = len(set(str(t) for t in (primary_entry.get("test_types") or []) if str(t).strip()))
+
+        strong_hits = [q for q in mapped_olqs if int(olq_lookup.get(q, {}).get("constructive_count", 0)) >= 2]
+        thin_hits = [q for q in mapped_olqs if int(olq_lookup.get(q, {}).get("constructive_count", 0)) == 1]
         weak_hits = [q for q in mapped_olqs if int(olq_lookup.get(q, {}).get("needs_reflection_count", 0)) > 0]
-        if strong_hits and not weak_hits:
-            verdict = f"The answers support this, mainly {strong_hits[0]}."
+
+        if primary_pos == 0 and primary_neg > 0:
+            verdict = (
+                f"Poorly reflected. {primary_olq} shows hesitation against what your PIQ states. "
+                f"Write steady, practical responses reflecting {primary_olq.lower()}."
+            )
+        elif primary_pos == 0 and not strong_hits:
+            verdict = (
+                f"Not seen yet despite being highlighted on your PIQ. "
+                f"Bring real situations showing {primary_olq.lower()} naturally into your answers."
+            )
+        elif primary_pos == 1 and not weak_hits:
+            other_note = f" ({strong_hits[0]} shows more clearly.)" if strong_hits else ""
+            verdict = (
+                f"Weakly supported. {primary_olq} is shown only lightly in the tests, though your PIQ claims it strongly.{other_note} "
+                f"Include more genuine responses reflecting {primary_olq.lower()}."
+            )
         elif strong_hits and weak_hits:
-            verdict = f"Partly. {strong_hits[0]} appears, and {weak_hits[0]} does not hold."
-        elif weak_hits:
-            verdict = f"The answers pull against this, mainly {weak_hits[0]}."
+            verdict = (
+                f"Moderately supported, though mixed. {strong_hits[0]} appears, while {weak_hits[0]} pulls back. "
+                f"Keep your response tone steady and practical across every test."
+            )
+        elif primary_tests >= 3 and primary_pos >= 4 and not weak_hits:
+            verdict = f"Strongly supported. {primary_olq} comes through clearly across the battery."
+        elif strong_hits and not weak_hits:
+            top = strong_hits[0]
+            top_entry = olq_lookup.get(top) or {}
+            top_tests = len(set(str(t) for t in (top_entry.get("test_types") or []) if str(t).strip()))
+            if top_tests >= 3 and int(top_entry.get("constructive_count", 0)) >= 4:
+                verdict = f"Strongly supported, led by {top} across the battery."
+            else:
+                verdict = (
+                    f"Moderately supported, led by {top}. "
+                    f"Add a few more concrete actions to reinforce {top.lower()}."
+                )
+        elif thin_hits:
+            verdict = (
+                f"Weakly supported. {thin_hits[0]} appears only briefly compared with your PIQ. "
+                f"Bring more grounded examples showing {thin_hits[0].lower()} into your writing."
+            )
         else:
-            verdict = "The answers do not show this yet."
+            verdict = (
+                f"Not seen yet in your written answers. "
+                f"Reflect this area naturally where relevant to your own experience."
+            )
         piq_rows.append([lbl, short_val, verdict])
 
     if piq_rows:
@@ -1246,7 +1290,9 @@ def build_report_pdf(
         color=INK,
         gap_after=5.0,
     )
-    piq_agree = sum(1 for row in piq_rows if str(row[2]).startswith("The answers support"))
+    piq_agree = sum(
+        1 for row in piq_rows if str(row[2]).startswith(("Strongly supported", "Moderately supported"))
+    )
     piq_line = (
         f"On the PIQ, {piq_agree} of {len(piq_rows)} areas are supported by the writing."
         if piq_rows
