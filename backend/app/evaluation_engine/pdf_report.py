@@ -756,20 +756,35 @@ def build_report_pdf(
     quality_widths = [160.0, 351.0]
     strong_names = exhibited_list or less_exhibited_list
 
+    def _strength_brief(name: str) -> str:
+        entry = olq_lookup.get(name) or {}
+        pos = int(entry.get("constructive_count") or entry.get("occurrences") or 0)
+        test_list = [str(t).upper() for t in (entry.get("test_types") or []) if str(t).strip()]
+        tests_str = ", ".join(dict.fromkeys(test_list)) or "the battery"
+        num_tests = len(set(test_list))
+        time_word = "time" if pos == 1 else "times"
+        if num_tests >= 3 and pos >= 4:
+            return f"Strongly shown across {num_tests} tests ({tests_str}), appearing {pos} {time_word}."
+        if num_tests >= 2 and pos >= 3:
+            return f"Consistently shown across {num_tests} tests ({tests_str}), appearing {pos} {time_word}."
+        if num_tests >= 2:
+            return f"Shown across {num_tests} tests ({tests_str}), appearing {pos} {time_word}."
+        if pos >= 2:
+            return f"Moderately shown in {tests_str} ({pos} {time_word})."
+        return f"Briefly shown in {tests_str} ({pos} {time_word})."
+
+    strength_cols = ["Quality", "Consistency & Presence"]
     pdf.draw_text("Strengths", fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=2.0)
     if strong_names:
         named = ", ".join(strong_names[:3])
         pdf.draw_text(
-            f"These came through as practical action. Clearest: {named}.",
+            f"Clearest strengths across the battery: {named}.",
             fontsize=9.2,
             color=INK,
             gap_after=4.0,
         )
-        strength_rows = [
-            [name, _how_quality(name, constructive_items, "A practical step in the writing.", practical=True)]
-            for name in strong_names[:6]
-        ]
-        pdf.draw_table(quality_cols, strength_rows, quality_widths)
+        strength_rows = [[name, _strength_brief(name)] for name in strong_names[:6]]
+        pdf.draw_table(strength_cols, strength_rows, quality_widths)
     else:
         pdf.draw_text("No quality came through as a practical action.", fontsize=9.2, color=INK, gap_after=8.0)
 
