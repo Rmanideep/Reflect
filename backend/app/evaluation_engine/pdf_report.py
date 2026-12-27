@@ -756,24 +756,40 @@ def build_report_pdf(
     quality_widths = [160.0, 351.0]
     strong_names = exhibited_list or less_exhibited_list
 
+    def _format_tests(test_list: list[str]) -> str:
+        unique = list(dict.fromkeys(str(t).upper() for t in test_list if str(t).strip()))
+        if not unique:
+            return "the battery"
+        if len(unique) == 1:
+            return unique[0]
+        if len(unique) == 2:
+            return f"{unique[0]} and {unique[1]}"
+        return f"{', '.join(unique[:-1])}, and {unique[-1]}"
+
     def _strength_brief(name: str) -> str:
         entry = olq_lookup.get(name) or {}
         pos = int(entry.get("constructive_count") or entry.get("occurrences") or 0)
         test_list = [str(t).upper() for t in (entry.get("test_types") or []) if str(t).strip()]
-        tests_str = ", ".join(dict.fromkeys(test_list)) or "the battery"
+        tests_str = _format_tests(test_list)
         num_tests = len(set(test_list))
-        time_word = "time" if pos == 1 else "times"
         if num_tests >= 3 and pos >= 4:
-            return f"Strongly shown across {num_tests} tests ({tests_str}), appearing {pos} {time_word}."
+            return f"Strongly shown across {tests_str}."
         if num_tests >= 2 and pos >= 3:
-            return f"Consistently shown across {num_tests} tests ({tests_str}), appearing {pos} {time_word}."
+            return f"Consistently shown across {tests_str}."
         if num_tests >= 2:
-            return f"Shown across {num_tests} tests ({tests_str}), appearing {pos} {time_word}."
+            return f"Shown across {tests_str}."
         if pos >= 2:
-            return f"Moderately shown in {tests_str} ({pos} {time_word})."
-        return f"Briefly shown in {tests_str} ({pos} {time_word})."
+            return f"Moderately shown in {tests_str}."
+        return f"Briefly shown in {tests_str}."
 
-    strength_cols = ["Quality", "Consistency & Presence"]
+    def _weakness_brief(name: str) -> str:
+        if name in shown_poorly_list:
+            return "Poorly shown. Responses leaned toward hesitation or avoidance rather than clear action."
+        if name in contradicted_list:
+            return "Inconsistent. Present in some responses, but contradicted or hesitant in others."
+        return "Not seen at all in the written responses."
+
+    strength_cols = ["Quality", "How well it showed"]
     pdf.draw_text("Strengths", fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=2.0)
     if strong_names:
         named = ", ".join(strong_names[:3])
@@ -790,25 +806,25 @@ def build_report_pdf(
 
     pdf.y += 6.0
     pdf.draw_text("Weaknesses", fontsize=12.0, color=RED_INK, fontname="hebo", gap_after=2.0)
-    weak = contradicted_list + shown_poorly_list
-    weak_rows: list[list[str]] = [
-        [name, _how_quality(name, flagged_items + neutral_items, "The writing pulls back instead of acting.")]
-        for name in weak[:6]
-    ]
-    for flag in skipped_flags[:3]:
-        cue = str(flag.get("stimulus_text") or "").split("[")[0].strip() or "Blank line"
-        if len(cue) > 40:
-            cue = cue[:40].rstrip() + "..."
-        weak_rows.append([cue, "Nothing was written."])
-    if weak_rows:
-        if weak:
-            overview = f"These came through as hesitation, avoidance, or a mixed line. {', '.join(weak[:3])}."
-        else:
-            overview = "These lines were left blank, so nothing could be read from them."
-        pdf.draw_text(overview, fontsize=9.2, color=INK, gap_after=4.0)
-        pdf.draw_table(quality_cols, weak_rows[:8], quality_widths)
+    weak_names = shown_poorly_list + contradicted_list + missed_list
+    if weak_names:
+        overview_parts: list[str] = []
+        if shown_poorly_list:
+            overview_parts.append("poorly shown")
+        if contradicted_list:
+            overview_parts.append("inconsistent")
+        if missed_list:
+            overview_parts.append("not seen at all")
+        pdf.draw_text(
+            f"Qualities that were {', '.join(overview_parts)} in this battery.",
+            fontsize=9.2,
+            color=INK,
+            gap_after=4.0,
+        )
+        weak_rows = [[name, _weakness_brief(name)] for name in weak_names[:8]]
+        pdf.draw_table(strength_cols, weak_rows, quality_widths)
     else:
-        pdf.draw_text("No quality came through as avoidance, and nothing was left blank.", fontsize=9.2, color=INK, gap_after=6.0)
+        pdf.draw_text("Every quality showed clearly with no weak or missing areas.", fontsize=9.2, color=INK, gap_after=6.0)
     pdf.y += 4.0
 
     length_rows = length_summary(booklet_highlights)
