@@ -154,6 +154,7 @@ export default function ScreeningPpdtPage() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showEscPrompt, setShowEscPrompt] = useState(false);
 
   // Upload state (paper-first)
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -166,6 +167,32 @@ export default function ScreeningPpdtPage() {
   const [evaluation, setEvaluation] = useState<PpdtEvaluation | null>(null);
   const [needsPro, setNeedsPro] = useState(false);
 
+  const exitFullscreenSafe = () => {
+    if (typeof document !== "undefined" && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    if (phase !== "viewing" && phase !== "writing_paper") return;
+    const handleFsChange = () => {
+      if (!document.fullscreenElement) {
+        setShowEscPrompt(true);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowEscPrompt(true);
+      }
+    };
+    document.addEventListener("fullscreenchange", handleFsChange);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFsChange);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [phase]);
+
   useEffect(() => {
     if (phase !== "viewing" && phase !== "writing_paper") return;
     const id = window.setInterval(() => {
@@ -175,6 +202,8 @@ export default function ScreeningPpdtPage() {
             setPhase("writing_paper");
             return PAPER_SECONDS;
           }
+          setShowEscPrompt(false);
+          exitFullscreenSafe();
           setPhase("upload");
           return 0;
         }
@@ -191,12 +220,17 @@ export default function ScreeningPpdtPage() {
     setNeedsPro(false);
     setStoryText("");
     setUploadedFileName("");
+    setShowEscPrompt(false);
+    if (typeof document !== "undefined" && document.documentElement.requestFullscreen) {
+      void document.documentElement.requestFullscreen().catch(() => {});
+    }
     try {
       const pic = await apiFetch<PpdtPicture>("/api/v1/screening/ppdt/random");
       setPicture(pic);
       setPhase("viewing");
       setSecondsLeft(VIEW_SECONDS);
     } catch (err) {
+      exitFullscreenSafe();
       setError(err instanceof ApiError ? err.message : "Could not load a random PPDT picture.");
     } finally {
       setLoading(false);
@@ -280,9 +314,47 @@ export default function ScreeningPpdtPage() {
     }
   }
 
-  void secondsLeft;
+  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+  const ss = String(secondsLeft % 60).padStart(2, "0");
 
-  // Full-screen viewing & paper writing modes: pure black screen with just an End button
+  const escModal = showEscPrompt ? (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4">
+      <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#161a16] p-6 text-white shadow-2xl">
+        <h3 className="font-serif text-xl font-normal">End test?</h3>
+        <p className="mt-2 text-xs text-white/70">
+          You exited full screen. Resume to keep the timer running, or end now to upload your sheet.
+        </p>
+        <div className="mt-5 flex justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setShowEscPrompt(false);
+              if (typeof document !== "undefined" && document.documentElement.requestFullscreen) {
+                void document.documentElement.requestFullscreen().catch(() => {});
+              }
+            }}
+            className="rounded-full border border-white/25 px-4 py-1.5 text-xs font-medium text-white hover:bg-white/10"
+          >
+            Resume
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowEscPrompt(false);
+              exitFullscreenSafe();
+              setPhase("upload");
+              setSecondsLeft(0);
+            }}
+            className="rounded-full bg-white px-4 py-1.5 text-xs font-medium text-black hover:bg-white/90"
+          >
+            End test
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  // Full-screen viewing & paper writing modes: pure black screen with End button (+ timer while writing)
   if (phase === "viewing" && picture) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
@@ -290,6 +362,8 @@ export default function ScreeningPpdtPage() {
           <button
             type="button"
             onClick={() => {
+              setShowEscPrompt(false);
+              exitFullscreenSafe();
               setPhase("upload");
               setSecondsLeft(0);
             }}
@@ -306,6 +380,7 @@ export default function ScreeningPpdtPage() {
             className="max-h-[84vh] max-w-full object-contain"
           />
         </div>
+        {escModal}
       </div>
     );
   }
@@ -317,6 +392,8 @@ export default function ScreeningPpdtPage() {
           <button
             type="button"
             onClick={() => {
+              setShowEscPrompt(false);
+              exitFullscreenSafe();
               setPhase("upload");
               setSecondsLeft(0);
             }}
@@ -325,6 +402,12 @@ export default function ScreeningPpdtPage() {
             End
           </button>
         </div>
+        <div className="flex flex-1 items-center justify-center">
+          <p className="font-serif text-7xl font-normal tracking-tight tabular-nums text-white/90 sm:text-8xl">
+            {mm}:{ss}
+          </p>
+        </div>
+        {escModal}
       </div>
     );
   }

@@ -106,6 +106,9 @@ export default function ScreeningOirPage() {
             body: JSON.stringify({ answers: ansMap || answers }),
           },
         );
+        if (typeof document !== "undefined" && document.fullscreenElement) {
+          void document.exitFullscreen().catch(() => {});
+        }
         setResult(res);
       } catch (err) {
         setError(err instanceof ApiError ? err.message : "Could not score OIR test.");
@@ -167,11 +170,17 @@ export default function ScreeningOirPage() {
     setAnswers({});
     setBooklet(1);
     setQIdx(0);
+    if (typeof document !== "undefined" && document.documentElement.requestFullscreen) {
+      void document.documentElement.requestFullscreen().catch(() => {});
+    }
     try {
       const data = await apiFetch<OirSetDetail>(`/api/v1/screening/oir/sets/${setNumber}`);
       setActiveSet(data);
       setSecondsLeft(data.booklet_1_minutes * 60);
     } catch (err) {
+      if (typeof document !== "undefined" && document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => {});
+      }
       setError(err instanceof ApiError ? err.message : "Could not load OIR test.");
     }
   }
