@@ -1261,7 +1261,16 @@ def build_report_pdf(
                 quoted_list = [str(q).strip() for q in (bh.get("_quoted_list") or []) if str(q).strip()]
                 quoted_txt = " ".join(quoted_list) if quoted_list else str(bh.get("quoted_text") or "")
                 obs = str(bh.get("observation") or "").strip()
-                rec = str(bh.get("recommendation") or "").strip()
+                raw_rec = str(bh.get("recommendation") or "").strip()
+                words_preview = word_count(resp_txt if resp_txt != "[Skipped]" else "")
+                rec = raw_rec
+                if not rec and tt == "TAT" and words_preview > 0 and words_preview < 100:
+                    rec = (
+                        f"Your story is short ({words_preview} words). Build out the middle step: "
+                        "how the protagonist assesses the obstacle, takes one concrete step, and verifies the outcome (aim for 100 to 150 words)."
+                    )
+                if not rec and color_key in ("yellow", "red") and words_preview > 0:
+                    rec = advice_for_response(tt, resp_txt, "", color_key)
                 olqs = ", ".join(dict.fromkeys(str(o) for o in (bh.get("potential_olqs") or []) if str(o).strip()))
 
                 img_path: Path | None = None
