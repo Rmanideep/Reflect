@@ -37,153 +37,105 @@ const SAMPLE_STORY =
 
 function SamplePpdtSheet({
   mode,
-  candidateName,
   isFemale,
 }: {
   mode: "sample" | "blank";
-  candidateName: string;
   isFemale: boolean;
 }) {
   const filled = mode === "sample";
   const heroSex = isFemale ? "F" : "M";
-  const heroName = isFemale ? "Meera" : "Arjun";
   const sampleStory = isFemale
     ? SAMPLE_STORY.replace("Arjun", "Meera").replace("his", "her").replace("He checked", "She checked")
     : SAMPLE_STORY;
-  const sampleWordCount = sampleStory.trim().split(/\s+/).length;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-neutral-300 bg-white text-[#171717]">
-      <div className="border-b border-neutral-300 px-6 py-4 text-center">
-        <h3 className="text-xs font-semibold tracking-[0.14em] text-neutral-900 uppercase">
-          Picture Perception &amp; Discussion Test (PPDT)
-        </h3>
-        <p className="mt-1 text-[11px] text-neutral-500">
-          Stage-I Screening · Sample Response Sheet Format
-        </p>
+    <div className="mx-auto w-full max-w-[210mm] rounded-xl border border-neutral-300 bg-white p-8 text-[#171717] sm:p-12 print:max-w-none print:rounded-none print:border-0 print:p-[14mm]">
+      {/* Header row 1 & 2 — exact official SSB PPDT layout */}
+      <div className="grid grid-cols-3 gap-x-6 gap-y-5 text-xs font-medium tracking-[0.04em] text-neutral-800 uppercase">
+        <div className="flex items-baseline gap-1.5">
+          <span className="shrink-0">Chest No.:</span>
+          <span className="min-w-0 flex-1 border-b border-transparent pb-0.5 font-normal normal-case tabular-nums text-neutral-700">
+            {filled ? "18" : ""}
+          </span>
+        </div>
+        <div className="flex items-baseline gap-1.5">
+          <span className="shrink-0">Batch No.:</span>
+          <span className="min-w-0 flex-1 border-b border-transparent pb-0.5 font-normal normal-case tabular-nums text-neutral-700">
+            {filled ? "B-104" : ""}
+          </span>
+        </div>
+        <div className="flex items-baseline gap-1.5">
+          <span className="shrink-0">SSB Place:</span>
+          <span className="min-w-0 flex-1 border-b border-transparent pb-0.5 font-normal normal-case text-neutral-700">
+            {filled ? "Bangalore" : ""}
+          </span>
+        </div>
+
+        <div className="flex items-baseline gap-1.5">
+          <span className="shrink-0">Entry:</span>
+          <span className="min-w-0 flex-1 border-b border-transparent pb-0.5 font-normal normal-case text-neutral-700">
+            {filled ? "CDS" : ""}
+          </span>
+        </div>
+        <div className="flex items-baseline gap-1.5">
+          <span className="shrink-0">Day:</span>
+          <span className="min-w-0 flex-1 border-b border-transparent pb-0.5 font-normal normal-case text-neutral-700">
+            {filled ? "Day 1" : ""}
+          </span>
+        </div>
+        <div className="flex items-baseline gap-1.5">
+          <span className="shrink-0">Date:</span>
+          <span className="min-w-0 flex-1 border-b border-transparent pb-0.5 font-normal normal-case tabular-nums text-neutral-700">
+            {filled ? "27 Dec 2026" : ""}
+          </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 border-b border-neutral-300 px-6 py-4 text-xs sm:grid-cols-5">
-        <div className="flex items-baseline gap-1.5">
-          <span className="font-semibold text-neutral-700">Batch:</span>
-          <span className="flex-1 border-b border-neutral-300 pb-0.5 tabular-nums text-neutral-800">
-            {filled ? "B-104" : "\u00A0"}
-          </span>
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="font-semibold text-neutral-700">Chest No:</span>
-          <span className="flex-1 border-b border-neutral-300 pb-0.5 tabular-nums text-neutral-800">
-            {filled ? "18" : "\u00A0"}
-          </span>
-        </div>
-        <div className="col-span-2 flex items-baseline gap-1.5 sm:col-span-2">
-          <span className="font-semibold text-neutral-700">Name:</span>
-          <span className="flex-1 truncate border-b border-neutral-300 pb-0.5 text-neutral-800">
-            {filled ? candidateName || heroName : "\u00A0"}
-          </span>
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="font-semibold text-neutral-700">Age:</span>
-          <span className="flex-1 border-b border-neutral-300 pb-0.5 tabular-nums text-neutral-800">
-            {filled ? "22" : "\u00A0"}
-          </span>
-        </div>
-      </div>
-
-      <div className="grid gap-6 border-b border-neutral-300 px-6 py-5 sm:grid-cols-12">
-        <div className="sm:col-span-4">
-          <p className="mb-2 text-[11px] font-semibold tracking-[0.06em] text-neutral-700 uppercase">
-            Box Marking (1 Min)
-          </p>
-          <div className="relative h-36 w-full border border-neutral-800 bg-neutral-50/40">
+      {/* Box (left) + ACTION (right) */}
+      <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-12 sm:items-start">
+        <div className="sm:col-span-6">
+          <div className="relative aspect-square w-full max-w-[260px] border border-neutral-800 bg-white">
             {filled && (
               <>
-                <div className="absolute left-[22%] top-[34%] flex flex-col items-center">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-neutral-900 bg-white text-[10px] font-semibold leading-none text-neutral-900">
-                    {heroSex}22+
-                  </span>
-                  <span className="mt-1 text-[9px] text-neutral-600">Main</span>
+                <div className="absolute left-[22%] top-[36%] flex h-11 w-11 items-center justify-center rounded-full border-2 border-neutral-900 text-xs font-semibold leading-none text-neutral-900">
+                  {heroSex}22+
                 </div>
-                <div className="absolute left-[62%] top-[24%] flex flex-col items-center">
-                  <span className="text-[10px] font-medium text-neutral-800">{heroSex}21+</span>
-                </div>
-                <div className="absolute left-[68%] top-[62%] flex flex-col items-center">
-                  <span className="text-[10px] font-medium text-neutral-800">M450</span>
-                </div>
+                <span className="absolute left-[64%] top-[28%] text-xs font-medium text-neutral-800">
+                  {heroSex}21+
+                </span>
+                <span className="absolute left-[68%] top-[64%] text-xs font-medium text-neutral-800">
+                  M450
+                </span>
               </>
             )}
           </div>
-          <p className="mt-2 text-[11px] leading-snug text-neutral-500">
-            Circle your main character. Write sex (M/F), age, and mood (+ positive, − negative, 0 neutral).
-          </p>
         </div>
 
-        <div className="sm:col-span-8">
-          <p className="mb-2 text-[11px] font-semibold tracking-[0.06em] text-neutral-700 uppercase">
-            Character Details
+        <div className="sm:col-span-6 sm:pt-1">
+          <p className="text-sm font-semibold tracking-[0.06em] text-neutral-800 uppercase">
+            Action
           </p>
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-neutral-400 bg-neutral-100/70 text-[11px] font-semibold text-neutral-700">
-                <th className="border border-neutral-300 px-2.5 py-2">No.</th>
-                <th className="border border-neutral-300 px-2.5 py-2">Sex</th>
-                <th className="border border-neutral-300 px-2.5 py-2">Age</th>
-                <th className="border border-neutral-300 px-2.5 py-2">Mood</th>
-                <th className="border border-neutral-300 px-2.5 py-2">Role / Activity</th>
-              </tr>
-            </thead>
-            <tbody className="text-neutral-800">
-              {[
-                filled ? ["1 (Main)", heroSex, "22", "+", "Clearing blocked drain"] : ["1", "", "", "", ""],
-                filled ? ["2", heroSex, "21", "+", "Helping coordinate"] : ["2", "", "", "", ""],
-                filled ? ["3", "M", "45", "0", "Maintenance staff"] : ["3", "", "", "", ""],
-              ].map((row, idx) => (
-                <tr key={idx}>
-                  {row.map((cell, ci) => (
-                    <td
-                      key={ci}
-                      className={`h-8 border border-neutral-300 px-2.5 py-1.5 ${
-                        ci === 2 ? "tabular-nums" : ""
-                      }`}
-                    >
-                      {cell}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="mt-4 flex flex-wrap items-baseline gap-2 border border-neutral-300 bg-neutral-50/50 px-3 py-2 text-xs">
-            <span className="font-semibold text-neutral-900 uppercase">Action:</span>
-            <span className="text-neutral-800">
-              {filled ? "Clearing waterlogging on the college road before morning exams" : "\u00A0"}
-            </span>
-          </div>
+          {filled ? (
+            <p className="mt-4 max-w-[40ch] text-sm leading-relaxed text-neutral-800">
+              Clearing waterlogging on the college approach road before morning exams.
+            </p>
+          ) : (
+            <div className="mt-4 min-h-[120px]" />
+          )}
         </div>
       </div>
 
-      <div className="px-6 py-5">
-        <div className="mb-3 flex items-baseline justify-between gap-2">
-          <p className="text-[11px] font-semibold tracking-[0.06em] text-neutral-700 uppercase">
-            Story (4 Min · Approx. 100–120 words)
-          </p>
-          {filled && (
-            <span className="text-[11px] tabular-nums text-neutral-500">
-              {sampleWordCount} words sample
-            </span>
-          )}
-        </div>
+      {/* STORY */}
+      <div className="mt-8">
+        <p className="text-sm font-semibold tracking-[0.06em] text-neutral-800 uppercase">
+          Story
+        </p>
         {filled ? (
-          <p className="max-w-[70ch] text-sm leading-7 text-neutral-800 underline decoration-neutral-200 underline-offset-8">
+          <p className="mt-4 max-w-[68ch] text-sm leading-7 text-neutral-800">
             {sampleStory}
           </p>
         ) : (
-          <div className="space-y-6 py-2">
-            {Array.from({ length: 7 }).map((_, i) => (
-              <div key={i} className="border-b border-neutral-300" />
-            ))}
-          </div>
+          <div className="mt-4 min-h-[260px]" />
         )}
       </div>
     </div>
@@ -507,7 +459,6 @@ export default function ScreeningPpdtPage() {
 
               <SamplePpdtSheet
                 mode={sheetMode}
-                candidateName={user.full_name || ""}
                 isFemale={profileGender === "female"}
               />
             </section>
