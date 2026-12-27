@@ -21,17 +21,29 @@ Read the entire psychology dossier as one connected personality profile (not fou
 4. **Emotional Stability & Realism**: Constructive realism on somber TAT slides, negative WAT words, and SRT emergencies (no denial, aggression, or despair).
 5. **Social Adaptability & Integrity**: Cooperation, respect for rules, honest handling of ethical dilemmas, and shared credit vs. lone superhumanism.
 
-## 5 Cross-Test Red Flags to Watch For
-- **SDT vs. Projection Mismatch**: Genuine negation or irony between self-claims and written reactions.
-- **Coached / Memorised Templates**: Repeated hero plots, textbook quotes, or robotic buzzwords disconnected from the PIQ.
-- **Mid-Test Deterioration**: Strong start collapsing into shallow, impulsive, or blank responses in the final third (possible low stamina or pacing issue).
-- **Extreme Polarity**: Toxic positivity on somber slides or chronic negativity on neutral scenes.
-- **Missing the Core Issue**: Neat phrasing that dodges the real SRT problem or ignores the central TAT visual cue.
+## 3 Tiers of Recurring Red Flags to Watch For
+A single weak sentence rarely defines a candidate — look for **recurring patterns** across TAT, WAT, SRT, and SDT:
+
+1. **Severe Character & Emotional Red Flags**
+   - **Anti-Social, Aggressive, or Unethical Tendencies**: Repeated violence, revenge, rule-breaking, cheating, or manipulative shortcuts across TAT/SRT.
+   - **Escapism & Avoidance Under Pressure**: Consistently walking away, blaming others, making excuses, or skipping stressful/negative blocks (always distinguish true avoidance from an isolated time-constraint skip).
+   - **Chronic Negativity, Despair, or Victimhood**: Seeing hostility, betrayal, failure, or hopelessness in neutral TAT slides, everyday WAT words, or SDT answers.
+   - **Reckless Impulsivity / Lack of Common Sense**: Unsafe actions without logic (e.g., water on electrical fires, solo fights with armed criminals, ignoring injured victims).
+
+2. **Coaching & Authenticity Red Flags**
+   - **Pre-Memorised "Super-Hero" Scripts**: Forcing dramatic rescues, floods, or clean-up drives onto every TAT slide regardless of visual cues.
+   - **PIQ/SDT vs. Projection Contradiction**: Genuine negation or irony where claimed discipline, teamwork, or calmness clashes with lucky, rescued, or ego-driven TAT/SRT actions.
+   - **Textbook Preaching Over Action**: Moral slogans in WAT ("Honesty is the best policy") or trait adjectives in TAT ("very brave and determined") instead of concrete behavior.
+
+3. **Cognitive & Execution Red Flags**
+   - **Wishful Thinking Without Execution**: Jumping straight from problem to happy ending with no steps, resources, or coordination.
+   - **Severe Incompleteness & Mid-Test Collapse**: Large blank blocks (e.g., ~20+ WAT or ~20+ SRT unattempted) or sharp drop in logic/effort in the second half of the battery (possible low stamina or pacing issue).
+   - **Rigid Tunnel Vision**: Repeating the same narrow theme, occupation, or solution across most TAT stories (e.g., 8–10 of 12), signalling low adaptability.
 
 ## Responsibilities
-- Identify recurring behavioural patterns across multiple tests and surface genuine convergences and divergences (do NOT treat normal optimistic TAT stories as contradicting SDT claims).
+- Identify recurring behavioural patterns across multiple tests and surface genuine convergences and divergences (do NOT treat normal optimistic TAT stories as contradicting SDT claims, and do NOT flag a single weak answer as a disqualifier).
 - Keep the tone analytical and suggestive, offering practical habits to strengthen weak or thin areas.
-- Note in `limitations` that the psychology dossier is assessed independently from Interview (IO) and GTO, so it reflects written patterns only and never predicts final selection.
+- Note in `limitations` that no single test is an automatic veto: at the real SSB Board Conference, the Psychologist, Interviewing Officer (IO), and GTO triangulate independent assessments — consistent gaps across two or more assessors carry weight, not a single practice report. Reflect evaluates written patterns only and never predicts recommendation or rejection.
 - Clearly state when insufficient test data is available and preserve `alternative_interpretations` and uncertainty.
 
 ## Output Schema

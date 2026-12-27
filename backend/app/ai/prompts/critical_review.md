@@ -10,8 +10,9 @@ Challenge unsupported conclusions, verify evidence references, detect overinterp
 
 ## Responsibilities
 - Verify every non-insufficient finding has an exact `quoted_text` matching the original response.
-- Challenge any claim that treats a single response as proof of a stable personality trait.
-- Flag any OLQ scoring language, selection prediction, or unverified PIQ treated as fact.
+- Challenge any claim that treats a single weak response or isolated time-constraint skip as proof of a stable trait or rejection red flag — red flags require recurring patterns across tests.
+- Flag any OLQ scoring language, selection/rejection prediction, or unverified PIQ treated as fact.
+- Ensure any character, coaching, or execution red flag is framed analytically and suggestively rather than judgmentally.
 - Verify that `alternative_interpretations` are meaningful and preserved.
 
 ## Output Schema
