@@ -1324,7 +1324,7 @@ def build_report_pdf(
                         theme = theme_rating(colors[0] if colors else "yellow", words)
                     pdf.draw_text(f"Theme: {theme}", fontsize=9.0, color=INK, fontname="hebo", gap_after=2.0)
                     if obs:
-                        pdf.draw_text(f"Action: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
+                        pdf.draw_text(f"Analysis: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     if words < 100 or words > 150:
                         length_line = (
                             f"Length: {words} words. A story should be 100 to 150 words."
@@ -1338,9 +1338,9 @@ def build_report_pdf(
                         pdf.draw_text(f"Improvement: {rec}", fontsize=8.8, color=MUTED, gap_after=2.0)
                 elif tt == "SDT":
                     if olqs:
-                        pdf.draw_text(f"Qualities: {olqs}", fontsize=9.0, color=ACCENT, fontname="hebo", gap_after=2.0)
+                        pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
                     if obs:
-                        pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
+                        pdf.draw_text(f"Analysis: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     if rec:
                         pdf.draw_text(f"Improvement: {rec}", fontsize=8.8, color=MUTED, gap_after=2.0)
                 elif tt == "WAT":
@@ -1352,7 +1352,7 @@ def build_report_pdf(
                         pdf.draw_text(f"Suggestion: {rec}", fontsize=8.8, color=MUTED, gap_after=2.0)
                 else:
                     if obs:
-                        pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
+                        pdf.draw_text(f"Analysis: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     if olqs:
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
                     if rec:
