@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 const dashboardLinks = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Practice", href: "/practice" },
-  { label: "Evaluation", href: "/evaluation" },
+  { label: "Full Test", href: "/evaluation" },
   { label: "Reports", href: "/reports" },
 ];
 
