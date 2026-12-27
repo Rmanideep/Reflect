@@ -452,16 +452,7 @@ export default function ScreeningPpdtPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-8">
-                <p className="text-xs text-muted">
-                  Picture bank:{" "}
-                  <span className="font-medium capitalize text-ink">{profileGender}</span>{" "}
-                  (from your{" "}
-                  <Link href="/profile" className="underline underline-offset-4 hover:text-ink">
-                    profile
-                  </Link>
-                  )
-                </p>
+              <div className="flex items-center justify-end px-6 py-5 sm:px-8">
                 <button
                   type="button"
                   disabled={loading}
