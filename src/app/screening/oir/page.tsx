@@ -75,7 +75,6 @@ export default function ScreeningOirPage() {
   const profileComplete = isProfileComplete(user);
 
   const [sets, setSets] = useState<OirSetMeta[]>([]);
-  const [selectedSet, setSelectedSet] = useState<number>(1);
   const [activeSet, setActiveSet] = useState<OirSetDetail | null>(null);
   const [booklet, setBooklet] = useState<1 | 2>(1);
   const [qIdx, setQIdx] = useState(0);
@@ -379,71 +378,70 @@ export default function ScreeningOirPage() {
         {!authLoading && user && !profileComplete && <ProfileDetailsForm />}
 
         {!authLoading && user && profileComplete && !result && (
-          <section className="glass overflow-hidden rounded-2xl">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-hairline bg-subtle text-xs font-medium text-muted">
-                <tr>
-                  <th className="px-6 py-3.5">Component</th>
-                  <th className="px-6 py-3.5">Standard Specification</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hairline text-ink">
-                <tr>
-                  <td className="px-6 py-3.5 font-medium">Structure</td>
-                  <td className="px-6 py-3.5">2 separate booklets (run back-to-back, no break)</td>
-                </tr>
-                <tr>
-                  <td className="px-6 py-3.5 font-medium">Booklet 1: Verbal Reasoning</td>
-                  <td className="px-6 py-3.5 tabular-nums">50 MCQs — 17 minutes</td>
-                </tr>
-                <tr>
-                  <td className="px-6 py-3.5 font-medium">Booklet 2: Non-Verbal Reasoning</td>
-                  <td className="px-6 py-3.5 tabular-nums">50 MCQs — 17 minutes</td>
-                </tr>
-                <tr>
-                  <td className="px-6 py-3.5 font-medium">Total Volume &amp; Time</td>
-                  <td className="px-6 py-3.5 tabular-nums">100 questions — 34 minutes active test time</td>
-                </tr>
-                <tr>
-                  <td className="px-6 py-3.5 font-medium">Marking &amp; Mode</td>
-                  <td className="px-6 py-3.5">4 options (A/B/C/D), +1 mark each, no negative marking, live OMR sheet</td>
-                </tr>
-                <tr>
-                  <td className="px-6 py-3.5 font-medium">Target Pace</td>
-                  <td className="px-6 py-3.5 tabular-nums">~20 seconds per question</td>
-                </tr>
-              </tbody>
-            </table>
+          <div className="space-y-6">
+            <section className="glass overflow-hidden rounded-2xl">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-hairline bg-subtle text-xs font-medium text-muted">
+                  <tr>
+                    <th className="px-6 py-3.5">Component</th>
+                    <th className="px-6 py-3.5">Standard Specification</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-hairline text-ink">
+                  <tr>
+                    <td className="px-6 py-3.5 font-medium">Structure</td>
+                    <td className="px-6 py-3.5">2 separate booklets (run back-to-back, no break)</td>
+                  </tr>
+                  <tr>
+                    <td className="px-6 py-3.5 font-medium">Booklet 1: Verbal Reasoning</td>
+                    <td className="px-6 py-3.5 tabular-nums">50 MCQs — 17 minutes</td>
+                  </tr>
+                  <tr>
+                    <td className="px-6 py-3.5 font-medium">Booklet 2: Non-Verbal Reasoning</td>
+                    <td className="px-6 py-3.5 tabular-nums">50 MCQs — 17 minutes</td>
+                  </tr>
+                  <tr>
+                    <td className="px-6 py-3.5 font-medium">Total Volume &amp; Time</td>
+                    <td className="px-6 py-3.5 tabular-nums">100 questions — 34 minutes active test time</td>
+                  </tr>
+                  <tr>
+                    <td className="px-6 py-3.5 font-medium">Marking &amp; Mode</td>
+                    <td className="px-6 py-3.5">4 options (A/B/C/D), +1 mark each, no negative marking, live OMR sheet</td>
+                  </tr>
+                  <tr>
+                    <td className="px-6 py-3.5 font-medium">Target Pace</td>
+                    <td className="px-6 py-3.5 tabular-nums">~20 seconds per question</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline px-6 py-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted">Mixed set:</span>
-                {loading ? (
-                  <span className="text-xs text-muted">Loading...</span>
-                ) : (
-                  <select
-                    value={selectedSet}
-                    onChange={(e) => setSelectedSet(Number(e.target.value))}
-                    className="rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink outline-none focus:border-accent"
+            <div className="grid gap-4 sm:grid-cols-2">
+              {loading && <p className="text-sm text-muted">Loading OIR sets...</p>}
+              {sets.map((s) => (
+                <div
+                  key={s.set_number}
+                  className="glass flex items-center justify-between gap-4 rounded-2xl px-6 py-5"
+                >
+                  <div>
+                    <h2 className="font-serif text-lg font-normal text-ink">
+                      {s.title}
+                    </h2>
+                    <p className="mt-0.5 text-xs text-muted tabular-nums">
+                      {s.total_questions} MCQs · {s.total_minutes} min
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void startSet(s.set_number)}
+                    className="shrink-0 rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition hover:bg-accent-hover"
                   >
-                    {sets.map((s) => (
-                      <option key={s.set_number} value={s.set_number}>
-                        {s.title}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => void startSet(selectedSet)}
-                className="rounded-full bg-accent px-7 py-2.5 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
-              >
-                Start OIR (Full screen)
-              </button>
+                    Start
+                  </button>
+                </div>
+              ))}
             </div>
-          </section>
+          </div>
         )}
 
         {result && (
