@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Mic, MicOff, Square, Volume2 } from "lucide-react";
+import { Mic, MicOff, Square, UserRound, Volume2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -124,15 +124,19 @@ export default function PiqSessionPage() {
   const [ciqEval, setCiqEval] = useState<CiqEvaluation | null>(null);
   const [followupDrafts, setFollowupDrafts] = useState<Record<number, string>>({});
   const [replaysUsed, setReplaysUsed] = useState(0);
+  const [activeCiqIdx, setActiveCiqIdx] = useState<number>(-1);
+  const dictationRunRef = useRef<number>(0);
 
   // Dictation (Speech-to-Text) state
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
   const stopSpeaking = useCallback(() => {
+    dictationRunRef.current += 1;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+    setActiveCiqIdx(-1);
   }, []);
 
   const stopListening = useCallback(() => {
@@ -336,29 +340,45 @@ export default function PiqSessionPage() {
   }
 
   function dictateCiq() {
-    if (!ciqSeq) return;
+    if (!ciqSeq || !ciqSeq.questions.length) return;
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setError("Audio dictation is unavailable in this browser.");
       setCiqPhase("answering");
       return;
     }
     stopSpeaking();
+    const runId = dictationRunRef.current;
     setError(null);
     setCiqPhase("dictating");
 
-    const utterance = new SpeechSynthesisUtterance(ciqSeq.dictation_script);
     const voice = pickAuthoritativeMaleVoice();
-    if (voice) utterance.voice = voice;
-    utterance.pitch = 0.86;
-    utterance.rate = 0.92;
-    utterance.volume = 1.0;
-    utterance.onend = () => {
-      setCiqPhase("answering");
+    const questions = ciqSeq.questions;
+
+    const speakAt = (idx: number) => {
+      if (dictationRunRef.current !== runId) return;
+      if (idx >= questions.length) {
+        setActiveCiqIdx(-1);
+        setCiqPhase("answering");
+        return;
+      }
+      setActiveCiqIdx(idx);
+      const utterance = new SpeechSynthesisUtterance(questions[idx].text);
+      if (voice) utterance.voice = voice;
+      utterance.pitch = 0.86;
+      utterance.rate = 0.92;
+      utterance.volume = 1.0;
+      utterance.onend = () => {
+        if (dictationRunRef.current !== runId) return;
+        window.setTimeout(() => speakAt(idx + 1), 380);
+      };
+      utterance.onerror = () => {
+        if (dictationRunRef.current !== runId) return;
+        window.setTimeout(() => speakAt(idx + 1), 250);
+      };
+      window.speechSynthesis.speak(utterance);
     };
-    utterance.onerror = () => {
-      setCiqPhase("answering");
-    };
-    window.speechSynthesis.speak(utterance);
+
+    speakAt(0);
   }
 
   function skipDictationToAnswer() {
@@ -664,26 +684,77 @@ export default function PiqSessionPage() {
             )}
 
             {ciqSeq && ciqPhase === "dictating" && (
-              <div className="glass rounded-[1.75rem] p-10 text-center space-y-5">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#162718] text-white">
-                  <Volume2 className="h-7 w-7 animate-pulse" />
+              <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1a11] text-white">
+                {/* Top bar */}
+                <div className="flex items-center justify-between px-6 py-5 sm:px-10">
+                  <div>
+                    <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/50">
+                      Rapid-Fire CIQ
+                    </p>
+                    <p className="mt-0.5 text-sm text-white/80">
+                      {activeCiqIdx >= 0 ? activeCiqIdx + 1 : 1} of {ciqSeq.questions.length}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={skipDictationToAnswer}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2 text-xs font-medium text-white transition hover:bg-white/20"
+                  >
+                    <Square className="h-3 w-3" />
+                    Stop &amp; answer
+                  </button>
                 </div>
-                <div>
-                  <h2 className="font-serif text-2xl font-normal text-ink">
-                    Listen carefully
-                  </h2>
-                  <p className="mt-1 text-sm text-muted">
-                    Questions are hidden during dictation. Hold the sequence in mind.
-                  </p>
+
+                {/* Full-screen split layout */}
+                <div className="grid flex-1 grid-cols-1 items-center gap-10 px-6 pb-10 sm:px-12 md:grid-cols-12">
+                  {/* Left: Interviewing Officer silhouette */}
+                  <div className="flex flex-col items-center justify-center md:col-span-5">
+                    <div className="relative flex h-44 w-44 items-center justify-center sm:h-56 sm:w-56">
+                      <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/15 [animation-duration:2.6s]" />
+                      <span className="absolute inset-3 rounded-full border border-white/15 bg-white/5" />
+                      <div className="relative flex h-32 w-32 items-center justify-center rounded-full bg-[#1a2e1d] shadow-2xl ring-1 ring-white/20 sm:h-40 sm:w-40">
+                        <UserRound className="h-16 w-16 text-white/90 sm:h-20 sm:w-20" strokeWidth={1.4} />
+                      </div>
+                    </div>
+                    <p className="mt-6 font-serif text-xl font-normal text-white">
+                      Interviewing Officer
+                    </p>
+                    <p className="mt-1 text-xs tracking-wide text-emerald-300/80">
+                      Speaking live · Listen closely
+                    </p>
+                  </div>
+
+                  {/* Right: Spotify-lyrics style live prompt line (past questions removed) */}
+                  <div className="flex flex-col justify-center space-y-6 md:col-span-7 md:pr-8">
+                    {activeCiqIdx >= 0 && activeCiqIdx < ciqSeq.questions.length && (
+                      <p
+                        key={activeCiqIdx}
+                        className="font-serif text-3xl leading-snug tracking-tight text-white transition-all duration-500 sm:text-4xl lg:text-5xl"
+                      >
+                        {ciqSeq.questions[activeCiqIdx].text}
+                      </p>
+                    )}
+
+                    {activeCiqIdx >= 0 && activeCiqIdx + 1 < ciqSeq.questions.length && (
+                      <p className="font-serif text-xl leading-snug text-white/25 blur-[0.4px] transition-all duration-500 sm:text-2xl">
+                        {ciqSeq.questions[activeCiqIdx + 1].text}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={skipDictationToAnswer}
-                  className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-5 py-2 text-xs font-medium text-ink"
-                >
-                  <Square className="h-3 w-3" />
-                  Stop &amp; begin answering
-                </button>
+
+                {/* Progress bar */}
+                <div className="h-1 w-full bg-white/10">
+                  <div
+                    className="h-full bg-emerald-400/80 transition-all duration-500"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        ((activeCiqIdx >= 0 ? activeCiqIdx + 1 : 0) / ciqSeq.questions.length) * 100,
+                      )}%`,
+                    }}
+                  />
+                </div>
               </div>
             )}
 
