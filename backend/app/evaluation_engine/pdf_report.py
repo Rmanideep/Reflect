@@ -1016,27 +1016,59 @@ def build_report_pdf(
         item_num_label[id(bh)] = f"{tt_key} {n_idx:02d}"
         item_anchor[id(bh)] = f"{tt_key}-{n_idx:02d}"
 
-    # SECTION 5: Flags only. The habit and the neutral notes come after this.
+    # SECTION 5: Meaningful written flags only (exclude blank/time-constraint skips).
+    def _is_pure_skip_flag(bh: dict[str, Any]) -> bool:
+        resp_raw = str(bh.get("response_text") or bh.get("full_response") or "").strip()
+        if not resp_raw or resp_raw == "[Skipped]":
+            return True
+        if word_count(resp_raw) == 0:
+            return True
+        obs_low = str(bh.get("observation") or "").lower()
+        return (
+            "has 0 word(s)" in obs_low
+            or "below the minimum" in obs_low
+            or "left blank" in obs_low
+        )
+
+    meaningful_flags = [b for b in flagged_items if not _is_pure_skip_flag(b)]
+    skipped_flag_count = len(flagged_items) - len(meaningful_flags)
+
     pdf.draw_section_heading("Section 5", "Flags", min_follow_space=70.0)
-    if flagged_items:
-        for b in flagged_items:
+    if skipped_flag_count > 0:
+        pdf.draw_text(
+            "Unanswered lines are excluded from Flags because skipped items often reflect time pressure rather than a negative response.",
+            fontsize=8.6,
+            color=MUTED,
+            gap_after=5.0,
+        )
+    if meaningful_flags:
+        for b in meaningful_flags:
             item_tag = item_num_label.get(id(b), str(b.get("test_type") or ""))
-            why = str(b.get("observation") or b.get("interpretation") or "").strip()
-            if len(why.split()) > 28:
-                why = " ".join(why.split()[:28]) + "..."
-            pdf.ensure_space(36.0)
+            why = str(b.get("observation") or "").strip()
+            interp = str(b.get("interpretation") or "").strip()
+            rec = str(b.get("recommendation") or "").strip()
+            detail = f"{why} {interp}".strip() if (why and interp and interp not in why) else (why or interp)
+            pdf.ensure_space(44.0)
             pdf.draw_text(
                 item_tag,
                 fontsize=9.2,
-                color=ACCENT,
+                color=RED_INK,
                 fontname="hebo",
                 gap_after=1.0,
                 link=item_anchor.get(id(b)),
             )
-            if why:
-                pdf.draw_text(why, fontsize=8.8, color=INK, gap_after=3.0)
+            if detail:
+                pdf.draw_text(detail, fontsize=8.8, color=INK, gap_after=1.5)
+            if rec:
+                pdf.draw_text(f"Suggestion: {rec}", fontsize=8.6, color=MUTED, gap_after=4.0)
+            else:
+                pdf.y += 2.5
     else:
-        pdf.draw_text("No answer in this set was flagged.", fontsize=9.0, color=MUTED)
+        pdf.draw_text(
+            "No written response showed a negative, avoidant, or contradictory pattern.",
+            fontsize=9.0,
+            color=MUTED,
+        )
 
     habit_targets = contradicted_list + shown_poorly_list + less_exhibited_list
     if len(habit_targets) < 4:
