@@ -23,6 +23,17 @@ export const metadata: Metadata = {
   title: "Reflect — You Are What You Think You Are | Cross-Test SSB Psychology",
   description:
     "Evidence-based analysis across TAT, WAT, SRT, and SDT together. Get one psych eval today and discover what your responses reveal—without expensive coaching fees.",
+  manifest: "/site.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
