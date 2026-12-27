@@ -316,14 +316,20 @@ class EvaluationOrchestrator:
                 else ""
             )
             system_prompt = (
-                "You write a short personality review for Reflect from the PIQ and the test findings only. "
+                "You write a concise, descriptive Personality Review (overall impression) for Reflect, "
+                "like an experienced SSB psychologist giving a crisp verbal overview of how the candidate projects himself. "
                 "Never invent a school, sport, job, family fact, or quality that is not in the PIQ or the findings. "
-                "Do not write 'consistently', 'always', 'frequently', or 'strong personality'. "
-                "Say what the PIQ states, then what the answers actually did. "
-                "If the PIQ and a written answer disagree, say so in one sentence and quote both sides. "
+                "Do NOT list granular percentages, exam ranks, dates, university names, exact word echoes, blank item names, "
+                "or slide/ref numbers (those details belong in the later sections of the report). "
+                "Do NOT quote long passages or copy whole sentences verbatim. "
+                "Write strictly in clear, readable, high-level prose summarizing WHO the candidate is, HOW he thinks and acts "
+                "under pressure, and how he projects himself overall. "
+                "If a major theme clashes between his PIQ and his responses, note it briefly in one calm sentence without jargon. "
                 f"{name_hint}"
                 "Return ONLY JSON: "
-                '{"personality_narrative": "two short paragraphs. Paragraph 1: who he is from the PIQ and which written answers agree with it. Paragraph 2: where the writing is thin, blank, avoidant, or in conflict, and what to practise.", '
+                '{"personality_narrative": "EXACTLY two short, easy-to-read paragraphs (about 3-4 sentences each, ~110-150 words total). '
+                'Paragraph 1: Overall view of his personality and background — how he comes across, his core strengths, and the way he approaches responsibility and teamwork. '
+                'Paragraph 2: Where his self-projection feels thin, cautious, or uneven overall, and the 1-2 broad habits that will make his expression sharper and more balanced.", '
                 '"piq_contradictions": ["one specific clash between a PIQ line and a written answer, or an empty list"], '
                 '"cross_test_contradictions": ["one specific clash between two tests, or an empty list"]}.'
             )
