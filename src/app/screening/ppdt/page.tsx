@@ -173,6 +173,19 @@ export default function ScreeningPpdtPage() {
     }
   };
 
+  const endAndDiscardPpdt = () => {
+    setShowEscPrompt(false);
+    exitFullscreenSafe();
+    setPicture(null);
+    setStoryText("");
+    setUploadedFileName("");
+    setEvaluation(null);
+    setNeedsPro(false);
+    setError(null);
+    setSecondsLeft(0);
+    setPhase("intro");
+  };
+
   useEffect(() => {
     if (phase !== "viewing" && phase !== "writing_paper") return;
     const handleFsChange = () => {
@@ -322,7 +335,7 @@ export default function ScreeningPpdtPage() {
       <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#161a16] p-6 text-white shadow-2xl">
         <h3 className="font-serif text-xl font-normal">End test?</h3>
         <p className="mt-2 text-xs text-white/70">
-          You exited full screen. Resume to keep the timer running, or end now to upload your sheet.
+          You exited full screen. Resume to keep the timer running, or end to discard this test.
         </p>
         <div className="mt-5 flex justify-end gap-2.5">
           <button
@@ -339,12 +352,7 @@ export default function ScreeningPpdtPage() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setShowEscPrompt(false);
-              exitFullscreenSafe();
-              setPhase("upload");
-              setSecondsLeft(0);
-            }}
+            onClick={endAndDiscardPpdt}
             className="rounded-full bg-white px-4 py-1.5 text-xs font-medium text-black hover:bg-white/90"
           >
             End test
@@ -361,12 +369,7 @@ export default function ScreeningPpdtPage() {
         <div className="flex justify-end p-5">
           <button
             type="button"
-            onClick={() => {
-              setShowEscPrompt(false);
-              exitFullscreenSafe();
-              setPhase("upload");
-              setSecondsLeft(0);
-            }}
+            onClick={endAndDiscardPpdt}
             className="rounded-full border border-white/25 px-5 py-1.5 text-xs font-medium text-white transition hover:bg-white/15"
           >
             End
@@ -391,12 +394,7 @@ export default function ScreeningPpdtPage() {
         <div className="flex justify-end p-5">
           <button
             type="button"
-            onClick={() => {
-              setShowEscPrompt(false);
-              exitFullscreenSafe();
-              setPhase("upload");
-              setSecondsLeft(0);
-            }}
+            onClick={endAndDiscardPpdt}
             className="rounded-full border border-white/25 px-5 py-1.5 text-xs font-medium text-white transition hover:bg-white/15"
           >
             End
