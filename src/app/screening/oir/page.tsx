@@ -151,12 +151,26 @@ export default function ScreeningOirPage() {
     : [];
   const currentQ = currentQuestions[qIdx];
 
-  // Show End Test prompt if user exits fullscreen or presses Escape, and block browser Back during an active OIR test
+  // Block Back, horizontal trackpad swipe-back, overscroll pull, and unload during an active OIR test
   useEffect(() => {
     if (!activeSet || result) return;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    document.documentElement.style.overscrollBehavior = "none";
+    document.body.style.overscrollBehavior = "none";
+
     window.history.pushState({ oirLock: true }, "", window.location.href);
     const onPopState = () => {
       window.history.pushState({ oirLock: true }, "", window.location.href);
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+        e.preventDefault();
+      }
+    };
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
     };
     const onFs = () => {
       if (!document.fullscreenElement) setShowEscPrompt(true);
@@ -165,10 +179,16 @@ export default function ScreeningOirPage() {
       if (e.key === "Escape") setShowEscPrompt(true);
     };
     window.addEventListener("popstate", onPopState);
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("fullscreenchange", onFs);
     window.addEventListener("keydown", onEsc);
     return () => {
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
       window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("fullscreenchange", onFs);
       window.removeEventListener("keydown", onEsc);
     };
@@ -253,7 +273,7 @@ export default function ScreeningOirPage() {
   if (activeSet && !result && currentQ) {
     const bookletAnswered = currentQuestions.filter((q) => answers[q.id] !== undefined).length;
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-[#f5f6f3] text-ink">
+      <div className="fixed inset-0 z-50 flex flex-col bg-[#f5f6f3] text-ink overscroll-none">
         {/* Top bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-white px-5 py-3.5 sm:px-8">
           <div>

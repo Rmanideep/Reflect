@@ -188,10 +188,27 @@ export default function ScreeningPpdtPage() {
 
   useEffect(() => {
     if (phase !== "viewing" && phase !== "writing_paper") return;
-    // Block browser Back button during an active test; only End can leave.
+    // Block browser Back, trackpad swipe-back, overscroll pull, and tab unload during active PPDT.
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    document.documentElement.style.overscrollBehavior = "none";
+    document.body.style.overscrollBehavior = "none";
+
     window.history.pushState({ ppdtLock: true }, "", window.location.href);
     const handlePopState = () => {
       window.history.pushState({ ppdtLock: true }, "", window.location.href);
+    };
+    const handleWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.deltaY < 0) {
+        e.preventDefault();
+      }
+    };
+    const handleTouchMove = (e: TouchEvent) => {
+      e.preventDefault();
+    };
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
     };
     const handleFsChange = () => {
       if (!document.fullscreenElement) {
@@ -203,11 +220,20 @@ export default function ScreeningPpdtPage() {
         setShowEscPrompt(true);
       }
     };
+
     window.addEventListener("popstate", handlePopState);
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("touchmove", handleTouchMove, { passive: false });
+    window.addEventListener("beforeunload", handleBeforeUnload);
     document.addEventListener("fullscreenchange", handleFsChange);
     window.addEventListener("keydown", handleKeyDown);
     return () => {
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
       window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("touchmove", handleTouchMove);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
       document.removeEventListener("fullscreenchange", handleFsChange);
       window.removeEventListener("keydown", handleKeyDown);
     };
@@ -372,7 +398,7 @@ export default function ScreeningPpdtPage() {
   // Full-screen viewing & paper writing modes: pure black screen with timer and End button
   if (phase === "viewing" && picture) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
+      <div className="fixed inset-0 z-50 flex flex-col bg-black text-white overscroll-none touch-none select-none">
         <div className="flex items-center justify-between p-5">
           <span className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold tabular-nums text-white">
             {mm}:{ss}
@@ -400,7 +426,7 @@ export default function ScreeningPpdtPage() {
 
   if (phase === "writing_paper") {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
+      <div className="fixed inset-0 z-50 flex flex-col bg-black text-white overscroll-none touch-none select-none">
         <div className="flex justify-end p-5">
           <button
             type="button"
