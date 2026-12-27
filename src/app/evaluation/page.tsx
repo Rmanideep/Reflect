@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Lock, Sparkles, Timer } from "lucide-react";
+import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -344,6 +345,20 @@ export default function EvaluationPage() {
                     className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                   >
                     Sign in to continue
+                  </Link>
+                </div>
+              ) : !isProfileComplete(user) ? (
+                <div className="mt-2 space-y-3">
+                  <p className="text-sm leading-relaxed text-muted">
+                    Complete your profile before starting the full battery so your name labels
+                    the report, your gender picks the matching TAT and SRT bank, and your entry
+                    details tailor your feedback.
+                  </p>
+                  <Link
+                    href="/profile"
+                    className="inline-flex w-full items-center justify-center rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                  >
+                    Complete profile to start
                   </Link>
                 </div>
               ) : activeEvalRoute ? (

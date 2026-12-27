@@ -59,10 +59,12 @@ export function ProfileDetailsForm({ onSaved }: { onSaved?: () => void }) {
 
   return (
     <form onSubmit={handleSubmit} className="glass rounded-[1.75rem] p-6 sm:p-8">
-      <h2 className="font-serif text-2xl font-normal text-ink">Complete your profile</h2>
-      <p className="mt-1.5 max-w-xl text-sm text-muted">
-        Tests need all four details. Your gender decides which TAT pictures and SRT situations
-        you get, so your sets match other candidates of the same gender.
+      <h2 className="font-serif text-2xl font-normal text-ink">Complete your profile first</h2>
+      <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-muted">
+        Before you practise or start a full test, we need all four details. Your name labels
+        your evaluation reports, your gender picks the matching Male or Female picture bank
+        for TAT, PPDT, and SRT, and your attempt status and target entry tailor your feedback
+        and interview questions.
       </p>
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block text-xs font-medium text-ink">

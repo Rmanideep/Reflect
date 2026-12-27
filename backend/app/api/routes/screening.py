@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProviderError
@@ -15,11 +14,27 @@ from app.core.config import get_settings
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
 from app.database.connection import get_db
-from app.database.models.identity import CandidateProfile, User
+from app.database.models.identity import User
 from app.screening.oir_sets import get_oir_set, list_oir_sets, score_oir_set
 from app.screening.ppdt import evaluate_ppdt_story, pick_random_ppdt_picture
+from app.test_engine.service import (
+    ProfileIncompleteError,
+    normalize_candidate_gender,
+    require_complete_profile,
+)
 
 router = APIRouter(prefix="/api/v1/screening", tags=["Screening"])
+
+
+def _require_profile(db: Session, user_id):
+    try:
+        return require_complete_profile(db, user_id)
+    except ProfileIncompleteError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+            headers={"X-Missing-Profile-Fields": ",".join(exc.missing_fields)},
+        ) from exc
 
 
 class OirSubmitIn(BaseModel):
@@ -28,7 +43,6 @@ class OirSubmitIn(BaseModel):
 
 class PpdtEvaluateIn(BaseModel):
     picture_category: str = Field(default="neutral", max_length=64)
-    gender: str = Field(default="male", max_length=16)
     box_action: str = Field(default="", max_length=400)
     main_character: dict[str, Any] = Field(default_factory=dict)
     story_text: str = Field(min_length=10, max_length=5000)
@@ -46,8 +60,9 @@ def get_oir_sets_list(
 def get_oir_set_questions(
     set_number: int,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    _ = current_user
+    _require_profile(db, current_user.id)
     data = get_oir_set(set_number, include_answers=False)
     if data is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="OIR set not found.")
@@ -69,14 +84,11 @@ def submit_oir_set(
 
 @router.get("/ppdt/random")
 def get_random_ppdt_picture(
-    gender: str | None = Query(default=None, max_length=16),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    chosen_gender = gender
-    if not chosen_gender:
-        profile = db.scalar(select(CandidateProfile).where(CandidateProfile.user_id == current_user.id))
-        chosen_gender = profile.gender if profile else "male"
+    profile = _require_profile(db, current_user.id)
+    chosen_gender = normalize_candidate_gender(profile.gender) or "male"
     try:
         return pick_random_ppdt_picture(chosen_gender)
     except ValueError as exc:
@@ -91,6 +103,7 @@ def evaluate_ppdt(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     enforce_rate_limit(request, bucket="screening_ppdt_eval", max_requests=20, window_seconds=300)
+    profile = _require_profile(db, current_user.id)
     if not is_pro_active(db, current_user.id):
         settings = get_settings()
         raise HTTPException(
@@ -100,10 +113,11 @@ def evaluate_ppdt(
                 f"(₹{settings.pro_price_inr} for {settings.pro_pass_days} days)."
             ),
         )
+    chosen_gender = normalize_candidate_gender(profile.gender) or "male"
     try:
         return evaluate_ppdt_story(
             picture_category=payload.picture_category,
-            gender=payload.gender,
+            gender=chosen_gender,
             box_action=payload.box_action,
             main_character=payload.main_character,
             story_text=payload.story_text,

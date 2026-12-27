@@ -7,51 +7,52 @@ export default function ScreeningPage() {
   return (
     <WorkspaceShell>
       <div className="mx-auto max-w-4xl space-y-6 py-4">
-        <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted">
-            Stage 1
-          </p>
-          <h1 className="font-serif text-3xl font-normal text-ink">
+        <header className="space-y-2">
+          <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
             Screening
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-muted">
-            Practise both Stage-1 screening tests under realistic timing. Free to attempt; AI PPDT evaluation is available for Pro users.
+          <p className="max-w-[65ch] text-sm leading-relaxed text-muted">
+            Practise both Stage-1 screening tests under realistic timing. Free to attempt; AI PPDT evaluation is included with Pro.
           </p>
-        </div>
+        </header>
 
         <div className="grid gap-5 md:grid-cols-2">
           <Link
             href="/screening/ppdt"
-            className="glass group flex flex-col items-start rounded-[1.75rem] p-7 transition hover:border-[#162718]/30 hover:bg-white/90"
+            className="glass group flex flex-col justify-between rounded-2xl p-7 transition hover:bg-white/90"
           >
-            <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
-              30s view · 1m box · 4m story
-            </span>
-            <h2 className="mt-4 font-serif text-2xl font-normal text-ink">
-              PPDT
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              Picture Perception &amp; Discussion Test using the separate Male and Female picture banks. Draws a random picture every time you start, with a sample booklet for reference beforehand.
-            </p>
-            <span className="mt-6 rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white transition group-hover:opacity-90">
+            <div>
+              <p className="text-xs font-medium text-accent tabular-nums">
+                30 sec view · 1 min box · 4 min story
+              </p>
+              <h2 className="mt-3 font-serif text-2xl font-normal text-ink">
+                PPDT
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                Picture Perception &amp; Discussion Test using your profile&rsquo;s Male or Female picture bank, with a printable sample sheet before you start.
+              </p>
+            </div>
+            <span className="mt-6 self-start rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition group-hover:bg-accent-hover">
               Open PPDT
             </span>
           </Link>
 
           <Link
             href="/screening/oir"
-            className="glass group flex flex-col items-start rounded-[1.75rem] p-7 transition hover:border-[#162718]/30 hover:bg-white/90"
+            className="glass group flex flex-col justify-between rounded-2xl p-7 transition hover:bg-white/90"
           >
-            <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
-              10 sets · 20 questions each
-            </span>
-            <h2 className="mt-4 font-serif text-2xl font-normal text-ink">
-              OIR
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              Officer Intelligence Rating practice across 10 timed reasoning sets covering number series, coding, analogies, directions, blood relations, odd one out, and logic — with instant scoring and explanations.
-            </p>
-            <span className="mt-6 rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white transition group-hover:opacity-90">
+            <div>
+              <p className="text-xs font-medium text-accent tabular-nums">
+                10 sets · 20 questions · 12 min each
+              </p>
+              <h2 className="mt-3 font-serif text-2xl font-normal text-ink">
+                OIR
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                Officer Intelligence Rating practice across 10 timed reasoning sets with instant scoring, practice rating band, and step-by-step explanations.
+              </p>
+            </div>
+            <span className="mt-6 self-start rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition group-hover:bg-accent-hover">
               Open OIR sets
             </span>
           </Link>

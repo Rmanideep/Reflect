@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
+import { useAuth } from "@/lib/auth";
 import { ApiError, apiFetch } from "@/lib/api";
 
 interface OirSetMeta {
@@ -45,6 +47,8 @@ interface OirResult {
 }
 
 export default function ScreeningOirPage() {
+  const { user, loading: authLoading } = useAuth();
+  const profileComplete = isProfileComplete(user);
   const [sets, setSets] = useState<OirSetMeta[]>([]);
   const [activeSet, setActiveSet] = useState<OirSetDetail | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -117,14 +121,9 @@ export default function ScreeningOirPage() {
     <WorkspaceShell>
       <div className="mx-auto max-w-4xl space-y-6 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted">
-              Screening · Stage 1
-            </p>
-            <h1 className="font-serif text-3xl font-normal text-ink">
-              OIR Practice Sets
-            </h1>
-          </div>
+          <h1 className="font-serif text-3xl font-normal text-ink">
+            OIR Practice Sets
+          </h1>
           <div className="flex items-center gap-2">
             {activeSet && (
               <button
@@ -154,6 +153,10 @@ export default function ScreeningOirPage() {
           </div>
         )}
 
+        {!authLoading && user && !profileComplete ? (
+          <ProfileDetailsForm />
+        ) : (
+          <>
         {/* Set selector */}
         {!activeSet && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -298,6 +301,8 @@ export default function ScreeningOirPage() {
               </ol>
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
     </WorkspaceShell>
