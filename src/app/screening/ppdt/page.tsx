@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Printer, Upload } from "lucide-react";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
@@ -449,21 +448,11 @@ export default function ScreeningPpdtPage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
       <div className="animate-fade-up space-y-8">
-        <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] p-7 sm:p-9 print:hidden">
-          <div>
-            <h1 className="type-page text-ink">PPDT</h1>
-            <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-muted">
-              Full-screen picture view, write on paper, then upload your sheet.
-            </p>
-          </div>
-          {phase !== "upload" && (
-            <Link
-              href="/screening"
-              className="rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition hover:bg-accent-hover"
-            >
-              Back to Screening
-            </Link>
-          )}
+        <section className="glass rounded-[1.75rem] p-7 sm:p-9 print:hidden">
+          <h1 className="type-page text-ink">PPDT</h1>
+          <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-muted">
+            Full-screen picture view, write on paper, then upload your sheet.
+          </p>
         </section>
 
         {error && (
@@ -608,8 +597,8 @@ export default function ScreeningPpdtPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-3 pt-1">
-                {storyText && (
+              {storyText && (
+                <div className="flex flex-wrap gap-3 pt-1">
                   <button
                     type="button"
                     disabled={evaluating}
@@ -618,14 +607,8 @@ export default function ScreeningPpdtPage() {
                   >
                     {evaluating ? "Evaluating..." : "Evaluate PPDT (Pro)"}
                   </button>
-                )}
-                <Link
-                  href="/screening"
-                  className="rounded-full bg-accent px-5 py-2.5 text-xs font-medium text-white transition hover:bg-accent-hover"
-                >
-                  Back to Screening
-                </Link>
-              </div>
+                </div>
+              )}
             </section>
 
             {needsPro && (

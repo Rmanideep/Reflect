@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { NonVerbalSvg, VisualSpec } from "@/components/NonVerbalSvg";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
@@ -520,19 +519,11 @@ export default function ScreeningOirPage() {
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
       <div className="animate-fade-up space-y-8">
-        <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] p-7 sm:p-9">
-          <div>
-            <h1 className="type-page text-ink">OIR</h1>
-            <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-muted">
-              Officer Intelligence Rating · Two-booklet timed test.
-            </p>
-          </div>
-          <Link
-            href="/screening"
-            className="rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition hover:bg-accent-hover"
-          >
-            Back to Screening
-          </Link>
+        <section className="glass rounded-[1.75rem] p-7 sm:p-9">
+          <h1 className="type-page text-ink">OIR</h1>
+          <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-muted">
+            Officer Intelligence Rating · Two-booklet timed test.
+          </p>
         </section>
 
         {error && (
