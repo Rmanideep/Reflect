@@ -28,7 +28,7 @@ interface PpdtEvaluation {
   word_count: number;
 }
 
-const VIEW_SECONDS = 20;
+const VIEW_SECONDS = 30;
 const PAPER_SECONDS = 270; // 4 min 30 sec on physical sheet
 
 const SAMPLE_STORY =
@@ -468,7 +468,7 @@ export default function ScreeningPpdtPage() {
             <section className="glass divide-y divide-hairline rounded-2xl print:hidden">
               <div className="grid gap-6 px-6 py-6 sm:grid-cols-3 sm:divide-x sm:divide-hairline sm:px-8">
                 <div>
-                  <p className="text-sm font-semibold text-accent tabular-nums">20 sec</p>
+                  <p className="text-sm font-semibold text-accent tabular-nums">30 sec</p>
                   <p className="mt-1.5 text-sm font-medium text-ink">View picture</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">
                     Shown full-screen with a live countdown.
