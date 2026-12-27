@@ -214,3 +214,344 @@ def generate_piq_questions(
     if not questions:
         raise LLMProviderError("AI returned empty personalized PIQ questions.")
     return questions
+
+
+def _format_piq_lines(
+    *,
+    education_summary: str | None = None,
+    activities_and_sports: str | None = None,
+    responsibilities_held: str | None = None,
+    achievements: str | None = None,
+    target_entry: str | None = None,
+    attempt_status: str | None = None,
+) -> str:
+    lines: list[str] = []
+    if target_entry:
+        lines.append(f"Target Entry: {target_entry}")
+    if attempt_status:
+        lines.append(f"Attempt Status: {attempt_status}")
+    if education_summary and education_summary.strip():
+        lines.append(f"Education: {education_summary.strip()}")
+    if activities_and_sports and activities_and_sports.strip():
+        lines.append(f"Sports & Activities: {activities_and_sports.strip()}")
+    if responsibilities_held and responsibilities_held.strip():
+        lines.append(f"Responsibilities Held: {responsibilities_held.strip()}")
+    if achievements and achievements.strip():
+        lines.append(f"Achievements: {achievements.strip()}")
+    return "\n".join(lines) if lines else "No PIQ details provided."
+
+
+def _parse_json_object(raw: str, context: str) -> dict[str, Any]:
+    cleaned = re.sub(r",\s*([\]}])", r"\1", raw.strip())
+    try:
+        parsed = json.loads(cleaned)
+    except json.JSONDecodeError as exc:
+        raise LLMProviderError(f"AI returned invalid JSON for {context}: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise LLMProviderError(f"AI returned non-object JSON for {context}.")
+    return parsed
+
+
+def _clean_olqs(raw: Any) -> list[str]:
+    out: list[str] = []
+    if isinstance(raw, list):
+        for item in raw:
+            canon = normalize_olq(str(item))
+            if canon and canon not in out:
+                out.append(canon)
+    return out
+
+
+_RANDOM_OPEN_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO).
+Ask ONE sharp, conversational opening Personal Interview question grounded in the candidate's PIQ (or a realistic general SSB stage if PIQ is sparse).
+Vary the angle naturally: Education dips/spikes, Family & duties, Hobbies/sports follow-through, Responsibilities, Daily routine, or Service motivation.
+Never invent facts not in the PIQ.
+Respond ONLY with valid JSON:
+{{
+  "prompt": "Single natural spoken IO question...",
+  "stage": "Short stage label (e.g., Education & Academic Track)",
+  "olqs": ["OLQ Name"]
+}}
+Allowed OLQs: {", ".join(OFFICIAL_15_OLQS)}."""
+
+
+def generate_random_opening_question(
+    *,
+    education_summary: str | None,
+    activities_and_sports: str | None,
+    responsibilities_held: str | None,
+    achievements: str | None,
+    target_entry: str | None = None,
+    attempt_status: str | None = None,
+) -> dict[str, Any]:
+    piq_text = _format_piq_lines(
+        education_summary=education_summary,
+        activities_and_sports=activities_and_sports,
+        responsibilities_held=responsibilities_held,
+        achievements=achievements,
+        target_entry=target_entry,
+        attempt_status=attempt_status,
+    )
+    provider = get_practice_provider() or get_llm_provider()
+    response = provider.generate_json(
+        _RANDOM_OPEN_PROMPT,
+        f"Candidate PIQ:\n{piq_text}\n\nGenerate one fresh opening question.",
+    )
+    parsed = _parse_json_object(response.content, "random opening question")
+    prompt = str(parsed.get("prompt") or "").strip()
+    if not prompt:
+        raise LLMProviderError("AI returned an empty opening question.")
+    return {
+        "prompt": prompt,
+        "stage": str(parsed.get("stage") or "Personal Interview").strip(),
+        "olqs": _clean_olqs(parsed.get("olqs")),
+    }
+
+
+_RANDOM_FOLLOWUP_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO).
+Given the candidate's PIQ and the conversation so far, ask ONE sharp follow-up question RIGHT ON THE SPOT based directly on what the candidate just said (their last answer + question).
+Probe for:
+- Concrete examples if they were vague or used coaching clichés.
+- Ownership if they blamed others or luck.
+- Consistency if a claim looks exaggerated or shallow.
+- Honest depth if they gave a real, strong answer.
+Keep it conversational and direct (1–2 sentences). Never repeat an earlier question.
+Respond ONLY with valid JSON:
+{{
+  "prompt": "Direct IO follow-up question...",
+  "probe_reason": "Short note on what this follow-up tests (shown after submission).",
+  "olqs": ["OLQ Name"]
+}}
+Allowed OLQs: {", ".join(OFFICIAL_15_OLQS)}."""
+
+
+def generate_adaptive_followup(
+    *,
+    turns: list[dict[str, str]],
+    education_summary: str | None,
+    activities_and_sports: str | None,
+    responsibilities_held: str | None,
+    achievements: str | None,
+    target_entry: str | None = None,
+    attempt_status: str | None = None,
+) -> dict[str, Any]:
+    if not turns:
+        raise ValueError("At least one answered turn is required to generate a follow-up.")
+    piq_text = _format_piq_lines(
+        education_summary=education_summary,
+        activities_and_sports=activities_and_sports,
+        responsibilities_held=responsibilities_held,
+        achievements=achievements,
+        target_entry=target_entry,
+        attempt_status=attempt_status,
+    )
+    history = "\n\n".join(
+        f"Turn {idx}:\nIO: {t.get('question', '').strip()}\nCandidate: {t.get('answer', '').strip()}"
+        for idx, t in enumerate(turns, start=1)
+    )
+    provider = get_practice_provider() or get_llm_provider()
+    response = provider.generate_json(
+        _RANDOM_FOLLOWUP_PROMPT,
+        f"Candidate PIQ:\n{piq_text}\n\nConversation so far:\n{history}\n\nAsk follow-up question #{len(turns)}.",
+    )
+    parsed = _parse_json_object(response.content, "adaptive follow-up")
+    prompt = str(parsed.get("prompt") or "").strip()
+    if not prompt:
+        raise LLMProviderError("AI returned an empty follow-up question.")
+    return {
+        "prompt": prompt,
+        "probe_reason": str(parsed.get("probe_reason") or "Probing depth and consistency.").strip(),
+        "olqs": _clean_olqs(parsed.get("olqs")),
+    }
+
+
+_RANDOM_EVAL_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO) coach.
+Evaluate this complete 4-turn mock interview sequence (1 opening question + 3 live follow-ups) analytically and suggestively.
+Assess: Ownership vs. blame-shifting, depth of follow-through, honesty under counter-questioning, composure/clarity, and any IO red flags (bluffing, excuses, memorised clichés, disguised brags, ignorance of immediate surroundings).
+Tag EVERY genuinely demonstrated official OLQ (no cap) from: {", ".join(OFFICIAL_15_OLQS)}.
+Never predict SSB recommendation or rejection.
+Respond ONLY with valid JSON:
+{{
+  "summary": "2-3 concise sentences summarizing how the candidate handled the probing sequence.",
+  "olqs": ["OLQ Name"],
+  "strengths": "1-2 concise sentences on what held up well.",
+  "red_flags": ["Only genuine red flags observed, or empty list"],
+  "improvements": ["specific actionable improvement 1", "specific actionable improvement 2"],
+  "better_wording": "One brief natural example showing how to tighten the weakest answer using only the candidate's facts."
+}}"""
+
+
+def evaluate_random_session(
+    *,
+    turns: list[dict[str, str]],
+    education_summary: str | None = None,
+    activities_and_sports: str | None = None,
+    responsibilities_held: str | None = None,
+    achievements: str | None = None,
+) -> dict[str, Any]:
+    if not turns:
+        raise ValueError("No interview turns to evaluate.")
+    piq_text = _format_piq_lines(
+        education_summary=education_summary,
+        activities_and_sports=activities_and_sports,
+        responsibilities_held=responsibilities_held,
+        achievements=achievements,
+    )
+    history = "\n\n".join(
+        f"Turn {idx}:\nIO: {t.get('question', '').strip()}\nCandidate: {t.get('answer', '').strip()}"
+        for idx, t in enumerate(turns, start=1)
+    )
+    provider = get_practice_provider() or get_llm_provider()
+    response = provider.generate_json(
+        _RANDOM_EVAL_PROMPT,
+        f"Candidate PIQ:\n{piq_text}\n\nCompleted Q&A:\n{history}",
+    )
+    parsed = _parse_json_object(response.content, "random session evaluation")
+    return {
+        "summary": str(parsed.get("summary") or "").strip(),
+        "olqs": _clean_olqs(parsed.get("olqs")),
+        "strengths": str(parsed.get("strengths") or "").strip(),
+        "red_flags": [str(x).strip() for x in (parsed.get("red_flags") or []) if str(x).strip()][:5],
+        "improvements": [str(x).strip() for x in (parsed.get("improvements") or []) if str(x).strip()][:5],
+        "better_wording": str(parsed.get("better_wording") or "").strip(),
+    }
+
+
+_CIQ_GEN_PROMPT = """You are a senior Indian Armed Forces SSB Interviewing Officer (IO) conducting a real rapid-fire Comprehensive Information Questionnaire (CIQ).
+Generate a linked, spoken sequence of 10 to 12 concise questions grounded in the candidate's PIQ — flowing naturally in one breath from academics to family, friends, hobbies, sports, and daily routine.
+Rules:
+- Every question must be short, crisp, and easy to dictate aloud in one continuous speech.
+- Never invent personal facts not present in the PIQ.
+- Respond ONLY with valid JSON:
+{
+  "title": "Short title (e.g., Education, Family & Routine CIQ)",
+  "questions": [
+    {"index": 1, "topic": "Academic track", "text": "Short spoken question 1?"},
+    {"index": 2, "topic": "Favorite subject", "text": "Short spoken question 2?"}
+  ],
+  "dictation_script": "One smooth, authoritative spoken paragraph asking all questions in exact order, addressed directly to the candidate (no numbering spoken aloud, natural pauses with commas/periods)."
+}"""
+
+
+def generate_ciq_sequence(
+    *,
+    education_summary: str | None,
+    activities_and_sports: str | None,
+    responsibilities_held: str | None,
+    achievements: str | None,
+    target_entry: str | None = None,
+    attempt_status: str | None = None,
+) -> dict[str, Any]:
+    piq_text = _format_piq_lines(
+        education_summary=education_summary,
+        activities_and_sports=activities_and_sports,
+        responsibilities_held=responsibilities_held,
+        achievements=achievements,
+        target_entry=target_entry,
+        attempt_status=attempt_status,
+    )
+    provider = get_practice_provider() or get_llm_provider()
+    response = provider.generate_json(
+        _CIQ_GEN_PROMPT,
+        f"Candidate PIQ:\n{piq_text}\n\nGenerate a 12-question rapid-fire CIQ sequence.",
+    )
+    parsed = _parse_json_object(response.content, "CIQ sequence")
+    raw_qs = parsed.get("questions") or []
+    questions: list[dict[str, Any]] = []
+    for i, q in enumerate(raw_qs[:15], start=1):
+        if isinstance(q, dict) and str(q.get("text") or "").strip():
+            questions.append(
+                {
+                    "index": i,
+                    "topic": str(q.get("topic") or f"Point {i}").strip(),
+                    "text": str(q.get("text") or "").strip(),
+                }
+            )
+    if len(questions) < 6:
+        raise LLMProviderError("AI did not generate enough CIQ questions. Please try again.")
+    dictation_script = str(parsed.get("dictation_script") or "").strip()
+    if not dictation_script:
+        dictation_script = "Listen carefully and answer in order. " + " ".join(q["text"] for q in questions)
+    return {
+        "title": str(parsed.get("title") or "Rapid-Fire CIQ Sequence").strip(),
+        "questions": questions,
+        "dictation_script": dictation_script,
+    }
+
+
+_CIQ_EVAL_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO) evaluating a candidate's response to a rapid-fire CIQ sequence.
+Compare the candidate's answer carefully against the EXACT numbered list of CIQ questions asked:
+1. Check **order of answers** (did they answer sequentially, jump around, or mix points?).
+2. List **answered_indices** (question numbers genuinely addressed).
+3. List **missed_indices** (question numbers completely omitted, skipped, or dodged).
+4. Evaluate quality, honesty, ownership, and clarity (watch for fluff, clichés, excuses, or superficial answers).
+5. Generate **EXACTLY 5 sharp follow-up questions** targeting the missed/omitted questions first, then the weakest/vaguest answers.
+6. Tag EVERY genuinely demonstrated official OLQ (no cap) from: {", ".join(OFFICIAL_15_OLQS)}.
+Never predict SSB recommendation or rejection.
+Respond ONLY with valid JSON:
+{{
+  "order_status": "in_order | mostly_in_order | out_of_order",
+  "order_feedback": "1-2 sentences explaining how well the candidate maintained sequence and structure.",
+  "answered_indices": [1, 2],
+  "missed_indices": [3, 4],
+  "summary": "2 concise sentences on recall, composure, and depth.",
+  "olqs": ["OLQ Name"],
+  "strengths": "1-2 concise sentences on what was handled well.",
+  "improvements": ["specific improvement 1", "specific improvement 2"],
+  "followups": [
+    {{"index": 1, "based_on": "Missed Q3 / Vague answer on Q5", "prompt": "Sharp IO follow-up question..."}}
+  ]
+}}"""
+
+
+def evaluate_ciq_response(
+    *,
+    questions: list[dict[str, Any]],
+    answer_text: str,
+) -> dict[str, Any]:
+    cleaned = answer_text.strip()
+    if len(cleaned.split()) < 4:
+        raise ValueError("Please provide a fuller response before evaluating your CIQ.")
+    q_lines = "\n".join(
+        f"{q.get('index', i)}. [{q.get('topic', 'General')}] {q.get('text', '')}"
+        for i, q in enumerate(questions, start=1)
+    )
+    provider = get_practice_provider() or get_llm_provider()
+    response = provider.generate_json(
+        _CIQ_EVAL_PROMPT,
+        f"CIQ Questions Asked (in exact order):\n{q_lines}\n\nCandidate's Response:\n{cleaned}",
+    )
+    parsed = _parse_json_object(response.content, "CIQ evaluation")
+    valid_indices = {int(q.get("index", i)) for i, q in enumerate(questions, start=1)}
+    answered = sorted(
+        {int(x) for x in (parsed.get("answered_indices") or []) if str(x).isdigit() and int(x) in valid_indices}
+    )
+    missed = sorted(
+        {int(x) for x in (parsed.get("missed_indices") or []) if str(x).isdigit() and int(x) in valid_indices}
+    )
+    if not missed and valid_indices - set(answered):
+        missed = sorted(valid_indices - set(answered))
+
+    followups: list[dict[str, Any]] = []
+    for idx, f in enumerate((parsed.get("followups") or [])[:5], start=1):
+        if isinstance(f, dict) and str(f.get("prompt") or "").strip():
+            followups.append(
+                {
+                    "index": idx,
+                    "based_on": str(f.get("based_on") or "CIQ follow-up").strip(),
+                    "prompt": str(f.get("prompt") or "").strip(),
+                }
+            )
+
+    q_map = {int(q.get("index", i)): q for i, q in enumerate(questions, start=1)}
+    return {
+        "order_status": str(parsed.get("order_status") or "mostly_in_order").strip(),
+        "order_feedback": str(parsed.get("order_feedback") or "").strip(),
+        "answered_indices": answered,
+        "missed_questions": [q_map[i] for i in missed if i in q_map],
+        "summary": str(parsed.get("summary") or "").strip(),
+        "olqs": _clean_olqs(parsed.get("olqs")),
+        "strengths": str(parsed.get("strengths") or "").strip(),
+        "improvements": [str(x).strip() for x in (parsed.get("improvements") or []) if str(x).strip()][:5],
+        "followups": followups,
+    }

@@ -24,7 +24,15 @@ from app.database.models.interview import (
     InterviewPersonalizedLesson,
 )
 from app.database.models.lecturette import LecturetteTranscriptCache
-from app.interview.ai_analysis import analyze_interview_answer, generate_piq_questions
+from app.interview.ai_analysis import (
+    analyze_interview_answer,
+    evaluate_ciq_response,
+    evaluate_random_session,
+    generate_adaptive_followup,
+    generate_ciq_sequence,
+    generate_piq_questions,
+    generate_random_opening_question,
+)
 from app.interview.curriculum import UNITS, get_all_lessons_ordered, get_lesson_by_id
 from app.interview.pdf_export import build_interview_lesson_pdf
 from app.lecturette.audio_pipeline import (
@@ -755,3 +763,154 @@ async def transcribe_interview_audio(
         db.commit()
 
     return {"text": stt.text, "model": stt.model, "cached": False}
+
+
+class _TurnItem(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    answer: str = Field(min_length=1, max_length=8000)
+
+
+class _RandomFollowupIn(BaseModel):
+    turns: list[_TurnItem] = Field(min_length=1, max_length=6)
+
+
+class _CiqQuestionItem(BaseModel):
+    index: int
+    topic: str = ""
+    text: str
+
+
+class _CiqEvaluateIn(BaseModel):
+    questions: list[_CiqQuestionItem] = Field(min_length=1, max_length=20)
+    answer_text: str = Field(min_length=4, max_length=16000)
+
+
+def _require_piq_pro(
+    db: Session, current_user: User
+) -> tuple[PIQProfile | None, CandidateProfile | None]:
+    if not is_pro_active(db, current_user.id):
+        settings = get_settings()
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=(
+                f"Live PIQ interview sessions are part of Pro "
+                f"(₹{settings.pro_price_inr} for {settings.pro_pass_days} days)."
+            ),
+        )
+    piq = db.scalar(select(PIQProfile).where(PIQProfile.user_id == current_user.id))
+    profile = db.scalar(
+        select(CandidateProfile).where(CandidateProfile.user_id == current_user.id)
+    )
+    return piq, profile
+
+
+@router.post("/piq-session/random/start")
+def start_random_piq_session(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Generate a PIQ-grounded opening question for the adaptive random questionnaire."""
+    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=30, window_seconds=300)
+    piq, profile = _require_piq_pro(db, current_user)
+    try:
+        return generate_random_opening_question(
+            education_summary=piq.education_summary if piq else None,
+            activities_and_sports=piq.activities_and_sports if piq else None,
+            responsibilities_held=piq.responsibilities_held if piq else None,
+            achievements=piq.achievements if piq else None,
+            target_entry=profile.target_entry if profile else None,
+            attempt_status=profile.attempt_status if profile else None,
+        )
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+
+@router.post("/piq-session/random/followup")
+def next_random_piq_followup(
+    payload: _RandomFollowupIn,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Generate the next on-the-spot follow-up question based on previous Q&A turns."""
+    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=40, window_seconds=300)
+    piq, profile = _require_piq_pro(db, current_user)
+    try:
+        return generate_adaptive_followup(
+            turns=[t.model_dump() for t in payload.turns],
+            education_summary=piq.education_summary if piq else None,
+            activities_and_sports=piq.activities_and_sports if piq else None,
+            responsibilities_held=piq.responsibilities_held if piq else None,
+            achievements=piq.achievements if piq else None,
+            target_entry=profile.target_entry if profile else None,
+            attempt_status=profile.attempt_status if profile else None,
+        )
+    except (ValueError, LLMProviderError) as exc:
+        code = status.HTTP_400_BAD_REQUEST if isinstance(exc, ValueError) else status.HTTP_503_SERVICE_UNAVAILABLE
+        raise HTTPException(status_code=code, detail=str(exc)) from exc
+
+
+@router.post("/piq-session/random/evaluate")
+def evaluate_random_piq_session(
+    payload: _RandomFollowupIn,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Evaluate the completed random adaptive interview sequence."""
+    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=20, window_seconds=300)
+    piq, _ = _require_piq_pro(db, current_user)
+    try:
+        return evaluate_random_session(
+            turns=[t.model_dump() for t in payload.turns],
+            education_summary=piq.education_summary if piq else None,
+            activities_and_sports=piq.activities_and_sports if piq else None,
+            responsibilities_held=piq.responsibilities_held if piq else None,
+            achievements=piq.achievements if piq else None,
+        )
+    except (ValueError, LLMProviderError) as exc:
+        code = status.HTTP_400_BAD_REQUEST if isinstance(exc, ValueError) else status.HTTP_503_SERVICE_UNAVAILABLE
+        raise HTTPException(status_code=code, detail=str(exc)) from exc
+
+
+@router.post("/piq-session/ciq/start")
+def start_ciq_piq_session(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Generate a 10-15 question linked CIQ sequence for authoritative voice dictation."""
+    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=20, window_seconds=300)
+    piq, profile = _require_piq_pro(db, current_user)
+    try:
+        return generate_ciq_sequence(
+            education_summary=piq.education_summary if piq else None,
+            activities_and_sports=piq.activities_and_sports if piq else None,
+            responsibilities_held=piq.responsibilities_held if piq else None,
+            achievements=piq.achievements if piq else None,
+            target_entry=profile.target_entry if profile else None,
+            attempt_status=profile.attempt_status if profile else None,
+        )
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+
+@router.post("/piq-session/ciq/evaluate")
+def evaluate_ciq_piq_session(
+    payload: _CiqEvaluateIn,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Evaluate a CIQ response for answer order, missed items, and 5 targeted follow-ups."""
+    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=20, window_seconds=300)
+    _require_piq_pro(db, current_user)
+    try:
+        return evaluate_ciq_response(
+            questions=[q.model_dump() for q in payload.questions],
+            answer_text=payload.answer_text,
+        )
+    except (ValueError, LLMProviderError) as exc:
+        code = status.HTTP_400_BAD_REQUEST if isinstance(exc, ValueError) else status.HTTP_503_SERVICE_UNAVAILABLE
+        raise HTTPException(status_code=code, detail=str(exc)) from exc

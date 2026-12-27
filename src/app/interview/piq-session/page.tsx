@@ -1,0 +1,867 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Mic, MicOff, Square, Volume2 } from "lucide-react";
+import { WorkspaceShell } from "@/components/WorkspaceShell";
+import { ProUpgradeCard } from "@/components/ProUpgradeCard";
+import { ApiError, apiFetch } from "@/lib/api";
+
+type Mode = "choose" | "random" | "ciq";
+
+interface RandomTurn {
+  question: string;
+  answer: string;
+  stage?: string;
+  probe_reason?: string;
+}
+
+interface RandomEvaluation {
+  summary: string;
+  olqs: string[];
+  strengths: string;
+  red_flags: string[];
+  improvements: string[];
+  better_wording: string;
+}
+
+interface CiqQuestion {
+  index: number;
+  topic: string;
+  text: string;
+}
+
+interface CiqSequence {
+  title: string;
+  questions: CiqQuestion[];
+  dictation_script: string;
+}
+
+interface CiqFollowup {
+  index: number;
+  based_on: string;
+  prompt: string;
+}
+
+interface CiqEvaluation {
+  order_status: string;
+  order_feedback: string;
+  answered_indices: number[];
+  missed_questions: CiqQuestion[];
+  summary: string;
+  olqs: string[];
+  strengths: string;
+  improvements: string[];
+  followups: CiqFollowup[];
+}
+
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
+
+const MALE_VOICE_HINTS = [
+  "rishi",
+  "daniel",
+  "oliver",
+  "arthur",
+  "google uk english male",
+  "google us english",
+  "microsoft george",
+  "microsoft david",
+  "microsoft mark",
+  "microsoft rishi",
+  "alex",
+  "fred",
+  "aaron",
+  "tom",
+  "nathan",
+  "male",
+];
+
+function pickAuthoritativeMaleVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  const english = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+  const pool = english.length ? english : voices;
+  for (const hint of MALE_VOICE_HINTS) {
+    const match = pool.find((v) => v.name.toLowerCase().includes(hint));
+    if (match) return match;
+  }
+  const enIn = pool.find((v) => v.lang.toLowerCase() === "en-in");
+  if (enIn) return enIn;
+  const enGb = pool.find((v) => v.lang.toLowerCase() === "en-gb");
+  return enGb || pool[0];
+}
+
+export default function PiqSessionPage() {
+  const [mode, setMode] = useState<Mode>("choose");
+  const [needsPro, setNeedsPro] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Random mode state
+  const [randomTurns, setRandomTurns] = useState<RandomTurn[]>([]);
+  const [currentQuestion, setCurrentQuestion] = useState<string>("");
+  const [currentStage, setCurrentStage] = useState<string>("");
+  const [currentProbe, setCurrentProbe] = useState<string>("");
+  const [draftAnswer, setDraftAnswer] = useState<string>("");
+  const [randomEval, setRandomEval] = useState<RandomEvaluation | null>(null);
+
+  // CIQ mode state
+  const [ciqSeq, setCiqSeq] = useState<CiqSequence | null>(null);
+  const [ciqPhase, setCiqPhase] = useState<"ready" | "dictating" | "answering" | "evaluated">("ready");
+  const [ciqAnswer, setCiqAnswer] = useState<string>("");
+  const [ciqEval, setCiqEval] = useState<CiqEvaluation | null>(null);
+  const [followupDrafts, setFollowupDrafts] = useState<Record<number, string>>({});
+  const [replaysUsed, setReplaysUsed] = useState(0);
+
+  // Dictation (Speech-to-Text) state
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+
+  const stopSpeaking = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  const stopListening = useCallback(() => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // ignore stop errors
+      }
+      recognitionRef.current = null;
+    }
+    setListening(false);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+    return () => {
+      stopSpeaking();
+      stopListening();
+    };
+  }, [stopSpeaking, stopListening]);
+
+  function toggleListening(target: "random" | "ciq") {
+    if (listening) {
+      stopListening();
+      return;
+    }
+    const win = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionCtor;
+      webkitSpeechRecognition?: SpeechRecognitionCtor;
+    };
+    const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Ctor) {
+      setError("Voice dictation is not supported in this browser. You can type your answer instead.");
+      return;
+    }
+    setError(null);
+    const rec = new Ctor();
+    rec.continuous = true;
+    rec.interimResults = false;
+    rec.lang = "en-IN";
+    rec.onresult = (event) => {
+      let chunk = "";
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        if (event.results[i].isFinal) {
+          chunk += event.results[i][0].transcript + " ";
+        }
+      }
+      if (!chunk.trim()) return;
+      if (target === "random") {
+        setDraftAnswer((prev) => `${prev}${prev ? " " : ""}${chunk.trim()}`);
+      } else {
+        setCiqAnswer((prev) => `${prev}${prev ? " " : ""}${chunk.trim()}`);
+      }
+    };
+    rec.onerror = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    rec.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  }
+
+  function handleError(err: unknown, fallback: string) {
+    if (err instanceof ApiError && err.status === 402) {
+      setNeedsPro(true);
+      setError(null);
+      return;
+    }
+    setError(err instanceof ApiError ? err.message : fallback);
+  }
+
+  function resetToChoose() {
+    stopSpeaking();
+    stopListening();
+    setMode("choose");
+    setError(null);
+    setRandomTurns([]);
+    setCurrentQuestion("");
+    setCurrentStage("");
+    setCurrentProbe("");
+    setDraftAnswer("");
+    setRandomEval(null);
+    setCiqSeq(null);
+    setCiqPhase("ready");
+    setCiqAnswer("");
+    setCiqEval(null);
+    setFollowupDrafts({});
+    setReplaysUsed(0);
+  }
+
+  // ---- Random Questionnaire Flow ----
+  async function startRandom() {
+    stopSpeaking();
+    stopListening();
+    setMode("random");
+    setBusy(true);
+    setError(null);
+    setRandomTurns([]);
+    setRandomEval(null);
+    setDraftAnswer("");
+    setCurrentProbe("");
+    try {
+      const data = await apiFetch<{ prompt: string; stage: string }>(
+        "/api/v1/interview/piq-session/random/start",
+        { method: "POST" },
+      );
+      setCurrentQuestion(data.prompt);
+      setCurrentStage(data.stage || "Personal Interview");
+    } catch (err) {
+      handleError(err, "Could not start the random questionnaire.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitRandomTurn() {
+    const answer = draftAnswer.trim();
+    if (answer.split(/\s+/).length < 3) {
+      setError("Please give a slightly fuller answer before continuing.");
+      return;
+    }
+    stopListening();
+    setBusy(true);
+    setError(null);
+    const updatedTurns: RandomTurn[] = [
+      ...randomTurns,
+      { question: currentQuestion, answer, stage: currentStage, probe_reason: currentProbe },
+    ];
+    setRandomTurns(updatedTurns);
+    setDraftAnswer("");
+
+    try {
+      if (updatedTurns.length < 4) {
+        const next = await apiFetch<{ prompt: string; probe_reason: string }>(
+          "/api/v1/interview/piq-session/random/followup",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              turns: updatedTurns.map((t) => ({ question: t.question, answer: t.answer })),
+            }),
+          },
+        );
+        setCurrentQuestion(next.prompt);
+        setCurrentProbe(next.probe_reason || "");
+        setCurrentStage(`Follow-up ${updatedTurns.length} of 3`);
+      } else {
+        const evaluation = await apiFetch<RandomEvaluation>(
+          "/api/v1/interview/piq-session/random/evaluate",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              turns: updatedTurns.map((t) => ({ question: t.question, answer: t.answer })),
+            }),
+          },
+        );
+        setRandomEval(evaluation);
+        setCurrentQuestion("");
+      }
+    } catch (err) {
+      handleError(err, "Could not continue the interview.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // ---- CIQ Flow ----
+  async function startCiq() {
+    stopSpeaking();
+    stopListening();
+    setMode("ciq");
+    setBusy(true);
+    setError(null);
+    setCiqSeq(null);
+    setCiqPhase("ready");
+    setCiqAnswer("");
+    setCiqEval(null);
+    setFollowupDrafts({});
+    setReplaysUsed(0);
+    try {
+      const data = await apiFetch<CiqSequence>(
+        "/api/v1/interview/piq-session/ciq/start",
+        { method: "POST" },
+      );
+      setCiqSeq(data);
+    } catch (err) {
+      handleError(err, "Could not generate the CIQ sequence.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function dictateCiq() {
+    if (!ciqSeq) return;
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setError("Audio dictation is unavailable in this browser.");
+      setCiqPhase("answering");
+      return;
+    }
+    stopSpeaking();
+    setError(null);
+    setCiqPhase("dictating");
+
+    const utterance = new SpeechSynthesisUtterance(ciqSeq.dictation_script);
+    const voice = pickAuthoritativeMaleVoice();
+    if (voice) utterance.voice = voice;
+    utterance.pitch = 0.86;
+    utterance.rate = 0.92;
+    utterance.volume = 1.0;
+    utterance.onend = () => {
+      setCiqPhase("answering");
+    };
+    utterance.onerror = () => {
+      setCiqPhase("answering");
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function skipDictationToAnswer() {
+    stopSpeaking();
+    setCiqPhase("answering");
+  }
+
+  function replayDictation() {
+    if (replaysUsed >= 1) return;
+    setReplaysUsed((n) => n + 1);
+    dictateCiq();
+  }
+
+  async function evaluateCiq() {
+    if (!ciqSeq) return;
+    const cleaned = ciqAnswer.trim();
+    if (cleaned.split(/\s+/).length < 4) {
+      setError("Write or dictate your response before evaluating.");
+      return;
+    }
+    stopListening();
+    setBusy(true);
+    setError(null);
+    try {
+      const evaluation = await apiFetch<CiqEvaluation>(
+        "/api/v1/interview/piq-session/ciq/evaluate",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            questions: ciqSeq.questions,
+            answer_text: cleaned,
+          }),
+        },
+      );
+      setCiqEval(evaluation);
+      setCiqPhase("evaluated");
+    } catch (err) {
+      handleError(err, "Could not evaluate your CIQ response.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const orderLabel =
+    ciqEval?.order_status === "in_order"
+      ? "In order"
+      : ciqEval?.order_status === "out_of_order"
+        ? "Out of order"
+        : "Mostly in order";
+
+  return (
+    <WorkspaceShell>
+      <div className="mx-auto max-w-3xl space-y-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted">
+              Personal Interview
+            </p>
+            <h1 className="font-serif text-3xl font-normal text-ink">
+              PIQ Questionnaire
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            {mode !== "choose" && (
+              <button
+                type="button"
+                onClick={resetToChoose}
+                className="rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-xs font-medium text-ink transition hover:bg-white"
+              >
+                Switch mode
+              </button>
+            )}
+            <Link
+              href="/interview"
+              className="rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-xs font-medium text-muted transition hover:text-ink"
+            >
+              Back to Interview
+            </Link>
+          </div>
+        </div>
+
+        {needsPro && (
+          <ProUpgradeCard
+            title="Live PIQ interview sessions are part of Pro."
+            onActivated={() => setNeedsPro(false)}
+          />
+        )}
+
+        {error && (
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {error}
+          </div>
+        )}
+
+        {/* Mode Selection */}
+        {mode === "choose" && !needsPro && (
+          <div className="grid gap-5 md:grid-cols-2">
+            <button
+              type="button"
+              onClick={startRandom}
+              className="glass group flex flex-col items-start rounded-[1.75rem] p-7 text-left transition hover:border-[#162718]/30 hover:bg-white/90"
+            >
+              <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
+                Adaptive · 4 turns
+              </span>
+              <h2 className="mt-4 font-serif text-2xl font-normal text-ink">
+                Random Questionnaire
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                Starts with a PIQ-based question and asks 3 live follow-up questions on the spot based directly on your answers.
+              </p>
+              <span className="mt-6 rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white transition group-hover:opacity-90">
+                Start random session
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={startCiq}
+              className="glass group flex flex-col items-start rounded-[1.75rem] p-7 text-left transition hover:border-[#162718]/30 hover:bg-white/90"
+            >
+              <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
+                Dictated · 10–15 questions
+              </span>
+              <h2 className="mt-4 font-serif text-2xl font-normal text-ink">
+                CIQ-Style Questionnaire
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                A rapid-fire sequence dictated aloud in an authoritative voice with questions hidden from screen. Checked for order, missed points, and 5 targeted follow-ups.
+              </p>
+              <span className="mt-6 rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white transition group-hover:opacity-90">
+                Start CIQ session
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* Random Adaptive Mode */}
+        {mode === "random" && !needsPro && (
+          <div className="space-y-5">
+            {randomTurns.map((t, idx) => (
+              <div key={idx} className="glass rounded-[1.5rem] p-5 space-y-2">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                  {idx === 0 ? "Opening question" : `Follow-up ${idx} of 3`}
+                </p>
+                <p className="text-sm font-medium text-ink">{t.question}</p>
+                <p className="rounded-xl bg-black/[0.03] px-3.5 py-2.5 text-sm leading-relaxed text-muted">
+                  {t.answer}
+                </p>
+              </div>
+            ))}
+
+            {busy && !randomEval && (
+              <div className="glass rounded-[1.5rem] p-6 text-sm text-muted">
+                {randomTurns.length === 0
+                  ? "Preparing your PIQ question..."
+                  : randomTurns.length >= 4
+                    ? "Evaluating your interview sequence..."
+                    : "Listening to your answer and preparing the next follow-up..."}
+              </div>
+            )}
+
+            {!busy && currentQuestion && !randomEval && (
+              <div className="glass rounded-[1.75rem] p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
+                    {currentStage}
+                  </span>
+                  <span className="font-mono text-xs text-muted">
+                    Turn {randomTurns.length + 1} / 4
+                  </span>
+                </div>
+                <p className="font-serif text-xl leading-snug text-ink">
+                  {currentQuestion}
+                </p>
+                <textarea
+                  value={draftAnswer}
+                  onChange={(e) => setDraftAnswer(e.target.value)}
+                  rows={5}
+                  placeholder="Speak or type your answer naturally..."
+                  className="w-full rounded-2xl border border-black/10 bg-white/80 p-4 text-sm text-ink outline-none focus:border-[#162718]"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => toggleListening("random")}
+                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                      listening
+                        ? "bg-red-600 text-white"
+                        : "border border-black/10 bg-white/80 text-ink hover:bg-white"
+                    }`}
+                  >
+                    {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                    {listening ? "Stop dictation" : "Dictate answer"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={submitRandomTurn}
+                    className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-white transition hover:opacity-90"
+                  >
+                    {randomTurns.length === 3 ? "Evaluate session" : "Submit & next follow-up"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {randomEval && (
+              <div className="glass rounded-[1.75rem] p-6 space-y-5">
+                <h2 className="font-serif text-2xl font-normal text-ink">
+                  Interview Review
+                </h2>
+                <p className="text-sm leading-relaxed text-ink">{randomEval.summary}</p>
+                {randomEval.olqs.length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium text-ink">OLQs observed</p>
+                    <p className="mt-1 text-sm text-[#162718]">{randomEval.olqs.join(" · ")}</p>
+                  </div>
+                )}
+                {randomEval.strengths && (
+                  <div>
+                    <p className="text-xs font-medium text-ink">Strengths</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">{randomEval.strengths}</p>
+                  </div>
+                )}
+                {randomEval.red_flags.length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium text-red-700">Points to watch</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-red-800">
+                      {randomEval.red_flags.map((f, i) => (
+                        <li key={i}>{f}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {randomEval.improvements.length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium text-ink">How to improve</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
+                      {randomEval.improvements.map((imp, i) => (
+                        <li key={i}>{imp}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {randomEval.better_wording && (
+                  <div className="rounded-2xl bg-[#162718]/5 p-4">
+                    <p className="text-xs font-medium text-[#162718]">Tighter phrasing</p>
+                    <p className="mt-1 text-sm italic text-ink">&ldquo;{randomEval.better_wording}&rdquo;</p>
+                  </div>
+                )}
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={startRandom}
+                    className="rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white hover:opacity-90"
+                  >
+                    New random session
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetToChoose}
+                    className="rounded-full border border-black/10 bg-white/80 px-5 py-2 text-xs font-medium text-ink"
+                  >
+                    Choose mode
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* CIQ Rapid-Fire Mode */}
+        {mode === "ciq" && !needsPro && (
+          <div className="space-y-5">
+            {busy && !ciqSeq && (
+              <div className="glass rounded-[1.75rem] p-6 text-sm text-muted">
+                Preparing your CIQ rapid-fire sequence...
+              </div>
+            )}
+
+            {ciqSeq && ciqPhase === "ready" && (
+              <div className="glass rounded-[1.75rem] p-8 text-center space-y-4">
+                <span className="inline-block rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
+                  {ciqSeq.questions.length} linked questions
+                </span>
+                <h2 className="font-serif text-2xl font-normal text-ink">
+                  {ciqSeq.title}
+                </h2>
+                <p className="mx-auto max-w-md text-sm leading-relaxed text-muted">
+                  The questions will be read aloud once by the Interviewing Officer and will not be shown on screen. Listen closely and answer them in order.
+                </p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={dictateCiq}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#162718] px-7 py-3 text-sm font-medium text-white transition hover:opacity-90"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                    Start officer dictation
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {ciqSeq && ciqPhase === "dictating" && (
+              <div className="glass rounded-[1.75rem] p-10 text-center space-y-5">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#162718] text-white">
+                  <Volume2 className="h-7 w-7 animate-pulse" />
+                </div>
+                <div>
+                  <h2 className="font-serif text-2xl font-normal text-ink">
+                    Listen carefully
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    Questions are hidden during dictation. Hold the sequence in mind.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={skipDictationToAnswer}
+                  className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-5 py-2 text-xs font-medium text-ink"
+                >
+                  <Square className="h-3 w-3" />
+                  Stop &amp; begin answering
+                </button>
+              </div>
+            )}
+
+            {ciqSeq && ciqPhase === "answering" && (
+              <div className="glass rounded-[1.75rem] p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-serif text-xl font-normal text-ink">
+                    Answer in order
+                  </h2>
+                  {replaysUsed < 1 && (
+                    <button
+                      type="button"
+                      onClick={replayDictation}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/70 px-3.5 py-1 text-xs font-medium text-muted hover:text-ink"
+                    >
+                      <Volume2 className="h-3 w-3" />
+                      Replay once
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs text-muted">
+                  Questions remain hidden until you submit. Recall and answer all {ciqSeq.questions.length} points sequentially.
+                </p>
+                <textarea
+                  value={ciqAnswer}
+                  onChange={(e) => setCiqAnswer(e.target.value)}
+                  rows={8}
+                  placeholder="Speak or type your complete CIQ answer in order..."
+                  className="w-full rounded-2xl border border-black/10 bg-white/80 p-4 text-sm leading-relaxed text-ink outline-none focus:border-[#162718]"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => toggleListening("ciq")}
+                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                      listening
+                        ? "bg-red-600 text-white"
+                        : "border border-black/10 bg-white/80 text-ink hover:bg-white"
+                    }`}
+                  >
+                    {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                    {listening ? "Stop dictation" : "Dictate answer"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={evaluateCiq}
+                    className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-white transition hover:opacity-90 disabled:opacity-60"
+                  >
+                    {busy ? "Evaluating..." : "Submit for evaluation"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {ciqSeq && ciqPhase === "evaluated" && ciqEval && (
+              <div className="space-y-5">
+                <div className="glass rounded-[1.75rem] p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-serif text-2xl font-normal text-ink">
+                      CIQ Evaluation
+                    </h2>
+                    <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-xs font-medium text-[#162718]">
+                      {orderLabel}
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed text-ink">{ciqEval.summary}</p>
+                  {ciqEval.order_feedback && (
+                    <div>
+                      <p className="text-xs font-medium text-ink">Order &amp; structure</p>
+                      <p className="mt-1 text-sm text-muted">{ciqEval.order_feedback}</p>
+                    </div>
+                  )}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="rounded-2xl bg-emerald-50/70 p-4">
+                      <p className="text-xs font-medium text-emerald-900">Answered</p>
+                      <p className="mt-1 text-sm text-emerald-800">
+                        {ciqEval.answered_indices.length} of {ciqSeq.questions.length} questions
+                      </p>
+                    </div>
+                    <div className="rounded-2xl bg-amber-50/70 p-4">
+                      <p className="text-xs font-medium text-amber-900">Missed / omitted</p>
+                      <p className="mt-1 text-sm text-amber-800">
+                        {ciqEval.missed_questions.length} questions
+                      </p>
+                    </div>
+                  </div>
+                  {ciqEval.missed_questions.length > 0 && (
+                    <div>
+                      <p className="text-xs font-medium text-ink">Questions you missed</p>
+                      <ul className="mt-2 space-y-1.5 text-sm text-muted">
+                        {ciqEval.missed_questions.map((q) => (
+                          <li key={q.index}>
+                            <span className="font-mono text-xs text-amber-700">Q{q.index}</span>{" "}
+                            {q.text}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {ciqEval.olqs.length > 0 && (
+                    <div>
+                      <p className="text-xs font-medium text-ink">OLQs observed</p>
+                      <p className="mt-1 text-sm text-[#162718]">{ciqEval.olqs.join(" · ")}</p>
+                    </div>
+                  )}
+                  {ciqEval.strengths && (
+                    <div>
+                      <p className="text-xs font-medium text-ink">Strengths</p>
+                      <p className="mt-1 text-sm text-muted">{ciqEval.strengths}</p>
+                    </div>
+                  )}
+                  {ciqEval.improvements.length > 0 && (
+                    <div>
+                      <p className="text-xs font-medium text-ink">How to improve</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted">
+                        {ciqEval.improvements.map((imp, i) => (
+                          <li key={i}>{imp}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                {ciqEval.followups.length > 0 && (
+                  <div className="glass rounded-[1.75rem] p-6 space-y-4">
+                    <h3 className="font-serif text-xl font-normal text-ink">
+                      5 follow-up questions
+                    </h3>
+                    <p className="text-xs text-muted">
+                      Based on the points you missed or left brief. Practise answering each directly.
+                    </p>
+                    <ol className="space-y-4">
+                      {ciqEval.followups.map((f) => (
+                        <li key={f.index} className="space-y-2 border-t border-black/5 pt-4 first:border-t-0 first:pt-0">
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <span className="font-mono text-xs font-semibold text-[#162718]">
+                              {f.index}.
+                            </span>
+                            <p className="text-sm font-medium text-ink">{f.prompt}</p>
+                          </div>
+                          <p className="text-[11px] text-muted">{f.based_on}</p>
+                          <textarea
+                            rows={2}
+                            value={followupDrafts[f.index] || ""}
+                            onChange={(e) =>
+                              setFollowupDrafts((prev) => ({ ...prev, [f.index]: e.target.value }))
+                            }
+                            placeholder="Write your short follow-up answer..."
+                            className="w-full rounded-xl border border-black/10 bg-white/80 p-3 text-sm text-ink outline-none focus:border-[#162718]"
+                          />
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={startCiq}
+                    className="rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white hover:opacity-90"
+                  >
+                    New CIQ sequence
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetToChoose}
+                    className="rounded-full border border-black/10 bg-white/80 px-5 py-2 text-xs font-medium text-ink"
+                  >
+                    Choose mode
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </WorkspaceShell>
+  );
+}

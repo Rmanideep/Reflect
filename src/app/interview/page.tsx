@@ -332,26 +332,7 @@ export default function InterviewCoursePage() {
 
   async function handleOpenPiqLesson() {
     if (!course || course.piq_lesson.locked || generatingPiq) return;
-    if (course.piq_lesson.generated) {
-      router.push("/interview/piq-personal");
-      return;
-    }
-    setGeneratingPiq(true);
-    setError(null);
-    try {
-      await apiFetch("/api/v1/interview/piq-lesson/generate", {
-        method: "POST",
-      });
-      router.push("/interview/piq-personal");
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not generate personalized PIQ questions.",
-      );
-    } finally {
-      setGeneratingPiq(false);
-    }
+    router.push("/interview/piq-session");
   }
 
   const progressPct = useMemo(() => {
