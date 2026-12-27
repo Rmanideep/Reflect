@@ -1345,7 +1345,7 @@ def build_report_pdf(
                         pdf.draw_text(f"Improvement: {rec}", fontsize=8.8, color=MUTED, gap_after=2.0)
                 elif tt == "WAT":
                     if obs:
-                        pdf.draw_text(f"Thought: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
+                        pdf.draw_text(f"Analysis: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
                     if olqs:
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
                     if rec:
