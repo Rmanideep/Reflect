@@ -1360,33 +1360,23 @@ def build_report_pdf(
 
                 pdf.draw_divider(gap_before=3.0, gap_after=7.0)
 
-    # SECTION 9: Overview and way forward. Individual answers stay in the sections above.
+    # SECTION 9: Brief, qualitative conclusion and way forward (no raw counts or numbers).
     pdf.draw_section_heading("Section 9", "Conclusion and way forward", min_follow_space=110.0)
-    focus_names = ", ".join(seen_habits) if seen_habits else "the qualities already visible in the writing"
-    shown_names = ", ".join((exhibited_list + less_exhibited_list)[:4]) or "no single quality often enough to name"
+    focus_names = ", ".join(seen_habits) if seen_habits else "clear, grounded action across every test"
+    shown_names = ", ".join((exhibited_list + less_exhibited_list)[:4]) or "practical judgement in isolated responses"
     pdf.draw_text(
-        f"This set reads as {len(constructive_items)} practical answers, {len(neutral_items)} neutral answers, "
-        f"and {len(flagged_items)} flagged answers. The clearest qualities were {shown_names}. "
-        f"The stronger factor group was {strongest_factor[0]}. The thinner factor group was {weakest_factor[0]}.",
-        fontsize=9.4,
+        f"Overall, your responses come across strongest in {shown_names}, leaning most toward {strongest_factor[0]}. "
+        f"The main area ready for growth is {weakest_factor[0]}.",
+        fontsize=9.5,
         color=INK,
         gap_after=5.0,
     )
-    piq_agree = sum(
-        1 for row in piq_rows if str(row[2]).startswith(("Strongly supported", "Moderately supported"))
-    )
-    piq_line = (
-        f"On the PIQ, {piq_agree} of {len(piq_rows)} areas are supported by the writing."
-        if piq_rows
-        else "The PIQ could not be set beside the writing in this report."
-    )
-    pdf.draw_text(piq_line, fontsize=9.4, color=INK, gap_after=5.0)
     pdf.draw_text(
-        f"The way forward is to keep the practical standard already in this set, and to practise {focus_names} "
-        "so those qualities appear in the writing itself. Use the flags, the habits, and the neutral notes above as the working list.",
-        fontsize=9.4,
+        f"To improve from here, carry your practical mindset consistently into every test and focus on bringing out {focus_names} "
+        "through specific, realistic actions rather than general claims. Use the analysis, suggestions, and habits above as your working guide before the next attempt.",
+        fontsize=9.5,
         color=INK,
-        gap_after=8.0,
+        gap_after=9.0,
     )
     pdf.draw_highlighted_content(
         '"We are what we repeatedly do. Excellence, then, is not an act, but a habit." - Will Durant (on Aristotle)',
