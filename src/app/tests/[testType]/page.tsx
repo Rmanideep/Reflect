@@ -1376,44 +1376,21 @@ export default function TestRunnerPage() {
       <div className="flex min-h-screen flex-col text-ink">
         <DashboardNav />
         <main className="flex flex-1 items-center justify-center px-6 py-14 sm:px-8">
-          <div className="glass w-full max-w-xl rounded-[1.75rem] p-8 sm:p-10">
-            <p className="text-xs font-medium tracking-[0.14em] text-accent uppercase">
-              Evaluation Submitted
-            </p>
-            <h1 className="mt-3 font-serif text-3xl font-normal tracking-tight text-ink">
-              Your Report Will Be Ready Soon
+          <div className="glass w-full max-w-md rounded-[1.75rem] p-8 text-center sm:p-10">
+            <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
+              Test completed
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted">
-              {submittedNotice}
+              Your report will be reflected in the Evaluations section.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/reports"
-                className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-              >
-                View Reports
-              </Link>
-              {uploadedBookletUrl && (
-                <a
-                  href={uploadedBookletUrl}
-                  download={uploadedBookletName || "answer-booklet.pdf"}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/70 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
-                >
-                  Download Booklet
-                </a>
-              )}
+            <div className="mt-8 flex justify-center">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle"
+                className="btn-primary min-h-11 px-6"
               >
-                Back to Dashboard
+                Dashboard
               </Link>
             </div>
-            {uploadedBookletUrl && (
-              <p className="mt-4 text-xs leading-relaxed text-muted">
-                Your uploaded booklet is only kept temporarily for this session and is automatically cleared from our servers after processing.
-              </p>
-            )}
           </div>
         </main>
       </div>

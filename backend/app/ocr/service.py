@@ -76,9 +76,12 @@ def _extract_with_vision_model(image_bytes: bytes, test_type: str | None = None)
     b64 = base64.b64encode(image_bytes).decode("ascii")
     test_hint = f" for the SSB {test_type} test" if test_type else " for an SSB psychology test"
     system_prompt = (
-        "You are an accurate OCR transcription engine. Transcribe all handwritten or printed "
-        "candidate responses from the image verbatim, preserving line breaks and numbering. "
-        "Do not summarize, correct grammar, or add commentary."
+        "You are an accurate OCR transcription engine. Transcribe EVERY handwritten or printed "
+        "paragraph, sentence, and word from the image verbatim, preserving line breaks and numbering. "
+        "NEVER skip, summarize, or omit any paragraph or sentence. "
+        "Where the writer missed punctuation (periods, commas, or capital letters at sentence starts), "
+        "add ONLY the minimal needed punctuation so sentences read clearly for evaluation, without "
+        "removing, replacing, or rewriting any of the candidate's words."
     )
     return _call_vision_model(
         system_prompt=system_prompt,
@@ -195,10 +198,11 @@ def _extract_booklet_page_with_vision(
         f"{prev_hint} "
         "If there is NO explicit new section header on the page and the content continues the previous section "
         "(for example, 1-2 stories continuing TAT), keep the previous section. "
-        "Transcribe every numbered handwritten response accurately using the exact item number printed or written on the page "
-        '(for example, if a page starts at 21, use key "21", never renumber from "1"). '
+        "Transcribe EVERY numbered handwritten response COMPLETELY — NEVER skip, truncate, or omit any paragraph, sentence, or word, "
+        'using the exact item number printed or written on the page (for example, if a page starts at 21, use key "21", never renumber from "1"). '
         "Skip blank/unanswered numbers — never invent missing text or shift numbers. "
-        "Fix only obvious character-recognition/spelling slips without altering the candidate's meaning, tone, or sentence structure. "
+        "Fix only obvious character-recognition/spelling slips and add missing punctuation (periods, commas, sentence-start capitalization) "
+        "so run-on sentences break accurately before evaluation, WITHOUT omitting words, dropping paragraphs, or altering the candidate's meaning or tone. "
         'Return ONLY JSON: {"explicit_header": true|false, "section": "TAT"|"WAT"|"SRT"|"SDT", "items": {"1": "text...", "2": "text..."}}.'
     )
     raw_json = _call_vision_model(

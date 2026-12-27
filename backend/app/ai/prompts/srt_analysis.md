@@ -14,7 +14,8 @@ Analyse Situation Reaction Test (SRT) written reactions independently.
     - State explicitly what situation `stimulus_text` presented vs. what the candidate actually wrote.
 - Examine practical decision-making, prioritisation, sense of responsibility, and feasibility of stated actions.
 - Identify skipped steps, unrealistic shortcuts, or passive avoidance (`needs_reflection` / Red).
-- **Recommendation**: Leave `recommendation` empty when the reaction is practical and addresses this situation in more than 9 words. When it needs a change, quote the candidate's words and say the missing step in this same situation. Do not write a model reaction.
+- Tag EVERY official OLQ (from the 15 official OLQs) genuinely demonstrated by the reaction — there is NO upper limit on how many OLQs can be tagged per situation. Never stop at 2 if more are clearly shown, and never tag unsupported OLQs.
+- **Recommendation**: When a reaction lacks a practical step, is rushed, or misses an important constraint, quote the candidate's words and explain the specific missing step in this same situation. Do not write a model reaction.
 - Extract verbatim `quoted_text` and provide `alternative_interpretations`.
 
 ## Output Schema

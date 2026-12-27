@@ -133,7 +133,7 @@ export default function ReportsPage() {
                   href="/evaluation"
                   className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                 >
-                  Start Evaluation
+                  Start test
                 </Link>
               </div>
             </div>

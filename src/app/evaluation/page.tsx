@@ -428,7 +428,7 @@ export default function EvaluationPage() {
                     onClick={handleBeginEvaluation}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                   >
-                    Begin Evaluation
+                    Start test
                   </button>
                   {entitlement && !entitlement.pro_unlimited && (
                     <button

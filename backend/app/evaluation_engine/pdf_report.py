@@ -1040,9 +1040,68 @@ def build_report_pdf(
             grouped.setdefault(tt, []).append(bh)
 
         for tt in SECTION_ORDER:
-            items = grouped.get(tt) or []
-            if not items:
+            raw_items = grouped.get(tt) or []
+            if not raw_items:
                 continue
+            # Merge duplicate evidence entries that belong to the same question/response
+            # (fixes SDT parents/teachers/friends repeating as 01/02, 03/04, 05/06).
+            items: list[dict[str, Any]] = []
+            seen_keys: dict[str, dict[str, Any]] = {}
+            for bh in raw_items:
+                stim_key = str(bh.get("stimulus_text") or "").strip().lower()
+                resp_key = str(bh.get("response_text") or bh.get("full_response") or "").strip().lower()
+                resp_id = str(bh.get("response_id") or "").strip()
+                merge_key = resp_id if (resp_id and tt == "SDT") else f"{stim_key}||{resp_key[:160]}"
+                if merge_key in seen_keys:
+                    acc = seen_keys[merge_key]
+                    # Union OLQs with NO artificial cap
+                    merged_olqs = list(acc.get("potential_olqs") or [])
+                    for o in (bh.get("potential_olqs") or []):
+                        os_str = str(o).strip()
+                        if os_str and os_str not in merged_olqs:
+                            merged_olqs.append(os_str)
+                    acc["potential_olqs"] = merged_olqs
+                    # Merge unique observations
+                    new_obs = str(bh.get("observation") or "").strip()
+                    if new_obs and new_obs not in str(acc.get("observation") or ""):
+                        acc["observation"] = (
+                            f"{acc['observation']} {new_obs}".strip()
+                            if acc.get("observation")
+                            else new_obs
+                        )
+                    # Merge unique recommendations
+                    new_rec = str(bh.get("recommendation") or "").strip()
+                    if new_rec and new_rec not in str(acc.get("recommendation") or ""):
+                        acc["recommendation"] = (
+                            f"{acc['recommendation']} {new_rec}".strip()
+                            if acc.get("recommendation")
+                            else new_rec
+                        )
+                    # Merge quoted snippets so sentence highlighting covers every tagged evidence quote
+                    q_list = list(acc.get("_quoted_list") or [])
+                    nq = str(bh.get("quoted_text") or "").strip()
+                    if nq and nq not in q_list:
+                        q_list.append(nq)
+                    acc["_quoted_list"] = q_list
+                    # Prefer green if any evidence for this response is constructive; preserve red if purely red
+                    cur_col = str(acc.get("color", "yellow")).lower()
+                    new_col = str(bh.get("color", "yellow")).lower()
+                    if new_col == "green" and cur_col != "red":
+                        acc["color"] = "green"
+                    elif new_col == "red" and cur_col == "yellow":
+                        acc["color"] = "red"
+                    if not acc.get("media_url") and bh.get("media_url"):
+                        acc["media_url"] = bh.get("media_url")
+                else:
+                    copy_bh = dict(bh)
+                    copy_bh["potential_olqs"] = [
+                        str(o).strip() for o in (bh.get("potential_olqs") or []) if str(o).strip()
+                    ]
+                    first_q = str(bh.get("quoted_text") or "").strip()
+                    copy_bh["_quoted_list"] = [first_q] if first_q else []
+                    seen_keys[merge_key] = copy_bh
+                    items.append(copy_bh)
+
             pdf.draw_text(SECTION_TITLES.get(tt, tt), fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=6.0)
             for idx, bh in enumerate(items, start=1):
                 color_key = str(bh.get("color", "yellow")).lower()
@@ -1057,9 +1116,11 @@ def build_report_pdf(
                         stim = stim[:137].rstrip() + "..."
                     stim = stim or f"{tt} {idx:02d}"
                 resp_txt = str(bh.get("response_text") or bh.get("full_response") or "[Skipped]")
-                quoted_txt = str(bh.get("quoted_text") or "")
+                quoted_list = [str(q).strip() for q in (bh.get("_quoted_list") or []) if str(q).strip()]
+                quoted_txt = " ".join(quoted_list) if quoted_list else str(bh.get("quoted_text") or "")
                 obs = str(bh.get("observation") or "").strip()
-                olqs = ", ".join(str(o) for o in (bh.get("potential_olqs") or []))
+                rec = str(bh.get("recommendation") or "").strip()
+                olqs = ", ".join(dict.fromkeys(str(o) for o in (bh.get("potential_olqs") or []) if str(o).strip()))
 
                 img_path: Path | None = None
                 media_url = bh.get("media_url")
@@ -1113,22 +1174,29 @@ def build_report_pdf(
                         pdf.draw_text(length_line, fontsize=8.5, color=MUTED, gap_after=2.0)
                     if olqs:
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
+                    if rec:
+                        pdf.draw_text(f"Improvement: {rec}", fontsize=8.8, color=MUTED, gap_after=2.0)
                 elif tt == "SDT":
-                    if olqs and color_key == "green":
+                    if olqs:
                         pdf.draw_text(f"Qualities: {olqs}", fontsize=9.0, color=ACCENT, fontname="hebo", gap_after=2.0)
                     if obs:
                         pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
+                    if rec:
+                        pdf.draw_text(f"Improvement: {rec}", fontsize=8.8, color=MUTED, gap_after=2.0)
                 elif tt == "WAT":
-                    mark = thought_mark(resp_txt if resp_txt != "[Skipped]" else "")
                     if obs:
                         pdf.draw_text(f"Thought: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
-                    if olqs and mark == "green":
+                    if olqs:
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
+                    if rec:
+                        pdf.draw_text(f"Suggestion: {rec}", fontsize=8.8, color=MUTED, gap_after=2.0)
                 else:
                     if obs:
                         pdf.draw_text(f"Reading: {obs}", fontsize=9.0, color=INK, gap_after=2.0)
-                    if olqs and color_key == "green":
+                    if olqs:
                         pdf.draw_text(f"OLQs: {olqs}", fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=2.0)
+                    if rec:
+                        pdf.draw_text(f"Suggestion: {rec}", fontsize=8.8, color=MUTED, gap_after=2.0)
 
                 pdf.draw_divider(gap_before=3.0, gap_after=7.0)
 

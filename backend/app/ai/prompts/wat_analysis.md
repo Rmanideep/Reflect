@@ -10,7 +10,7 @@ In the SSB battery a word is shown for about 15 seconds. The candidate writes th
 
 ## How to read a thought
 - The sentence should be about the cue word. If it ignores the word, set `evidence_direction` to `needs_reflection`, set `potential_olqs` to `[]`, and say which word was shown and what was written instead.
-- A useful thought is one practical sentence of more than four words: what the person would do, notice, or take responsibility for. Set `evidence_direction` to `constructive` only when the words show that. Tag at most two official OLQs, and only when the sentence itself shows the quality.
+- A useful thought is one practical sentence of more than four words: what the person would do, notice, or take responsibility for. Set `evidence_direction` to `constructive` only when the words show that. Tag EVERY official OLQ (from the 15 official OLQs) that is genuinely demonstrated by the sentence — there is NO upper limit on how many OLQs can be tagged per word; do not stop at 2 if more are clearly shown, and never tag unsupported OLQs.
 - A dictionary line ("X means...", "X is a...") is `neutral`. It shows a definition, not a personal thought. Do not tag OLQs.
 - A negative, fearful, blaming, hopeless, or avoidant thought is `needs_reflection`. Examples: losing one's temper, running away, calling oneself useless, leaving people alone. Do not tag OLQs.
 - A blank, a one-word echo, or fewer than five words is `insufficient_evidence`. A blank word can mean a blocked thought under time. Say that as one possible reading, and also say time pressure is another.

@@ -21,7 +21,7 @@ Analyse Thematic Apperception Test (TAT) written stories independently.
 - **Recommendation**: Leave `recommendation` empty when the story is practical, grounded in the picture, and inside 100 to 150 words. When it needs a change, quote the candidate's sentence and say what to change in that same story. Do not supply a replacement story.
 - Extract verbatim `quoted_text` supporting each observation.
 - Tag `evidence_direction` (`constructive`, `needs_reflection`, `neutral`, `insufficient_evidence`).
-- Propose cautious `potential_dimensions` and `potential_olqs` (within Reflect's framework only).
+- Propose `potential_dimensions` and tag EVERY official OLQ (from the 15 official OLQs) that is genuinely demonstrated in the story — there is NO upper limit on how many OLQs can be tagged per picture. Never stop at 2 OLQs if more are clearly supported by specific actions in the story, and never tag unsupported OLQs.
 
 ## Output Schema
 Return JSON with:

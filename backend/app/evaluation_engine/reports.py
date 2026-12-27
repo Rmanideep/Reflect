@@ -180,7 +180,7 @@ class ReportGenerationEngine:
 
 
 def list_user_reports(user_id: uuid.UUID, db: Session) -> list[ReportHistoryItem]:
-    """Retrieve all evaluations and any generated reports for a candidate (user-isolated)."""
+    """Retrieve one canonical entry per submitted session for a candidate (no duplicates)."""
     stmt = (
         select(Evaluation, Report)
         .outerjoin(Report, Report.evaluation_id == Evaluation.id)
@@ -189,7 +189,18 @@ def list_user_reports(user_id: uuid.UUID, db: Session) -> list[ReportHistoryItem
     )
     rows = db.execute(stmt).all()
 
-    return [
+    by_session: dict[uuid.UUID, tuple[Evaluation, Report | None]] = {}
+    for evaluation, report in rows:
+        existing = by_session.get(evaluation.session_id)
+        if existing is None:
+            by_session[evaluation.session_id] = (evaluation, report)
+            continue
+        _prev_eval, prev_report = existing
+        # Prefer the entry that actually has a completed Report row; otherwise keep the newest.
+        if prev_report is None and report is not None:
+            by_session[evaluation.session_id] = (evaluation, report)
+
+    items = [
         ReportHistoryItem(
             report_id=report.id if report is not None else None,
             evaluation_id=evaluation.id,
@@ -202,5 +213,25 @@ def list_user_reports(user_id: uuid.UUID, db: Session) -> list[ReportHistoryItem
             prompt_version=evaluation.prompt_version,
             created_at=report.created_at if report is not None else evaluation.created_at,
         )
-        for evaluation, report in rows
+        for evaluation, report in by_session.values()
     ]
+    items.sort(key=lambda item: item.created_at, reverse=True)
+    # Second pass: a single 4-test battery persists one Evaluation+Report row per test
+    # (TAT/WAT/SRT/SDT) with identical summary/limitations created seconds apart.
+    # Collapse those sibling rows so each submitted battery shows up once.
+    deduped: list[ReportHistoryItem] = []
+    seen_batteries: list[ReportHistoryItem] = []
+    for item in items:
+        is_sibling = False
+        if item.report_id is not None and item.summary:
+            for prev in seen_batteries:
+                gap_s = abs((prev.created_at - item.created_at).total_seconds())
+                if prev.summary == item.summary and gap_s <= 180.0:
+                    is_sibling = True
+                    break
+        if is_sibling:
+            continue
+        deduped.append(item)
+        if item.report_id is not None and item.summary:
+            seen_batteries.append(item)
+    return deduped
