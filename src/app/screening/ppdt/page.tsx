@@ -280,38 +280,30 @@ export default function ScreeningPpdtPage() {
     }
   }
 
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const ss = String(secondsLeft % 60).padStart(2, "0");
-  const inBoxMinute = phase === "writing_paper" && secondsLeft > 240;
+  void secondsLeft;
 
-  // Full-screen viewing & paper writing modes (like Evaluation / Practice)
+  // Full-screen viewing & paper writing modes: pure black screen with just an End button
   if (phase === "viewing" && picture) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1a11] text-white">
-        <div className="flex items-center justify-between px-6 py-4 sm:px-10">
-          <p className="text-sm font-medium text-white/85">Observe the picture</p>
-          <div className="flex items-center gap-3">
-            <span className="rounded-full bg-white/15 px-4 py-1 text-sm font-semibold tabular-nums text-white">
-              {mm}:{ss}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setPhase("writing_paper");
-                setSecondsLeft(PAPER_SECONDS);
-              }}
-              className="rounded-full border border-white/20 px-4 py-1 text-xs font-medium text-white/90 hover:bg-white/10"
-            >
-              Start writing
-            </button>
-          </div>
+      <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
+        <div className="flex justify-end p-5">
+          <button
+            type="button"
+            onClick={() => {
+              setPhase("upload");
+              setSecondsLeft(0);
+            }}
+            className="rounded-full border border-white/25 px-5 py-1.5 text-xs font-medium text-white transition hover:bg-white/15"
+          >
+            End
+          </button>
         </div>
         <div className="flex flex-1 items-center justify-center p-4 sm:p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={picture.media_url}
             alt="PPDT stimulus"
-            className="max-h-[82vh] max-w-full rounded-lg object-contain shadow-2xl"
+            className="max-h-[84vh] max-w-full object-contain"
           />
         </div>
       </div>
@@ -320,31 +312,19 @@ export default function ScreeningPpdtPage() {
 
   if (phase === "writing_paper") {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0f1a11] px-6 text-center text-white">
-        <p className="text-sm font-medium text-emerald-300">
-          {inBoxMinute ? "Step 1 · Box marking (1 min)" : "Step 2 · Story writing (4 min)"}
-        </p>
-        <p className="mt-4 font-serif text-6xl font-normal tracking-tight tabular-nums sm:text-7xl">
-          {mm}:{ss}
-        </p>
-        <h2 className="mt-6 font-serif text-2xl font-normal text-white sm:text-3xl">
-          {inBoxMinute
-            ? "Mark characters and action on your paper sheet."
-            : "Write your story on paper (100–120 words)."}
-        </h2>
-        <p className="mt-3 max-w-md text-sm text-white/65">
-          When time ends, upload a photo or PDF of your completed PPDT sheet.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            setPhase("upload");
-            setSecondsLeft(0);
-          }}
-          className="mt-8 rounded-full border border-white/25 bg-white/10 px-6 py-2.5 text-xs font-medium text-white transition hover:bg-white/20"
-        >
-          Done writing — upload sheet
-        </button>
+      <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
+        <div className="flex justify-end p-5">
+          <button
+            type="button"
+            onClick={() => {
+              setPhase("upload");
+              setSecondsLeft(0);
+            }}
+            className="rounded-full border border-white/25 px-5 py-1.5 text-xs font-medium text-white transition hover:bg-white/15"
+          >
+            End
+          </button>
+        </div>
       </div>
     );
   }
@@ -522,13 +502,12 @@ export default function ScreeningPpdtPage() {
                     {evaluating ? "Evaluating..." : "Evaluate PPDT (Pro)"}
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={startRandomPpdt}
+                <Link
+                  href="/screening"
                   className="rounded-full border border-hairline bg-white px-5 py-2.5 text-xs font-medium text-ink transition hover:bg-subtle"
                 >
-                  New random picture
-                </button>
+                  Back to Screening
+                </Link>
               </div>
             </section>
 
