@@ -1146,14 +1146,35 @@ def build_report_pdf(
             "Section 8",
             "Detailed analysis",
         )
-        pdf.draw_text(
-            "Green: a practical action, or a WAT thought that shows what you would do. "
-            "Yellow: a scene, a fact, or a dictionary meaning. "
-            "Red: the line avoids the situation, turns negative, or was left blank.",
-            fontsize=9.0,
-            color=INK,
-            gap_after=8.0,
-        )
+        legend_entries = [
+            ("green", "Practical:", "A practical action, or a WAT thought that shows what you would do."),
+            ("yellow", "Neutral:", "A scene, a fact, a generic line, or a dictionary meaning."),
+            ("red", "Needs work:", "The line avoids the situation, turns negative, or was left blank."),
+        ]
+        pdf.ensure_space(len(legend_entries) * 16.0 + 10.0)
+        box_size = 9.0
+        for color_key_leg, leg_label, leg_desc in legend_entries:
+            fill_rgb, border_rgb, _ = HIGHLIGHT_INK[color_key_leg]
+            swatch = pymupdf.Rect(MARGIN_X, pdf.y + 1.5, MARGIN_X + box_size, pdf.y + 1.5 + box_size)
+            pdf.page.draw_rect(swatch, color=border_rgb, fill=fill_rgb, width=0.8)
+            label_x = MARGIN_X + box_size + 7.0
+            pdf.page.insert_text(
+                pymupdf.Point(label_x, pdf.y + 9.2),
+                leg_label,
+                fontsize=8.8,
+                fontname="hebo",
+                color=border_rgb,
+            )
+            desc_x = label_x + pymupdf.get_text_length(leg_label, fontname="hebo", fontsize=8.8) + 4.0
+            pdf.page.insert_text(
+                pymupdf.Point(desc_x, pdf.y + 9.2),
+                leg_desc,
+                fontsize=8.8,
+                fontname="helv",
+                color=INK,
+            )
+            pdf.y += 14.5
+        pdf.y += 6.0
 
         grouped: dict[str, list[dict[str, Any]]] = {k: [] for k in SECTION_ORDER}
         for bh in booklet_highlights:
