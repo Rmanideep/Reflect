@@ -19,7 +19,7 @@ export default function ScreeningPage() {
             <div>
               <h2 className="font-serif text-2xl font-normal text-ink">PPDT</h2>
               <p className="mt-1.5 text-sm text-muted">
-                Picture Perception &amp; Discussion Test
+                Observe a hazy picture briefly and write a practical story around it.
               </p>
             </div>
             <span className="mt-6 self-start rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition group-hover:bg-accent-hover">
@@ -34,7 +34,7 @@ export default function ScreeningPage() {
             <div>
               <h2 className="font-serif text-2xl font-normal text-ink">OIR</h2>
               <p className="mt-1.5 text-sm text-muted">
-                Officer Intelligence Rating
+                Timed verbal and non-verbal reasoning test.
               </p>
             </div>
             <span className="mt-6 self-start rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition group-hover:bg-accent-hover">
