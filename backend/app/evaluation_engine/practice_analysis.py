@@ -13,8 +13,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProviderError
+from app.database.models.identity import PIQProfile
 from app.database.models.practice import PracticeAnalysis
-from app.database.models.test_engine import TestContent, TestSessionItem
+from app.database.models.test_engine import TestContent, TestSession, TestSessionItem
 from app.evaluation_engine.critical_review import CriticalReviewAgent
 from app.evaluation_engine.cross_test import (
     OFFICIAL_15_OLQS,
@@ -32,6 +33,7 @@ from app.evaluation_engine.orchestrator import EvaluationOrchestrator
 from app.evaluation_engine.schemas import (
     CommonEvidenceItem,
     EvaluatorOutput,
+    PIQContextInput,
     ResponseInput,
     TestTypeCode,
 )
@@ -247,17 +249,42 @@ def _flags(
     return flags
 
 
-def analyze_practice_session(db: Session, session_id: uuid.UUID, use_ai: bool = True) -> dict:
-    """Evaluate one practice session and return the dashboard payload."""
+def _load_piq_context(db: Session, user_id: uuid.UUID | None) -> PIQContextInput | None:
+    if user_id is None:
+        return None
+    piq = db.scalar(select(PIQProfile).where(PIQProfile.user_id == user_id))
+    if piq is None:
+        return None
+    return PIQContextInput(
+        education_summary=piq.education_summary,
+        activities_and_sports=piq.activities_and_sports,
+        responsibilities_held=piq.responsibilities_held,
+        achievements=piq.achievements,
+    )
+
+
+def analyze_practice_session(
+    db: Session,
+    session_id: uuid.UUID,
+    use_ai: bool = True,
+    user_id: uuid.UUID | None = None,
+) -> dict:
+    """Evaluate one practice session with within-test cross-checking and optional PIQ context."""
     test_type, pairs = build_response_inputs(db, session_id)
     responses = [resp for _, resp in pairs]
     output, used_ai = _evaluate(test_type, session_id, responses, use_ai)
+
+    owner_id = user_id
+    if owner_id is None:
+        session_row = db.get(TestSession, session_id)
+        owner_id = session_row.user_id if session_row is not None else None
+    piq_context = _load_piq_context(db, owner_id)
 
     responses_by_id = {resp.response_id: resp for resp in responses}
     cross = CrossTestAnalysisEngine().analyze(
         evaluator_outputs=[output],
         responses_by_id=responses_by_id,
-        piq_context=None,
+        piq_context=piq_context,
     )
     review = CriticalReviewAgent().review(
         evidence_items=output.evidence_items,
@@ -359,6 +386,7 @@ def analyze_practice_session(db: Session, session_id: uuid.UUID, use_ai: bool = 
         "olqs_not_seen": [o for o in OFFICIAL_15_OLQS if o not in seen],
         "flags": _flags(test_type, highlights, cross),
         "improvements": improvements[:MAX_IMPROVEMENTS],
+        "piq_context_notes": list(cross.piq_context_notes or []),
         "used_ai": used_ai,
     }
 
@@ -379,7 +407,9 @@ def run_practice_analysis(
         if analysis is None:
             return
         try:
-            result = analyze_practice_session(db, analysis.session_id, use_ai=use_ai)
+            result = analyze_practice_session(
+                db, analysis.session_id, use_ai=use_ai, user_id=analysis.user_id
+            )
             result["set_number"] = analysis.set_number
             analysis.result = result
             analysis.status = "completed"
