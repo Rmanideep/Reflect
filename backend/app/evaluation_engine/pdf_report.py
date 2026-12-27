@@ -1048,7 +1048,13 @@ def build_report_pdf(
             interp = str(b.get("interpretation") or "").strip()
             rec = str(b.get("recommendation") or "").strip()
             detail = f"{why} {interp}".strip() if (why and interp and interp not in why) else (why or interp)
-            pdf.ensure_space(44.0)
+            needed_h = (
+                pdf.measure_height(item_tag, CONTENT_W, 9.2)
+                + (pdf.measure_height(detail, CONTENT_W, 8.8) + 2.0 if detail else 0.0)
+                + (pdf.measure_height(f"Suggestion: {rec}", CONTENT_W, 8.6) + 5.0 if rec else 3.0)
+                + 14.0
+            )
+            pdf.ensure_space(min(needed_h, PAGE_H - MARGIN_TOP - MARGIN_BOTTOM))
             pdf.draw_text(
                 item_tag,
                 fontsize=9.2,
@@ -1114,7 +1120,12 @@ def build_report_pdf(
                 advice = str(b.get("observation") or "").strip()
             if len(advice.split()) > 36:
                 advice = " ".join(advice.split()[:36]) + "..."
-            pdf.ensure_space(40.0)
+            needed_h = (
+                pdf.measure_height(item_tag, CONTENT_W, 9.2)
+                + (pdf.measure_height(advice, CONTENT_W, 8.8) + 4.0 if advice else 2.0)
+                + 14.0
+            )
+            pdf.ensure_space(min(needed_h, PAGE_H - MARGIN_TOP - MARGIN_BOTTOM))
             pdf.draw_text(
                 item_tag,
                 fontsize=9.2,
@@ -1239,7 +1250,16 @@ def build_report_pdf(
                     if candidate_path.is_file():
                         img_path = candidate_path
 
-                pdf.ensure_space(210.0 if img_path else 80.0)
+                block_h = (
+                    pdf.measure_height(f"{idx:02d}   {stim}", CONTENT_W, 11.0)
+                    + (180.0 if img_path else 0.0)
+                    + pdf.measure_height(resp_txt, CONTENT_W, 9.2)
+                    + (pdf.measure_height(obs, CONTENT_W, 9.0) + 4.0 if obs else 0.0)
+                    + (pdf.measure_height(rec, CONTENT_W, 8.8) + 4.0 if rec else 0.0)
+                    + (pdf.measure_height(f"OLQs: {olqs}", CONTENT_W, 8.5) + 4.0 if olqs else 0.0)
+                    + 28.0
+                )
+                pdf.ensure_space(min(block_h, PAGE_H - MARGIN_TOP - MARGIN_BOTTOM))
                 pdf.mark_anchor(f"{tt}-{idx:02d}")
                 pdf.draw_text(
                     f"{idx:02d}   {stim}",
