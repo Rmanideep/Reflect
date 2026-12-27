@@ -1,47 +1,66 @@
 "use client";
 
 import Link from "next/link";
+import { Brain, Image as ImageIcon } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
+
+const SCREENING_MODULES = [
+  {
+    title: "PPDT",
+    description:
+      "Observe a hazy picture briefly and write a practical story around it.",
+    href: "/screening/ppdt",
+    icon: ImageIcon,
+    cta: "Open PPDT",
+  },
+  {
+    title: "OIR",
+    description:
+      "Timed verbal and non-verbal reasoning test.",
+    href: "/screening/oir",
+    icon: Brain,
+    cta: "Open OIR",
+  },
+];
 
 export default function ScreeningPage() {
   return (
-    <WorkspaceShell>
-      <div className="mx-auto max-w-4xl space-y-6 py-4">
-        <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
-          Screening
-        </h1>
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
+      <div className="animate-fade-up space-y-8">
+        <section className="glass rounded-[1.75rem] p-7 sm:p-9">
+          <h1 className="type-page text-ink">Screening</h1>
+          <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-muted">
+            Practice Stage-1 screening tests with real SSB formats and timing.
+          </p>
+        </section>
 
-        <div className="grid gap-5 md:grid-cols-2">
-          <Link
-            href="/screening/ppdt"
-            className="glass group flex flex-col justify-between rounded-2xl p-7 transition hover:bg-white/90"
-          >
-            <div>
-              <h2 className="font-serif text-2xl font-normal text-ink">PPDT</h2>
-              <p className="mt-1.5 text-sm text-muted">
-                Observe a hazy picture briefly and write a practical story around it.
-              </p>
-            </div>
-            <span className="mt-6 self-start rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition group-hover:bg-accent-hover">
-              Open PPDT
-            </span>
-          </Link>
+        <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {SCREENING_MODULES.map(({ title, description, href, icon: Icon, cta }) => (
+            <div
+              key={title}
+              className="glass flex flex-col justify-between rounded-[1.75rem] p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-white">
+                  <Icon className="h-5 w-5" strokeWidth={1.75} />
+                </span>
 
-          <Link
-            href="/screening/oir"
-            className="glass group flex flex-col justify-between rounded-2xl p-7 transition hover:bg-white/90"
-          >
-            <div>
-              <h2 className="font-serif text-2xl font-normal text-ink">OIR</h2>
-              <p className="mt-1.5 text-sm text-muted">
-                Timed verbal and non-verbal reasoning test.
-              </p>
+                <h2 className="mt-5 font-serif text-2xl font-normal tracking-tight text-ink">
+                  {title}
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-muted">
+                  {description}
+                </p>
+              </div>
+
+              <div className="mt-7">
+                <Link href={href} className="btn-primary w-full">
+                  {cta}
+                </Link>
+              </div>
             </div>
-            <span className="mt-6 self-start rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition group-hover:bg-accent-hover">
-              Open OIR
-            </span>
-          </Link>
-        </div>
+          ))}
+        </section>
       </div>
     </WorkspaceShell>
   );

@@ -518,15 +518,13 @@ export default function ScreeningOirPage() {
   }
 
   return (
-    <WorkspaceShell>
-      <div className="mx-auto max-w-4xl space-y-6 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
-              OIR
-            </h1>
-            <p className="text-sm text-muted">
-              Officer Intelligence Rating · Two-booklet timed test
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
+      <div className="animate-fade-up space-y-8">
+        <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] p-7 sm:p-9">
+          <div>
+            <h1 className="type-page text-ink">OIR</h1>
+            <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-muted">
+              Officer Intelligence Rating · Two-booklet timed test.
             </p>
           </div>
           <Link
@@ -535,7 +533,7 @@ export default function ScreeningOirPage() {
           >
             Back to Screening
           </Link>
-        </div>
+        </section>
 
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">

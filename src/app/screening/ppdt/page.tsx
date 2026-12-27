@@ -447,14 +447,12 @@ export default function ScreeningPpdtPage() {
   }
 
   return (
-    <WorkspaceShell>
-      <div className="mx-auto max-w-4xl space-y-6 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
-          <div className="space-y-1">
-            <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
-              PPDT
-            </h1>
-            <p className="max-w-[65ch] text-sm text-muted">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
+      <div className="animate-fade-up space-y-8">
+        <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] p-7 sm:p-9 print:hidden">
+          <div>
+            <h1 className="type-page text-ink">PPDT</h1>
+            <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-muted">
               Full-screen picture view, write on paper, then upload your sheet.
             </p>
           </div>
@@ -466,7 +464,7 @@ export default function ScreeningPpdtPage() {
               Back to Screening
             </Link>
           )}
-        </div>
+        </section>
 
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 print:hidden">
