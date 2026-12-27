@@ -11,6 +11,7 @@ import {
   ChevronUp,
   ClipboardCheck,
   CreditCard,
+  Eye,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -28,6 +29,7 @@ import { useAuth } from "@/lib/auth";
 
 const WORKSPACE_LINKS = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Screening", href: "/screening", icon: Eye },
   { label: "Practice", href: "/practice", icon: BookOpen },
   { label: "GTO", href: "/gto", icon: Users },
   { label: "Interview Practice", href: "/interview", icon: Mic },

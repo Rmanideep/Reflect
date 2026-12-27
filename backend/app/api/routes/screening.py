@@ -1,0 +1,114 @@
+"""Screening (Stage 1) API routes: OIR (10 sets) and PPDT (random TAT bank + Pro AI evaluation)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.ai.providers.base import LLMProviderError
+from app.api.routes.billing import is_pro_active
+from app.core.config import get_settings
+from app.core.rate_limit import enforce_rate_limit
+from app.core.security import get_current_user
+from app.database.connection import get_db
+from app.database.models.identity import CandidateProfile, User
+from app.screening.oir_sets import get_oir_set, list_oir_sets, score_oir_set
+from app.screening.ppdt import evaluate_ppdt_story, pick_random_ppdt_picture
+
+router = APIRouter(prefix="/api/v1/screening", tags=["Screening"])
+
+
+class OirSubmitIn(BaseModel):
+    answers: dict[str, int] = Field(default_factory=dict)
+
+
+class PpdtEvaluateIn(BaseModel):
+    picture_category: str = Field(default="neutral", max_length=64)
+    gender: str = Field(default="male", max_length=16)
+    box_action: str = Field(default="", max_length=400)
+    main_character: dict[str, Any] = Field(default_factory=dict)
+    story_text: str = Field(min_length=10, max_length=5000)
+
+
+@router.get("/oir/sets")
+def get_oir_sets_list(
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    _ = current_user
+    return {"sets": list_oir_sets()}
+
+
+@router.get("/oir/sets/{set_number}")
+def get_oir_set_questions(
+    set_number: int,
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    _ = current_user
+    data = get_oir_set(set_number, include_answers=False)
+    if data is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="OIR set not found.")
+    return data
+
+
+@router.post("/oir/sets/{set_number}/submit")
+def submit_oir_set(
+    set_number: int,
+    payload: OirSubmitIn,
+    current_user: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    _ = current_user
+    result = score_oir_set(set_number, payload.answers)
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="OIR set not found.")
+    return result
+
+
+@router.get("/ppdt/random")
+def get_random_ppdt_picture(
+    gender: str | None = Query(default=None, max_length=16),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    chosen_gender = gender
+    if not chosen_gender:
+        profile = db.scalar(select(CandidateProfile).where(CandidateProfile.user_id == current_user.id))
+        chosen_gender = profile.gender if profile else "male"
+    try:
+        return pick_random_ppdt_picture(chosen_gender)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post("/ppdt/evaluate")
+def evaluate_ppdt(
+    payload: PpdtEvaluateIn,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    enforce_rate_limit(request, bucket="screening_ppdt_eval", max_requests=20, window_seconds=300)
+    if not is_pro_active(db, current_user.id):
+        settings = get_settings()
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail=(
+                f"PPDT AI evaluation is part of Pro "
+                f"(₹{settings.pro_price_inr} for {settings.pro_pass_days} days)."
+            ),
+        )
+    try:
+        return evaluate_ppdt_story(
+            picture_category=payload.picture_category,
+            gender=payload.gender,
+            box_action=payload.box_action,
+            main_character=payload.main_character,
+            story_text=payload.story_text,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
