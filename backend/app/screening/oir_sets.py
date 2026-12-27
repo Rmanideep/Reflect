@@ -1,388 +1,578 @@
-"""10 complete, mathematically verified SSB OIR practice sets (verbal & reasoning)."""
+"""Official single-standard SSB OIR tests: 2 back-to-back booklets (no break).
+
+Booklet 1: Verbal Reasoning (50 MCQs, 17 minutes)
+Booklet 2: Non-Verbal Reasoning (50 MCQs, 17 minutes) — crisp SVG vector specs
+Total: 100 questions, 34 minutes active test time, +1 each, no negative marking (~20s/question).
+"""
 
 from __future__ import annotations
 
+import random
 from typing import Any
 
-# Each set has 20 questions covering realistic Stage-1 OIR topics:
-# Number Series, Coding-Decoding, Analogy, Odd One Out, Direction Sense,
-# Blood Relations, Mathematical Reasoning, Ranking & Order, Alphabet Series,
-# and Logical Word Sequence.
-
 _LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+VERBAL_COUNT = 50
+NON_VERBAL_COUNT = 50
+BOOKLET_MINUTES = 17
+TOTAL_QUESTIONS = VERBAL_COUNT + NON_VERBAL_COUNT
+TOTAL_MINUTES = BOOKLET_MINUTES * 2
 
 
 def _shift(word: str, k: int) -> str:
     return "".join(_LETTERS[(_LETTERS.index(ch) + k) % 26] for ch in word.upper())
 
 
-def _number_series_q(qid: str, start: int, step: int, mult: int, inc: int) -> dict[str, Any]:
-    seq = [start]
-    for i in range(4):
-        if mult == 1:
-            seq.append(seq[-1] + step + i * inc)
-        else:
-            seq.append(seq[-1] * mult + inc)
-    nxt = seq[-1] + step + 4 * inc if mult == 1 else seq[-1] * mult + inc
-    opts = sorted({nxt, nxt + max(2, step), max(1, nxt - max(1, step - 1)), nxt + max(4, step + 3)})
-    while len(opts) < 4:
-        opts.append(max(opts) + 2)
-    opts = opts[:4]
-    if nxt not in opts:
-        opts[0] = nxt
-        opts.sort()
-    ans = opts.index(nxt)
-    rule = (
-        f"Each term adds a difference increasing by {inc} (starting +{step})."
-        if mult == 1 and inc > 0
-        else f"Each term increases by +{step}."
-        if mult == 1
-        else f"Each term is multiplied by {mult} and then +{inc} is added."
-    )
-    return {
-        "id": qid,
-        "category": "Number Series",
-        "prompt": f"Find the next number in the series: {', '.join(str(x) for x in seq)}, ?",
-        "options": [str(x) for x in opts],
-        "correct_index": ans,
-        "explanation": f"{rule} So the next number is {nxt}.",
-    }
+# ---------------- Verbal Generators ----------------
 
+def _v_number_series(rng: random.Random, qid: str) -> dict[str, Any]:
+    kind = rng.choice(["arith", "inc_diff", "mult_add", "square", "alt"])
+    if kind == "arith":
+        a, d = rng.randint(2, 25), rng.randint(3, 13)
+        seq = [a + i * d for i in range(5)]
+        ans = a + 5 * d
+        exp = f"Constant difference of +{d}. {seq[-1]} + {d} = {ans}."
+    elif kind == "inc_diff":
+        a, d, inc = rng.randint(1, 15), rng.randint(2, 6), rng.randint(1, 4)
+        seq = [a]
+        for i in range(4):
+            seq.append(seq[-1] + d + i * inc)
+        ans = seq[-1] + d + 4 * inc
+        exp = f"Differences start at +{d} and grow by +{inc} each step. Next difference is +{d + 4 * inc}, giving {ans}."
+    elif kind == "mult_add":
+        a, m, c = rng.randint(1, 5), rng.choice([2, 3]), rng.randint(1, 4)
+        seq = [a]
+        for _ in range(4):
+            seq.append(seq[-1] * m + c)
+        ans = seq[-1] * m + c
+        exp = f"Each term follows ×{m} + {c}. {seq[-1]} × {m} + {c} = {ans}."
+    elif kind == "square":
+        n = rng.randint(2, 10)
+        offset = rng.choice([0, 1, -1])
+        seq = [(n + i) ** 2 + offset for i in range(4)]
+        ans = (n + 4) ** 2 + offset
+        label = "n²" if offset == 0 else (f"n² + {offset}" if offset > 0 else f"n² − {abs(offset)}")
+        exp = f"Pattern is {label} starting at n = {n}. For n = {n + 4}, value is {ans}."
+    else:
+        a, b = rng.randint(5, 20), rng.randint(30, 55)
+        da, db = rng.randint(2, 5), rng.randint(2, 5)
+        seq = [a, b, a + da, b - db, a + 2 * da]
+        ans = b - 2 * db
+        exp = f"Alternating series: odd terms +{da}, even terms −{db}. Next even term is {b - db} − {db} = {ans}."
 
-def _coding_q(qid: str, word: str, shift: int, target: str) -> dict[str, Any]:
-    coded_ex = _shift(word, shift)
-    coded_ans = _shift(target, shift)
-    distractors = [
-        _shift(target, shift + 1),
-        _shift(target, max(1, shift - 1)),
-        _shift(target, shift + 2),
-    ]
-    raw_opts = [coded_ans] + distractors
-    # Deterministic shuffle based on shift
-    rot = (len(word) + shift) % 4
-    opts = raw_opts[rot:] + raw_opts[:rot]
-    return {
-        "id": qid,
-        "category": "Coding-Decoding",
-        "prompt": f"In a certain code, {word} is written as {coded_ex}. How is {target} written in that code?",
-        "options": opts,
-        "correct_index": opts.index(coded_ans),
-        "explanation": f"Each letter shifts forward by +{shift} in the alphabet. Applying +{shift} to {target} gives {coded_ans}.",
-    }
-
-
-def _alphabet_series_q(qid: str, start_idx: int, step: int) -> dict[str, Any]:
-    seq = [_LETTERS[(start_idx + i * step) % 26] for i in range(4)]
-    ans_ch = _LETTERS[(start_idx + 4 * step) % 26]
-    opts = [
-        ans_ch,
-        _LETTERS[(start_idx + 4 * step + 1) % 26],
-        _LETTERS[(start_idx + 4 * step - 1) % 26],
-        _LETTERS[(start_idx + 4 * step + 2) % 26],
-    ]
-    rot = (start_idx + step) % 4
-    opts = opts[rot:] + opts[:rot]
-    return {
-        "id": qid,
-        "category": "Alphabet Series",
-        "prompt": f"Complete the letter series: {', '.join(seq)}, ?",
-        "options": opts,
-        "correct_index": opts.index(ans_ch),
-        "explanation": f"Each letter jumps forward by +{step} positions. After {seq[-1]} comes {ans_ch}.",
-    }
-
-
-def _direction_q(qid: str, start_dir: str, turn1: str, d1: int, d2: int, expected: str) -> dict[str, Any]:
-    dirs = ["North", "East", "South", "West"]
-    opts = dirs
-    return {
-        "id": qid,
-        "category": "Direction Sense",
-        "prompt": (
-            f"A cadet walks {d1} km {start_dir}, turns {turn1}, and walks {d2} km. "
-            f"Which direction is the cadet facing now?"
-        ),
-        "options": opts,
-        "correct_index": opts.index(expected),
-        "explanation": f"Starting {start_dir} and turning {turn1} points directly {expected}.",
-    }
-
-
-def _math_ops_q(qid: str, a: int, b: int, c: int) -> dict[str, Any]:
-    # '+' means '×', '-' means '+', '×' means '÷'
-    val = a * b + c
-    raw_opts = [val, a + b * c, a * b - c, a + b + c]
-    opts_int: list[int] = []
-    for o in raw_opts:
-        if o not in opts_int:
-            opts_int.append(o)
-    extra = 3
+    distractors: set[int] = set()
+    for delta in (rng.randint(1, 4), -rng.randint(1, 4), rng.randint(5, 11), -rng.randint(5, 9)):
+        cand = ans + delta
+        if cand > 0 and cand != ans:
+            distractors.add(cand)
+    opts_int = [ans] + list(distractors)[:3]
     while len(opts_int) < 4:
-        cand = val + extra
+        cand = max(opts_int) + rng.randint(2, 5)
         if cand not in opts_int:
             opts_int.append(cand)
-        extra += 3
     opts_int.sort()
     return {
         "id": qid,
-        "category": "Mathematical Reasoning",
-        "prompt": f"If '+' means '×' and '-' means '+', what is the value of: {a} + {b} - {c} ?",
-        "options": [str(x) for x in opts_int],
-        "correct_index": opts_int.index(val),
-        "explanation": f"Replacing symbols gives ({a} × {b}) + {c} = {a * b} + {c} = {val}.",
-    }
-
-
-def _ranking_q(qid: str, total: int, from_left: int) -> dict[str, Any]:
-    from_right = total - from_left + 1
-    opts_int = sorted({from_right, from_right - 1, from_right + 1, from_right + 2})
-    return {
-        "id": qid,
-        "category": "Ranking & Order",
-        "prompt": (
-            f"In a row of {total} cadets, Ravi is {from_left}th from the left end. "
-            f"What is his position from the right end?"
-        ),
-        "options": [f"{x}th" for x in opts_int],
-        "correct_index": opts_int.index(from_right),
-        "explanation": f"Position from right = Total - Left + 1 = {total} - {from_left} + 1 = {from_right}th.",
-    }
-
-
-def _square_cube_q(qid: str, n: int, cube: bool = False) -> dict[str, Any]:
-    p = 3 if cube else 2
-    seq = [i ** p for i in range(n, n + 4)]
-    ans = (n + 4) ** p
-    opts_int = sorted({ans, ans - (n + 4), ans + (n + 3), (n + 5) ** p if not cube else ans + 15})
-    while len(opts_int) < 4:
-        opts_int.append(max(opts_int) + 5)
-    opts_int = sorted(opts_int[:4])
-    if ans not in opts_int:
-        opts_int[0] = ans
-        opts_int.sort()
-    label = "cubes" if cube else "squares"
-    return {
-        "id": qid,
+        "booklet": 1,
         "category": "Number Series",
         "prompt": f"Find the next number: {', '.join(str(x) for x in seq)}, ?",
         "options": [str(x) for x in opts_int],
         "correct_index": opts_int.index(ans),
-        "explanation": f"These are consecutive perfect {label} starting from {n}. Next is {n + 4}^{p} = {ans}.",
+        "explanation": exp,
     }
 
 
-def _missing_ratio_q(qid: str, a: int, b: int, c: int) -> dict[str, Any]:
-    ans = (b * c) // a
-    opts_int = sorted({ans, ans + 2, max(1, ans - 2), ans + 5})
+_WORD_BANK = [
+    "ARMY", "NAVY", "SHIP", "FLAG", "POST", "CAMP", "TENT", "DUTY", "TASK", "RANK",
+    "STAR", "TEAM", "GOAL", "PLAN", "MAPS", "UNIT", "BASE", "BOLD", "CALM", "CORE",
+    "FORT", "GATE", "HELP", "IRON", "JEEP", "LEAD", "MIND", "MODE", "NOTE", "PACE",
+    "PATH", "PEAK", "ROLE", "SAFE", "SIGN", "TIME", "TOUR", "VIEW", "WORK", "ZONE",
+]
+
+
+def _v_coding(rng: random.Random, qid: str) -> dict[str, Any]:
+    w1, w2 = rng.sample(_WORD_BANK, 2)
+    shift = rng.randint(1, 5)
+    ex = _shift(w1, shift)
+    ans = _shift(w2, shift)
+    opts_set = [ans]
+    for s2 in (shift + 1, shift - 1 if shift > 1 else shift + 2, shift + 3):
+        c = _shift(w2, s2)
+        if c not in opts_set:
+            opts_set.append(c)
+    while len(opts_set) < 4:
+        opts_set.append(_shift(w2, shift + len(opts_set) + 2))
+    rng.shuffle(opts_set)
     return {
         "id": qid,
-        "category": "Analogy",
-        "prompt": f"Complete the analogy: {a} : {b} :: {c} : ?",
+        "booklet": 1,
+        "category": "Coding-Decoding",
+        "prompt": f"If {w1} is coded as {ex}, how is {w2} coded in the same language?",
+        "options": opts_set,
+        "correct_index": opts_set.index(ans),
+        "explanation": f"Each letter shifts +{shift} forward in the alphabet. {w2} → {ans}.",
+    }
+
+
+def _v_alpha_series(rng: random.Random, qid: str) -> dict[str, Any]:
+    start = rng.randint(0, 12)
+    step = rng.randint(2, 5)
+    seq = [_LETTERS[(start + i * step) % 26] for i in range(4)]
+    ans = _LETTERS[(start + 4 * step) % 26]
+    opts = [ans]
+    for off in (1, -1, 2, 3, -2):
+        c = _LETTERS[(start + 4 * step + off) % 26]
+        if c not in opts:
+            opts.append(c)
+        if len(opts) == 4:
+            break
+    rng.shuffle(opts)
+    return {
+        "id": qid,
+        "booklet": 1,
+        "category": "Alphabet Series",
+        "prompt": f"Complete the series: {', '.join(seq)}, ?",
+        "options": opts,
+        "correct_index": opts.index(ans),
+        "explanation": f"Each letter advances +{step} places. After {seq[-1]} comes {ans}.",
+    }
+
+
+def _v_direction(rng: random.Random, qid: str) -> dict[str, Any]:
+    dirs = ["North", "East", "South", "West"]
+    idx = rng.randint(0, 3)
+    d1, d2 = rng.randint(2, 9), rng.randint(2, 9)
+    t1 = rng.choice(["right", "left"])
+    t2 = rng.choice(["right", "left"])
+    delta1 = 1 if t1 == "right" else -1
+    delta2 = 1 if t2 == "right" else -1
+    final_dir = dirs[(idx + delta1 + delta2) % 4]
+    return {
+        "id": qid,
+        "booklet": 1,
+        "category": "Direction Sense",
+        "prompt": (
+            f"A cadet walks {d1} km {dirs[idx]}, turns {t1} and walks {d2} km, "
+            f"then turns {t2} again. Which direction is the cadet facing?"
+        ),
+        "options": dirs,
+        "correct_index": dirs.index(final_dir),
+        "explanation": (
+            f"Start {dirs[idx]} → turn {t1} ({dirs[(idx + delta1) % 4]}) → "
+            f"turn {t2} ({final_dir})."
+        ),
+    }
+
+
+def _v_math_ops(rng: random.Random, qid: str) -> dict[str, Any]:
+    a, b, c = rng.randint(3, 12), rng.randint(2, 9), rng.randint(2, 18)
+    ans = a * b + c
+    cands = [ans, a + b * c, a * b - c, a + b + c, ans + 4]
+    opts_int: list[int] = []
+    for v in cands:
+        if v >= 0 and v not in opts_int:
+            opts_int.append(v)
+    while len(opts_int) < 4:
+        opts_int.append(max(opts_int) + 3)
+    opts_int = sorted(opts_int[:4])
+    if ans not in opts_int:
+        opts_int[0] = ans
+        opts_int.sort()
+    return {
+        "id": qid,
+        "booklet": 1,
+        "category": "Mathematical Operations",
+        "prompt": f"If '+' means '×' and '−' means '+', find the value of: {a} + {b} − {c}",
         "options": [str(x) for x in opts_int],
         "correct_index": opts_int.index(ans),
-        "explanation": f"The ratio is {a}:{b} (multiplier {b // a if b % a == 0 else b / a}). Applying it to {c} gives {ans}.",
+        "explanation": f"Substituting symbols gives ({a} × {b}) + {c} = {a * b} + {c} = {ans}.",
+    }
+
+
+def _v_ranking(rng: random.Random, qid: str) -> dict[str, Any]:
+    total = rng.randint(22, 65)
+    left = rng.randint(5, total - 5)
+    right = total - left + 1
+    opts_int = sorted([right, right - 1, right + 1, right + 2])
+    return {
+        "id": qid,
+        "booklet": 1,
+        "category": "Ranking & Order",
+        "prompt": f"In a queue of {total} candidates, Ankit is {left}th from the left. What is his rank from the right?",
+        "options": [f"{x}th" for x in opts_int],
+        "correct_index": opts_int.index(right),
+        "explanation": f"Rank from right = Total − Left + 1 = {total} − {left} + 1 = {right}th.",
+    }
+
+
+def _v_num_analogy(rng: random.Random, qid: str) -> dict[str, Any]:
+    a = rng.randint(3, 12)
+    m = rng.randint(2, 5)
+    c = rng.randint(4, 15)
+    b = a * m
+    ans = c * m
+    opts_int = sorted({ans, ans + m, max(1, ans - m), ans + 2 * m})
+    while len(opts_int) < 4:
+        opts_int.append(max(opts_int) + 3)
+    opts_int = sorted(opts_int[:4])
+    return {
+        "id": qid,
+        "booklet": 1,
+        "category": "Analogy",
+        "prompt": f"{a} : {b} :: {c} : ?",
+        "options": [str(x) for x in opts_int],
+        "correct_index": opts_int.index(ans),
+        "explanation": f"The second number is {m}× the first ({a} × {m} = {b}). So {c} × {m} = {ans}.",
     }
 
 
 _VERBAL_ANALOGIES = [
-    ("Army : Soldier :: Navy : ?", ["Sailor", "Pilot", "Doctor", "Engineer"], 0, "A Soldier serves in the Army; a Sailor serves in the Navy."),
-    ("Doctor : Hospital :: Teacher : ?", ["School", "Court", "Bank", "Station"], 0, "A Doctor works in a Hospital; a Teacher works in a School."),
-    ("Pen : Write :: Knife : ?", ["Cut", "Read", "Paint", "Measure"], 0, "A Pen is used to write; a Knife is used to cut."),
-    ("Compass : Direction :: Thermometer : ?", ["Temperature", "Speed", "Weight", "Distance"], 0, "A Compass measures direction; a Thermometer measures temperature."),
-    ("Book : Library :: Painting : ?", ["Gallery", "Factory", "Market", "Garage"], 0, "Books are kept in a Library; paintings are displayed in a Gallery."),
-    ("Bird : Nest :: Bee : ?", ["Hive", "Den", "Stable", "Burrow"], 0, "A Bird lives in a Nest; a Bee lives in a Hive."),
-    ("Captain : Ship :: Pilot : ?", ["Aircraft", "Train", "Submarine", "Tank"], 0, "A Captain commands a Ship; a Pilot flies an Aircraft."),
-    ("Clock : Time :: Barometer : ?", ["Pressure", "Length", "Volume", "Light"], 0, "A Clock measures time; a Barometer measures atmospheric pressure."),
-    ("Seed : Tree :: Larva : ?", ["Butterfly", "Root", "Flower", "Rock"], 0, "A Seed grows into a Tree; a Larva develops into a Butterfly."),
-    ("Judge : Court :: Referee : ?", ["Match", "Office", "Ward", "Classroom"], 0, "A Judge presides over a Court; a Referee officiates a Match."),
+    ("Army : Soldier :: Navy : ?", ["Sailor", "Pilot", "Driver", "Tailor"], 0, "A Soldier serves in the Army; a Sailor serves in the Navy."),
+    ("Doctor : Hospital :: Teacher : ?", ["School", "Court", "Bank", "Port"], 0, "A Doctor works at a Hospital; a Teacher works at a School."),
+    ("Pen : Write :: Knife : ?", ["Cut", "Paint", "Sing", "Measure"], 0, "A Pen writes; a Knife cuts."),
+    ("Compass : Direction :: Thermometer : ?", ["Temperature", "Speed", "Weight", "Area"], 0, "A Compass shows direction; a Thermometer shows temperature."),
+    ("Book : Library :: Painting : ?", ["Gallery", "Factory", "Station", "Garage"], 0, "Books belong in a Library; paintings in a Gallery."),
+    ("Bird : Nest :: Bee : ?", ["Hive", "Stable", "Burrow", "Den"], 0, "A Bird lives in a Nest; a Bee in a Hive."),
+    ("Captain : Ship :: Pilot : ?", ["Aircraft", "Bus", "Submarine", "Bridge"], 0, "A Captain leads a Ship; a Pilot flies an Aircraft."),
+    ("Clock : Time :: Barometer : ?", ["Pressure", "Length", "Mass", "Light"], 0, "A Clock measures time; a Barometer measures pressure."),
+    ("Seed : Tree :: Larva : ?", ["Butterfly", "Root", "Rock", "Soil"], 0, "A Seed becomes a Tree; a Larva becomes a Butterfly."),
+    ("Judge : Court :: Referee : ?", ["Match", "Ward", "Office", "Shop"], 0, "A Judge presides over a Court; a Referee officiates a Match."),
+    ("India : New Delhi :: Japan : ?", ["Tokyo", "Seoul", "Beijing", "Osaka"], 0, "Capital city relationship."),
+    ("Brick : Wall :: Page : ?", ["Book", "Paper", "Ink", "Shelf"], 0, "Bricks form a Wall; pages form a Book."),
+    ("Scissors : Cloth :: Saw : ?", ["Wood", "Water", "Glass", "Milk"], 0, "Scissors cut cloth; a saw cuts wood."),
+    ("Ear : Sound :: Eye : ?", ["Light", "Smell", "Taste", "Touch"], 0, "Ears sense sound; eyes sense light."),
+    ("Heart : Blood :: Lungs : ?", ["Air", "Food", "Light", "Sound"], 0, "The heart pumps blood; lungs exchange air."),
 ]
 
-_ODD_ONE_OUT = [
-    (["Copper", "Iron", "Aluminium", "Plastic"], 3, "Plastic is a synthetic polymer; the others are metals."),
-    (["Triangle", "Square", "Circle", "Rectangle"], 2, "Circle has no straight sides; the others are polygons."),
-    (["March", "May", "July", "June"], 3, "June has 30 days; March, May, and July have 31 days."),
-    (["Car", "Bus", "Truck", "Boat"], 3, "Boat travels on water; the others travel on roads."),
-    (["Mercury", "Venus", "Earth", "Moon"], 3, "Moon is a natural satellite; the others are planets."),
-    (["Flute", "Trumpet", "Guitar", "Clarinet"], 2, "Guitar is a string instrument; the others are wind instruments."),
-    (["Eye", "Ear", "Nose", "Hand"], 3, "Hand is not one of the five sensory organs for distant perception like eye/ear/nose."),
-    (["Cricket", "Football", "Hockey", "Chess"], 3, "Chess is an indoor board game; the others are outdoor field sports."),
-    (["Kilometre", "Metre", "Centimetre", "Kilogram"], 3, "Kilogram measures mass; the others measure length."),
-    (["Rose", "Lotus", "Marigold", "Spinach"], 3, "Spinach is a leafy vegetable; the others are flowers."),
+_ODD_WORDS = [
+    (["Copper", "Iron", "Aluminium", "Plastic"], 3, "Plastic is not a metal."),
+    (["Triangle", "Square", "Circle", "Rectangle"], 2, "Circle has no straight sides."),
+    (["March", "May", "July", "June"], 3, "June has 30 days; the others have 31."),
+    (["Car", "Bus", "Truck", "Boat"], 3, "Boat travels on water; the others on road."),
+    (["Mercury", "Venus", "Earth", "Moon"], 3, "Moon is a satellite; the others are planets."),
+    (["Flute", "Trumpet", "Guitar", "Clarinet"], 2, "Guitar is a string instrument; others are wind."),
+    (["Cricket", "Football", "Hockey", "Chess"], 3, "Chess is an indoor board game."),
+    (["Kilometre", "Metre", "Centimetre", "Kilogram"], 3, "Kilogram measures mass; others measure length."),
+    (["Rose", "Lotus", "Marigold", "Spinach"], 3, "Spinach is a vegetable; others are flowers."),
+    (["Square", "Cube", "Triangle", "Circle"], 1, "Cube is 3D; the others are 2D shapes."),
+    (["January", "August", "October", "April"], 3, "April has 30 days; others have 31."),
+    (["Tiger", "Lion", "Leopard", "Cow"], 3, "Cow is herbivorous; the others are big cats."),
+    (["Rupee", "Dollar", "Euro", "Metre"], 3, "Metre is a unit of length, not currency."),
+    (["North", "South", "East", "Up"], 3, "Up is vertical; the others are cardinal compass directions."),
+    (["Hour", "Minute", "Second", "Litre"], 3, "Litre measures volume, not time."),
 ]
 
-_BLOOD_RELATIONS = [
-    ("Pointing to a man, Priya said, 'He is the only son of my mother's father.' How is the man related to Priya?", ["Uncle", "Brother", "Father", "Cousin"], 0, "Mother's father's only son is the mother's brother, i.e., maternal uncle."),
-    ("A is B's brother. C is A's mother. D is C's father. How is B related to D?", ["Grandchild", "Son", "Uncle", "Nephew"], 0, "C is B's mother and D is C's father, so B is D's grandchild."),
-    ("Ravi is the son of Meena's brother. How is Meena related to Ravi?", ["Aunt", "Sister", "Mother", "Cousin"], 0, "Your father's sister is your aunt."),
-    ("If X says 'Y's mother is the only daughter of my mother', how is X related to Y?", ["Maternal Uncle", "Father", "Brother", "Grandfather"], 0, "The only daughter of X's mother is X's sister; so X is Y's maternal uncle."),
-    ("K is L's sister. M is K's father. N is M's wife. How is N related to L?", ["Mother", "Aunt", "Sister", "Grandmother"], 0, "M is father of both K and L; M's wife N is L's mother."),
+_BLOOD_REL = [
+    ("Pointing to a man, Priya said, 'He is the only son of my mother's father.' How is he related to Priya?", ["Maternal Uncle", "Brother", "Father", "Cousin"], 0, "Mother's father's only son is the mother's brother."),
+    ("A is B's brother. C is A's mother. D is C's father. How is B related to D?", ["Grandchild", "Son", "Uncle", "Nephew"], 0, "D is C's father and C is B's mother."),
+    ("Ravi is the son of Meena's brother. How is Meena related to Ravi?", ["Aunt", "Sister", "Mother", "Cousin"], 0, "Father's sister is aunt."),
+    ("K is L's sister. M is K's father. N is M's wife. How is N related to L?", ["Mother", "Aunt", "Sister", "Grandmother"], 0, "M is L's father, so M's wife is L's mother."),
+    ("P is Q's daughter. R is Q's brother. How is R related to P?", ["Uncle", "Father", "Brother", "Grandfather"], 0, "A parent's brother is an uncle."),
+    ("X is Y's mother. Z is X's husband. How is Z related to Y?", ["Father", "Uncle", "Brother", "Grandfather"], 0, "Mother's husband is father."),
 ]
 
-_WORD_ORDER = [
-    ("Arrange logically: 1.Seed 2.Fruit 3.Plant 4.Flower", ["1, 3, 4, 2", "1, 4, 3, 2", "3, 1, 4, 2", "1, 2, 3, 4"], 0, "A seed grows into a plant, which bears a flower, then a fruit."),
-    ("Arrange logically: 1.Application 2.Joining 3.Interview 4.Notification", ["4, 1, 3, 2", "1, 4, 3, 2", "4, 3, 1, 2", "1, 3, 4, 2"], 0, "Notification → Application → Interview → Joining."),
-    ("Arrange logically: 1.Doctor 2.Fever 3.Medicine 4.Recovery", ["2, 1, 3, 4", "1, 2, 3, 4", "2, 3, 1, 4", "3, 2, 1, 4"], 0, "Fever → see Doctor → take Medicine → Recovery."),
-    ("Arrange logically: 1.Sentence 2.Letter 3.Word 4.Paragraph", ["2, 3, 1, 4", "3, 2, 1, 4", "2, 1, 3, 4", "4, 1, 3, 2"], 0, "Letters form words, words form sentences, sentences form paragraphs."),
-    ("Arrange logically: 1.Morning 2.Night 3.Afternoon 4.Evening", ["1, 3, 4, 2", "1, 4, 3, 2", "3, 1, 4, 2", "1, 2, 3, 4"], 0, "Chronological order: Morning → Afternoon → Evening → Night."),
+_WORD_SEQ = [
+    ("Order logically: 1.Seed 2.Fruit 3.Plant 4.Flower", ["1, 3, 4, 2", "1, 4, 3, 2", "3, 1, 4, 2", "1, 2, 3, 4"], 0, "Seed → Plant → Flower → Fruit."),
+    ("Order logically: 1.Application 2.Joining 3.Interview 4.Notification", ["4, 1, 3, 2", "1, 4, 3, 2", "4, 3, 1, 2", "1, 3, 4, 2"], 0, "Notification → Application → Interview → Joining."),
+    ("Order logically: 1.Doctor 2.Fever 3.Medicine 4.Recovery", ["2, 1, 3, 4", "1, 2, 3, 4", "2, 3, 1, 4", "3, 2, 1, 4"], 0, "Fever → Doctor → Medicine → Recovery."),
+    ("Order logically: 1.Sentence 2.Letter 3.Word 4.Paragraph", ["2, 3, 1, 4", "3, 2, 1, 4", "2, 1, 3, 4", "4, 1, 3, 2"], 0, "Letter → Word → Sentence → Paragraph."),
+    ("Order logically: 1.Morning 2.Night 3.Afternoon 4.Evening", ["1, 3, 4, 2", "1, 4, 3, 2", "3, 1, 4, 2", "1, 2, 3, 4"], 0, "Chronological day order."),
+    ("Order logically: 1.Rain 2.Flood 3.Cloud 4.Evaporation", ["4, 3, 1, 2", "3, 4, 1, 2", "4, 1, 3, 2", "1, 3, 4, 2"], 0, "Evaporation → Cloud → Rain → Flood."),
 ]
 
-_CODING_PAIRS = [
-    ("ARMY", "BOMB"),
-    ("NAVY", "SHIP"),
-    ("FLAG", "POST"),
-    ("CAMP", "TENT"),
-    ("DUTY", "TASK"),
-    ("RANK", "STAR"),
-    ("TEAM", "GOAL"),
-    ("PLAN", "MAPS"),
-    ("UNIT", "BASE"),
-    ("BOLD", "CALM"),
-]
-
-_DIRECTIONS = [
-    ("North", "right", "East"),
-    ("East", "right", "South"),
-    ("South", "right", "West"),
-    ("West", "right", "North"),
-    ("North", "left", "West"),
-    ("East", "left", "North"),
-    ("South", "left", "East"),
-    ("West", "left", "South"),
-]
-
-_SYLLOGISMS = [
-    ("All officers are disciplined. All cadets aim to be officers. Which conclusion is most logically sound?", ["Cadets should build discipline", "No cadet is disciplined", "Only officers study", "None of these"], 0, "Since officers are disciplined and cadets aim to be officers, building discipline follows directly."),
-    ("If all roses are flowers and some flowers fade quickly, which must be true?", ["All roses are flowers", "All roses fade quickly", "No flower fades quickly", "All flowers are roses"], 0, "Only 'All roses are flowers' is guaranteed from the premises."),
-    ("If today is Monday, what day will it be after 10 days?", ["Thursday", "Wednesday", "Friday", "Tuesday"], 0, "10 mod 7 = 3. Monday + 3 days = Thursday."),
-    ("A clock shows 3:00. What is the angle between the hour and minute hands?", ["90 degrees", "60 degrees", "120 degrees", "45 degrees"], 0, "At 3:00 the hands are 3 divisions apart: 3 × 30° = 90°."),
-    ("If 5 machines take 5 minutes to make 5 parts, how long do 10 machines take to make 10 parts?", ["5 minutes", "10 minutes", "2 minutes", "20 minutes"], 0, "Each machine makes 1 part in 5 minutes, so 10 machines make 10 parts in 5 minutes."),
-]
-
-_SET_TITLES = [
-    "Foundations & Number Logic",
-    "Speed, Coding & Direction",
-    "Verbal & Spatial Reasoning",
-    "Sequence & Mental Alertness",
-    "Rapid Pattern Recognition",
-    "Analytical Accuracy",
-    "Mixed Logic Drill I",
-    "Mixed Logic Drill II",
-    "Time-Pressure Readiness",
-    "Full Screening Simulation",
+_LOGIC_CLOCK = [
+    ("Today is Monday. What day is it after 10 days?", ["Thursday", "Wednesday", "Friday", "Tuesday"], 0, "10 mod 7 = 3 days after Monday = Thursday."),
+    ("Today is Friday. What day is it after 15 days?", ["Saturday", "Sunday", "Friday", "Monday"], 0, "15 mod 7 = 1 day after Friday = Saturday."),
+    ("Angle between clock hands at 3:00 is:", ["90°", "60°", "120°", "45°"], 0, "3 divisions × 30° = 90°."),
+    ("Angle between clock hands at 6:00 is:", ["180°", "90°", "120°", "150°"], 0, "Opposite sides of the dial = 180°."),
+    ("Angle between clock hands at 2:00 is:", ["60°", "45°", "90°", "30°"], 0, "2 divisions × 30° = 60°."),
+    ("5 machines make 5 parts in 5 min. Time for 10 machines to make 10 parts:", ["5 min", "10 min", "2 min", "20 min"], 0, "Each machine takes 5 min for 1 part."),
+    ("All cadets are punctual. Ravi is a cadet. Therefore:", ["Ravi is punctual", "All punctual people are cadets", "Ravi is never tired", "None"], 0, "Direct syllogism."),
+    ("If all pens are tools and no tool is liquid, which holds?", ["No pen is liquid", "Some pens are liquid", "All tools are pens", "None"], 0, "Pens are a subset of tools, which are disjoint from liquids."),
 ]
 
 
-def _build_set(set_number: int) -> dict[str, Any]:
-    s = set_number - 1
-    p = f"oir-{set_number}"
-    questions: list[dict[str, Any]] = []
-
-    # 1-4: Number series
-    questions.append(_number_series_q(f"{p}-q1", 3 + s * 2, 4 + s, 1, 0))
-    questions.append(_number_series_q(f"{p}-q2", 2 + s, 2 + (s % 4), 1, 2))
-    questions.append(_number_series_q(f"{p}-q3", 2 + (s % 3), 0, 2, 1 + (s % 3)))
-    questions.append(_square_cube_q(f"{p}-q4", 2 + (s % 5), cube=(s % 2 == 1)))
-
-    # 5-6: Coding-decoding
-    w1, t1 = _CODING_PAIRS[s]
-    w2, t2 = _CODING_PAIRS[(s + 3) % len(_CODING_PAIRS)]
-    questions.append(_coding_q(f"{p}-q5", w1, 1 + (s % 3), t1))
-    questions.append(_coding_q(f"{p}-q6", w2, 2 + (s % 2), t2))
-
-    # 7-8: Alphabet series
-    questions.append(_alphabet_series_q(f"{p}-q7", s, 2 + (s % 2)))
-    questions.append(_alphabet_series_q(f"{p}-q8", s + 5, 3))
-
-    # 9-10: Direction sense
-    sd1, tr1, ex1 = _DIRECTIONS[s % len(_DIRECTIONS)]
-    sd2, tr2, ex2 = _DIRECTIONS[(s + 4) % len(_DIRECTIONS)]
-    questions.append(_direction_q(f"{p}-q9", sd1, tr1, 3 + (s % 4), 2 + (s % 3), ex1))
-    questions.append(_direction_q(f"{p}-q10", sd2, tr2, 5 + (s % 3), 4, ex2))
-
-    # 11-12: Math operations & Ranking
-    questions.append(_math_ops_q(f"{p}-q11", 4 + s, 3 + (s % 4), 5 + (s % 5)))
-    questions.append(_ranking_q(f"{p}-q12", 25 + s * 3, 7 + s))
-
-    # 13-14: Numeric & Verbal Analogy
-    mult = 2 + (s % 3)
-    base_a = 3 + (s % 4)
-    questions.append(_missing_ratio_q(f"{p}-q13", base_a, base_a * mult, 5 + s))
-    va_prompt, va_opts, va_ans, va_exp = _VERBAL_ANALOGIES[s]
-    questions.append({
-        "id": f"{p}-q14",
-        "category": "Analogy",
-        "prompt": va_prompt,
-        "options": va_opts,
-        "correct_index": va_ans,
-        "explanation": va_exp,
-    })
-
-    # 15-16: Odd one out
-    oo1_opts, oo1_ans, oo1_exp = _ODD_ONE_OUT[s]
-    oo2_opts, oo2_ans, oo2_exp = _ODD_ONE_OUT[(s + 5) % len(_ODD_ONE_OUT)]
-    questions.append({
-        "id": f"{p}-q15",
-        "category": "Odd One Out",
-        "prompt": "Find the odd one out:",
-        "options": oo1_opts,
-        "correct_index": oo1_ans,
-        "explanation": oo1_exp,
-    })
-    questions.append({
-        "id": f"{p}-q16",
-        "category": "Odd One Out",
-        "prompt": "Which item does not belong to the group?",
-        "options": oo2_opts,
-        "correct_index": oo2_ans,
-        "explanation": oo2_exp,
-    })
-
-    # 17: Blood relation
-    br_p, br_opts, br_ans, br_exp = _BLOOD_RELATIONS[s % len(_BLOOD_RELATIONS)]
-    questions.append({
-        "id": f"{p}-q17",
-        "category": "Blood Relations",
-        "prompt": br_p,
-        "options": br_opts,
-        "correct_index": br_ans,
-        "explanation": br_exp,
-    })
-
-    # 18: Logical word sequence
-    wo_p, wo_opts, wo_ans, wo_exp = _WORD_ORDER[s % len(_WORD_ORDER)]
-    questions.append({
-        "id": f"{p}-q18",
-        "category": "Logical Sequence",
-        "prompt": wo_p,
-        "options": wo_opts,
-        "correct_index": wo_ans,
-        "explanation": wo_exp,
-    })
-
-    # 19: Syllogism / Clock / Logic
-    sy_p, sy_opts, sy_ans, sy_exp = _SYLLOGISMS[s % len(_SYLLOGISMS)]
-    questions.append({
-        "id": f"{p}-q19",
-        "category": "Logical Reasoning",
-        "prompt": sy_p,
-        "options": sy_opts,
-        "correct_index": sy_ans,
-        "explanation": sy_exp,
-    })
-
-    # 20: Bonus mental arithmetic series
-    questions.append(_number_series_q(f"{p}-q20", 10 + s * 3, 5 + (s % 5), 1, 1))
-
+def _pick_static(rng: random.Random, pool: list[tuple], qid: str, category: str) -> dict[str, Any]:
+    entry = rng.choice(pool)
+    if len(entry) == 3:
+        opts_l, c_idx, exp_l = entry
+        tagged = [(o, i == c_idx) for i, o in enumerate(opts_l)]
+        rng.shuffle(tagged)
+        return {
+            "id": qid,
+            "booklet": 1,
+            "category": category,
+            "prompt": "Find the odd one out:",
+            "options": [t[0] for t in tagged],
+            "correct_index": next(i for i, t in enumerate(tagged) if t[1]),
+            "explanation": exp_l,
+        }
+    prompt, opts, correct_idx, exp = entry
+    tagged = [(o, i == correct_idx) for i, o in enumerate(opts)]
+    rng.shuffle(tagged)
     return {
-        "set_number": set_number,
-        "title": _SET_TITLES[s],
-        "duration_minutes": 12,
-        "question_count": len(questions),
-        "questions": questions,
+        "id": qid,
+        "booklet": 1,
+        "category": category,
+        "prompt": prompt,
+        "options": [t[0] for t in tagged],
+        "correct_index": next(i for i, t in enumerate(tagged) if t[1]),
+        "explanation": exp,
     }
 
 
-OIR_SETS: list[dict[str, Any]] = [_build_set(i) for i in range(1, 11)]
+def _build_verbal_50(rng: random.Random, prefix: str) -> list[dict[str, Any]]:
+    builders = [
+        lambda qid: _v_number_series(rng, qid),
+        lambda qid: _v_coding(rng, qid),
+        lambda qid: _v_alpha_series(rng, qid),
+        lambda qid: _v_direction(rng, qid),
+        lambda qid: _v_math_ops(rng, qid),
+        lambda qid: _v_ranking(rng, qid),
+        lambda qid: _v_num_analogy(rng, qid),
+        lambda qid: _pick_static(rng, _VERBAL_ANALOGIES, qid, "Verbal Analogy"),
+        lambda qid: _pick_static(rng, _ODD_WORDS, qid, "Odd One Out"),
+        lambda qid: _pick_static(rng, _BLOOD_REL, qid, "Blood Relations"),
+        lambda qid: _pick_static(rng, _WORD_SEQ, qid, "Logical Sequence"),
+        lambda qid: _pick_static(rng, _LOGIC_CLOCK, qid, "Logic & Clocks"),
+    ]
+    questions: list[dict[str, Any]] = []
+    for i in range(VERBAL_COUNT):
+        fn = builders[i % len(builders)]
+        questions.append(fn(f"{prefix}-v{i + 1}"))
+    rng.shuffle(questions)
+    for i, q in enumerate(questions, start=1):
+        q["number"] = i
+    return questions
+
+
+# ---------------- Non-Verbal SVG Spec Generators ----------------
+# Every question emits structured visual specs rendered by src/components/NonVerbalSvg.tsx.
+
+def _nv_arrow_rotation(rng: random.Random, qid: str) -> dict[str, Any]:
+    start = rng.choice([0, 45, 90, 135, 180, 225, 270])
+    step = rng.choice([45, 90, 135])
+    seq = [{"kind": "arrow", "angle": (start + i * step) % 360} for i in range(4)]
+    ans_angle = (start + 4 * step) % 360
+    wrong_angles = [(ans_angle + 45) % 360, (ans_angle + 90) % 360, (ans_angle + 180) % 360]
+    tagged = [({"kind": "arrow", "angle": ans_angle}, True)] + [
+        ({"kind": "arrow", "angle": a}, False) for a in wrong_angles
+    ]
+    rng.shuffle(tagged)
+    return {
+        "id": qid,
+        "booklet": 2,
+        "category": "Figure Rotation",
+        "prompt": "Which figure continues the rotation sequence?",
+        "prompt_visuals": seq,
+        "option_visuals": [t[0] for t in tagged],
+        "options": ["A", "B", "C", "D"],
+        "correct_index": next(i for i, t in enumerate(tagged) if t[1]),
+        "explanation": f"The arrow rotates clockwise by {step}° in each step. Next angle is {ans_angle}°.",
+    }
+
+
+def _nv_dot_progression(rng: random.Random, qid: str) -> dict[str, Any]:
+    start = rng.randint(1, 3)
+    step = rng.choice([1, 2])
+    shape = rng.choice(["circle", "square"])
+    seq = [{"kind": "dots", "count": start + i * step, "shape": shape} for i in range(4)]
+    ans_n = start + 4 * step
+    wrong = [ans_n + 1, max(1, ans_n - 1), ans_n + 2]
+    tagged = [({"kind": "dots", "count": ans_n, "shape": shape}, True)] + [
+        ({"kind": "dots", "count": n, "shape": shape}, False) for n in wrong
+    ]
+    rng.shuffle(tagged)
+    return {
+        "id": qid,
+        "booklet": 2,
+        "category": "Dot Progression",
+        "prompt": "Choose the figure that completes the dot sequence:",
+        "prompt_visuals": seq,
+        "option_visuals": [t[0] for t in tagged],
+        "options": ["A", "B", "C", "D"],
+        "correct_index": next(i for i, t in enumerate(tagged) if t[1]),
+        "explanation": f"The dot count increases by +{step} in each frame, giving {ans_n} dots next.",
+    }
+
+
+def _nv_polygon_sides(rng: random.Random, qid: str) -> dict[str, Any]:
+    start = rng.choice([3, 4])
+    seq = [{"kind": "polygon", "sides": start + i} for i in range(3)]
+    ans_s = start + 3
+    wrong = [ans_s + 1, ans_s + 2, max(3, ans_s - 2)]
+    tagged = [({"kind": "polygon", "sides": ans_s}, True)] + [
+        ({"kind": "polygon", "sides": s}, False) for s in wrong
+    ]
+    rng.shuffle(tagged)
+    return {
+        "id": qid,
+        "booklet": 2,
+        "category": "Shape Series",
+        "prompt": "Select the next shape based on the number of sides:",
+        "prompt_visuals": seq,
+        "option_visuals": [t[0] for t in tagged],
+        "options": ["A", "B", "C", "D"],
+        "correct_index": next(i for i, t in enumerate(tagged) if t[1]),
+        "explanation": f"Each polygon gains 1 side ({start}, {start + 1}, {start + 2} → {ans_s} sides).",
+    }
+
+
+def _nv_mirror_image(rng: random.Random, qid: str) -> dict[str, Any]:
+    glyph = rng.choice(["F", "L", "P", "R", "E", "G", "K", "B", "J", "N"])
+    base = {"kind": "glyph", "char": glyph, "flipX": False, "flipY": False, "rot": 0}
+    ans = {"kind": "glyph", "char": glyph, "flipX": True, "flipY": False, "rot": 0}
+    wrongs = [
+        {"kind": "glyph", "char": glyph, "flipX": False, "flipY": True, "rot": 0},
+        {"kind": "glyph", "char": glyph, "flipX": True, "flipY": True, "rot": 0},
+        {"kind": "glyph", "char": glyph, "flipX": False, "flipY": False, "rot": 90},
+    ]
+    tagged = [(ans, True)] + [(w, False) for w in wrongs]
+    rng.shuffle(tagged)
+    return {
+        "id": qid,
+        "booklet": 2,
+        "category": "Mirror Image",
+        "prompt": "Identify the vertical mirror image of the figure shown:",
+        "prompt_visuals": [base, {"kind": "mirror_bar"}],
+        "option_visuals": [t[0] for t in tagged],
+        "options": ["A", "B", "C", "D"],
+        "correct_index": next(i for i, t in enumerate(tagged) if t[1]),
+        "explanation": "A vertical mirror flips left and right horizontally while keeping top and bottom unchanged.",
+    }
+
+
+def _nv_odd_shape(rng: random.Random, qid: str) -> dict[str, Any]:
+    mode = rng.choice(["fill", "sides", "direction", "corner"])
+    if mode == "fill":
+        s = rng.choice([3, 4, 5, 6])
+        items = [({"kind": "polygon", "sides": s, "filled": True}, False) for _ in range(3)] + [
+            ({"kind": "polygon", "sides": s, "filled": False}, True)
+        ]
+        exp = "Three figures are shaded solid; the odd one out is hollow."
+    elif mode == "sides":
+        common, odd = rng.choice([(4, 3), (6, 5), (5, 4), (3, 4)])
+        items = [({"kind": "polygon", "sides": common, "filled": False}, False) for _ in range(3)] + [
+            ({"kind": "polygon", "sides": odd, "filled": False}, True)
+        ]
+        exp = f"Three figures are {common}-sided polygons; the odd one out has {odd} sides."
+    elif mode == "direction":
+        common_a = rng.choice([0, 90, 180, 270])
+        odd_a = (common_a + 180) % 360
+        items = [({"kind": "arrow", "angle": common_a}, False) for _ in range(3)] + [
+            ({"kind": "arrow", "angle": odd_a}, True)
+        ]
+        exp = f"Three arrows point toward {common_a}°; the odd one points opposite ({odd_a}°)."
+    else:
+        common_c = rng.choice([0, 1, 2, 3])
+        odd_c = (common_c + 2) % 4
+        items = [({"kind": "corner_dot", "corner": common_c}, False) for _ in range(3)] + [
+            ({"kind": "corner_dot", "corner": odd_c}, True)
+        ]
+        exp = "Three squares have the dot in the same corner; one differs."
+    rng.shuffle(items)
+    return {
+        "id": qid,
+        "booklet": 2,
+        "category": "Odd Figure Out",
+        "prompt": "Find the odd figure out:",
+        "prompt_visuals": [],
+        "option_visuals": [t[0] for t in items],
+        "options": ["A", "B", "C", "D"],
+        "correct_index": next(i for i, t in enumerate(items) if t[1]),
+        "explanation": exp,
+    }
+
+
+def _nv_corner_move(rng: random.Random, qid: str) -> dict[str, Any]:
+    start = rng.randint(0, 3)
+    seq = [{"kind": "corner_dot", "corner": (start + i) % 4} for i in range(3)]
+    ans_c = (start + 3) % 4
+    wrongs = [(ans_c + 1) % 4, (ans_c + 2) % 4, (ans_c + 3) % 4]
+    tagged = [({"kind": "corner_dot", "corner": ans_c}, True)] + [
+        ({"kind": "corner_dot", "corner": c}, False) for c in wrongs
+    ]
+    rng.shuffle(tagged)
+    return {
+        "id": qid,
+        "booklet": 2,
+        "category": "Position Shift",
+        "prompt": "The marker moves clockwise around the corners. Which figure comes next?",
+        "prompt_visuals": seq,
+        "option_visuals": [t[0] for t in tagged],
+        "options": ["A", "B", "C", "D"],
+        "correct_index": next(i for i, t in enumerate(tagged) if t[1]),
+        "explanation": "The dot advances one corner clockwise each step.",
+    }
+
+
+def _nv_shade_toggle(rng: random.Random, qid: str) -> dict[str, Any]:
+    start_fill = rng.choice([True, False])
+    sides = rng.choice([3, 4, 5, 6])
+    seq = [
+        {"kind": "polygon", "sides": sides, "filled": (i % 2 == 0) == start_fill, "rot": i * 30}
+        for i in range(4)
+    ]
+    ans_fill = (4 % 2 == 0) == start_fill
+    ans = {"kind": "polygon", "sides": sides, "filled": ans_fill, "rot": 120}
+    wrongs = [
+        {"kind": "polygon", "sides": sides, "filled": not ans_fill, "rot": 120},
+        {"kind": "polygon", "sides": sides + 1, "filled": ans_fill, "rot": 120},
+        {"kind": "polygon", "sides": max(3, sides - 1), "filled": not ans_fill, "rot": 120},
+    ]
+    tagged = [(ans, True)] + [(w, False) for w in wrongs]
+    rng.shuffle(tagged)
+    return {
+        "id": qid,
+        "booklet": 2,
+        "category": "Shading & Rotation",
+        "prompt": "Which figure continues the alternating shading pattern?",
+        "prompt_visuals": seq,
+        "option_visuals": [t[0] for t in tagged],
+        "options": ["A", "B", "C", "D"],
+        "correct_index": next(i for i, t in enumerate(tagged) if t[1]),
+        "explanation": "The shading alternates every frame while keeping the same polygon.",
+    }
+
+
+def _build_non_verbal_50(rng: random.Random, prefix: str) -> list[dict[str, Any]]:
+    builders = [
+        _nv_arrow_rotation,
+        _nv_dot_progression,
+        _nv_polygon_sides,
+        _nv_mirror_image,
+        _nv_odd_shape,
+        _nv_corner_move,
+        _nv_shade_toggle,
+    ]
+    questions: list[dict[str, Any]] = []
+    for i in range(NON_VERBAL_COUNT):
+        questions.append(builders[i % len(builders)](rng, f"{prefix}-nv{i + 1}"))
+    rng.shuffle(questions)
+    for i, q in enumerate(questions, start=1):
+        q["number"] = i
+    return questions
+
+
+def _build_full_oir_set(set_number: int) -> dict[str, Any]:
+    rng = random.Random(202600 + set_number * 97)
+    prefix = f"oir-{set_number}"
+    verbal = _build_verbal_50(rng, prefix)
+    non_verbal = _build_non_verbal_50(rng, prefix)
+    return {
+        "set_number": set_number,
+        "title": f"OIR Mixed Test {set_number:02d}",
+        "total_questions": TOTAL_QUESTIONS,
+        "total_minutes": TOTAL_MINUTES,
+        "booklet_1_minutes": BOOKLET_MINUTES,
+        "booklet_2_minutes": BOOKLET_MINUTES,
+        "marking": "+1 each, no negative marking",
+        "target_pace": "~20 seconds per question",
+        "booklet_1": verbal,
+        "booklet_2": non_verbal,
+    }
+
+
+OIR_SETS: list[dict[str, Any]] = [_build_full_oir_set(i) for i in range(1, 11)]
 
 
 def list_oir_sets() -> list[dict[str, Any]]:
@@ -390,11 +580,34 @@ def list_oir_sets() -> list[dict[str, Any]]:
         {
             "set_number": s["set_number"],
             "title": s["title"],
-            "duration_minutes": s["duration_minutes"],
-            "question_count": s["question_count"],
+            "total_questions": s["total_questions"],
+            "total_minutes": s["total_minutes"],
+            "booklet_1_count": len(s["booklet_1"]),
+            "booklet_2_count": len(s["booklet_2"]),
+            "booklet_1_minutes": s["booklet_1_minutes"],
+            "booklet_2_minutes": s["booklet_2_minutes"],
         }
         for s in OIR_SETS
     ]
+
+
+def _strip_answers(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out = []
+    for q in questions:
+        item = {
+            "id": q["id"],
+            "number": q["number"],
+            "booklet": q["booklet"],
+            "category": q["category"],
+            "prompt": q["prompt"],
+            "options": q["options"],
+        }
+        if "prompt_visuals" in q:
+            item["prompt_visuals"] = q["prompt_visuals"]
+        if "option_visuals" in q:
+            item["option_visuals"] = q["option_visuals"]
+        out.append(item)
+    return out
 
 
 def get_oir_set(set_number: int, include_answers: bool = False) -> dict[str, Any] | None:
@@ -406,43 +619,44 @@ def get_oir_set(set_number: int, include_answers: bool = False) -> dict[str, Any
     return {
         "set_number": raw["set_number"],
         "title": raw["title"],
-        "duration_minutes": raw["duration_minutes"],
-        "question_count": raw["question_count"],
-        "questions": [
-            {
-                "id": q["id"],
-                "category": q["category"],
-                "prompt": q["prompt"],
-                "options": q["options"],
-            }
-            for q in raw["questions"]
-        ],
+        "total_questions": raw["total_questions"],
+        "total_minutes": raw["total_minutes"],
+        "booklet_1_minutes": raw["booklet_1_minutes"],
+        "booklet_2_minutes": raw["booklet_2_minutes"],
+        "marking": raw["marking"],
+        "target_pace": raw["target_pace"],
+        "booklet_1": _strip_answers(raw["booklet_1"]),
+        "booklet_2": _strip_answers(raw["booklet_2"]),
     }
 
 
 def _oir_band(pct: float) -> tuple[str, str]:
     if pct >= 90:
-        return "OIR 1", "Excellent speed and accuracy."
+        return "OIR 1", "Excellent speed and accuracy across both booklets."
     if pct >= 75:
-        return "OIR 2", "Strong performance. Tighten any slow categories."
+        return "OIR 2", "Strong performance. Tighten any slower question types."
     if pct >= 60:
-        return "OIR 3", "Solid base. Practise under stricter time limits."
+        return "OIR 3", "Solid base. Keep pushing toward ~20 seconds per question."
     if pct >= 45:
-        return "OIR 4", "Developing. Focus on series and coding shortcuts."
-    return "OIR 5", "Needs regular timed drills across basic patterns."
+        return "OIR 4", "Developing. Practise series, coding, and rotation shortcuts."
+    return "OIR 5", "Build accuracy first, then work up to full 34-minute pace."
 
 
 def score_oir_set(set_number: int, answers: dict[str, int]) -> dict[str, Any] | None:
     raw = get_oir_set(set_number, include_answers=True)
     if raw is None:
         return None
+
+    all_q = raw["booklet_1"] + raw["booklet_2"]
+    b1_correct = 0
+    b2_correct = 0
     correct = 0
     incorrect = 0
     unanswered = 0
     by_cat: dict[str, dict[str, int]] = {}
     review: list[dict[str, Any]] = []
 
-    for q in raw["questions"]:
+    for q in all_q:
         cat = q["category"]
         bucket = by_cat.setdefault(cat, {"correct": 0, "total": 0})
         bucket["total"] += 1
@@ -453,22 +667,31 @@ def score_oir_set(set_number: int, answers: dict[str, int]) -> dict[str, Any] | 
         elif is_correct:
             correct += 1
             bucket["correct"] += 1
+            if q["booklet"] == 1:
+                b1_correct += 1
+            else:
+                b2_correct += 1
         else:
             incorrect += 1
-        review.append(
-            {
-                "id": q["id"],
-                "category": cat,
-                "prompt": q["prompt"],
-                "options": q["options"],
-                "selected_index": selected,
-                "correct_index": q["correct_index"],
-                "is_correct": is_correct,
-                "explanation": q["explanation"],
-            }
-        )
+        item = {
+            "id": q["id"],
+            "number": q["number"],
+            "booklet": q["booklet"],
+            "category": cat,
+            "prompt": q["prompt"],
+            "options": q["options"],
+            "selected_index": selected,
+            "correct_index": q["correct_index"],
+            "is_correct": is_correct,
+            "explanation": q["explanation"],
+        }
+        if "prompt_visuals" in q:
+            item["prompt_visuals"] = q["prompt_visuals"]
+        if "option_visuals" in q:
+            item["option_visuals"] = q["option_visuals"]
+        review.append(item)
 
-    total = len(raw["questions"])
+    total = len(all_q)
     pct = round((correct / total) * 100, 1) if total else 0.0
     band, band_note = _oir_band(pct)
     return {
@@ -478,6 +701,10 @@ def score_oir_set(set_number: int, answers: dict[str, int]) -> dict[str, Any] | 
         "correct": correct,
         "incorrect": incorrect,
         "unanswered": unanswered,
+        "booklet_1_score": b1_correct,
+        "booklet_1_total": len(raw["booklet_1"]),
+        "booklet_2_score": b2_correct,
+        "booklet_2_total": len(raw["booklet_2"]),
         "percentage": pct,
         "oir_band": band,
         "band_note": band_note,

@@ -23,13 +23,13 @@ export default function ScreeningPage() {
           >
             <div>
               <p className="text-xs font-medium text-accent tabular-nums">
-                30 sec view · 1 min box · 4 min story
+                30 sec view · 5 min on paper · upload sheet
               </p>
               <h2 className="mt-3 font-serif text-2xl font-normal text-ink">
                 PPDT
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                Picture Perception &amp; Discussion Test using your profile&rsquo;s Male or Female picture bank, with a printable sample sheet before you start.
+                Full-screen Picture Perception &amp; Discussion Test using your profile&rsquo;s Male or Female bank. Write on paper, then upload your sheet for Pro AI evaluation.
               </p>
             </div>
             <span className="mt-6 self-start rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition group-hover:bg-accent-hover">
@@ -43,17 +43,17 @@ export default function ScreeningPage() {
           >
             <div>
               <p className="text-xs font-medium text-accent tabular-nums">
-                10 sets · 20 questions · 12 min each
+                2 booklets · 100 MCQs · 34 min
               </p>
               <h2 className="mt-3 font-serif text-2xl font-normal text-ink">
                 OIR
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                Officer Intelligence Rating practice across 10 timed reasoning sets with instant scoring, practice rating band, and step-by-step explanations.
+                Standard two-booklet screening format run back-to-back: 50 Verbal MCQs (17 min) followed immediately by 50 Non-Verbal MCQs (17 min), +1 mark each, no negative marking.
               </p>
             </div>
             <span className="mt-6 self-start rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition group-hover:bg-accent-hover">
-              Open OIR sets
+              Open OIR
             </span>
           </Link>
         </div>

@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Printer } from "lucide-react";
+import { Printer, Upload } from "lucide-react";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { ApiError, apiFetch } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
-type Phase = "intro" | "viewing" | "marking" | "writing" | "done";
+type Phase = "intro" | "viewing" | "writing_paper" | "upload";
 
 interface PpdtPicture {
   picture_id: string;
@@ -30,8 +30,7 @@ interface PpdtEvaluation {
 }
 
 const VIEW_SECONDS = 30;
-const MARK_SECONDS = 60;
-const WRITE_SECONDS = 240;
+const PAPER_SECONDS = 300; // 1 min box marking + 4 min story writing on physical sheet
 
 const SAMPLE_STORY =
   "Arjun, a 22-year-old final-year engineering student, noticed waterlogging blocking the main approach road to his college after heavy overnight rain, delaying students arriving for morning exams. He checked the clogged storm drain near the gate with two classmates, alerted the campus maintenance supervisor, and organized five volunteers to clear plastic debris and set up warning cones around the open culvert. Within ninety minutes the water receded steadily, traffic resumed safely, and every student reached the examination hall on time.";
@@ -55,7 +54,6 @@ function SamplePpdtSheet({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-neutral-300 bg-white text-[#171717]">
-      {/* Header Particulars */}
       <div className="border-b border-neutral-300 px-6 py-4 text-center">
         <h3 className="text-xs font-semibold tracking-[0.14em] text-neutral-900 uppercase">
           Picture Perception &amp; Discussion Test (PPDT)
@@ -92,9 +90,7 @@ function SamplePpdtSheet({
         </div>
       </div>
 
-      {/* Box Marking + Character Grid */}
       <div className="grid gap-6 border-b border-neutral-300 px-6 py-5 sm:grid-cols-12">
-        {/* Left: Official Spatial Marking Box */}
         <div className="sm:col-span-4">
           <p className="mb-2 text-[11px] font-semibold tracking-[0.06em] text-neutral-700 uppercase">
             Box Marking (1 Min)
@@ -109,14 +105,10 @@ function SamplePpdtSheet({
                   <span className="mt-1 text-[9px] text-neutral-600">Main</span>
                 </div>
                 <div className="absolute left-[62%] top-[24%] flex flex-col items-center">
-                  <span className="text-[10px] font-medium text-neutral-800">
-                    {heroSex}21+
-                  </span>
+                  <span className="text-[10px] font-medium text-neutral-800">{heroSex}21+</span>
                 </div>
                 <div className="absolute left-[68%] top-[62%] flex flex-col items-center">
-                  <span className="text-[10px] font-medium text-neutral-800">
-                    M450
-                  </span>
+                  <span className="text-[10px] font-medium text-neutral-800">M450</span>
                 </div>
               </>
             )}
@@ -126,7 +118,6 @@ function SamplePpdtSheet({
           </p>
         </div>
 
-        {/* Right: Structured Character Table */}
         <div className="sm:col-span-8">
           <p className="mb-2 text-[11px] font-semibold tracking-[0.06em] text-neutral-700 uppercase">
             Character Details
@@ -166,15 +157,12 @@ function SamplePpdtSheet({
           <div className="mt-4 flex flex-wrap items-baseline gap-2 border border-neutral-300 bg-neutral-50/50 px-3 py-2 text-xs">
             <span className="font-semibold text-neutral-900 uppercase">Action:</span>
             <span className="text-neutral-800">
-              {filled
-                ? "Clearing waterlogging on the college road before morning exams"
-                : "\u00A0"}
+              {filled ? "Clearing waterlogging on the college road before morning exams" : "\u00A0"}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Story Area */}
       <div className="px-6 py-5">
         <div className="mb-3 flex items-baseline justify-between gap-2">
           <p className="text-[11px] font-semibold tracking-[0.06em] text-neutral-700 uppercase">
@@ -215,11 +203,10 @@ export default function ScreeningPpdtPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Box marking state
-  const [mainSex, setMainSex] = useState<"M" | "F">("M");
-  const [mainAge, setMainAge] = useState("22");
-  const [mainMood, setMainMood] = useState<"+" | "-" | "0">("+");
-  const [boxAction, setBoxAction] = useState("");
+  // Upload state (paper-first)
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState<string>("");
   const [storyText, setStoryText] = useState("");
 
   // Evaluation state (Pro only)
@@ -228,23 +215,15 @@ export default function ScreeningPpdtPage() {
   const [needsPro, setNeedsPro] = useState(false);
 
   useEffect(() => {
-    setMainSex(profileGender === "female" ? "F" : "M");
-  }, [profileGender]);
-
-  useEffect(() => {
-    if (phase !== "viewing" && phase !== "marking" && phase !== "writing") return;
+    if (phase !== "viewing" && phase !== "writing_paper") return;
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           if (phase === "viewing") {
-            setPhase("marking");
-            return MARK_SECONDS;
+            setPhase("writing_paper");
+            return PAPER_SECONDS;
           }
-          if (phase === "marking") {
-            setPhase("writing");
-            return WRITE_SECONDS;
-          }
-          setPhase("done");
+          setPhase("upload");
           return 0;
         }
         return prev - 1;
@@ -258,8 +237,8 @@ export default function ScreeningPpdtPage() {
     setError(null);
     setEvaluation(null);
     setNeedsPro(false);
-    setBoxAction("");
     setStoryText("");
+    setUploadedFileName("");
     try {
       const pic = await apiFetch<PpdtPicture>("/api/v1/screening/ppdt/random");
       setPicture(pic);
@@ -272,8 +251,58 @@ export default function ScreeningPpdtPage() {
     }
   }
 
+  async function handleSheetUpload(file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    setError(null);
+    try {
+      const name = file.name.toLowerCase();
+      if (name.endsWith(".txt") || file.type === "text/plain") {
+        const text = (await file.text()).trim();
+        if (!text) {
+          setError("That text file is empty.");
+          return;
+        }
+        setStoryText(text);
+        setUploadedFileName(file.name);
+        return;
+      }
+      const form = new FormData();
+      form.append("file", file);
+      const token = getStoredToken();
+      const res = await fetch(`${API_BASE}/api/v1/ocr/extract`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        extracted_text?: string;
+        detail?: string;
+      };
+      if (!res.ok) {
+        throw new ApiError(body.detail || "Could not read your PPDT sheet.", res.status);
+      }
+      const extracted = (body.extracted_text || "").trim();
+      if (!extracted) {
+        setError("No readable text found. Upload a clearer photo or PDF.");
+        return;
+      }
+      setStoryText(extracted);
+      setUploadedFileName(file.name);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not upload your sheet.");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
   async function runEvaluation() {
     if (!picture) return;
+    if (storyText.trim().split(/\s+/).length < 15) {
+      setError("Upload your PPDT sheet before running evaluation.");
+      return;
+    }
     setEvaluating(true);
     setError(null);
     setNeedsPro(false);
@@ -282,8 +311,8 @@ export default function ScreeningPpdtPage() {
         method: "POST",
         body: JSON.stringify({
           picture_category: picture.category,
-          box_action: boxAction,
-          main_character: { sex: mainSex, age: mainAge, mood: mainMood },
+          box_action: "Included in uploaded sheet",
+          main_character: {},
           story_text: storyText,
         }),
       });
@@ -292,7 +321,7 @@ export default function ScreeningPpdtPage() {
       if (err instanceof ApiError && err.status === 402) {
         setNeedsPro(true);
       } else {
-        setError(err instanceof ApiError ? err.message : "Could not evaluate your PPDT story.");
+        setError(err instanceof ApiError ? err.message : "Could not evaluate your PPDT sheet.");
       }
     } finally {
       setEvaluating(false);
@@ -301,7 +330,72 @@ export default function ScreeningPpdtPage() {
 
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const ss = String(secondsLeft % 60).padStart(2, "0");
-  const words = storyText.trim() ? storyText.trim().split(/\s+/).length : 0;
+  const inBoxMinute = phase === "writing_paper" && secondsLeft > 240;
+
+  // Full-screen viewing & paper writing modes (like Evaluation / Practice)
+  if (phase === "viewing" && picture) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1a11] text-white">
+        <div className="flex items-center justify-between px-6 py-4 sm:px-10">
+          <p className="text-sm font-medium text-white/85">Observe the picture</p>
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-white/15 px-4 py-1 text-sm font-semibold tabular-nums text-white">
+              {mm}:{ss}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setPhase("writing_paper");
+                setSecondsLeft(PAPER_SECONDS);
+              }}
+              className="rounded-full border border-white/20 px-4 py-1 text-xs font-medium text-white/90 hover:bg-white/10"
+            >
+              Start writing
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-1 items-center justify-center p-4 sm:p-8">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={picture.media_url}
+            alt="PPDT stimulus"
+            className="max-h-[82vh] max-w-full rounded-lg object-contain shadow-2xl"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === "writing_paper") {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0f1a11] px-6 text-center text-white">
+        <p className="text-sm font-medium text-emerald-300">
+          {inBoxMinute ? "Step 1 · Box marking (1 min)" : "Step 2 · Story writing (4 min)"}
+        </p>
+        <p className="mt-4 font-serif text-6xl font-normal tracking-tight tabular-nums sm:text-7xl">
+          {mm}:{ss}
+        </p>
+        <h2 className="mt-6 font-serif text-2xl font-normal text-white sm:text-3xl">
+          {inBoxMinute
+            ? "Mark characters and action on your paper sheet."
+            : "Write your story on paper (100–120 words)."}
+        </h2>
+        <p className="mt-3 max-w-md text-sm text-white/65">
+          When time ends, upload a photo or PDF of your completed PPDT sheet.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setPhase("upload");
+            setSecondsLeft(0);
+          }}
+          className="mt-8 rounded-full border border-white/25 bg-white/10 px-6 py-2.5 text-xs font-medium text-white transition hover:bg-white/20"
+        >
+          Done writing — upload sheet
+        </button>
+      </div>
+    );
+  }
 
   return (
     <WorkspaceShell>
@@ -312,7 +406,7 @@ export default function ScreeningPpdtPage() {
               PPDT
             </h1>
             <p className="max-w-[65ch] text-sm text-muted">
-              Picture Perception &amp; Discussion Test using a random slide from your profile&rsquo;s picture bank.
+              Full-screen picture view, write on paper, then upload your sheet.
             </p>
           </div>
           <Link
@@ -329,34 +423,31 @@ export default function ScreeningPpdtPage() {
           </div>
         )}
 
-        {!authLoading && user && !profileComplete && (
-          <ProfileDetailsForm />
-        )}
+        {!authLoading && user && !profileComplete && <ProfileDetailsForm />}
 
         {!authLoading && user && profileComplete && phase === "intro" && (
           <div className="space-y-8">
-            {/* Timing & Start panel — single surface, hairline divisions, zero nested card clutter */}
             <section className="glass divide-y divide-hairline rounded-2xl print:hidden">
               <div className="grid gap-6 px-6 py-6 sm:grid-cols-3 sm:divide-x sm:divide-hairline sm:px-8">
                 <div>
                   <p className="text-sm font-semibold text-accent tabular-nums">30 sec</p>
-                  <p className="mt-1.5 text-sm font-medium text-ink">Observe picture</p>
+                  <p className="mt-1.5 text-sm font-medium text-ink">View picture</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">
-                    Note characters, age, gender, mood, and setting.
+                    Shown full-screen with a live countdown.
                   </p>
                 </div>
                 <div className="sm:pl-6">
-                  <p className="text-sm font-semibold text-accent tabular-nums">1 min</p>
-                  <p className="mt-1.5 text-sm font-medium text-ink">Box marking</p>
+                  <p className="text-sm font-semibold text-accent tabular-nums">5 min</p>
+                  <p className="mt-1.5 text-sm font-medium text-ink">Write on paper</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">
-                    Mark sex (M/F), age, mood (+ / − / 0), and action line.
+                    1 min box marking + 4 min story on your sheet.
                   </p>
                 </div>
                 <div className="sm:pl-6">
-                  <p className="text-sm font-semibold text-accent tabular-nums">4 min</p>
-                  <p className="mt-1.5 text-sm font-medium text-ink">Write story</p>
+                  <p className="text-sm font-semibold text-accent">Upload</p>
+                  <p className="mt-1.5 text-sm font-medium text-ink">Photo or PDF</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">
-                    Keep it grounded in 100–120 words (20–60–20 pacing).
+                    Upload your sheet for instant text reading &amp; Pro review.
                   </p>
                 </div>
               </div>
@@ -365,7 +456,7 @@ export default function ScreeningPpdtPage() {
                 <p className="text-xs text-muted">
                   Picture bank:{" "}
                   <span className="font-medium capitalize text-ink">{profileGender}</span>{" "}
-                  (taken from your{" "}
+                  (from your{" "}
                   <Link href="/profile" className="underline underline-offset-4 hover:text-ink">
                     profile
                   </Link>
@@ -382,7 +473,6 @@ export default function ScreeningPpdtPage() {
               </div>
             </section>
 
-            {/* Sample PPDT Response Sheet (Printable A4 format) */}
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
                 <h2 className="font-serif text-xl font-normal text-ink">
@@ -433,187 +523,63 @@ export default function ScreeningPpdtPage() {
           </div>
         )}
 
-        {phase === "viewing" && picture && (
-          <section className="glass rounded-2xl p-6 space-y-5 sm:p-8">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-serif text-xl font-normal text-ink">Observe the picture</h2>
-              <span className="rounded-full bg-accent px-3.5 py-1 text-xs font-medium text-white tabular-nums">
-                {mm}:{ss}
-              </span>
-            </div>
-            <div className="overflow-hidden rounded-xl border border-hairline bg-neutral-100">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={picture.media_url}
-                alt="PPDT stimulus"
-                className="mx-auto max-h-[440px] w-full object-contain"
-              />
-            </div>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setPhase("marking");
-                  setSecondsLeft(MARK_SECONDS);
-                }}
-                className="rounded-full border border-hairline bg-white px-5 py-2 text-xs font-medium text-ink transition hover:bg-subtle"
-              >
-                Continue to box marking
-              </button>
-            </div>
-          </section>
-        )}
-
-        {phase === "marking" && (
-          <section className="glass rounded-2xl p-6 space-y-6 sm:p-8">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-serif text-xl font-normal text-ink">
-                Mark main character &amp; action
-              </h2>
-              <span className="rounded-full bg-accent px-3.5 py-1 text-xs font-medium text-white tabular-nums">
-                {mm}:{ss}
-              </span>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div>
-                <label className="text-xs font-medium text-ink">Sex</label>
-                <div className="mt-2 flex gap-2">
-                  {(["M", "F"] as const).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setMainSex(s)}
-                      className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
-                        mainSex === s
-                          ? "bg-accent text-white"
-                          : "border border-hairline bg-white text-ink hover:bg-subtle"
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="text-xs font-medium text-ink">Approx. age</label>
-                <input
-                  type="number"
-                  min={8}
-                  max={80}
-                  value={mainAge}
-                  onChange={(e) => setMainAge(e.target.value)}
-                  className="field mt-2 tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-ink">Mood</label>
-                <div className="mt-2 flex gap-2">
-                  {(["+", "-", "0"] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setMainMood(m)}
-                      className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                        mainMood === m
-                          ? "bg-accent text-white"
-                          : "border border-hairline bg-white text-ink hover:bg-subtle"
-                      }`}
-                    >
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-ink">
-                Action of your story (one line)
-              </label>
-              <input
-                type="text"
-                value={boxAction}
-                onChange={(e) => setBoxAction(e.target.value)}
-                placeholder="Organising teammates to finish a delayed college project"
-                className="field mt-2"
-              />
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setPhase("writing");
-                  setSecondsLeft(WRITE_SECONDS);
-                }}
-                className="rounded-full bg-accent px-6 py-2.5 text-xs font-medium text-white transition hover:bg-accent-hover"
-              >
-                Continue to story
-              </button>
-            </div>
-          </section>
-        )}
-
-        {phase === "writing" && (
-          <section className="glass rounded-2xl p-6 space-y-4 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-serif text-xl font-normal text-ink">Write your story</h2>
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-muted tabular-nums">{words} words</span>
-                <span className="rounded-full bg-accent px-3.5 py-1 text-xs font-medium text-white tabular-nums">
-                  {mm}:{ss}
-                </span>
-              </div>
-            </div>
-            <p className="text-xs text-muted">
-              Target 100–120 words. Past trigger (20%) → Present concrete action (60%) → Realistic outcome (20%).
-            </p>
-            <textarea
-              rows={9}
-              value={storyText}
-              onChange={(e) => setStoryText(e.target.value)}
-              placeholder="Write your PPDT story here..."
-              className="w-full rounded-xl border border-hairline bg-white p-4 text-sm leading-relaxed text-ink outline-none focus:border-accent"
-            />
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setPhase("done")}
-                className="rounded-full bg-accent px-6 py-2.5 text-xs font-medium text-white transition hover:bg-accent-hover"
-              >
-                Finish story
-              </button>
-            </div>
-          </section>
-        )}
-
-        {phase === "done" && (
+        {phase === "upload" && (
           <div className="space-y-6">
             <section className="glass rounded-2xl p-6 space-y-5 sm:p-8">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-serif text-2xl font-normal text-ink">Story completed</h2>
-                <span className="text-xs text-muted tabular-nums">
-                  {mainSex} · {mainAge} · {mainMood} · {words} words
-                </span>
-              </div>
-              {boxAction && (
-                <p className="text-xs text-muted">
-                  <span className="font-medium text-ink">Action:</span> {boxAction}
-                </p>
-              )}
-              <p className="whitespace-pre-line border-t border-hairline pt-4 text-sm leading-relaxed text-ink">
-                {storyText || "(No story written)"}
-              </p>
-              <div className="flex flex-wrap gap-3 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-2xl font-normal text-ink">
+                    Upload your PPDT sheet
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    Upload a clear photo, PDF, or text file of your completed box marking and story.
+                  </p>
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,.pdf,.txt,text/plain"
+                  className="hidden"
+                  onChange={(e) => void handleSheetUpload(e.target.files?.[0])}
+                />
                 <button
                   type="button"
-                  disabled={evaluating}
-                  onClick={runEvaluation}
-                  className="rounded-full bg-accent px-6 py-2.5 text-xs font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+                  disabled={uploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-xs font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
                 >
-                  {evaluating ? "Evaluating..." : "Evaluate PPDT (Pro)"}
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploading ? "Reading sheet..." : uploadedFileName ? "Replace upload" : "Upload sheet"}
                 </button>
+              </div>
+
+              {uploadedFileName && (
+                <p className="text-xs text-accent">Uploaded: {uploadedFileName}</p>
+              )}
+
+              {storyText && (
+                <div className="space-y-2 border-t border-hairline pt-4">
+                  <p className="text-xs font-medium text-ink">Extracted text (you can fix OCR typos)</p>
+                  <textarea
+                    rows={8}
+                    value={storyText}
+                    onChange={(e) => setStoryText(e.target.value)}
+                    className="w-full rounded-xl border border-hairline bg-white p-4 text-sm leading-relaxed text-ink outline-none focus:border-accent"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                {storyText && (
+                  <button
+                    type="button"
+                    disabled={evaluating}
+                    onClick={runEvaluation}
+                    className="rounded-full bg-accent px-6 py-2.5 text-xs font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+                  >
+                    {evaluating ? "Evaluating..." : "Evaluate PPDT (Pro)"}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={startRandomPpdt}
@@ -645,17 +611,13 @@ export default function ScreeningPpdtPage() {
                 {evaluation.box_alignment && (
                   <div className="px-6 py-5 sm:px-8">
                     <p className="text-xs font-medium text-ink">Box marking vs. story</p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                      {evaluation.box_alignment}
-                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">{evaluation.box_alignment}</p>
                   </div>
                 )}
                 {evaluation.story_structure && (
                   <div className="px-6 py-5 sm:px-8">
                     <p className="text-xs font-medium text-ink">Structure &amp; pacing</p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                      {evaluation.story_structure}
-                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">{evaluation.story_structure}</p>
                   </div>
                 )}
                 {evaluation.olqs.length > 0 && (
@@ -667,9 +629,7 @@ export default function ScreeningPpdtPage() {
                 {evaluation.strengths && (
                   <div className="px-6 py-5 sm:px-8">
                     <p className="text-xs font-medium text-ink">Strengths</p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                      {evaluation.strengths}
-                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted">{evaluation.strengths}</p>
                   </div>
                 )}
                 {evaluation.improvements.length > 0 && (

@@ -1,28 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { NonVerbalSvg, VisualSpec } from "@/components/NonVerbalSvg";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { useAuth } from "@/lib/auth";
 import { ApiError, apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 interface OirSetMeta {
   set_number: number;
   title: string;
-  duration_minutes: number;
-  question_count: number;
+  total_questions: number;
+  total_minutes: number;
+  booklet_1_count: number;
+  booklet_2_count: number;
+  booklet_1_minutes: number;
+  booklet_2_minutes: number;
 }
 
 interface OirQuestion {
   id: string;
+  number: number;
+  booklet: 1 | 2;
   category: string;
   prompt: string;
   options: string[];
+  prompt_visuals?: VisualSpec[];
+  option_visuals?: VisualSpec[];
 }
 
-interface OirSetDetail extends OirSetMeta {
-  questions: OirQuestion[];
+interface OirSetDetail {
+  set_number: number;
+  title: string;
+  total_questions: number;
+  total_minutes: number;
+  booklet_1_minutes: number;
+  booklet_2_minutes: number;
+  marking: string;
+  target_pace: string;
+  booklet_1: OirQuestion[];
+  booklet_2: OirQuestion[];
 }
 
 interface OirReviewItem extends OirQuestion {
@@ -39,6 +57,10 @@ interface OirResult {
   correct: number;
   incorrect: number;
   unanswered: number;
+  booklet_1_score: number;
+  booklet_1_total: number;
+  booklet_2_score: number;
+  booklet_2_total: number;
   percentage: number;
   oir_band: string;
   band_note: string;
@@ -46,11 +68,17 @@ interface OirResult {
   review: OirReviewItem[];
 }
 
+const OPTION_LETTERS = ["A", "B", "C", "D"];
+
 export default function ScreeningOirPage() {
   const { user, loading: authLoading } = useAuth();
   const profileComplete = isProfileComplete(user);
+
   const [sets, setSets] = useState<OirSetMeta[]>([]);
+  const [selectedSet, setSelectedSet] = useState<number>(1);
   const [activeSet, setActiveSet] = useState<OirSetDetail | null>(null);
+  const [booklet, setBooklet] = useState<1 | 2>(1);
+  const [qIdx, setQIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [result, setResult] = useState<OirResult | null>(null);
@@ -65,11 +93,41 @@ export default function ScreeningOirPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const submitSet = useCallback(
+    async (setObj?: OirSetDetail, ansMap?: Record<string, number>) => {
+      const target = setObj || activeSet;
+      if (!target || submitting) return;
+      setSubmitting(true);
+      setError(null);
+      try {
+        const res = await apiFetch<OirResult>(
+          `/api/v1/screening/oir/sets/${target.set_number}/submit`,
+          {
+            method: "POST",
+            body: JSON.stringify({ answers: ansMap || answers }),
+          },
+        );
+        setResult(res);
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : "Could not score OIR test.");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [activeSet, answers, submitting],
+  );
+
+  // Back-to-back booklet timers (no break between Booklet 1 and Booklet 2)
   useEffect(() => {
     if (!activeSet || result) return;
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
+          if (booklet === 1) {
+            setBooklet(2);
+            setQIdx(0);
+            return activeSet.booklet_2_minutes * 60;
+          }
           void submitSet();
           return 0;
         }
@@ -77,219 +135,381 @@ export default function ScreeningOirPage() {
       });
     }, 1000);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSet, result]);
+  }, [activeSet, result, booklet, submitSet]);
+
+  const currentQuestions = activeSet
+    ? booklet === 1
+      ? activeSet.booklet_1
+      : activeSet.booklet_2
+    : [];
+  const currentQ = currentQuestions[qIdx];
+
+  // Keyboard shortcuts (A/B/C/D and arrows) during full-screen test
+  useEffect(() => {
+    if (!activeSet || result || !currentQ) return;
+    function onKey(e: KeyboardEvent) {
+      const k = e.key.toLowerCase();
+      if (k === "a" || k === "b" || k === "c" || k === "d") {
+        const oi = ["a", "b", "c", "d"].indexOf(k);
+        setAnswers((prev) => ({ ...prev, [currentQ.id]: oi }));
+      } else if (e.key === "ArrowRight") {
+        setQIdx((i) => Math.min(currentQuestions.length - 1, i + 1));
+      } else if (e.key === "ArrowLeft") {
+        setQIdx((i) => Math.max(0, i - 1));
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeSet, result, currentQ, currentQuestions.length]);
 
   async function startSet(setNumber: number) {
     setError(null);
     setResult(null);
     setAnswers({});
+    setBooklet(1);
+    setQIdx(0);
     try {
       const data = await apiFetch<OirSetDetail>(`/api/v1/screening/oir/sets/${setNumber}`);
       setActiveSet(data);
-      setSecondsLeft(data.duration_minutes * 60);
+      setSecondsLeft(data.booklet_1_minutes * 60);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load OIR set.");
+      setError(err instanceof ApiError ? err.message : "Could not load OIR test.");
     }
   }
 
-  async function submitSet() {
-    if (!activeSet || submitting) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await apiFetch<OirResult>(
-        `/api/v1/screening/oir/sets/${activeSet.set_number}/submit`,
-        {
-          method: "POST",
-          body: JSON.stringify({ answers }),
-        },
-      );
-      setResult(res);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not score OIR set.");
-    } finally {
-      setSubmitting(false);
+  function advanceBookletOrFinish() {
+    if (!activeSet) return;
+    if (booklet === 1) {
+      setBooklet(2);
+      setQIdx(0);
+      setSecondsLeft(activeSet.booklet_2_minutes * 60);
+    } else {
+      void submitSet();
     }
   }
 
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const ss = String(secondsLeft % 60).padStart(2, "0");
-  const answeredCount = Object.keys(answers).length;
+
+  // Full-screen exam mode
+  if (activeSet && !result && currentQ) {
+    const bookletAnswered = currentQuestions.filter((q) => answers[q.id] !== undefined).length;
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-[#f5f6f3] text-ink">
+        {/* Top bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-white px-5 py-3.5 sm:px-8">
+          <div>
+            <p className="text-sm font-medium text-ink">
+              Booklet {booklet}: {booklet === 1 ? "Verbal Reasoning" : "Non-Verbal Reasoning"}
+            </p>
+            <p className="text-xs text-muted tabular-nums">
+              {activeSet.title} · {bookletAnswered}/{currentQuestions.length} answered · +1 mark, no negative marking
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-white tabular-nums">
+              {mm}:{ss}
+            </span>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={advanceBookletOrFinish}
+              className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-medium text-ink transition hover:bg-subtle disabled:opacity-60"
+            >
+              {booklet === 1
+                ? "Next: Booklet 2"
+                : submitting
+                  ? "Scoring..."
+                  : "Finish & score"}
+            </button>
+          </div>
+        </div>
+
+        {/* Body: Question + OMR sheet */}
+        <div className="grid flex-1 overflow-y-auto lg:grid-cols-12">
+          <main className="flex flex-col justify-between p-6 sm:p-10 lg:col-span-9">
+            <div className="mx-auto w-full max-w-2xl space-y-6">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-semibold text-accent tabular-nums">
+                  Q{currentQ.number} of {currentQuestions.length}
+                </span>
+                <span className="text-xs text-muted">~20s target pace</span>
+              </div>
+
+              <h2 className="text-lg font-medium leading-relaxed text-ink sm:text-xl">
+                {currentQ.prompt}
+              </h2>
+
+              {currentQ.prompt_visuals && currentQ.prompt_visuals.length > 0 && (
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-hairline bg-white p-4 text-ink">
+                  {currentQ.prompt_visuals.map((v, i) => (
+                    <NonVerbalSvg key={i} spec={v} size={68} />
+                  ))}
+                  {currentQ.category !== "Mirror Image" && (
+                    <span className="flex h-[68px] w-[68px] items-center justify-center rounded-lg border border-dashed border-neutral-400 text-lg font-semibold text-muted">
+                      ?
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {currentQ.options.map((opt, oi) => {
+                  const selected = answers[currentQ.id] === oi;
+                  const visual = currentQ.option_visuals?.[oi];
+                  return (
+                    <button
+                      key={oi}
+                      type="button"
+                      onClick={() => setAnswers((prev) => ({ ...prev, [currentQ.id]: oi }))}
+                      className={`flex items-center gap-4 rounded-xl border p-4 text-left transition ${
+                        selected
+                          ? "border-accent bg-accent text-white"
+                          : "border-hairline bg-white text-ink hover:bg-subtle"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
+                          selected
+                            ? "border-white/50 bg-white/15 text-white"
+                            : "border-hairline text-ink"
+                        }`}
+                      >
+                        {OPTION_LETTERS[oi]}
+                      </span>
+                      {visual ? (
+                        <NonVerbalSvg spec={visual} size={64} />
+                      ) : (
+                        <span className="text-sm">{opt}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mx-auto mt-10 flex w-full max-w-2xl items-center justify-between border-t border-hairline pt-4">
+              <button
+                type="button"
+                disabled={qIdx === 0}
+                onClick={() => setQIdx((i) => Math.max(0, i - 1))}
+                className="rounded-full border border-hairline bg-white px-5 py-2 text-xs font-medium text-ink disabled:opacity-40"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (qIdx < currentQuestions.length - 1) setQIdx((i) => i + 1);
+                  else advanceBookletOrFinish();
+                }}
+                className="rounded-full bg-accent px-6 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+              >
+                {qIdx < currentQuestions.length - 1
+                  ? "Next question"
+                  : booklet === 1
+                    ? "Start Booklet 2"
+                    : "Submit test"}
+              </button>
+            </div>
+          </main>
+
+          {/* Compact OMR Answer Sheet sidebar */}
+          <aside className="border-t border-hairline bg-white p-5 lg:col-span-3 lg:border-l lg:border-t-0">
+            <p className="mb-3 text-xs font-semibold text-ink">
+              OMR Sheet · Booklet {booklet}
+            </p>
+            <div className="grid grid-cols-10 gap-1.5 lg:grid-cols-5">
+              {currentQuestions.map((q, idx) => {
+                const isCurr = idx === qIdx;
+                const isDone = answers[q.id] !== undefined;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => setQIdx(idx)}
+                    className={`h-8 rounded-md text-[11px] font-medium tabular-nums transition ${
+                      isCurr
+                        ? "ring-2 ring-accent ring-offset-1 " + (isDone ? "bg-accent text-white" : "bg-white text-accent")
+                        : isDone
+                          ? "bg-accent/15 text-accent"
+                          : "bg-subtle text-muted hover:text-ink"
+                    }`}
+                  >
+                    {q.number}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-4 text-[11px] text-muted">
+              Shortcuts: A / B / C / D to select, arrow keys to move.
+            </p>
+          </aside>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <WorkspaceShell>
       <div className="mx-auto max-w-4xl space-y-6 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-serif text-3xl font-normal text-ink">
-            OIR Practice Sets
-          </h1>
-          <div className="flex items-center gap-2">
-            {activeSet && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSet(null);
-                  setResult(null);
-                  setAnswers({});
-                }}
-                className="rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-xs font-medium text-ink"
-              >
-                All sets
-              </button>
-            )}
-            <Link
-              href="/screening"
-              className="rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-xs font-medium text-muted hover:text-ink"
-            >
-              Back to Screening
-            </Link>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-serif text-3xl font-normal tracking-tight text-ink">
+              OIR
+            </h1>
+            <p className="max-w-[65ch] text-sm text-muted">
+              Officer Intelligence Rating in the standard two-booklet screening format.
+            </p>
           </div>
+          <Link
+            href="/screening"
+            className="rounded-full border border-hairline bg-white/80 px-4 py-1.5 text-xs font-medium text-ink transition hover:bg-white"
+          >
+            Back to Screening
+          </Link>
         </div>
 
         {error && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             {error}
           </div>
         )}
 
-        {!authLoading && user && !profileComplete ? (
-          <ProfileDetailsForm />
-        ) : (
-          <>
-        {/* Set selector */}
-        {!activeSet && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {loading && <p className="text-sm text-muted">Loading OIR sets...</p>}
-            {sets.map((s) => (
-              <div
-                key={s.set_number}
-                className="glass flex flex-col justify-between rounded-[1.5rem] p-5"
-              >
-                <div>
-                  <span className="font-mono text-[11px] text-[#162718]">
-                    SET {String(s.set_number).padStart(2, "0")}
-                  </span>
-                  <h2 className="mt-1 font-serif text-xl font-normal text-ink">
-                    {s.title}
-                  </h2>
-                  <p className="mt-1 text-xs text-muted">
-                    {s.question_count} questions · {s.duration_minutes} minutes
-                  </p>
-                </div>
-                <div className="mt-4">
-                  <button
-                    type="button"
-                    onClick={() => startSet(s.set_number)}
-                    className="rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white hover:opacity-90"
+        {!authLoading && user && !profileComplete && <ProfileDetailsForm />}
+
+        {!authLoading && user && profileComplete && !result && (
+          <section className="glass overflow-hidden rounded-2xl">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-hairline bg-subtle text-xs font-medium text-muted">
+                <tr>
+                  <th className="px-6 py-3.5">Component</th>
+                  <th className="px-6 py-3.5">Standard Specification</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline text-ink">
+                <tr>
+                  <td className="px-6 py-3.5 font-medium">Structure</td>
+                  <td className="px-6 py-3.5">2 separate booklets (run back-to-back, no break)</td>
+                </tr>
+                <tr>
+                  <td className="px-6 py-3.5 font-medium">Booklet 1: Verbal Reasoning</td>
+                  <td className="px-6 py-3.5 tabular-nums">50 MCQs — 17 minutes</td>
+                </tr>
+                <tr>
+                  <td className="px-6 py-3.5 font-medium">Booklet 2: Non-Verbal Reasoning</td>
+                  <td className="px-6 py-3.5 tabular-nums">50 MCQs — 17 minutes</td>
+                </tr>
+                <tr>
+                  <td className="px-6 py-3.5 font-medium">Total Volume &amp; Time</td>
+                  <td className="px-6 py-3.5 tabular-nums">100 questions — 34 minutes active test time</td>
+                </tr>
+                <tr>
+                  <td className="px-6 py-3.5 font-medium">Marking &amp; Mode</td>
+                  <td className="px-6 py-3.5">4 options (A/B/C/D), +1 mark each, no negative marking, live OMR sheet</td>
+                </tr>
+                <tr>
+                  <td className="px-6 py-3.5 font-medium">Target Pace</td>
+                  <td className="px-6 py-3.5 tabular-nums">~20 seconds per question</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline px-6 py-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted">Mixed set:</span>
+                {loading ? (
+                  <span className="text-xs text-muted">Loading...</span>
+                ) : (
+                  <select
+                    value={selectedSet}
+                    onChange={(e) => setSelectedSet(Number(e.target.value))}
+                    className="rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink outline-none focus:border-accent"
                   >
-                    Start set
-                  </button>
-                </div>
+                    {sets.map((s) => (
+                      <option key={s.set_number} value={s.set_number}>
+                        {s.title}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* Active timed set */}
-        {activeSet && !result && (
-          <div className="space-y-4">
-            <div className="glass sticky top-2 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3">
-              <div>
-                <p className="text-xs font-medium text-ink">
-                  Set {activeSet.set_number}: {activeSet.title}
-                </p>
-                <p className="text-[11px] text-muted">
-                  {answeredCount} of {activeSet.question_count} answered
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="rounded-full bg-[#162718] px-3 py-1 font-mono text-xs text-white">
-                  {mm}:{ss}
-                </span>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={submitSet}
-                  className="rounded-full bg-[#162718] px-5 py-1.5 text-xs font-medium text-white hover:opacity-90 disabled:opacity-60"
-                >
-                  {submitting ? "Scoring..." : "Submit test"}
-                </button>
-              </div>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void startSet(selectedSet)}
+                className="rounded-full bg-accent px-7 py-2.5 text-sm font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+              >
+                Start OIR (Full screen)
+              </button>
             </div>
-
-            <ol className="space-y-4">
-              {activeSet.questions.map((q, idx) => (
-                <li key={q.id} className="glass rounded-[1.5rem] p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-[#162718]">Q{idx + 1}</span>
-                    <span className="rounded-full bg-black/[0.04] px-2.5 py-0.5 text-[10px] text-muted">
-                      {q.category}
-                    </span>
-                  </div>
-                  <p className="text-sm font-medium text-ink">{q.prompt}</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {q.options.map((opt, oi) => {
-                      const selected = answers[q.id] === oi;
-                      return (
-                        <button
-                          key={oi}
-                          type="button"
-                          onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: oi }))}
-                          className={`rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
-                            selected
-                              ? "border-[#162718] bg-[#162718] text-white"
-                              : "border-black/10 bg-white/80 text-ink hover:bg-white"
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
+          </section>
         )}
 
-        {/* Instant results */}
-        {activeSet && result && (
-          <div className="space-y-5">
-            <div className="glass rounded-[1.75rem] p-6 space-y-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
+        {result && (
+          <div className="space-y-6">
+            <section className="glass divide-y divide-hairline rounded-2xl">
+              <div className="flex flex-wrap items-baseline justify-between gap-4 px-6 py-6 sm:px-8">
                 <div>
                   <p className="text-xs text-muted">Practice rating band</p>
                   <h2 className="font-serif text-3xl font-normal text-ink">
                     {result.oir_band}
                   </h2>
+                  <p className="mt-1 text-sm text-muted">{result.band_note}</p>
                 </div>
-                <p className="font-mono text-xl text-[#162718]">
+                <p className="text-2xl font-medium text-accent tabular-nums">
                   {result.correct}/{result.total} ({result.percentage}%)
                 </p>
               </div>
-              <p className="text-sm text-muted">{result.band_note}</p>
-              <div className="grid gap-2 sm:grid-cols-3">
-                {result.category_breakdown.map((c) => (
-                  <div key={c.category} className="rounded-xl bg-black/[0.03] px-3.5 py-2.5">
-                    <p className="text-[11px] text-muted">{c.category}</p>
-                    <p className="font-mono text-sm text-ink">
-                      {c.correct}/{c.total}
-                    </p>
-                  </div>
-                ))}
+              <div className="grid gap-4 px-6 py-5 sm:grid-cols-2 sm:divide-x sm:divide-hairline sm:px-8">
+                <div>
+                  <p className="text-xs text-muted">Booklet 1 · Verbal</p>
+                  <p className="mt-1 text-lg font-medium text-ink tabular-nums">
+                    {result.booklet_1_score}/{result.booklet_1_total}
+                  </p>
+                </div>
+                <div className="sm:pl-6">
+                  <p className="text-xs text-muted">Booklet 2 · Non-Verbal</p>
+                  <p className="mt-1 text-lg font-medium text-ink tabular-nums">
+                    {result.booklet_2_score}/{result.booklet_2_total}
+                  </p>
+                </div>
               </div>
-            </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 sm:px-8">
+                <p className="text-xs text-muted tabular-nums">
+                  Correct: {result.correct} · Incorrect: {result.incorrect} · Unanswered: {result.unanswered}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResult(null);
+                    setActiveSet(null);
+                  }}
+                  className="rounded-full bg-accent px-5 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+                >
+                  Take another OIR
+                </button>
+              </div>
+            </section>
 
-            <div className="glass rounded-[1.75rem] p-6 space-y-4">
+            <section className="glass rounded-2xl p-6 sm:p-8">
               <h3 className="font-serif text-xl font-normal text-ink">Answer review</h3>
-              <ol className="space-y-4">
-                {result.review.map((r, idx) => (
-                  <li key={r.id} className="border-t border-black/5 pt-4 first:border-t-0 first:pt-0 space-y-1">
+              <ol className="mt-4 divide-y divide-hairline">
+                {result.review.map((r) => (
+                  <li key={r.id} className="space-y-2 py-4">
                     <p className="text-sm font-medium text-ink">
-                      <span className="mr-2 font-mono text-xs text-muted">Q{idx + 1}</span>
+                      <span className="mr-2 text-xs text-muted tabular-nums">
+                        B{r.booklet} · Q{r.number}
+                      </span>
                       {r.prompt}
                     </p>
+                    {r.prompt_visuals && r.prompt_visuals.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 text-ink">
+                        {r.prompt_visuals.map((v, i) => (
+                          <NonVerbalSvg key={i} spec={v} size={46} />
+                        ))}
+                      </div>
+                    )}
                     <p className={`text-xs ${r.is_correct ? "text-emerald-700" : "text-red-700"}`}>
                       {r.is_correct
                         ? `Correct: ${r.options[r.correct_index]}`
@@ -299,10 +519,8 @@ export default function ScreeningOirPage() {
                   </li>
                 ))}
               </ol>
-            </div>
+            </section>
           </div>
-        )}
-          </>
         )}
       </div>
     </WorkspaceShell>
