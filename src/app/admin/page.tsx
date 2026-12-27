@@ -249,23 +249,48 @@ export default function AdminPage() {
         )}
 
         {feedback.length > 0 && (
-          <div className="mt-6 glass rounded-[1.75rem] p-5">
-            <h2 className="font-serif text-xl font-normal text-ink">Feedback</h2>
-            <ul className="mt-4 space-y-4">
-              {feedback.map((note) => (
-                <li key={note.id} className="border-t border-hairline pt-4 first:border-t-0 first:pt-0">
-                  <p className="text-xs font-medium text-ink">
-                    {note.sender_name} · {note.category}
-                    <span className="ml-2 font-normal text-muted">
+          <div className="mt-6 overflow-x-auto glass rounded-[1.75rem]">
+            <div className="border-b border-hairline px-4 py-3.5">
+              <h2 className="font-serif text-xl font-normal text-ink">Feedback</h2>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-hairline bg-subtle text-[11px] font-medium text-muted uppercase">
+                <tr>
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3">Mail ID</th>
+                  <th className="px-4 py-3">Type</th>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3">Message</th>
+                  <th className="px-4 py-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {feedback.map((note) => (
+                  <tr key={note.id} className="align-top hover:bg-subtle/50">
+                    <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">
+                      {note.sender_name || "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-muted">
+                      {note.sender_email || "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-medium text-ink">
+                        {note.category || "—"}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-muted">
                       {note.created_at.slice(0, 16).replace("T", " ")}
-                      {note.email_sent ? "" : " · saved"}
-                    </span>
-                  </p>
-                  <p className="mt-1 font-mono text-[11px] text-muted">{note.sender_email}</p>
-                  <p className="mt-2 text-sm text-ink">{note.message}</p>
-                </li>
-              ))}
-            </ul>
+                    </td>
+                    <td className="max-w-md px-4 py-3 text-ink">
+                      {note.message}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right text-[11px] text-muted">
+                      {note.email_sent ? "Emailed" : "Saved"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
 
