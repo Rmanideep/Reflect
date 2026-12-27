@@ -414,7 +414,7 @@ class CrossTestAnalysisEngine:
             total_t = len(t_resps)
             skipped_t = total_t - attempted
             if skipped_t > 0:
-                divergences.append(
+                insufficient_data_notes.append(
                     f"Timed completion in {timed_test}: {attempted}/{total_t} written, {skipped_t} blank."
                 )
 

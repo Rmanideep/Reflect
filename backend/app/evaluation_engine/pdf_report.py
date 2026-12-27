@@ -854,10 +854,13 @@ def build_report_pdf(
     # SECTION 2: What the PIQ says, set beside what the tests showed
     pdf.draw_section_heading("Section 2", "Your PIQ and your test answers", min_follow_space=160.0)
 
-    if contradictions:
+    piq_mismatches = [
+        c for c in contradictions if not str(c).strip().lower().startswith("timed completion in ")
+    ]
+    if piq_mismatches:
         pdf.ensure_space(60.0)
         pdf.draw_text("Where the PIQ and the answers do not match:", fontsize=9.8, color=RED_INK, fontname="hebo", gap_after=2.5)
-        for c in contradictions:
+        for c in piq_mismatches:
             pdf.draw_text(f"- {c}", fontsize=9.0, color=INK, gap_after=2.5)
         pdf.y += 4.0
 
