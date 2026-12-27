@@ -137,18 +137,39 @@ def _flags(
     skipped = [h for h in highlights if not h["response_text"].strip()]
     if skipped:
         negative = [h for h in skipped if h.get("category") == "negative"]
-        detail = f"{len(skipped)} of {len(highlights)} left blank."
-        if negative:
-            detail += f" {len(negative)} of them were negative cues, which assessors notice."
-        flags.append(
-            {
-                "kind": "skipped",
-                "severity": "red",
-                "title": "Unanswered items",
-                "detail": detail,
-                "items": [h["sequence"] for h in skipped],
-            }
-        )
+        large_blank_block = len(skipped) >= max(5, round(len(highlights) * 0.3))
+        if negative or large_blank_block:
+            detail = f"{len(skipped)} of {len(highlights)} items were left blank."
+            if negative:
+                detail += (
+                    f" {len(negative)} of them were negative cues, which can suggest hesitation under stress"
+                    " (or simply running out of time)."
+                )
+            else:
+                detail += " Leaving a large block blank points to pacing pressure or reduced stamina."
+            detail += " Suggestion: write a short, direct first step instead of pausing too long on one item."
+            flags.append(
+                {
+                    "kind": "skipped",
+                    "severity": "red",
+                    "title": "Unanswered items",
+                    "detail": detail,
+                    "items": [h["sequence"] for h in skipped],
+                }
+            )
+        else:
+            flags.append(
+                {
+                    "kind": "skipped",
+                    "severity": "yellow",
+                    "title": "Minor time-pressure skips",
+                    "detail": (
+                        f"{len(skipped)} of {len(highlights)} items were left blank — isolated skips usually"
+                        " reflect pacing rather than avoidance. Suggestion: keep moving with a brief practical line."
+                    ),
+                    "items": [h["sequence"] for h in skipped],
+                }
+            )
     minimum = LENGTH_MINIMUMS.get(test_type, 0)
     short = [h for h in highlights if h["response_text"].strip() and h["word_count"] < minimum]
     if short:
@@ -157,7 +178,10 @@ def _flags(
                 "kind": "too_short",
                 "severity": "yellow",
                 "title": "Answers below the length target",
-                "detail": f"{len(short)} answers have fewer than {minimum} words.",
+                "detail": (
+                    f"{len(short)} answers have fewer than {minimum} words."
+                    " Suggestion: show a concrete next step so the assessor sees how you act."
+                ),
                 "items": [h["sequence"] for h in short],
             }
         )
@@ -169,7 +193,10 @@ def _flags(
                     "kind": "too_long",
                     "severity": "yellow",
                     "title": "Stories over 150 words",
-                    "detail": f"{len(long)} stories run past 150 words; in the real test you will run out of time.",
+                    "detail": (
+                        f"{len(long)} stories run past 150 words."
+                        " Suggestion: tighten the opening and ending using the 20-60-20 pacing rule."
+                    ),
                     "items": [h["sequence"] for h in long],
                 }
             )
@@ -179,11 +206,33 @@ def _flags(
             {
                 "kind": "needs_work",
                 "severity": "red",
-                "title": "Answers marked red",
-                "detail": f"{len(red)} written answers show avoidance, negativity or no clear action.",
+                "title": "Recurring responses needing reflection",
+                "detail": (
+                    f"{len(red)} written answers show avoidance, negativity, reckless impulsivity, or no clear action."
+                    " Suggestion: focus on calm, realistic first steps rather than blaming, escaping, or preaching."
+                ),
                 "items": [h["sequence"] for h in red],
             }
         )
+    if len(highlights) >= 6:
+        mid = len(highlights) // 2
+        first_half = highlights[:mid]
+        second_half = highlights[mid:]
+        first_weak = sum(1 for h in first_half if h["color"] == "red" or not h["response_text"].strip())
+        second_weak = sum(1 for h in second_half if h["color"] == "red" or not h["response_text"].strip())
+        if second_weak >= first_weak + 3 and second_weak >= max(3, round(len(second_half) * 0.4)):
+            flags.append(
+                {
+                    "kind": "mid_test_drop",
+                    "severity": "yellow",
+                    "title": "Second-half pacing / stamina drop",
+                    "detail": (
+                        "Responses weaken noticeably in the second half of this set compared to the start."
+                        " Suggestion: practise full timed runs with steady effort through the final items."
+                    ),
+                    "items": [h["sequence"] for h in second_half if h["color"] == "red" or not h["response_text"].strip()],
+                }
+            )
     for check in cross.duplicate_word_checks:
         if not check.is_consistent:
             flags.append(
@@ -216,23 +265,45 @@ def analyze_practice_session(db: Session, session_id: uuid.UUID, use_ai: bool = 
         cross_test=cross,
     )
     approved = set(review.approved_evidence_ids)
-    evidence_by_response: dict[uuid.UUID, CommonEvidenceItem] = {}
+    evidence_by_response: dict[uuid.UUID, list[CommonEvidenceItem]] = {}
     for item in output.evidence_items:
         if item.evidence_id in approved:
-            evidence_by_response.setdefault(item.response_id, item)
+            evidence_by_response.setdefault(item.response_id, []).append(item)
 
+    _color_rank = {"red": 0, "yellow": 1, "green": 2}
     highlights: list[dict] = []
     for sequence, resp in pairs:
-        item = evidence_by_response.get(resp.response_id)
+        items = evidence_by_response.get(resp.response_id, [])
+        primary = items[0] if items else None
         text = resp.response_text.strip()
-        color = _highlight_color(item, text)
+        if items:
+            colors = [_highlight_color(it, text) for it in items]
+            color = min(colors, key=lambda c: _color_rank.get(c, 1))
+        else:
+            color = _highlight_color(None, text)
+        quoted = primary.quoted_text if primary else ""
+        if items and len(items) > 1:
+            quoted = " ".join(it.quoted_text for it in items if it.quoted_text)
         sentences = (
-            paint_sentences(text, color, item.quoted_text if item else "", test_type)
+            paint_sentences(text, color, quoted, test_type)
             if text
             else [("[Skipped]", "red")]
         )
+        merged_olqs: list[str] = []
+        merged_obs: list[str] = []
+        merged_recs: list[str] = []
+        for it in items:
+            for olq in _canonical_olqs(it.potential_olqs):
+                if olq not in merged_olqs:
+                    merged_olqs.append(olq)
+            obs = (it.observation or "").strip()
+            if obs and obs not in merged_obs:
+                merged_obs.append(obs)
+            rec = (it.recommendation or "").strip()
+            if rec and rec not in merged_recs:
+                merged_recs.append(rec)
         improvement = advice_for_response(
-            test_type, text, (item.recommendation or "") if item else "", color
+            test_type, text, " ".join(merged_recs), color
         )
         highlights.append(
             {
@@ -243,9 +314,9 @@ def analyze_practice_session(db: Session, session_id: uuid.UUID, use_ai: bool = 
                 "response_text": text,
                 "color": color,
                 "sentences": [{"text": s, "color": c} for s, c in sentences],
-                "observation": item.observation if item else "",
+                "observation": " ".join(merged_obs),
                 "improvement": improvement,
-                "olqs": _canonical_olqs(item.potential_olqs) if item and color == "green" else [],
+                "olqs": merged_olqs,
                 "word_count": word_count(text),
             }
         )

@@ -5,10 +5,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+import pymupdf
+
 from app.evaluation_engine.pdf_report import (
     ACCENT,
     CONTENT_W,
+    HIGHLIGHT_INK,
     INK,
+    MARGIN_X,
     MUTED,
     RED_INK,
     _PdfBuilder,
@@ -86,19 +90,66 @@ def build_practice_pdf(
             pdf.draw_text("Not seen in this set: " + ", ".join(missing), fontsize=8.5, color=MUTED)
 
     pdf.draw_section_heading("Highlighted answers", "Your answers, marked")
+    legend_entries = [
+        ("green", "Practical:", "A practical action, or a WAT thought that shows what you would do."),
+        ("yellow", "Neutral:", "A scene, a fact, a generic line, or a dictionary meaning."),
+        ("red", "Needs work:", "The line avoids the situation, turns negative, or was left blank."),
+    ]
+    pdf.ensure_space(len(legend_entries) * 16.0 + 10.0)
+    box_size = 9.0
+    for color_key_leg, leg_label, leg_desc in legend_entries:
+        fill_rgb, border_rgb, _ = HIGHLIGHT_INK[color_key_leg]
+        swatch = pymupdf.Rect(MARGIN_X, pdf.y + 1.5, MARGIN_X + box_size, pdf.y + 1.5 + box_size)
+        pdf.page.draw_rect(swatch, color=border_rgb, fill=fill_rgb, width=0.8)
+        label_x = MARGIN_X + box_size + 7.0
+        pdf.page.insert_text(
+            pymupdf.Point(label_x, pdf.y + 9.2),
+            leg_label,
+            fontsize=8.8,
+            fontname="hebo",
+            color=border_rgb,
+        )
+        desc_x = label_x + pymupdf.get_text_length(leg_label, fontname="hebo", fontsize=8.8) + 4.0
+        pdf.page.insert_text(
+            pymupdf.Point(desc_x, pdf.y + 9.2),
+            leg_desc,
+            fontsize=8.8,
+            fontname="helv",
+            color=INK,
+        )
+        pdf.y += 15.0
+    pdf.y += 6.0
+
+    improve_label = "Suggestion:" if test_type in {"WAT", "SRT"} else "Improvement:"
     for h in result.get("highlights") or []:
         stimulus = str(h.get("stimulus_text") or "")
+        sentences = [(s.get("text", ""), s.get("color", "yellow")) for s in h.get("sentences") or []]
+        est_height = 24.0
+        if sentences:
+            total_chars = sum(len(t) for t, _ in sentences)
+            est_height += max(18.0, (total_chars / 85.0) * 13.5 + 8.0)
+        if h.get("olqs"):
+            est_height += 14.0
+        if h.get("observation"):
+            est_height += max(14.0, (len(str(h["observation"])) / 95.0) * 12.0 + 4.0)
+        if h.get("improvement"):
+            est_height += max(14.0, (len(str(h["improvement"])) / 95.0) * 12.0 + 4.0)
+        pdf.ensure_space(min(est_height + 10.0, 260.0))
+
         pdf.draw_text(
             f"{h.get('sequence')}. {stimulus}",
             fontsize=9.5,
             fontname="hebo",
             gap_after=2.0,
         )
-        sentences = [(s.get("text", ""), s.get("color", "yellow")) for s in h.get("sentences") or []]
         if sentences:
             pdf.draw_marked_sentences(sentences)
         if h.get("olqs"):
-            pdf.draw_text("Qualities: " + ", ".join(h["olqs"]), fontsize=8.5, color=ACCENT, gap_after=2.0)
+            pdf.draw_text("OLQs: " + ", ".join(h["olqs"]), fontsize=8.5, color=ACCENT, gap_after=2.0)
+        if h.get("observation"):
+            pdf.draw_text(f"Analysis: {h['observation']}", fontsize=8.5, color=INK, gap_after=2.0)
         if h.get("improvement"):
-            pdf.draw_text(f"Improve: {h['improvement']}", fontsize=8.5, color=MUTED, gap_after=6.0)
+            pdf.draw_text(f"{improve_label} {h['improvement']}", fontsize=8.5, color=MUTED, gap_after=6.0)
+        else:
+            pdf.y += 4.0
     return pdf.finalize()

@@ -135,11 +135,18 @@ function AnalysisBody({ result }: { result: AnalysisResult }) {
                     ))}
                   </p>
                   {h.olqs.length > 0 && (
-                    <p className="mt-2 text-xs text-emerald-700">✓ {h.olqs.join(" · ")}</p>
+                    <p className="mt-2 text-xs text-emerald-700">
+                      <span className="font-medium">OLQs:</span> {h.olqs.join(" · ")}
+                    </p>
                   )}
                   {h.improvement && (
                     <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                      <span className="font-medium text-ink">Improve:</span> {h.improvement}
+                      <span className="font-medium text-ink">
+                        {result.test_type === "WAT" || result.test_type === "SRT"
+                          ? "Suggestion:"
+                          : "Improvement:"}
+                      </span>{" "}
+                      {h.improvement}
                     </p>
                   )}
                 </div>
