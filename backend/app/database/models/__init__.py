@@ -22,6 +22,7 @@ from app.database.models.practice import (
     PracticeSessionSet,
     ProPass,
 )
+from app.database.models.screening import OirAttempt
 from app.database.models.test_engine import (
     CandidateResponse,
     TestContent,
@@ -44,6 +45,7 @@ __all__ = [
     "InterviewPersonalizedLesson",
     "LecturetteAttempt",
     "LecturetteTranscriptCache",
+    "OirAttempt",
     "PIQProfile",
     "PaymentOrder",
     "PracticeAnalysis",

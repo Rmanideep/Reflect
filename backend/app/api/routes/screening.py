@@ -1,11 +1,13 @@
-"""Screening (Stage 1) API routes: OIR (10 sets) and PPDT (random TAT bank + Pro AI evaluation)."""
+"""Screening (Stage 1) API routes: OIR (10 sets + persistent attempts) and PPDT (Pro AI evaluation)."""
 
 from __future__ import annotations
 
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProviderError
@@ -15,6 +17,7 @@ from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
 from app.database.connection import get_db
 from app.database.models.identity import User
+from app.database.models.screening import OirAttempt
 from app.screening.oir_sets import get_oir_set, list_oir_sets, score_oir_set
 from app.screening.ppdt import evaluate_ppdt_story, pick_random_ppdt_picture
 from app.test_engine.service import (
@@ -39,6 +42,7 @@ def _require_profile(db: Session, user_id):
 
 class OirSubmitIn(BaseModel):
     answers: dict[str, int] = Field(default_factory=dict)
+    duration_seconds: int | None = Field(default=None, ge=0, le=7200)
 
 
 class PpdtEvaluateIn(BaseModel):
@@ -46,6 +50,36 @@ class PpdtEvaluateIn(BaseModel):
     box_action: str = Field(default="", max_length=400)
     main_character: dict[str, Any] = Field(default_factory=dict)
     story_text: str = Field(min_length=10, max_length=5000)
+
+
+def _serialize_attempt_summary(attempt: OirAttempt) -> dict[str, Any]:
+    return {
+        "attempt_id": str(attempt.id),
+        "set_number": attempt.set_number,
+        "title": attempt.title,
+        "difficulty": attempt.difficulty,
+        "total": attempt.total,
+        "correct": attempt.correct,
+        "incorrect": attempt.incorrect,
+        "unanswered": attempt.unanswered,
+        "booklet_1_score": attempt.booklet_1_score,
+        "booklet_1_total": attempt.booklet_1_total,
+        "booklet_2_score": attempt.booklet_2_score,
+        "booklet_2_total": attempt.booklet_2_total,
+        "percentage": attempt.percentage,
+        "oir_band": attempt.oir_band,
+        "band_note": attempt.band_note,
+        "duration_seconds": attempt.duration_seconds,
+        "created_at": attempt.created_at.isoformat() if attempt.created_at else None,
+    }
+
+
+def _serialize_attempt_detail(attempt: OirAttempt) -> dict[str, Any]:
+    data = _serialize_attempt_summary(attempt)
+    data["answers"] = attempt.answers or {}
+    data["category_breakdown"] = attempt.category_breakdown or []
+    data["review"] = attempt.review or []
+    return data
 
 
 @router.get("/oir/sets")
@@ -74,12 +108,79 @@ def submit_oir_set(
     set_number: int,
     payload: OirSubmitIn,
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    _ = current_user
     result = score_oir_set(set_number, payload.answers)
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="OIR set not found.")
-    return result
+
+    attempt = OirAttempt(
+        user_id=current_user.id,
+        set_number=result["set_number"],
+        title=result["title"],
+        difficulty=result["difficulty"],
+        total=result["total"],
+        correct=result["correct"],
+        incorrect=result["incorrect"],
+        unanswered=result["unanswered"],
+        booklet_1_score=result["booklet_1_score"],
+        booklet_1_total=result["booklet_1_total"],
+        booklet_2_score=result["booklet_2_score"],
+        booklet_2_total=result["booklet_2_total"],
+        percentage=result["percentage"],
+        oir_band=result["oir_band"],
+        band_note=result["band_note"],
+        duration_seconds=payload.duration_seconds,
+        answers=payload.answers,
+        category_breakdown=result["category_breakdown"],
+        review=result["review"],
+    )
+    db.add(attempt)
+    db.commit()
+    db.refresh(attempt)
+
+    return _serialize_attempt_detail(attempt)
+
+
+@router.get("/oir/attempts")
+def list_oir_attempts(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    rows = db.execute(
+        select(OirAttempt)
+        .where(OirAttempt.user_id == current_user.id)
+        .order_by(desc(OirAttempt.created_at))
+    ).scalars().all()
+    return {"attempts": [_serialize_attempt_summary(row) for row in rows]}
+
+
+@router.get("/oir/attempts/{attempt_id}")
+def get_oir_attempt_detail(
+    attempt_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        parsed_id = uuid.UUID(attempt_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="OIR attempt not found.",
+        ) from exc
+
+    attempt = db.execute(
+        select(OirAttempt).where(
+            OirAttempt.id == parsed_id,
+            OirAttempt.user_id == current_user.id,
+        )
+    ).scalar_one_or_none()
+    if attempt is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="OIR attempt not found.",
+        )
+    return _serialize_attempt_detail(attempt)
 
 
 @router.get("/ppdt/random")

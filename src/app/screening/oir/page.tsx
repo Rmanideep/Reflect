@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 interface OirSetMeta {
   set_number: number;
   title: string;
+  difficulty: string;
   total_questions: number;
   total_minutes: number;
   booklet_1_count: number;
@@ -32,6 +33,7 @@ interface OirQuestion {
 interface OirSetDetail {
   set_number: number;
   title: string;
+  difficulty: string;
   total_questions: number;
   total_minutes: number;
   booklet_1_minutes: number;
@@ -49,9 +51,11 @@ interface OirReviewItem extends OirQuestion {
   explanation: string;
 }
 
-interface OirResult {
+interface OirAttemptSummary {
+  attempt_id: string;
   set_number: number;
   title: string;
+  difficulty: string;
   total: number;
   correct: number;
   incorrect: number;
@@ -63,8 +67,50 @@ interface OirResult {
   percentage: number;
   oir_band: string;
   band_note: string;
+  duration_seconds: number | null;
+  created_at: string | null;
+}
+
+interface OirResult extends OirAttemptSummary {
+  answers?: Record<string, number>;
   category_breakdown: Array<{ category: string; correct: number; total: number }>;
   review: OirReviewItem[];
+}
+
+const SEQUENCE_CATEGORIES = new Set([
+  "Figure Rotation",
+  "Dual-Rule Series",
+  "Dot Progression",
+  "Shading & Shape Series",
+  "Shape Series",
+  "Position Shift",
+  "Shading & Rotation",
+]);
+
+function difficultyBadgeClass(diff: string): string {
+  if (diff === "Hard") return "border-red-200 bg-red-50 text-red-700";
+  if (diff.includes("Hard")) return "border-amber-200 bg-amber-50 text-amber-800";
+  return "border-accent/25 bg-accent/5 text-accent";
+}
+
+function formatDuration(seconds: number | null | undefined): string {
+  if (!seconds || seconds <= 0) return "—";
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}m ${String(s).padStart(2, "0")}s`;
+}
+
+function formatAttemptDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
@@ -74,6 +120,9 @@ export default function ScreeningOirPage() {
   const profileComplete = isProfileComplete(user);
 
   const [sets, setSets] = useState<OirSetMeta[]>([]);
+  const [attempts, setAttempts] = useState<OirAttemptSummary[]>([]);
+  const [loadingAttempt, setLoadingAttempt] = useState(false);
+  const [startedAtMs, setStartedAtMs] = useState<number | null>(null);
   const [activeSet, setActiveSet] = useState<OirSetDetail | null>(null);
   const [booklet, setBooklet] = useState<1 | 2>(1);
   const [qIdx, setQIdx] = useState(0);
@@ -89,12 +138,54 @@ export default function ScreeningOirPage() {
   const [reviewFilter, setReviewFilter] = useState<"all" | "correct" | "wrong" | "unanswered">("all");
   const [reviewBooklet, setReviewBooklet] = useState<0 | 1 | 2>(0);
 
+  const loadAttempts = useCallback(async () => {
+    try {
+      const d = await apiFetch<{ attempts: OirAttemptSummary[] }>("/api/v1/screening/oir/attempts");
+      setAttempts(d.attempts || []);
+    } catch {
+      // Keep UI usable even if attempts endpoint fails transiently
+    }
+  }, []);
+
+  const openSavedAttempt = useCallback(async (attemptId: string, syncUrl = true) => {
+    setLoadingAttempt(true);
+    setError(null);
+    setReviewFilter("all");
+    setReviewBooklet(0);
+    try {
+      const detail = await apiFetch<OirResult>(`/api/v1/screening/oir/attempts/${attemptId}`);
+      setActiveSet(null);
+      setResult(detail);
+      if (syncUrl && typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("attempt", attemptId);
+        window.history.replaceState(null, "", url.toString());
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not load saved OIR attempt.");
+    } finally {
+      setLoadingAttempt(false);
+    }
+  }, []);
+
   useEffect(() => {
-    apiFetch<{ sets: OirSetMeta[] }>("/api/v1/screening/oir/sets")
-      .then((d) => setSets(d.sets || []))
+    Promise.all([
+      apiFetch<{ sets: OirSetMeta[] }>("/api/v1/screening/oir/sets")
+        .then((d) => setSets(d.sets || [])),
+      loadAttempts(),
+    ])
       .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load OIR sets."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [loadAttempts]);
+
+  // Restore saved completed test if ?attempt=<id> is in URL (survives reload/share)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const attemptId = new URLSearchParams(window.location.search).get("attempt");
+    if (attemptId) {
+      void openSavedAttempt(attemptId, false);
+    }
+  }, [openSavedAttempt]);
 
   const submitSet = useCallback(
     async (setObj?: OirSetDetail, ansMap?: Record<string, number>) => {
@@ -102,25 +193,39 @@ export default function ScreeningOirPage() {
       if (!target || submitting) return;
       setSubmitting(true);
       setError(null);
+      const durationSeconds = startedAtMs
+        ? Math.max(0, Math.round((Date.now() - startedAtMs) / 1000))
+        : null;
       try {
         const res = await apiFetch<OirResult>(
           `/api/v1/screening/oir/sets/${target.set_number}/submit`,
           {
             method: "POST",
-            body: JSON.stringify({ answers: ansMap || answers }),
+            body: JSON.stringify({
+              answers: ansMap || answers,
+              duration_seconds: durationSeconds,
+            }),
           },
         );
         if (typeof document !== "undefined" && document.fullscreenElement) {
           void document.exitFullscreen().catch(() => {});
         }
         setResult(res);
+        setReviewFilter("all");
+        setReviewBooklet(0);
+        if (res.attempt_id && typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          url.searchParams.set("attempt", res.attempt_id);
+          window.history.replaceState(null, "", url.toString());
+        }
+        void loadAttempts();
       } catch (err) {
         setError(err instanceof ApiError ? err.message : "Could not score OIR test.");
       } finally {
         setSubmitting(false);
       }
     },
-    [activeSet, answers, submitting],
+    [activeSet, answers, loadAttempts, startedAtMs, submitting],
   );
 
   // Back-to-back booklet timers (no break between Booklet 1 and Booklet 2)
@@ -233,7 +338,13 @@ export default function ScreeningOirPage() {
     try {
       const data = await apiFetch<OirSetDetail>(`/api/v1/screening/oir/sets/${setNumber}`);
       setActiveSet(data);
+      setStartedAtMs(Date.now());
       setSecondsLeft(data.booklet_1_minutes * 60);
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("attempt");
+        window.history.replaceState(null, "", url.toString());
+      }
     } catch (err) {
       if (typeof document !== "undefined" && document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
@@ -360,7 +471,7 @@ export default function ScreeningOirPage() {
                   {currentQ.prompt_visuals.map((v, i) => (
                     <NonVerbalSvg key={i} spec={v} size={68} />
                   ))}
-                  {currentQ.category !== "Mirror Image" && (
+                  {SEQUENCE_CATEGORIES.has(currentQ.category) && (
                     <span className="flex h-[68px] w-[68px] items-center justify-center rounded-lg border border-dashed border-neutral-400 text-lg font-semibold text-muted">
                       ?
                     </span>
@@ -575,29 +686,107 @@ export default function ScreeningOirPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               {loading && <p className="text-sm text-muted">Loading OIR sets...</p>}
-              {sets.map((s) => (
-                <div
-                  key={s.set_number}
-                  className="glass flex items-center justify-between gap-4 rounded-2xl px-6 py-5"
-                >
-                  <div>
-                    <h2 className="font-serif text-lg font-normal text-ink">
-                      {s.title}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-muted tabular-nums">
-                      {s.total_questions} MCQs · {s.total_minutes} min
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void startSet(s.set_number)}
-                    className="shrink-0 rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition hover:bg-accent-hover"
+              {sets.map((s) => {
+                const setAttempts = attempts.filter((a) => a.set_number === s.set_number);
+                const latest = setAttempts[0];
+                return (
+                  <div
+                    key={s.set_number}
+                    className="glass flex flex-col justify-between gap-4 rounded-2xl px-6 py-5"
                   >
-                    Start
-                  </button>
-                </div>
-              ))}
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-serif text-lg font-normal text-ink">
+                            {s.title}
+                          </h2>
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-medium ${difficultyBadgeClass(s.difficulty)}`}
+                          >
+                            {s.difficulty}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-muted tabular-nums">
+                          {s.total_questions} MCQs · {s.total_minutes} min
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void startSet(s.set_number)}
+                        className="shrink-0 rounded-full bg-accent px-5 py-2 text-xs font-medium text-white transition hover:bg-accent-hover"
+                      >
+                        {latest ? "Retake" : "Start"}
+                      </button>
+                    </div>
+                    {latest && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-xs">
+                        <span className="text-muted tabular-nums">
+                          Last: <strong className="font-medium text-ink">{latest.correct}/{latest.total}</strong> ({latest.oir_band}) · {setAttempts.length} {setAttempts.length === 1 ? "attempt" : "attempts"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void openSavedAttempt(latest.attempt_id)}
+                          className="font-medium text-accent hover:underline"
+                        >
+                          Review Q&amp;A
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+
+            {attempts.length > 0 && (
+              <section className="glass overflow-hidden rounded-2xl">
+                <div className="border-b border-hairline px-6 py-4">
+                  <h2 className="font-serif text-xl font-normal text-ink">
+                    Completed attempts
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Every finished test, question, answer, and explanation is saved to your account.
+                  </p>
+                </div>
+                <div className="divide-y divide-hairline">
+                  {attempts.map((a) => (
+                    <div
+                      key={a.attempt_id}
+                      className="flex flex-wrap items-center justify-between gap-4 px-6 py-4"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-medium text-ink">{a.title}</span>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${difficultyBadgeClass(a.difficulty)}`}
+                          >
+                            {a.difficulty}
+                          </span>
+                          <span className="rounded-full bg-subtle px-2 py-0.5 text-[10px] font-semibold text-ink">
+                            {a.oir_band}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted tabular-nums">
+                          {formatAttemptDate(a.created_at)} · Verbal {a.booklet_1_score}/{a.booklet_1_total} · Non-Verbal {a.booklet_2_score}/{a.booklet_2_total} · Time {formatDuration(a.duration_seconds)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <span className="text-sm font-semibold text-accent tabular-nums">
+                          {a.correct}/{a.total} ({a.percentage}%)
+                        </span>
+                        <button
+                          type="button"
+                          disabled={loadingAttempt}
+                          onClick={() => void openSavedAttempt(a.attempt_id)}
+                          className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-medium text-ink transition hover:bg-subtle disabled:opacity-50"
+                        >
+                          View Q&amp;A
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
 
@@ -606,8 +795,15 @@ export default function ScreeningOirPage() {
             <section className="glass divide-y divide-hairline rounded-2xl">
               <div className="flex flex-wrap items-baseline justify-between gap-4 px-6 py-6 sm:px-8">
                 <div>
-                  <p className="text-xs text-muted">Practice rating band</p>
-                  <h2 className="font-serif text-3xl font-normal text-ink">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs text-muted">{result.title}</p>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${difficultyBadgeClass(result.difficulty)}`}
+                    >
+                      {result.difficulty}
+                    </span>
+                  </div>
+                  <h2 className="mt-1 font-serif text-3xl font-normal text-ink">
                     {result.oir_band}
                   </h2>
                   <p className="mt-1 text-sm text-muted">{result.band_note}</p>
@@ -633,19 +829,55 @@ export default function ScreeningOirPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 sm:px-8">
                 <p className="text-xs text-muted tabular-nums">
                   Correct: {result.correct} · Incorrect: {result.incorrect} · Unanswered: {result.unanswered}
+                  {result.duration_seconds ? ` · Time: ${formatDuration(result.duration_seconds)}` : ""}
+                  {result.created_at ? ` · Saved ${formatAttemptDate(result.created_at)}` : ""}
                 </p>
                 <button
                   type="button"
                   onClick={() => {
                     setResult(null);
                     setActiveSet(null);
+                    if (typeof window !== "undefined") {
+                      const url = new URL(window.location.href);
+                      url.searchParams.delete("attempt");
+                      window.history.replaceState(null, "", url.toString());
+                    }
                   }}
                   className="rounded-full bg-accent px-5 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                 >
-                  Take another OIR
+                  Back to OIR sets
                 </button>
               </div>
             </section>
+
+            {result.category_breakdown && result.category_breakdown.length > 0 && (
+              <section className="glass rounded-2xl p-6 sm:p-8">
+                <h3 className="font-serif text-xl font-normal text-ink">Category accuracy</h3>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {result.category_breakdown.map((cat) => {
+                    const pct = cat.total ? Math.round((cat.correct / cat.total) * 100) : 0;
+                    return (
+                      <div key={cat.category} className="rounded-xl border border-hairline bg-white/60 p-3.5">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="truncate font-medium text-ink">{cat.category}</span>
+                          <span className="shrink-0 tabular-nums text-muted">
+                            {cat.correct}/{cat.total} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                          <div
+                            className={`h-full rounded-full ${
+                              pct >= 75 ? "bg-emerald-600" : pct >= 50 ? "bg-amber-500" : "bg-red-500"
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             {(() => {
               const filtered = result.review.filter((r) => {
