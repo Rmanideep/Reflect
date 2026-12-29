@@ -46,34 +46,35 @@
   },
   "curated_sets_summary": {
     "sets": 2,
-    "questions_per_set": 50,
-    "verbal_per_set": 30,
-    "non_verbal_per_set": 20,
+    "questions_per_set": 34,
+    "verbal_per_set": 20,
+    "non_verbal_per_set": 14,
     "duplicates_across_sets": 0,
+    "consecutive_same_category": 0,
     "verbal_categories_in_exams": {
-      "Analogy": 9,
-      "Odd One Out": 9,
-      "Numerical Ability": 8,
-      "Word Rearrangement": 6,
-      "Mathematical Operations": 6,
-      "Dictionary Order": 4,
-      "Coding-Decoding": 4,
+      "Numerical Ability": 7,
+      "Odd One Out": 5,
+      "Analogy": 4,
+      "Word Rearrangement": 4,
       "Vocabulary & Proverbs": 4,
-      "Number Series": 3,
+      "Coding-Decoding": 3,
       "Direction Sense": 3,
+      "Dictionary Order": 2,
+      "Mathematical Operations": 2,
+      "Number Series": 2,
       "Alphabet Series": 1,
       "Syllogism": 1,
-      "Statement Logic": 1,
-      "Logical Justification": 1
+      "Logical Justification": 1,
+      "Statement Logic": 1
     },
     "non_verbal_categories_in_exams": {
-      "Figure Series": 10,
-      "Complete the Design": 7,
-      "Figures: Class A / Class B": 7,
-      "Figure Odd One Out": 5,
-      "Cubes: Alike (Yes/No)": 5,
+      "Figure Series": 6,
+      "Complete the Design": 6,
+      "Figures: Class A / Class B": 4,
       "Figure Analogy": 4,
-      "Cubes: Group A / Group B": 2
+      "Figure Odd One Out": 4,
+      "Cubes: Group A / Group B": 2,
+      "Cubes: Alike (Yes/No)": 2
     }
   }
 }

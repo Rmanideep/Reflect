@@ -2,21 +2,21 @@
   "source_pdf": "All original oir.pdf",
   "source_pages_scanned": 818,
   "unique_sets": 2,
-  "total_questions": 100,
-  "total_verbal": 60,
-  "total_non_verbal": 40,
+  "total_questions": 68,
+  "total_verbal": 40,
+  "total_non_verbal": 28,
   "sets": [
     {
       "set_number": 1,
       "title": "OIR Set 1",
-      "total_questions": 50,
-      "total_minutes": 25,
-      "booklet_1_count": 30,
-      "booklet_2_count": 20,
-      "booklet_1_minutes": 12,
-      "booklet_2_minutes": 13,
+      "total_questions": 34,
+      "total_minutes": 20,
+      "booklet_1_count": 20,
+      "booklet_2_count": 14,
+      "booklet_1_minutes": 10,
+      "booklet_2_minutes": 10,
       "marking": "+1 mark each, no negative marking",
-      "target_pace": "~24 seconds/question (Booklet 1: Verbal) · ~39 seconds/question (Booklet 2: Non-Verbal)",
+      "target_pace": "~30 sec/Q (Booklet 1: Verbal) · ~42 sec/Q (Booklet 2: Non-Verbal)",
       "has_verified_keys": true,
       "booklet_1": [
         {
@@ -41,55 +41,21 @@
           "number": 2,
           "booklet": 1,
           "section": "verbal",
-          "category": "Analogy",
-          "source_ref": "p036 Q42",
-          "prompt": "Rationality is to Man as Heat is to ___.",
+          "category": "Coding-Decoding",
+          "source_ref": "p814 Q37",
+          "prompt": "If NIT is coded as MKS, how is PRINT coded?",
           "options": [
-            "Temperature",
-            "Fan",
-            "Sun",
-            "Summer"
+            "OHPTS",
+            "OTHPS",
+            "OTPHS",
+            "OTGOS"
           ],
-          "correct_index": 2,
+          "correct_index": 1,
           "has_answer_key": true
         },
         {
           "id": "oir_s1_b1_q03",
           "number": 3,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Analogy",
-          "source_ref": "p087 Q28",
-          "prompt": "Make is to Break as Collect is to ___.",
-          "options": [
-            "Destroy",
-            "Waste",
-            "Leave",
-            "Distribute"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q04",
-          "number": 4,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Analogy",
-          "source_ref": "p816 Q43",
-          "prompt": "___ is to Tree as Grape is to ___.",
-          "options": [
-            "Bird, Water",
-            "Greenery, Sweet",
-            "Apple, Vine",
-            "Shade, Water"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q05",
-          "number": 5,
           "booklet": 1,
           "section": "verbal",
           "category": "Odd One Out",
@@ -105,93 +71,8 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b1_q06",
-          "number": 6,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Odd One Out",
-          "source_ref": "p088 Q29",
-          "prompt": "Which pair of words does NOT share the same relationship as the others?",
-          "options": [
-            "Ask - Refuse",
-            "Buy - Sell",
-            "Delay - Hurry",
-            "Good - Right"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q07",
-          "number": 7,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Odd One Out",
-          "source_ref": "p809 Q17",
-          "prompt": "Which word does NOT belong to the same class as the others?",
-          "options": [
-            "Psychology",
-            "Physiology",
-            "Ecology",
-            "Apology"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q08",
-          "number": 8,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Odd One Out",
-          "source_ref": "p814 Q36",
-          "prompt": "Which group of letters does NOT follow the same pattern?",
-          "options": [
-            "HIGJ",
-            "UVTW",
-            "CDBE",
-            "ONMP"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q09",
-          "number": 9,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Dictionary Order",
-          "source_ref": "p006 Q34",
-          "prompt": "Arrange alphabetically and pick the word that comes LAST:",
-          "options": [
-            "Jaw",
-            "Jerk",
-            "Junior",
-            "Juice"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q10",
-          "number": 10,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Dictionary Order",
-          "source_ref": "p006 Q36",
-          "prompt": "Which of these four words appears LAST in a standard English dictionary?",
-          "options": [
-            "Spider",
-            "Depart",
-            "Label",
-            "Budget"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q11",
-          "number": 11,
+          "id": "oir_s1_b1_q04",
+          "number": 4,
           "booklet": 1,
           "section": "verbal",
           "category": "Word Rearrangement",
@@ -207,212 +88,8 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b1_q12",
-          "number": 12,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Word Rearrangement",
-          "source_ref": "p037 Q48",
-          "prompt": "Unscramble 'TRAMRY' (one who dies for an ideal). What is its LAST letter?",
-          "options": [
-            "Y",
-            "T",
-            "R",
-            "M"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q13",
-          "number": 13,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Word Rearrangement",
-          "source_ref": "p081 Q02",
-          "prompt": "Arranged from smallest to largest, which comes in the middle: Angle, Line, Triangle, Square, Pentagon?",
-          "options": [
-            "Angle",
-            "Line",
-            "Triangle",
-            "Square"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q14",
-          "number": 14,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Coding-Decoding",
-          "source_ref": "p814 Q37",
-          "prompt": "If NIT is coded as MKS, how is PRINT coded?",
-          "options": [
-            "OHPTS",
-            "OTHPS",
-            "OTPHS",
-            "OTGOS"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q15",
-          "number": 15,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Coding-Decoding",
-          "source_ref": "p171 Q47",
-          "prompt": "If UGDC means 'WIFE', what does QFMPR mean?",
-          "options": [
-            "SHORT",
-            "SHARP",
-            "QUICK",
-            "SHORE"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q16",
-          "number": 16,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Alphabet Series",
-          "source_ref": "p093 Q01",
-          "prompt": "Find the next two letter pairs: BB, CC, DD, EE, FF, ?, ?",
-          "options": [
-            "GG, HH",
-            "FF, GG",
-            "GH, HI",
-            "HH, II"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q17",
-          "number": 17,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Number Series",
-          "source_ref": "p814 Q34",
-          "prompt": "Which number does NOT fit the series: 3, 9, 27, 81, 243, 723, 2187?",
-          "options": [
-            "27",
-            "81",
-            "243",
-            "723"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q18",
-          "number": 18,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Mathematical Operations",
-          "source_ref": "p809 Q18",
-          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 5 + 100 × 15 ÷ 10 + 15 − 10",
-          "options": [
-            "100",
-            "150",
-            "500",
-            "350"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q19",
-          "number": 19,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Mathematical Operations",
-          "source_ref": "p809 Q19",
-          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 12 + 9 ÷ 108 − 6 × 37",
-          "options": [
-            "144",
-            "107",
-            "89",
-            "98"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q20",
-          "number": 20,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Mathematical Operations",
-          "source_ref": "p816 Q42",
-          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 729 − 9 × 15 + 9 ÷ 152",
-          "options": [
-            "642",
-            "194",
-            "98",
-            "37"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q21",
-          "number": 21,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Numerical Ability",
-          "source_ref": "p001 Q03",
-          "prompt": "What is the last digit of the smallest number: 564321, 365214, 615342, 146235?",
-          "options": [
-            "5",
-            "2",
-            "1",
-            "4"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q22",
-          "number": 22,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Numerical Ability",
-          "source_ref": "p070 Q35",
-          "prompt": "What number is greater by 2 than 4/5 of 55?",
-          "options": [
-            "23",
-            "42",
-            "31",
-            "46"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q23",
-          "number": 23,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Numerical Ability",
-          "source_ref": "p068 Q25",
-          "prompt": "A deposits a sum with B. B adds 20% and passes it to C, who receives ₹720. How much did A deposit?",
-          "options": [
-            "₹800",
-            "₹600",
-            "₹700",
-            "₹620"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q24",
-          "number": 24,
+          "id": "oir_s1_b1_q05",
+          "number": 5,
           "booklet": 1,
           "section": "verbal",
           "category": "Direction Sense",
@@ -428,25 +105,76 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b1_q25",
-          "number": 25,
+          "id": "oir_s1_b1_q06",
+          "number": 6,
           "booklet": 1,
           "section": "verbal",
-          "category": "Direction Sense",
-          "source_ref": "p079 Q26",
-          "prompt": "At 3:00 PM on a clock, if the hour hand turns 90° clockwise, what time will it show?",
+          "category": "Numerical Ability",
+          "source_ref": "p001 Q03",
+          "prompt": "What is the last digit of the smallest number: 564321, 365214, 615342, 146235?",
           "options": [
-            "4:30 PM",
-            "6:00 PM",
-            "9:00 PM",
-            "12:00 PM"
+            "5",
+            "2",
+            "1",
+            "4"
           ],
-          "correct_index": 1,
+          "correct_index": 0,
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b1_q26",
-          "number": 26,
+          "id": "oir_s1_b1_q07",
+          "number": 7,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Dictionary Order",
+          "source_ref": "p006 Q34",
+          "prompt": "Arrange alphabetically and pick the word that comes LAST:",
+          "options": [
+            "Jaw",
+            "Jerk",
+            "Junior",
+            "Juice"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q08",
+          "number": 8,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Alphabet Series",
+          "source_ref": "p093 Q01",
+          "prompt": "Find the next two letter pairs: BB, CC, DD, EE, FF, ?, ?",
+          "options": [
+            "GG, HH",
+            "FF, GG",
+            "GH, HI",
+            "HH, II"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q09",
+          "number": 9,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Mathematical Operations",
+          "source_ref": "p809 Q18",
+          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 5 + 100 × 15 ÷ 10 + 15 − 10",
+          "options": [
+            "100",
+            "150",
+            "500",
+            "350"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q10",
+          "number": 10,
           "booklet": 1,
           "section": "verbal",
           "category": "Syllogism",
@@ -462,42 +190,25 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b1_q27",
-          "number": 27,
+          "id": "oir_s1_b1_q11",
+          "number": 11,
           "booklet": 1,
           "section": "verbal",
-          "category": "Statement Logic",
-          "source_ref": "p002 Q05",
-          "prompt": "Evaluate: 'An efficient management initiates labour strikes and then works against them to make them succeed.'",
+          "category": "Number Series",
+          "source_ref": "p814 Q34",
+          "prompt": "Which number does NOT fit the series: 3, 9, 27, 81, 243, 723, 2187?",
           "options": [
-            "True",
-            "Probable",
-            "False",
-            "Absurd"
+            "27",
+            "81",
+            "243",
+            "723"
           ],
           "correct_index": 3,
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b1_q28",
-          "number": 28,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Logical Justification",
-          "source_ref": "p002 Q07",
-          "prompt": "India is a secular state because:",
-          "options": [
-            "The President lives in seclusion.",
-            "There is freedom of speech.",
-            "The Government has no religion and treats all religions equally.",
-            "Indians are God-fearing."
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b1_q29",
-          "number": 29,
+          "id": "oir_s1_b1_q12",
+          "number": 12,
           "booklet": 1,
           "section": "verbal",
           "category": "Vocabulary & Proverbs",
@@ -513,8 +224,127 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b1_q30",
-          "number": 30,
+          "id": "oir_s1_b1_q13",
+          "number": 13,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Logical Justification",
+          "source_ref": "p002 Q07",
+          "prompt": "India is a secular state because:",
+          "options": [
+            "The President lives in seclusion.",
+            "There is freedom of speech.",
+            "The Government has no religion and treats all religions equally.",
+            "Indians are God-fearing."
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q14",
+          "number": 14,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p814 Q36",
+          "prompt": "Which group of letters does NOT follow the same pattern?",
+          "options": [
+            "HIGJ",
+            "UVTW",
+            "CDBE",
+            "ONMP"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q15",
+          "number": 15,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p068 Q25",
+          "prompt": "A deposits a sum with B. B adds 20% and passes it to C, who receives ₹720. How much did A deposit?",
+          "options": [
+            "₹800",
+            "₹600",
+            "₹700",
+            "₹620"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q16",
+          "number": 16,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Analogy",
+          "source_ref": "p816 Q43",
+          "prompt": "___ is to Tree as Grape is to ___.",
+          "options": [
+            "Bird, Water",
+            "Greenery, Sweet",
+            "Apple, Vine",
+            "Shade, Water"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q17",
+          "number": 17,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Word Rearrangement",
+          "source_ref": "p081 Q02",
+          "prompt": "Arranged from smallest to largest, which comes in the middle: Angle, Line, Triangle, Square, Pentagon?",
+          "options": [
+            "Angle",
+            "Line",
+            "Triangle",
+            "Square"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q18",
+          "number": 18,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Direction Sense",
+          "source_ref": "p079 Q26",
+          "prompt": "At 3:00 PM on a clock, if the hour hand turns 90° clockwise, what time will it show?",
+          "options": [
+            "4:30 PM",
+            "6:00 PM",
+            "9:00 PM",
+            "12:00 PM"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q19",
+          "number": 19,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Statement Logic",
+          "source_ref": "p002 Q05",
+          "prompt": "Evaluate: 'An efficient management initiates labour strikes and then works against them to make them succeed.'",
+          "options": [
+            "True",
+            "Probable",
+            "False",
+            "Absurd"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q20",
+          "number": 20,
           "booklet": 1,
           "section": "verbal",
           "category": "Vocabulary & Proverbs",
@@ -536,10 +366,29 @@
           "number": 1,
           "booklet": 2,
           "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p083 Q10",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s1_q01_fs_01.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q02",
+          "number": 2,
+          "booklet": 2,
+          "section": "non_verbal",
           "category": "Complete the Design",
           "source_ref": "p201 Q32",
           "prompt": "Which numbered figure (1–6) completes the 3×3 matrix?",
-          "image_url": "/images/oir/nv/s1_q01_cd_04.webp",
+          "image_url": "/images/oir/nv/s1_q02_cd_04.webp",
           "options": [
             "1",
             "2",
@@ -552,14 +401,86 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b2_q02",
-          "number": 2,
+          "id": "oir_s1_b2_q03",
+          "number": 3,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figures: Class A / Class B",
+          "source_ref": "p024 Q30",
+          "prompt": "Which TWO figures belong to Class A?",
+          "image_url": "/images/oir/nv/s1_q03_ca_01.webp",
+          "options": [
+            "1 & 2",
+            "1 & 3",
+            "2 & 3",
+            "2 & 4"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q04",
+          "number": 4,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Analogy",
+          "source_ref": "p157 Q24",
+          "prompt": "Figures A and B are related. Figure C has the same relation with which figure?",
+          "image_url": "/images/oir/nv/s1_q04_fa_01.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q05",
+          "number": 5,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Odd One Out",
+          "source_ref": "p207 Q12",
+          "prompt": "Which figure (1–5) does NOT belong with the others?",
+          "image_url": "/images/oir/nv/s1_q05_fo_02.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q06",
+          "number": 6,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Cubes: Group A / Group B",
+          "source_ref": "p076 Q16",
+          "prompt": "Which cube (1–3) can possibly belong to Group A?",
+          "image_url": "/images/oir/nv/s1_q06_cg_03.webp",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q07",
+          "number": 7,
           "booklet": 2,
           "section": "non_verbal",
           "category": "Complete the Design",
           "source_ref": "p806 Q12",
           "prompt": "Which figure (1–4) completes the 3×3 pattern?",
-          "image_url": "/images/oir/nv/s1_q02_cd_06.webp",
+          "image_url": "/images/oir/nv/s1_q07_cd_06.webp",
           "options": [
             "1",
             "2",
@@ -570,71 +491,14 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b2_q03",
-          "number": 3,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Complete the Design",
-          "source_ref": "p815 Q39",
-          "prompt": "Which choice completes the 3×3 circle matrix?",
-          "image_url": "/images/oir/nv/s1_q03_cd_09.webp",
-          "options": [
-            "B",
-            "C",
-            "A",
-            "E",
-            "D"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q04",
-          "number": 4,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figure Series",
-          "source_ref": "p083 Q10",
-          "prompt": "Which figure (1–5) comes next in the series?",
-          "image_url": "/images/oir/nv/s1_q04_fs_01.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q05",
-          "number": 5,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figure Series",
-          "source_ref": "p085 Q17",
-          "prompt": "Which figure (1–5) comes next in the series?",
-          "image_url": "/images/oir/nv/s1_q05_fs_03.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q06",
-          "number": 6,
+          "id": "oir_s1_b2_q08",
+          "number": 8,
           "booklet": 2,
           "section": "non_verbal",
           "category": "Figure Series",
           "source_ref": "p086 Q22",
           "prompt": "Which figure (1–5) comes next in the series?",
-          "image_url": "/images/oir/nv/s1_q06_fs_05.webp",
+          "image_url": "/images/oir/nv/s1_q08_fs_05.webp",
           "options": [
             "1",
             "2",
@@ -646,56 +510,17 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b2_q07",
-          "number": 7,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figure Series",
-          "source_ref": "p166 Q16",
-          "prompt": "Which figure (1–5) comes next in the series?",
-          "image_url": "/images/oir/nv/s1_q07_fs_07.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q08",
-          "number": 8,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figure Series",
-          "source_ref": "p804 Q07",
-          "prompt": "Which figure (1–4) comes next in the series?",
-          "image_url": "/images/oir/nv/s1_q08_fs_10.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
           "id": "oir_s1_b2_q09",
           "number": 9,
           "booklet": 2,
           "section": "non_verbal",
-          "category": "Figure Analogy",
-          "source_ref": "p157 Q24",
-          "prompt": "Figures A and B are related. Figure C has the same relation with which figure?",
-          "image_url": "/images/oir/nv/s1_q09_fa_01.webp",
+          "category": "Cubes: Alike (Yes/No)",
+          "source_ref": "p001 Q04",
+          "prompt": "Can these two views belong to the same cube?",
+          "image_url": "/images/oir/nv/s1_q09_ck_01.webp",
           "options": [
-            "1",
-            "2",
-            "3",
-            "4"
+            "Yes",
+            "No"
           ],
           "correct_index": 1,
           "has_answer_key": true
@@ -724,9 +549,9 @@
           "booklet": 2,
           "section": "non_verbal",
           "category": "Figure Odd One Out",
-          "source_ref": "p207 Q12",
+          "source_ref": "p805 Q10",
           "prompt": "Which figure (1–5) does NOT belong with the others?",
-          "image_url": "/images/oir/nv/s1_q11_fo_02.webp",
+          "image_url": "/images/oir/nv/s1_q11_fo_07.webp",
           "options": [
             "1",
             "2",
@@ -734,7 +559,7 @@
             "4",
             "5"
           ],
-          "correct_index": 0,
+          "correct_index": 2,
           "has_answer_key": true
         },
         {
@@ -742,102 +567,10 @@
           "number": 12,
           "booklet": 2,
           "section": "non_verbal",
-          "category": "Figure Odd One Out",
-          "source_ref": "p544 Q10",
-          "prompt": "Which figure (1–5) does NOT belong with the others?",
-          "image_url": "/images/oir/nv/s1_q12_fo_06.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q13",
-          "number": 13,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figure Odd One Out",
-          "source_ref": "p805 Q10",
-          "prompt": "Which figure (1–5) does NOT belong with the others?",
-          "image_url": "/images/oir/nv/s1_q13_fo_07.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q14",
-          "number": 14,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figures: Class A / Class B",
-          "source_ref": "p024 Q30",
-          "prompt": "Which TWO figures belong to Class A?",
-          "image_url": "/images/oir/nv/s1_q14_ca_01.webp",
-          "options": [
-            "1 & 2",
-            "1 & 3",
-            "2 & 3",
-            "2 & 4"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q15",
-          "number": 15,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figures: Class A / Class B",
-          "source_ref": "p035 Q39",
-          "prompt": "Which TWO figures belong to Class A?",
-          "image_url": "/images/oir/nv/s1_q15_ca_04.webp",
-          "options": [
-            "1 & 2",
-            "1 & 3",
-            "2 & 4",
-            "3 & 4"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q16",
-          "number": 16,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figures: Class A / Class B",
-          "source_ref": "p087 Q26",
-          "prompt": "Which TWO figures belong to Class A?",
-          "image_url": "/images/oir/nv/s1_q16_ca_06.webp",
-          "options": [
-            "1 & 2",
-            "1 & 3",
-            "2 & 4",
-            "3 & 4"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q17",
-          "number": 17,
-          "booklet": 2,
-          "section": "non_verbal",
           "category": "Figures: Class A / Class B",
           "source_ref": "p807 Q14",
           "prompt": "Which TWO figures belong to Class A?",
-          "image_url": "/images/oir/nv/s1_q17_ca_10.webp",
+          "image_url": "/images/oir/nv/s1_q12_ca_10.webp",
           "options": [
             "i, ii",
             "ii, iii",
@@ -849,52 +582,40 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s1_b2_q18",
-          "number": 18,
+          "id": "oir_s1_b2_q13",
+          "number": 13,
           "booklet": 2,
           "section": "non_verbal",
-          "category": "Cubes: Group A / Group B",
-          "source_ref": "p076 Q16",
-          "prompt": "Which cube (1–3) can possibly belong to Group A?",
-          "image_url": "/images/oir/nv/s1_q18_cg_03.webp",
+          "category": "Figure Series",
+          "source_ref": "p804 Q07",
+          "prompt": "Which figure (1–4) comes next in the series?",
+          "image_url": "/images/oir/nv/s1_q13_fs_10.webp",
           "options": [
             "1",
             "2",
-            "3"
+            "3",
+            "4"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q14",
+          "number": 14,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Complete the Design",
+          "source_ref": "p815 Q39",
+          "prompt": "Which choice completes the 3×3 circle matrix?",
+          "image_url": "/images/oir/nv/s1_q14_cd_09.webp",
+          "options": [
+            "B",
+            "C",
+            "A",
+            "E",
+            "D"
           ],
           "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q19",
-          "number": 19,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Cubes: Alike (Yes/No)",
-          "source_ref": "p001 Q04",
-          "prompt": "Can these two views belong to the same cube?",
-          "image_url": "/images/oir/nv/s1_q19_ck_01.webp",
-          "options": [
-            "Yes",
-            "No"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s1_b2_q20",
-          "number": 20,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Cubes: Alike (Yes/No)",
-          "source_ref": "p073 Q08",
-          "prompt": "Can these two views belong to the same cube?",
-          "image_url": "/images/oir/nv/s1_q20_ck_08.webp",
-          "options": [
-            "Yes",
-            "No"
-          ],
-          "correct_index": 1,
           "has_answer_key": true
         }
       ]
@@ -902,14 +623,14 @@
     {
       "set_number": 2,
       "title": "OIR Set 2",
-      "total_questions": 50,
-      "total_minutes": 25,
-      "booklet_1_count": 30,
-      "booklet_2_count": 20,
-      "booklet_1_minutes": 12,
-      "booklet_2_minutes": 13,
+      "total_questions": 34,
+      "total_minutes": 20,
+      "booklet_1_count": 20,
+      "booklet_2_count": 14,
+      "booklet_1_minutes": 10,
+      "booklet_2_minutes": 10,
       "marking": "+1 mark each, no negative marking",
-      "target_pace": "~24 seconds/question (Booklet 1: Verbal) · ~39 seconds/question (Booklet 2: Non-Verbal)",
+      "target_pace": "~30 sec/Q (Booklet 1: Verbal) · ~42 sec/Q (Booklet 2: Non-Verbal)",
       "has_verified_keys": true,
       "booklet_1": [
         {
@@ -934,14 +655,14 @@
           "number": 2,
           "booklet": 1,
           "section": "verbal",
-          "category": "Analogy",
-          "source_ref": "p086 Q21",
-          "prompt": "Cheerful is to Lively as Shining is to ___.",
+          "category": "Coding-Decoding",
+          "source_ref": "p814 Q38",
+          "prompt": "If SXZW is coded as 8314, how is RUTY coded?",
           "options": [
-            "Light",
-            "Bright",
-            "Burning",
-            "Smooth"
+            "9627",
+            "9672",
+            "6927",
+            "6972"
           ],
           "correct_index": 1,
           "has_answer_key": true
@@ -949,57 +670,6 @@
         {
           "id": "oir_s2_b1_q03",
           "number": 3,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Analogy",
-          "source_ref": "p192 Q17",
-          "prompt": "Yesterday is to Day-after-tomorrow as Tuesday is to ___.",
-          "options": [
-            "Monday",
-            "Saturday",
-            "Friday",
-            "Thursday"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q04",
-          "number": 4,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Analogy",
-          "source_ref": "p529 Q39",
-          "prompt": "Island is to Sea as Lake is to ___.",
-          "options": [
-            "Water",
-            "Mountain",
-            "Coast",
-            "Land"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q05",
-          "number": 5,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Odd One Out",
-          "source_ref": "p086 Q02",
-          "prompt": "Choose the word that stands apart in meaning: Good, Brave, Valiant, Daring.",
-          "options": [
-            "Good",
-            "Brave",
-            "Valiant",
-            "Daring"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q06",
-          "number": 6,
           "booklet": 1,
           "section": "verbal",
           "category": "Odd One Out",
@@ -1015,76 +685,8 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b1_q07",
-          "number": 7,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Odd One Out",
-          "source_ref": "p814 Q35",
-          "prompt": "Identify the odd word out: IMPROVE, MAR, REFINE, RECTIFY.",
-          "options": [
-            "IMPROVE",
-            "MAR",
-            "REFINE",
-            "RECTIFY"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q08",
-          "number": 8,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Odd One Out",
-          "source_ref": "p082 Q07",
-          "prompt": "Which letter group breaks the spacing rule?",
-          "options": [
-            "GKOSW",
-            "ADFIL",
-            "CGKOS",
-            "DHLPT"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q09",
-          "number": 9,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Dictionary Order",
-          "source_ref": "p069 Q30",
-          "prompt": "Which word comes LAST when sorted in alphabetical order?",
-          "options": [
-            "Hop",
-            "Hope",
-            "Hook",
-            "Home"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q10",
-          "number": 10,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Dictionary Order",
-          "source_ref": "p070 Q36",
-          "prompt": "Pick the word placed LAST in a dictionary listing:",
-          "options": [
-            "Bug",
-            "Legacy",
-            "Native",
-            "Stampede"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q11",
-          "number": 11,
+          "id": "oir_s2_b1_q04",
+          "number": 4,
           "booklet": 1,
           "section": "verbal",
           "category": "Word Rearrangement",
@@ -1100,212 +702,8 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b1_q12",
-          "number": 12,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Word Rearrangement",
-          "source_ref": "p134 Q12",
-          "prompt": "Unscramble 'LASYRCT' (hard, angular solid). What is its SECOND letter?",
-          "options": [
-            "R",
-            "Y",
-            "C",
-            "S"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q13",
-          "number": 13,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Word Rearrangement",
-          "source_ref": "p381 Q14",
-          "prompt": "Which stands in the middle ordered smallest to largest: Well, Pond, Lake, Sea, Ocean?",
-          "options": [
-            "Pond",
-            "Lake",
-            "Sea",
-            "Well"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q14",
-          "number": 14,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Coding-Decoding",
-          "source_ref": "p814 Q38",
-          "prompt": "If SXZW is coded as 8314, how is RUTY coded?",
-          "options": [
-            "9627",
-            "9672",
-            "6927",
-            "6972"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q15",
-          "number": 15,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Coding-Decoding",
-          "source_ref": "p055 Q37",
-          "prompt": "If 3×2 = 94, 4×1 = 161, 4×5 = 1625, 9×8 = 8164, then 2×2 = ?",
-          "options": [
-            "44",
-            "48",
-            "11",
-            "84"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q16",
-          "number": 16,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Number Series",
-          "source_ref": "p025 Q36",
-          "prompt": "Find the next two numbers: 11, 1, 13, 3, 16, 6, 20, 10, 25, ?, ?",
-          "options": [
-            "15, 31",
-            "14, 30",
-            "15, 30",
-            "16, 31"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q17",
-          "number": 17,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Number Series",
-          "source_ref": "p789 Q39",
-          "prompt": "Find the next two numbers: 45, 42, 46, 41, 47, ?, ?",
-          "options": [
-            "40, 48",
-            "39, 48",
-            "40, 49",
-            "41, 48"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q18",
-          "number": 18,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Mathematical Operations",
-          "source_ref": "p809 Q20",
-          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 391 − 17 × 19 + 13 ÷ 293",
-          "options": [
-            "89",
-            "88",
-            "78",
-            "69"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q19",
-          "number": 19,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Mathematical Operations",
-          "source_ref": "p809 Q21",
-          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 354 ÷ 15 + 9 × 975 − 39",
-          "options": [
-            "454",
-            "453",
-            "464",
-            "474"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q20",
-          "number": 20,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Mathematical Operations",
-          "source_ref": "p816 Q44",
-          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 22 + 17 × 3145 − 85 ÷ 12 × 304",
-          "options": [
-            "47",
-            "45",
-            "127",
-            "347"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q21",
-          "number": 21,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Numerical Ability",
-          "source_ref": "p177 Q38",
-          "prompt": "What is the least 5-digit number exactly divisible by 3?",
-          "options": [
-            "10000",
-            "10001",
-            "10002",
-            "10003"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q22",
-          "number": 22,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Numerical Ability",
-          "source_ref": "p007 Q40",
-          "prompt": "A buys two ice creams at 95 paise each using a ₹10 note and has ₹7.20 left after tipping. What was the tip?",
-          "options": [
-            "₹0.90",
-            "₹0.80",
-            "₹1.00",
-            "₹1.10"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q23",
-          "number": 23,
-          "booklet": 1,
-          "section": "verbal",
-          "category": "Numerical Ability",
-          "source_ref": "p068 Q27",
-          "prompt": "A garden has 7 trees: 2 bear fruit Apr 17–Sep 20, 3 bear fruit May 21–Dec 19, and 2 bear fruit Jan 1–May 16. How many bear fruit on May 11?",
-          "options": [
-            "3",
-            "2",
-            "4",
-            "6"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b1_q24",
-          "number": 24,
+          "id": "oir_s2_b1_q05",
+          "number": 5,
           "booklet": 1,
           "section": "verbal",
           "category": "Direction Sense",
@@ -1321,76 +719,76 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b1_q25",
-          "number": 25,
+          "id": "oir_s2_b1_q06",
+          "number": 6,
           "booklet": 1,
           "section": "verbal",
           "category": "Numerical Ability",
-          "source_ref": "p208 Q01",
-          "prompt": "If 100 ÷ 4 = 48, 56 ÷ 14 = 21, 15 ÷ 3 = 6, and 64 ÷ 8 = 28, then 45 ÷ 5 = ?",
+          "source_ref": "p177 Q38",
+          "prompt": "What is the least 5-digit number exactly divisible by 3?",
           "options": [
-            "225",
-            "40",
-            "20",
-            "50"
+            "10000",
+            "10001",
+            "10002",
+            "10003"
           ],
           "correct_index": 2,
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b1_q26",
-          "number": 26,
+          "id": "oir_s2_b1_q07",
+          "number": 7,
           "booklet": 1,
           "section": "verbal",
-          "category": "Analogy",
-          "source_ref": "p088 Q30",
-          "prompt": "God is to Dog as Pot is to ___.",
+          "category": "Dictionary Order",
+          "source_ref": "p069 Q30",
+          "prompt": "Which word comes LAST when sorted in alphabetical order?",
           "options": [
-            "Water",
-            "Clay",
-            "Top",
-            "Pit"
+            "Hop",
+            "Hope",
+            "Hook",
+            "Home"
           ],
-          "correct_index": 2,
+          "correct_index": 1,
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b1_q27",
-          "number": 27,
+          "id": "oir_s2_b1_q08",
+          "number": 8,
           "booklet": 1,
           "section": "verbal",
-          "category": "Numerical Ability",
-          "source_ref": "p138 Q43",
-          "prompt": "From a train, a man counts 101 telegraph posts in 1 minute (spaced 10 m apart). Find the train's speed in km/h.",
+          "category": "Number Series",
+          "source_ref": "p025 Q36",
+          "prompt": "Find the next two numbers: 11, 1, 13, 3, 16, 6, 20, 10, 25, ?, ?",
           "options": [
-            "40",
-            "50",
-            "60",
-            "72"
+            "15, 31",
+            "14, 30",
+            "15, 30",
+            "16, 31"
           ],
-          "correct_index": 2,
+          "correct_index": 0,
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b1_q28",
-          "number": 28,
+          "id": "oir_s2_b1_q09",
+          "number": 9,
           "booklet": 1,
           "section": "verbal",
-          "category": "Odd One Out",
-          "source_ref": "p239 Q31",
-          "prompt": "Which word does NOT belong with the others: Work, Labour, Rest, Task, Toil?",
+          "category": "Mathematical Operations",
+          "source_ref": "p809 Q20",
+          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 391 − 17 × 19 + 13 ÷ 293",
           "options": [
-            "Work",
-            "Labour",
-            "Rest",
-            "Task"
+            "89",
+            "88",
+            "78",
+            "69"
           ],
-          "correct_index": 2,
+          "correct_index": 3,
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b1_q29",
-          "number": 29,
+          "id": "oir_s2_b1_q10",
+          "number": 10,
           "booklet": 1,
           "section": "verbal",
           "category": "Vocabulary & Proverbs",
@@ -1406,8 +804,161 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b1_q30",
-          "number": 30,
+          "id": "oir_s2_b1_q11",
+          "number": 11,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p082 Q07",
+          "prompt": "Which letter group breaks the spacing rule?",
+          "options": [
+            "GKOSW",
+            "ADFIL",
+            "CGKOS",
+            "DHLPT"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q12",
+          "number": 12,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p138 Q43",
+          "prompt": "From a train, a man counts 101 telegraph posts in 1 minute (spaced 10 m apart). Find the train's speed in km/h.",
+          "options": [
+            "40",
+            "50",
+            "60",
+            "72"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q13",
+          "number": 13,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Coding-Decoding",
+          "source_ref": "p055 Q37",
+          "prompt": "If 3×2 = 94, 4×1 = 161, 4×5 = 1625, 9×8 = 8164, then 2×2 = ?",
+          "options": [
+            "44",
+            "48",
+            "11",
+            "84"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q14",
+          "number": 14,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Word Rearrangement",
+          "source_ref": "p381 Q14",
+          "prompt": "Which stands in the middle ordered smallest to largest: Well, Pond, Lake, Sea, Ocean?",
+          "options": [
+            "Pond",
+            "Lake",
+            "Sea",
+            "Well"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q15",
+          "number": 15,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p007 Q40",
+          "prompt": "A buys two ice creams at 95 paise each using a ₹10 note and has ₹7.20 left after tipping. What was the tip?",
+          "options": [
+            "₹0.90",
+            "₹0.80",
+            "₹1.00",
+            "₹1.10"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q16",
+          "number": 16,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Analogy",
+          "source_ref": "p192 Q17",
+          "prompt": "Yesterday is to Day-after-tomorrow as Tuesday is to ___.",
+          "options": [
+            "Monday",
+            "Saturday",
+            "Friday",
+            "Thursday"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q17",
+          "number": 17,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p068 Q27",
+          "prompt": "A garden has 7 trees: 2 bear fruit Apr 17–Sep 20, 3 bear fruit May 21–Dec 19, and 2 bear fruit Jan 1–May 16. How many bear fruit on May 11?",
+          "options": [
+            "3",
+            "2",
+            "4",
+            "6"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q18",
+          "number": 18,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p814 Q35",
+          "prompt": "Identify the odd word out: IMPROVE, MAR, REFINE, RECTIFY.",
+          "options": [
+            "IMPROVE",
+            "MAR",
+            "REFINE",
+            "RECTIFY"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q19",
+          "number": 19,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p208 Q01",
+          "prompt": "If 100 ÷ 4 = 48, 56 ÷ 14 = 21, 15 ÷ 3 = 6, and 64 ÷ 8 = 28, then 45 ÷ 5 = ?",
+          "options": [
+            "225",
+            "40",
+            "20",
+            "50"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q20",
+          "number": 20,
           "booklet": 1,
           "section": "verbal",
           "category": "Vocabulary & Proverbs",
@@ -1429,10 +980,29 @@
           "number": 1,
           "booklet": 2,
           "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p085 Q18",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s2_q01_fs_04.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q02",
+          "number": 2,
+          "booklet": 2,
+          "section": "non_verbal",
           "category": "Complete the Design",
           "source_ref": "p171 Q46",
           "prompt": "Which numbered figure (1–6) completes the 3×3 matrix?",
-          "image_url": "/images/oir/nv/s2_q01_cd_03.webp",
+          "image_url": "/images/oir/nv/s2_q02_cd_03.webp",
           "options": [
             "1",
             "2",
@@ -1445,14 +1015,50 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b2_q02",
-          "number": 2,
+          "id": "oir_s2_b2_q03",
+          "number": 3,
           "booklet": 2,
           "section": "non_verbal",
-          "category": "Complete the Design",
-          "source_ref": "p817 Q45",
-          "prompt": "Which tile (1–5) completes the pattern?",
-          "image_url": "/images/oir/nv/s2_q02_cd_11.webp",
+          "category": "Figures: Class A / Class B",
+          "source_ref": "p029 Q16",
+          "prompt": "Which TWO figures belong to Class A?",
+          "image_url": "/images/oir/nv/s2_q03_ca_02.webp",
+          "options": [
+            "1 & 2",
+            "1 & 3",
+            "2 & 3",
+            "1 & 4"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q04",
+          "number": 4,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Analogy",
+          "source_ref": "p185 Q20",
+          "prompt": "Figures A and B are related. Figure C has the same relation with which figure?",
+          "image_url": "/images/oir/nv/s2_q04_fa_02.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q05",
+          "number": 5,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Odd One Out",
+          "source_ref": "p207 Q14",
+          "prompt": "Which figure (1–5) does NOT belong with the others?",
+          "image_url": "/images/oir/nv/s2_q05_fo_03.webp",
           "options": [
             "1",
             "2",
@@ -1464,79 +1070,20 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b2_q03",
-          "number": 3,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Complete the Design",
-          "source_ref": "p817 Q46",
-          "prompt": "Which figure (1–5) completes the 3×3 symbol matrix?",
-          "image_url": "/images/oir/nv/s2_q03_cd_12.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b2_q04",
-          "number": 4,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figure Series",
-          "source_ref": "p085 Q18",
-          "prompt": "Which figure (1–5) comes next in the series?",
-          "image_url": "/images/oir/nv/s2_q04_fs_04.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b2_q05",
-          "number": 5,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figure Series",
-          "source_ref": "p087 Q25",
-          "prompt": "Which figure (1–5) comes next in the series?",
-          "image_url": "/images/oir/nv/s2_q05_fs_06.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
           "id": "oir_s2_b2_q06",
           "number": 6,
           "booklet": 2,
           "section": "non_verbal",
-          "category": "Figure Series",
-          "source_ref": "p310 Q21",
-          "prompt": "Which figure (1–5) comes next in the series?",
-          "image_url": "/images/oir/nv/s2_q06_fs_08.webp",
+          "category": "Cubes: Group A / Group B",
+          "source_ref": "p174 Q20",
+          "prompt": "Which cube (1–3) can possibly belong to Group A?",
+          "image_url": "/images/oir/nv/s2_q06_cg_06.webp",
           "options": [
             "1",
             "2",
-            "3",
-            "4",
-            "5"
+            "3"
           ],
-          "correct_index": 4,
+          "correct_index": 0,
           "has_answer_key": true
         },
         {
@@ -1544,17 +1091,18 @@
           "number": 7,
           "booklet": 2,
           "section": "non_verbal",
-          "category": "Figure Series",
-          "source_ref": "p804 Q08",
-          "prompt": "Which figure (1–4) comes next in the series?",
-          "image_url": "/images/oir/nv/s2_q07_fs_11.webp",
+          "category": "Complete the Design",
+          "source_ref": "p817 Q45",
+          "prompt": "Which tile (1–5) completes the pattern?",
+          "image_url": "/images/oir/nv/s2_q07_cd_11.webp",
           "options": [
             "1",
             "2",
             "3",
-            "4"
+            "4",
+            "5"
           ],
-          "correct_index": 1,
+          "correct_index": 0,
           "has_answer_key": true
         },
         {
@@ -1563,15 +1111,14 @@
           "booklet": 2,
           "section": "non_verbal",
           "category": "Figure Series",
-          "source_ref": "p029 Q15",
-          "prompt": "Which figure (1–5) comes next in the series?",
-          "image_url": "/images/oir/nv/s2_q08_fs_12.webp",
+          "source_ref": "p804 Q08",
+          "prompt": "Which figure (1–4) comes next in the series?",
+          "image_url": "/images/oir/nv/s2_q08_fs_11.webp",
           "options": [
             "1",
             "2",
             "3",
-            "4",
-            "5"
+            "4"
           ],
           "correct_index": 1,
           "has_answer_key": true
@@ -1581,17 +1128,15 @@
           "number": 9,
           "booklet": 2,
           "section": "non_verbal",
-          "category": "Figure Analogy",
-          "source_ref": "p185 Q20",
-          "prompt": "Figures A and B are related. Figure C has the same relation with which figure?",
-          "image_url": "/images/oir/nv/s2_q09_fa_02.webp",
+          "category": "Cubes: Alike (Yes/No)",
+          "source_ref": "p077 Q19",
+          "prompt": "Can these two views belong to the same cube?",
+          "image_url": "/images/oir/nv/s2_q09_ck_10.webp",
           "options": [
-            "1",
-            "2",
-            "3",
-            "4"
+            "Yes",
+            "No"
           ],
-          "correct_index": 3,
+          "correct_index": 1,
           "has_answer_key": true
         },
         {
@@ -1618,28 +1163,9 @@
           "booklet": 2,
           "section": "non_verbal",
           "category": "Figure Odd One Out",
-          "source_ref": "p207 Q14",
-          "prompt": "Which figure (1–5) does NOT belong with the others?",
-          "image_url": "/images/oir/nv/s2_q11_fo_03.webp",
-          "options": [
-            "1",
-            "2",
-            "3",
-            "4",
-            "5"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b2_q12",
-          "number": 12,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figure Odd One Out",
           "source_ref": "p807 Q13",
           "prompt": "Which figure (1–5) does NOT belong with the others?",
-          "image_url": "/images/oir/nv/s2_q12_fo_08.webp",
+          "image_url": "/images/oir/nv/s2_q11_fo_08.webp",
           "options": [
             "1",
             "2",
@@ -1651,32 +1177,14 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b2_q13",
-          "number": 13,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Figures: Class A / Class B",
-          "source_ref": "p029 Q16",
-          "prompt": "Which TWO figures belong to Class A?",
-          "image_url": "/images/oir/nv/s2_q13_ca_02.webp",
-          "options": [
-            "1 & 2",
-            "1 & 3",
-            "2 & 3",
-            "1 & 4"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b2_q14",
-          "number": 14,
+          "id": "oir_s2_b2_q12",
+          "number": 12,
           "booklet": 2,
           "section": "non_verbal",
           "category": "Figures: Class A / Class B",
           "source_ref": "p035 Q40",
           "prompt": "Which TWO figures belong to Class A?",
-          "image_url": "/images/oir/nv/s2_q14_ca_05.webp",
+          "image_url": "/images/oir/nv/s2_q12_ca_05.webp",
           "options": [
             "1 & 2",
             "1 & 4",
@@ -1687,32 +1195,14 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b2_q15",
-          "number": 15,
+          "id": "oir_s2_b2_q13",
+          "number": 13,
           "booklet": 2,
           "section": "non_verbal",
-          "category": "Figures: Class A / Class B",
-          "source_ref": "p087 Q27",
-          "prompt": "Which TWO figures belong to Class A?",
-          "image_url": "/images/oir/nv/s2_q15_ca_07.webp",
-          "options": [
-            "1 & 2",
-            "1 & 3",
-            "2 & 3",
-            "2 & 4"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b2_q16",
-          "number": 16,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Complete the Design",
-          "source_ref": "p812 Q28",
-          "prompt": "Which tile (1–5) completes the hexagon pattern?",
-          "image_url": "/images/oir/nv/s2_q16_cd_08.webp",
+          "category": "Figure Series",
+          "source_ref": "p029 Q15",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s2_q13_fs_12.webp",
           "options": [
             "1",
             "2",
@@ -1724,68 +1214,22 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s2_b2_q17",
-          "number": 17,
+          "id": "oir_s2_b2_q14",
+          "number": 14,
           "booklet": 2,
           "section": "non_verbal",
-          "category": "Cubes: Group A / Group B",
-          "source_ref": "p174 Q20",
-          "prompt": "Which cube (1–3) can possibly belong to Group A?",
-          "image_url": "/images/oir/nv/s2_q17_cg_06.webp",
+          "category": "Complete the Design",
+          "source_ref": "p817 Q46",
+          "prompt": "Which figure (1–5) completes the 3×3 symbol matrix?",
+          "image_url": "/images/oir/nv/s2_q14_cd_12.webp",
           "options": [
             "1",
             "2",
-            "3"
+            "3",
+            "4",
+            "5"
           ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b2_q18",
-          "number": 18,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Cubes: Alike (Yes/No)",
-          "source_ref": "p073 Q09",
-          "prompt": "Can these two views belong to the same cube?",
-          "image_url": "/images/oir/nv/s2_q18_ck_06.webp",
-          "options": [
-            "Yes",
-            "No"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b2_q19",
-          "number": 19,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Cubes: Alike (Yes/No)",
-          "source_ref": "p077 Q19",
-          "prompt": "Can these two views belong to the same cube?",
-          "image_url": "/images/oir/nv/s2_q19_ck_10.webp",
-          "options": [
-            "Yes",
-            "No"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s2_b2_q20",
-          "number": 20,
-          "booklet": 2,
-          "section": "non_verbal",
-          "category": "Cubes: Alike (Yes/No)",
-          "source_ref": "p075 Q14",
-          "prompt": "Can these two views belong to the same cube?",
-          "image_url": "/images/oir/nv/s2_q20_ck_12.webp",
-          "options": [
-            "Yes",
-            "No"
-          ],
-          "correct_index": 1,
+          "correct_index": 3,
           "has_answer_key": true
         }
       ]

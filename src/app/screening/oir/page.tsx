@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -90,6 +90,9 @@ export default function ScreeningOirPage() {
   const [showEscPrompt, setShowEscPrompt] = useState(false);
   const [reviewFilter, setReviewFilter] = useState<"all" | "wrong" | "unanswered" | "correct">("all");
   const [reviewBooklet, setReviewBooklet] = useState<0 | 1 | 2>(0);
+  const [bookletNotice, setBookletNotice] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const timerArmedRef = useRef(false);
 
   useEffect(() => {
     apiFetch<{ sets: OirSetMeta[] }>("/api/v1/screening/oir/sets")
@@ -126,33 +129,41 @@ export default function ScreeningOirPage() {
   );
 
   const moveToBooklet2 = useCallback(() => {
-    if (!activeSet || !activeSet.booklet_2.length) {
+    if (!activeSet || activeSet.booklet_2.length === 0) {
       void submitSet();
       return;
     }
     setBooklet(2);
     setQIdx(0);
     setSecondsLeft(Math.max(60, activeSet.booklet_2_minutes * 60));
+    timerArmedRef.current = true;
+    setBookletNotice("Booklet 1 complete. Booklet 2 (Non-Verbal) has started.");
+    scrollRef.current?.scrollTo({ top: 0 });
   }, [activeSet, submitSet]);
+
+  useEffect(() => {
+    if (!bookletNotice) return;
+    const t = window.setTimeout(() => setBookletNotice(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [bookletNotice]);
 
   useEffect(() => {
     if (!activeSet || result) return;
     const id = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          if (booklet === 1 && activeSet.booklet_2.length > 0) {
-            setBooklet(2);
-            setQIdx(0);
-            return Math.max(60, activeSet.booklet_2_minutes * 60);
-          }
-          void submitSet();
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [activeSet, booklet, result, submitSet]);
+  }, [activeSet, result]);
+
+  useEffect(() => {
+    if (!activeSet || result || secondsLeft > 0 || !timerArmedRef.current) return;
+    timerArmedRef.current = false;
+    if (booklet === 1 && activeSet.booklet_2.length > 0) {
+      moveToBooklet2();
+    } else {
+      void submitSet();
+    }
+  }, [activeSet, booklet, moveToBooklet2, result, secondsLeft, submitSet]);
 
   const currentQuestions = activeSet
     ? booklet === 1
@@ -197,6 +208,7 @@ export default function ScreeningOirPage() {
   useEffect(() => {
     if (!currentQ) return;
     setVisited((prev) => (prev[currentQ.id] ? prev : { ...prev, [currentQ.id]: true }));
+    scrollRef.current?.scrollTo({ top: 0 });
   }, [currentQ]);
 
   useEffect(() => {
@@ -239,7 +251,11 @@ export default function ScreeningOirPage() {
     try {
       const data = await apiFetch<OirSetDetail>(`/api/v1/screening/oir/sets/${setNumber}`);
       setActiveSet(data);
+      setBooklet(1);
+      setQIdx(0);
+      setBookletNotice(null);
       setSecondsLeft(Math.max(60, (data.booklet_1_minutes || data.total_minutes) * 60));
+      timerArmedRef.current = true;
     } catch (err) {
       if (typeof document !== "undefined" && document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
@@ -256,6 +272,8 @@ export default function ScreeningOirPage() {
     setActiveSet(null);
     setResult(null);
     setBooklet(1);
+    setBookletNotice(null);
+    timerArmedRef.current = false;
     setAnswers({});
     setMarked({});
     setVisited({});
@@ -277,16 +295,25 @@ export default function ScreeningOirPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline bg-white px-5 py-3 sm:px-8">
           <div className="flex items-center gap-3">
             <div>
-              <p className="text-sm font-medium text-ink">
-                {activeSet.title} ·{" "}
-                <span className="text-accent">
-                  {booklet === 1 ? "Booklet 1: Verbal" : "Booklet 2: Non-Verbal"}
+              <p className="text-sm font-medium text-ink">{activeSet.title}</p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted tabular-nums">
+                <span className={booklet === 1 ? "font-semibold text-accent" : ""}>
+                  Booklet 1: Verbal
                 </span>
-              </p>
-              <p className="text-xs text-muted tabular-nums">
-                {answeredInBooklet}/{currentQuestions.length} in booklet · {totalAnswered}/
-                {activeSet.total_questions} total
-              </p>
+                {hasBooklet2 && (
+                  <>
+                    <span>→</span>
+                    <span className={booklet === 2 ? "font-semibold text-accent" : ""}>
+                      Booklet 2: Non-Verbal
+                    </span>
+                  </>
+                )}
+                <span>·</span>
+                <span>
+                  {answeredInBooklet}/{currentQuestions.length} in booklet ({totalAnswered}/
+                  {activeSet.total_questions} total)
+                </span>
+              </div>
             </div>
           </div>
 
@@ -294,24 +321,6 @@ export default function ScreeningOirPage() {
             <span className="rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-white tabular-nums">
               {mm}:{ss}
             </span>
-            {booklet === 1 && hasBooklet2 ? (
-              <button
-                type="button"
-                onClick={moveToBooklet2}
-                className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-medium text-ink transition hover:bg-subtle"
-              >
-                Start Booklet 2
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void submitSet()}
-                className="rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-medium text-ink transition hover:bg-subtle disabled:opacity-60"
-              >
-                {submitting ? "Submitting..." : "Submit"}
-              </button>
-            )}
             <button
               type="button"
               onClick={exitOirToMenu}
@@ -321,6 +330,12 @@ export default function ScreeningOirPage() {
             </button>
           </div>
         </div>
+
+        {bookletNotice && (
+          <div className="border-b border-emerald-200 bg-emerald-50 px-5 py-2 text-center text-xs font-medium text-emerald-900">
+            {bookletNotice}
+          </div>
+        )}
 
         {showEscPrompt && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
@@ -354,7 +369,7 @@ export default function ScreeningOirPage() {
           </div>
         )}
 
-        <div className="grid flex-1 overflow-y-auto lg:grid-cols-12">
+        <div ref={scrollRef} className="grid flex-1 overflow-y-auto lg:grid-cols-12">
           <main className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-9">
             <div className="mx-auto w-full max-w-3xl space-y-5">
               <div className="flex items-baseline justify-between gap-2">
@@ -441,21 +456,43 @@ export default function ScreeningOirPage() {
                   {marked[currentQ.id] ? "Unmark" : "Mark"}
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isLastInBooklet) setQIdx((i) => i + 1);
-                  else if (booklet === 1 && hasBooklet2) moveToBooklet2();
-                  else void submitSet();
-                }}
-                className="rounded-full bg-accent px-6 py-2 text-xs font-medium text-white hover:bg-accent-hover"
-              >
-                {!isLastInBooklet
-                  ? "Next"
-                  : booklet === 1 && hasBooklet2
-                    ? "Finish Booklet 1 & Start Booklet 2"
-                    : "Submit"}
-              </button>
+              <div className="flex items-center gap-2">
+                {!isLastInBooklet && (
+                  <button
+                    type="button"
+                    onClick={() => setQIdx((i) => i + 1)}
+                    className="rounded-full bg-accent px-6 py-2 text-xs font-medium text-white transition hover:bg-accent-hover"
+                  >
+                    Next
+                  </button>
+                )}
+                {booklet === 1 && hasBooklet2 ? (
+                  <button
+                    type="button"
+                    onClick={moveToBooklet2}
+                    className={`rounded-full px-6 py-2 text-xs font-medium transition ${
+                      isLastInBooklet
+                        ? "bg-accent text-white hover:bg-accent-hover"
+                        : "border border-hairline bg-white text-ink hover:bg-subtle"
+                    }`}
+                  >
+                    {isLastInBooklet ? "Next Booklet →" : "Go to Booklet 2 →"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void submitSet()}
+                    className={`rounded-full px-6 py-2 text-xs font-medium transition disabled:opacity-60 ${
+                      isLastInBooklet
+                        ? "bg-accent text-white hover:bg-accent-hover"
+                        : "border border-hairline bg-white text-ink hover:bg-subtle"
+                    }`}
+                  >
+                    {submitting ? "Submitting..." : "Submit"}
+                  </button>
+                )}
+              </div>
             </div>
           </main>
 
