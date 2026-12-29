@@ -650,7 +650,6 @@ export default function PiqSessionPage() {
     stopSpeaking();
     stopListening();
     setShowEscPrompt(false);
-    requestFullscreenSafe();
     setMode("ciq");
     setBusy(true);
     setError(null);
@@ -753,7 +752,10 @@ export default function PiqSessionPage() {
         ? "Out of order"
         : "Mostly in order";
 
-  const testActive = mode !== "choose" && !needsPro && !randomEval && ciqPhase !== "evaluated";
+  const testActive =
+    !needsPro &&
+    ((mode === "random" && !randomEval) ||
+      (mode === "ciq" && (ciqPhase === "dictating" || ciqPhase === "answering")));
 
   // Lock browser Back, tab unload, and fullscreen exit while a PIQ test is active until user clicks End test.
   useEffect(() => {
@@ -791,15 +793,6 @@ export default function PiqSessionPage() {
       <div className="animate-fade-up space-y-8">
         <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] p-7 sm:p-9">
           <h1 className="type-page text-ink">PIQ Questionnaire</h1>
-          {testActive && (
-            <button
-              type="button"
-              onClick={resetToChoose}
-              className="rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 transition hover:bg-red-100"
-            >
-              End test
-            </button>
-          )}
         </section>
 
         {needsPro && (
@@ -1115,23 +1108,35 @@ export default function PiqSessionPage() {
                   </button>
                 </div>
 
-                {/* Centered briefing stage: contained emblem + clean single-question caption */}
-                <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-10 px-6 pb-12 text-center">
-                  <div className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border border-emerald-400/20 bg-[#1a2e1d]/90 shadow-2xl">
-                    <span className="absolute inset-0 animate-pulse rounded-full bg-emerald-400/10" />
-                    <span className="relative flex h-20 w-20 items-center justify-center rounded-full border border-white/15 bg-[#162718]">
-                      <UserRound className="h-9 w-9 text-white/90" strokeWidth={1.5} />
-                    </span>
+                {/* Full-screen split layout with clean subtitles (no titles or dashboard) */}
+                <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-10 px-6 pb-10 sm:px-12 md:grid-cols-12">
+                  {/* Left: Contained officer emblem */}
+                  <div className="flex items-center justify-center md:col-span-4">
+                    <div className="relative flex h-44 w-44 items-center justify-center overflow-hidden rounded-full border border-emerald-400/20 bg-[#1a2e1d]/90 shadow-2xl sm:h-52 sm:w-52">
+                      <span className="absolute inset-0 animate-pulse rounded-full bg-emerald-400/10" />
+                      <span className="relative flex h-28 w-28 items-center justify-center rounded-full border border-white/15 bg-[#162718] sm:h-32 sm:w-32">
+                        <UserRound className="h-14 w-14 text-white/90 sm:h-16 sm:w-16" strokeWidth={1.4} />
+                      </span>
+                    </div>
                   </div>
 
-                  {activeCiqIdx >= 0 && activeCiqIdx < ciqSeq.questions.length && (
-                    <p
-                      key={activeCiqIdx}
-                      className="min-h-[6rem] max-w-2xl font-serif text-2xl leading-[1.4] tracking-tight text-white/95 transition-opacity duration-300 sm:text-3xl lg:text-[2.25rem]"
-                    >
-                      {cleanQuestionText(ciqSeq.questions[activeCiqIdx].text)}
-                    </p>
-                  )}
+                  {/* Right: Clean Spotify-lyrics style live subtitles */}
+                  <div className="flex flex-col justify-center space-y-6 md:col-span-8 md:pl-4">
+                    {activeCiqIdx >= 0 && activeCiqIdx < ciqSeq.questions.length && (
+                      <p
+                        key={activeCiqIdx}
+                        className="font-serif text-2xl leading-[1.35] tracking-tight text-white transition-opacity duration-300 sm:text-3xl lg:text-4xl"
+                      >
+                        {cleanQuestionText(ciqSeq.questions[activeCiqIdx].text)}
+                      </p>
+                    )}
+
+                    {activeCiqIdx >= 0 && activeCiqIdx + 1 < ciqSeq.questions.length && (
+                      <p className="font-serif text-lg leading-[1.45] text-white/25 transition-opacity duration-500 sm:text-xl lg:text-2xl">
+                        {cleanQuestionText(ciqSeq.questions[activeCiqIdx + 1].text)}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Bottom progress bar */}
@@ -1150,76 +1155,96 @@ export default function PiqSessionPage() {
             )}
 
             {ciqSeq && ciqPhase === "answering" && (
-              <div className="glass rounded-[1.75rem] p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-serif text-xl font-normal text-ink">
-                    Answer in order
-                  </h2>
-                  {replaysUsed < 1 && (
-                    <button
-                      type="button"
-                      onClick={replayDictation}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/70 px-3.5 py-1 text-xs font-medium text-muted hover:text-ink"
-                    >
-                      <Volume2 className="h-3 w-3" />
-                      Replay once
-                    </button>
-                  )}
-                </div>
-                <p className="text-xs text-muted">
-                  Questions remain hidden until you submit. Type your answer, upload notes (photo/PDF/TXT), or record speech to convert into text. Audio is discarded immediately after transcription.
-                </p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*,.pdf,.txt,text/plain"
-                  className="hidden"
-                  onChange={(e) => void handleNoteUpload(e.target.files?.[0], "ciq")}
-                />
-                <textarea
-                  value={ciqAnswer}
-                  onChange={(e) => setCiqAnswer(e.target.value)}
-                  rows={8}
-                  placeholder="Speak, upload notes, or type your complete CIQ answer in order..."
-                  className="w-full rounded-2xl border border-black/10 bg-white/80 p-4 text-sm leading-relaxed text-ink outline-none focus:border-[#162718]"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={transcribingAudio}
-                      onClick={() => void toggleAudioRecording("ciq")}
-                      className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
-                        listening
-                          ? "bg-red-600 text-white"
-                          : "border border-black/10 bg-white/80 text-ink hover:bg-white"
-                      } disabled:opacity-60`}
-                    >
-                      {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                      {listening
-                        ? "Stop & convert to text"
-                        : transcribingAudio
-                          ? "Converting audio..."
-                          : "Record answer"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={uploadingNote}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/80 px-4 py-2 text-xs font-medium text-ink transition hover:bg-white disabled:opacity-60"
-                    >
-                      <Upload className="h-3.5 w-3.5" />
-                      {uploadingNote ? "Reading note..." : "Upload note"}
-                    </button>
-                  </div>
+              <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1a11] text-white">
+                {/* Minimal top bar */}
+                <div className="flex items-center justify-between px-6 py-5 sm:px-10">
+                  <span className="font-mono text-xs tracking-wider text-white/60 tabular-nums">
+                    {ciqSeq.questions.length} / {ciqSeq.questions.length}
+                  </span>
                   <button
                     type="button"
-                    disabled={busy || transcribingAudio || uploadingNote}
-                    onClick={evaluateCiq}
-                    className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-white transition hover:opacity-90 disabled:opacity-60"
+                    onClick={resetToChoose}
+                    className="rounded-full border border-red-400/40 bg-red-500/20 px-4 py-1.5 text-xs font-medium text-red-100 transition hover:bg-red-500/35"
                   >
-                    {busy ? "Evaluating..." : "Submit for evaluation"}
+                    End test
                   </button>
+                </div>
+
+                <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 px-6 pb-12">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-serif text-2xl font-normal text-white">
+                      Answer in order
+                    </h2>
+                    {replaysUsed < 1 && (
+                      <button
+                        type="button"
+                        onClick={replayDictation}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium text-white/85 transition hover:bg-white/20"
+                      >
+                        <Volume2 className="h-3 w-3" />
+                        Replay once
+                      </button>
+                    )}
+                  </div>
+
+                  {error && (
+                    <div className="rounded-2xl border border-red-400/30 bg-red-500/15 px-4 py-2.5 text-xs text-red-100">
+                      {error}
+                    </div>
+                  )}
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*,.pdf,.txt,text/plain"
+                    className="hidden"
+                    onChange={(e) => void handleNoteUpload(e.target.files?.[0], "ciq")}
+                  />
+                  <textarea
+                    value={ciqAnswer}
+                    onChange={(e) => setCiqAnswer(e.target.value)}
+                    rows={9}
+                    placeholder="Speak, upload notes, or type your answer in order..."
+                    className="w-full rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-sm leading-relaxed text-white placeholder:text-white/35 outline-none focus:border-emerald-400/50"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={transcribingAudio}
+                        onClick={() => void toggleAudioRecording("ciq")}
+                        className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                          listening
+                            ? "bg-red-600 text-white"
+                            : "border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                        } disabled:opacity-60`}
+                      >
+                        {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                        {listening
+                          ? "Stop & convert"
+                          : transcribingAudio
+                            ? "Converting..."
+                            : "Record answer"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={uploadingNote}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition hover:bg-white/20 disabled:opacity-60"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        {uploadingNote ? "Reading note..." : "Upload note"}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy || transcribingAudio || uploadingNote}
+                      onClick={evaluateCiq}
+                      className="rounded-full bg-white px-6 py-2 text-xs font-medium text-[#0f1a11] transition hover:bg-white/90 disabled:opacity-60"
+                    >
+                      {busy ? "Evaluating..." : "Submit for evaluation"}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
