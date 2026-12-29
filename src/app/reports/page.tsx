@@ -18,12 +18,13 @@ interface UnifiedAttemptItem {
   created_at: string;
 }
 
-const CATEGORIES = ["All", "Full Test", "Practice", "OIR", "PPDT", "Interview", "Lecturette"] as const;
+const CATEGORIES = ["Full Test", "Practice", "OIR", "PPDT", "Interview", "Lecturette"] as const;
+type Category = (typeof CATEGORIES)[number];
 
 export default function ReportsPage() {
   const { user, loading: authLoading } = useAuth();
   const [attempts, setAttempts] = useState<UnifiedAttemptItem[]>([]);
-  const [filter, setFilter] = useState<(typeof CATEGORIES)[number]>("All");
+  const [filter, setFilter] = useState<Category | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -33,12 +34,16 @@ export default function ReportsPage() {
     setError(null);
     try {
       const data = await apiFetch<UnifiedAttemptItem[]>("/api/v1/reports/history");
-      setAttempts(
-        data.sort(
-          (a, b) =>
-            parseServerDate(b.created_at).getTime() - parseServerDate(a.created_at).getTime(),
-        ),
+      const sorted = data.sort(
+        (a, b) =>
+          parseServerDate(b.created_at).getTime() - parseServerDate(a.created_at).getTime(),
       );
+      setAttempts(sorted);
+      setFilter((prev) => {
+        if (prev && sorted.some((a) => a.category === prev)) return prev;
+        const firstAvailable = CATEGORIES.find((cat) => sorted.some((a) => a.category === cat));
+        return firstAvailable ?? null;
+      });
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "Failed to load your attempts and reports.",
@@ -85,17 +90,21 @@ export default function ReportsPage() {
     }
   }
 
-  const visible =
-    filter === "All" ? attempts : attempts.filter((item) => item.category === filter);
+  const availableCategories = CATEGORIES.filter((cat) =>
+    attempts.some((a) => a.category === cat),
+  );
+  const activeFilter = filter && availableCategories.includes(filter)
+    ? filter
+    : availableCategories[0] ?? null;
+  const visible = activeFilter
+    ? attempts.filter((item) => item.category === activeFilter)
+    : [];
 
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
       <div className="animate-fade-up space-y-6">
-        <div className="glass rounded-[1.75rem] p-6 sm:p-7">
-          <h1 className="type-page text-ink">Reports &amp; Attempts</h1>
-          <p className="mt-1.5 text-sm text-muted">
-            Every saved test, practice set, screening attempt, lecturette, and interview session in one place.
-          </p>
+        <div className="glass rounded-[1.75rem] p-6">
+          <h1 className="type-page text-ink">Reports</h1>
         </div>
 
         {!authLoading && !user ? (
@@ -117,43 +126,38 @@ export default function ReportsPage() {
             </div>
           </div>
         ) : loading ? (
-          <p className="mt-10 text-sm text-muted">Loading your history...</p>
+          <p className="mt-10 text-sm text-muted">Loading...</p>
         ) : error ? (
           <div className="mt-10 border border-hairline bg-subtle p-6 text-xs text-ink">
             {error}
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((cat) => {
-                const count =
-                  cat === "All"
-                    ? attempts.length
-                    : attempts.filter((a) => a.category === cat).length;
-                if (cat !== "All" && count === 0) return null;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setFilter(cat)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition tabular-nums ${
-                      filter === cat
-                        ? "bg-accent text-white"
-                        : "border border-hairline bg-white text-muted hover:text-ink"
-                    }`}
-                  >
-                    {cat} ({count})
-                  </button>
-                );
-              })}
-            </div>
+            {availableCategories.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {availableCategories.map((cat) => {
+                  const count = attempts.filter((a) => a.category === cat).length;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setFilter(cat)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition tabular-nums ${
+                        activeFilter === cat
+                          ? "bg-accent text-white"
+                          : "border border-hairline bg-white text-muted hover:text-ink"
+                      }`}
+                    >
+                      {cat} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {visible.length === 0 ? (
               <div className="glass rounded-[1.75rem] p-8 sm:p-10">
                 <h2 className="font-serif text-xl font-normal text-ink">No attempts yet</h2>
-                <p className="mt-2 text-sm text-muted">
-                  Complete any test, screening set, lecturette, or interview to review it here.
-                </p>
                 <div className="mt-6">
                   <Link
                     href="/screening"
@@ -178,14 +182,8 @@ export default function ReportsPage() {
                       className="flex flex-col gap-3 px-6 py-5 transition-colors duration-150 hover:bg-subtle/50 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-medium text-accent">
-                            {item.category}
-                          </span>
-                          <p className="truncate text-sm font-medium text-ink">{item.title}</p>
-                        </div>
-                        <p className="mt-1 line-clamp-1 text-xs text-muted">{item.subtitle}</p>
-                        <p className="mt-0.5 text-[11px] text-muted tabular-nums">{formattedDate}</p>
+                        <p className="truncate text-sm font-medium text-ink">{item.title}</p>
+                        <p className="mt-0.5 text-xs text-muted tabular-nums">{formattedDate}</p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
@@ -213,13 +211,13 @@ export default function ReportsPage() {
                             href={item.href}
                             className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle"
                           >
-                            View attempt
+                            View
                             <ChevronRight className="h-3.5 w-3.5" />
                           </Link>
                         )}
                         {!item.href && (
                           <span className="shrink-0 font-mono text-xs text-muted">
-                            {item.status === "failed" ? "Failed" : "Being assessed..."}
+                            {item.status === "failed" ? "Failed" : "Assessing..."}
                           </span>
                         )}
                       </div>
