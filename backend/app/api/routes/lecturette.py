@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.ai.providers.base import LLMProviderError
 from app.api.routes.billing import is_pro_active
@@ -369,7 +370,9 @@ async def assess_lecturette_attempt(
     ):
         return _serialize_attempt(row, True)
 
-    stored_path = persist_audio_file(audio_bytes, audio_fmt, audio_hash, _audio_storage_dir())
+    stored_path = await run_in_threadpool(
+        persist_audio_file, audio_bytes, audio_fmt, audio_hash, _audio_storage_dir()
+    )
     row.audio_hash = audio_hash
     row.audio_path = str(stored_path)
     row.audio_mime = (audio.content_type or f"audio/{audio_fmt}").split(";")[0].strip()
@@ -379,13 +382,15 @@ async def assess_lecturette_attempt(
 
     draft_text = speech_text.strip() or row.speech_text
     if sync:
-        _execute_assessment_job(
-            attempt_id=row.id,
-            audio_bytes=audio_bytes,
-            content_type=audio.content_type,
-            filename=audio.filename,
-            draft_text=draft_text,
-            tier=norm_tier,
+        await run_in_threadpool(
+            lambda: _execute_assessment_job(
+                attempt_id=row.id,
+                audio_bytes=audio_bytes,
+                content_type=audio.content_type,
+                filename=audio.filename,
+                draft_text=draft_text,
+                tier=norm_tier,
+            )
         )
         db.refresh(row)
         if row.status == ProcessingStatus.failed.value:
@@ -500,14 +505,16 @@ async def analyze_attempt_with_audio(
 
     draft_text = speech_text.strip() or row.speech_text
     try:
-        analysis, accurate_transcript = analyze_lecturette_with_audio(
-            topic_title=row.topic_title,
-            topic_level=row.topic_level,
-            speech_text=draft_text,
-            duration_seconds=row.duration_seconds,
-            audio_bytes=audio_bytes,
-            audio_mime=(audio.content_type or "audio/webm").split(";")[0].strip(),
-            speech_metrics=row.speech_metrics,
+        analysis, accurate_transcript = await run_in_threadpool(
+            lambda: analyze_lecturette_with_audio(
+                topic_title=row.topic_title,
+                topic_level=row.topic_level,
+                speech_text=draft_text,
+                duration_seconds=row.duration_seconds,
+                audio_bytes=audio_bytes,
+                audio_mime=(audio.content_type or "audio/webm").split(";")[0].strip(),
+                speech_metrics=row.speech_metrics,
+            )
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

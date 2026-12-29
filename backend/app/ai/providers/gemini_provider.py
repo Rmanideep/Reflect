@@ -34,12 +34,15 @@ def call_gemini(
     for model in ordered_models(primary_model, fallback_models):
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model}:generateContent?key={api_key}"
+            f"{model}:generateContent"
         )
         request = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": api_key,
+            },
             method="POST",
         )
         try:
@@ -78,6 +81,7 @@ class GeminiProvider:
         timeout_seconds: float = 120.0,
         fallback_models: tuple[str, ...] | list[str] = FREE_TIER_MODEL_PRIORITY,
         temperature: float = 0.2,
+        enable_thinking: bool | None = None,
         opener: UrlOpen | None = None,
     ) -> None:
         self.api_key = (api_key or "").strip()
@@ -85,6 +89,7 @@ class GeminiProvider:
         self.timeout_seconds = timeout_seconds
         self.fallback_models = tuple(fallback_models)
         self.temperature = temperature
+        self.enable_thinking = enable_thinking
         self.opener = opener
 
     def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
@@ -98,7 +103,10 @@ class GeminiProvider:
         json_mode: bool = False,
     ) -> LLMResponse:
         parts: list[dict[str, object]] = [{"text": user_text}]
-        parts.extend({"inlineData": {"mimeType": "image/png", "data": b64}} for b64 in images_b64)
+        parts.extend(
+            {"inlineData": {"mimeType": _sniff_image_mime(b64), "data": b64}}
+            for b64 in images_b64
+        )
         return self._generate(system_prompt, parts, json_mode=json_mode)
 
     def _generate(
@@ -110,6 +118,8 @@ class GeminiProvider:
         generation_config: dict[str, object] = {"temperature": self.temperature}
         if json_mode:
             generation_config["responseMimeType"] = "application/json"
+        if self.enable_thinking is False:
+            generation_config["thinkingConfig"] = {"thinkingBudget": 0}
         payload = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": parts}],
@@ -128,10 +138,14 @@ class GeminiProvider:
         elapsed_ms = max(1, int((perf_counter() - started) * 1000))
         try:
             reply_parts = parsed["candidates"][0]["content"]["parts"]
-            content = "".join(str(p.get("text", "")) for p in reply_parts)
+            content = "".join(
+                str(p.get("text", "")) for p in reply_parts if not p.get("thought")
+            )
             usage = parsed.get("usageMetadata", {})
         except (KeyError, IndexError, TypeError) as exc:
             raise LLMProviderError("Unexpected response format from Gemini API") from exc
+        if json_mode:
+            content = _strip_code_fence(content)
         if not content.strip():
             raise LLMProviderError("Gemini returned an empty reply.")
 
@@ -151,3 +165,23 @@ class GeminiProvider:
             output_tokens=output_tokens,
             processing_time_ms=elapsed_ms,
         )
+
+
+def _sniff_image_mime(b64: str) -> str:
+    if b64.startswith("/9j/"):
+        return "image/jpeg"
+    if b64.startswith("UklGR"):
+        return "image/webp"
+    return "image/png"
+
+
+def _strip_code_fence(text: str) -> str:
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        lines = stripped.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        return "\n".join(lines).strip()
+    return text

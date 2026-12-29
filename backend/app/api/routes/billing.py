@@ -11,14 +11,15 @@ import uuid
 
 import logging
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.security import get_current_user
-from app.database.connection import get_db
+from app.database.connection import SessionLocal, get_db
 from app.database.models.billing import PaymentOrder
 from app.database.models.evaluation_engine import Evaluation, Report
 from app.database.models.identity import CandidateProfile, User
@@ -431,13 +432,22 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
     )
 
 
+def _reconcile_unpaid_orders_bg(user_id: uuid.UUID) -> None:
+    try:
+        with SessionLocal() as bg_db:
+            reconcile_unpaid_orders(bg_db, user_id)
+    except Exception as exc:  # pragma: no cover - background safety net
+        logger.warning("Background Razorpay reconcile failed for %s: %s", user_id, exc)
+
+
 @router.get("/entitlement", response_model=EntitlementOut)
 def get_billing_entitlement(
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> EntitlementOut:
     """Return remaining free and paid psychological evaluation credits."""
-    reconcile_unpaid_orders(db, current_user.id)
+    background_tasks.add_task(_reconcile_unpaid_orders_bg, current_user.id)
     return compute_entitlement(db, current_user.id)
 
 
@@ -774,6 +784,8 @@ async def razorpay_webhook(
     if not secret:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Webhook not configured.")
     body = await request.body()
+    if len(body) > 256 * 1024:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Webhook payload too large.")
     expected = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
     if not x_razorpay_signature or not hmac.compare_digest(expected, x_razorpay_signature):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid webhook signature.")
@@ -787,7 +799,7 @@ async def razorpay_webhook(
     order_id, payment_id = payment.get("order_id"), payment.get("id")
     if not order_id or not payment_id:
         return {"status": "ignored"}
-    granted = mark_order_paid(db, str(order_id), str(payment_id))
+    granted = await run_in_threadpool(mark_order_paid, db, str(order_id), str(payment_id))
     return {"status": "granted" if granted else "ok"}
 
 
@@ -857,24 +869,124 @@ def admin_list_users(
             detail="Invalid admin secret.",
         )
 
-    users = db.scalars(select(User).order_by(User.created_at.desc())).all()
+    users = db.scalars(
+        select(User).options(joinedload(User.profile)).order_by(User.created_at.desc())
+    ).all()
+    if not users:
+        return []
+
+    now = datetime.now(timezone.utc)
+    fresh_after = now - IN_FLIGHT_STALE_AFTER
+    reset_at = settings.free_eval_reset_at
+    daily_limit = settings.pro_daily_evaluation_limit
+
+    paid_by_user: dict[uuid.UUID, int] = dict(
+        db.execute(
+            select(PaymentOrder.user_id, func.coalesce(func.sum(PaymentOrder.credits_granted), 0))
+            .where(PaymentOrder.status == "paid")
+            .group_by(PaymentOrder.user_id)
+        ).all()
+    )
+
+    runs_by_user: dict[uuid.UUID, list[tuple[str, uuid.UUID | None, datetime | None]]] = {}
+    tracked_by_user: dict[uuid.UUID, set[str]] = {}
+    for uid, funded_by, pro_pass_id, created_at, report_ids in db.execute(
+        select(
+            EvaluationRun.user_id,
+            EvaluationRun.funded_by,
+            EvaluationRun.pro_pass_id,
+            EvaluationRun.created_at,
+            EvaluationRun.report_ids,
+        )
+    ).all():
+        runs_by_user.setdefault(uid, []).append((funded_by, pro_pass_id, _aware(created_at)))
+        if report_ids:
+            tracked_by_user.setdefault(uid, set()).update(str(r) for r in report_ids)
+
+    legacy_stamps_by_user: dict[uuid.UUID, list[datetime]] = {}
+    for uid, rid, created_at in db.execute(
+        select(Evaluation.user_id, Report.id, Report.created_at)
+        .join(Report, Report.evaluation_id == Evaluation.id)
+    ).all():
+        if str(rid) not in tracked_by_user.get(uid, set()):
+            stamp = _aware(created_at)
+            if stamp is not None:
+                legacy_stamps_by_user.setdefault(uid, []).append(stamp)
+
+    in_flight_by_user: dict[uuid.UUID, list[str]] = {}
+    for uid, funded_by, updated_at in db.execute(
+        select(EvaluationRequest.user_id, EvaluationRequest.funded_by, EvaluationRequest.updated_at).where(
+            EvaluationRequest.status == "pending",
+            EvaluationRequest.funded_by.is_not(None),
+        )
+    ).all():
+        if (_aware(updated_at) or fresh_after) > fresh_after:
+            in_flight_by_user.setdefault(uid, []).append(funded_by)
+
+    active_pass_by_user: dict[uuid.UUID, ProPass] = {}
+    pro_expiry_by_user: dict[uuid.UUID, datetime] = {}
+    for p in db.scalars(select(ProPass).where(ProPass.status == "paid")).all():
+        starts, ends = _aware(p.starts_at), _aware(p.ends_at)
+        if ends and ends > now:
+            prev_exp = pro_expiry_by_user.get(p.user_id)
+            if prev_exp is None or ends > prev_exp:
+                pro_expiry_by_user[p.user_id] = ends
+        if starts and ends and starts <= now < ends and p.user_id not in active_pass_by_user:
+            active_pass_by_user[p.user_id] = p
+
+    since_24h = now - timedelta(hours=24)
     results: list[AdminUserSummaryOut] = []
     for u in users:
-        ent = compute_entitlement(db, u.id)
-        used_evals = _legacy_run_count(db, u.id) + int(
-            db.scalar(select(func.count(EvaluationRun.id)).where(EvaluationRun.user_id == u.id)) or 0
+        uid = u.id
+        user_runs = runs_by_user.get(uid, [])
+        user_in_flight = in_flight_by_user.get(uid, [])
+        legacy_stamps_sorted = sorted(legacy_stamps_by_user.get(uid, []))
+        legacy_starts: list[datetime] = []
+        prev_stamp: datetime | None = None
+        for stamp in legacy_stamps_sorted:
+            if prev_stamp is None or stamp - prev_stamp > _LEGACY_RUN_GAP:
+                legacy_starts.append(stamp)
+            prev_stamp = stamp
+
+        pro_pass = active_pass_by_user.get(uid)
+        pro_remaining = 0
+        if pro_pass is not None and pro_pass.full_evaluations_included <= 0:
+            pro_running = user_in_flight.count("pro")
+            pro_last_day = pro_running + sum(
+                1 for f, _pid, dt in user_runs if f == "pro" and (dt or since_24h) > since_24h
+            )
+            blocked = bool(pro_running) or (daily_limit > 0 and pro_last_day >= daily_limit)
+            pro_remaining = 0 if blocked else 1
+        elif pro_pass is not None:
+            pro_used = sum(1 for f, pid, _dt in user_runs if f == "pro" and pid == pro_pass.id)
+            pro_used += user_in_flight.count("pro")
+            pro_remaining = max(0, pro_pass.full_evaluations_included - pro_used)
+
+        non_pro_starts = legacy_starts + [dt for f, _pid, dt in user_runs if f != "pro"]
+        used_before_reset = sum(
+            1 for s in non_pro_starts if reset_at is not None and s is not None and s < reset_at
         )
+        used_since_reset = (
+            len(non_pro_starts)
+            - used_before_reset
+            + sum(1 for src in user_in_flight if src != "pro")
+        )
+        free_remaining = max(0, 1 - used_since_reset)
+        paid_used = max(0, used_before_reset - 1) + max(0, used_since_reset - 1)
+        paid_credits = max(0, int(paid_by_user.get(uid, 0)) - paid_used)
+        used_evals = len(legacy_starts) + len(user_runs)
+
         results.append(
             AdminUserSummaryOut(
-                user_id=u.id,
+                user_id=uid,
                 email=u.email,
                 full_name=u.profile.full_name if u.profile else "",
                 created_at=u.created_at,
                 used_evals=used_evals,
-                free_remaining=ent.free_remaining,
-                paid_credits=ent.paid_credits,
-                total_available=ent.total_available,
-                pro_expires_at=ent.pro_expires_at,
+                free_remaining=free_remaining,
+                paid_credits=paid_credits,
+                total_available=pro_remaining + free_remaining + paid_credits,
+                pro_expires_at=pro_expiry_by_user.get(uid),
             )
         )
     return results

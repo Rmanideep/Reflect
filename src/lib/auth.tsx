@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import { ApiError, apiFetch, getStoredToken, setStoredToken } from "@/lib/api";
@@ -140,10 +141,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(cached);
       setLoading(false);
     }
-    warmBackend();
+    if (token) {
+      warmBackend();
+    }
     void refreshUser();
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") warmBackend();
+      if (getStoredToken() && document.visibilityState === "visible") warmBackend();
     }, 4 * 60 * 1000);
     return () => window.clearInterval(timer);
   }, [refreshUser]);
@@ -194,10 +197,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  const contextValue = useMemo(
+    () => ({ user, loading, login, signup, loginWithGoogle, logout, refreshUser }),
+    [user, loading, login, signup, loginWithGoogle, logout, refreshUser],
+  );
+
   return (
-    <AuthContext.Provider
-      value={{ user, loading, login, signup, loginWithGoogle, logout, refreshUser }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

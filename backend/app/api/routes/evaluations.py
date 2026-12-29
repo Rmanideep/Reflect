@@ -169,8 +169,7 @@ def _lookup_tat_media_url(db: Session, stimulus_id: str | None) -> str | None:
 def _require_evaluation_credit(
     db: Session, user_id: uuid.UUID, request_id: uuid.UUID
 ) -> CreditReservation:
-    ent = compute_entitlement(db, user_id)
-    return reserve_in_flight_credit(db, user_id, ent.price_inr, request_id)
+    return reserve_in_flight_credit(db, user_id, get_settings().evaluation_price_inr, request_id)
 
 
 _RUNNING_MESSAGE = (

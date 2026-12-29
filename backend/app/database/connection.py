@@ -18,8 +18,11 @@ def build_engine():
         "connect_args": connect_args,
     }
     if not is_sqlite:
+        connect_args["connect_timeout"] = 10
         pool_kwargs["pool_size"] = settings.db_pool_size
         pool_kwargs["max_overflow"] = settings.db_max_overflow
+        pool_kwargs["pool_recycle"] = 240
+        pool_kwargs["pool_timeout"] = 10
 
     eng = create_engine(settings.database_url, **pool_kwargs)
 

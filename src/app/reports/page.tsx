@@ -76,7 +76,9 @@ export default function ReportsPage() {
   useEffect(() => {
     if (!user || !hasPending) return;
     const timer = window.setInterval(() => {
-      loadHistory(false);
+      if (document.visibilityState === "visible") {
+        void loadHistory(false);
+      }
     }, 8000);
     return () => window.clearInterval(timer);
   }, [user, hasPending, loadHistory]);

@@ -40,6 +40,26 @@ function A4Sheet({
   );
 }
 
+function SessionClock() {
+  const [startTime] = React.useState(() => Date.now());
+  const [timeElapsed, setTimeElapsed] = React.useState(0);
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      setTimeElapsed(Math.floor((Date.now() - startTime) / 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [startTime]);
+
+  const mins = Math.floor(timeElapsed / 60);
+  const secs = timeElapsed % 60;
+  return (
+    <span className="font-mono tabular-nums">
+      {`${mins}:${secs.toString().padStart(2, "0")}`}
+    </span>
+  );
+}
+
 export function EditableAnswerBooklet({
   bookletResponses,
   onChangeItem,
@@ -48,22 +68,6 @@ export function EditableAnswerBooklet({
   onChestNoChange,
   onBatchNoChange,
 }: EditableAnswerBookletProps) {
-  // Simple time tracking for session
-  const [startTime] = React.useState(Date.now());
-  const [timeElapsed, setTimeElapsed] = React.useState(0);
-
-  React.useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeElapsed(Math.floor((Date.now() - startTime) / 1000));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [startTime]);
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
 
   const tatPages = [
     [1, 2],
@@ -113,7 +117,7 @@ export function EditableAnswerBooklet({
       <div className="sticky top-20 z-10 mx-auto flex w-full max-w-[210mm] lg:top-4 justify-end">
         <div className="flex items-center gap-2 rounded-full bg-accent/90 px-4 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-sm">
           <span>Session Time:</span>
-          <span className="font-mono tabular-nums">{formatTime(timeElapsed)}</span>
+          <SessionClock />
         </div>
       </div>
 

@@ -168,7 +168,7 @@ export function Navbar({
       </div>
 
       {mobileOpen && (
-        <div className="glass-strong mx-auto mt-2 max-w-7xl rounded-[1.5rem] px-5 py-5 md:hidden">
+        <div className="mx-auto mt-2 max-w-7xl rounded-[1.5rem] border border-hairline bg-white px-5 py-5 shadow-[0_10px_30px_rgb(31_53_34/0.07),0_1px_2px_rgb(28_28_30/0.04)] md:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-4">
             {navLinks.map((link) => (
               <a

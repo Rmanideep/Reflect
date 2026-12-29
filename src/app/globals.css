@@ -176,9 +176,7 @@ section[id] {
   color: #ffffff;
 }
 
-.glass,
 .glass-strong,
-.glass-nav,
 .glass-modal {
   border: 1px solid var(--glass-stroke);
   box-shadow: var(--glass-shadow);
@@ -187,7 +185,11 @@ section[id] {
 }
 
 .glass {
-  background: var(--glass-fill);
+  border: 1px solid rgb(28 28 30 / 0.08);
+  box-shadow:
+    0 8px 28px rgb(31 53 34 / 0.06),
+    0 1px 2px rgb(28 28 30 / 0.04);
+  background: rgb(255 255 255 / 0.92);
 }
 
 .glass-strong {
@@ -195,7 +197,11 @@ section[id] {
 }
 
 .glass-nav {
-  background: rgb(255 255 255 / 0.58);
+  background: #ffffff;
+  border: 1px solid rgb(28 28 30 / 0.08);
+  box-shadow:
+    0 10px 30px rgb(31 53 34 / 0.07),
+    0 1px 2px rgb(28 28 30 / 0.04);
 }
 
 .glass-sidebar {
@@ -303,16 +309,16 @@ section[id] {
   }
 }
 
-/* Lift existing bordered canvas surfaces into glass without rewriting every page. */
+/* Lift existing bordered canvas surfaces cleanly without stacking GPU-heavy blurs on scroll. */
 .border-hairline.bg-canvas,
 .border.border-hairline.bg-canvas,
 .rounded-xl.border.border-hairline.bg-canvas,
 .rounded-lg.border.border-hairline.bg-canvas {
-  background: var(--glass-fill);
-  border-color: var(--glass-stroke);
-  box-shadow: var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  background: rgb(255 255 255 / 0.92);
+  border-color: rgb(28 28 30 / 0.08);
+  box-shadow:
+    0 8px 24px rgb(31 53 34 / 0.05),
+    0 1px 2px rgb(28 28 30 / 0.03);
 }
 
 @keyframes fadeUp {

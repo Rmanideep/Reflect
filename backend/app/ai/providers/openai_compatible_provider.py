@@ -77,10 +77,9 @@ class OpenAICompatibleProvider:
         json_mode: bool = False,
     ) -> LLMResponse:
         content: list[dict[str, object]] = [{"type": "text", "text": user_text}]
-        content.extend(
-            {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}}
-            for b64 in images_b64
-        )
+        for b64 in images_b64:
+            mime = "image/jpeg" if b64.startswith("/9j/") else ("image/webp" if b64.startswith("UklGR") else "image/png")
+            content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
         return self._generate(system_prompt, content, json_mode=json_mode)
 
     def _generate(self, system_prompt: str, user_content: object, json_mode: bool) -> LLMResponse:

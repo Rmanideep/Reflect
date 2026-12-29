@@ -763,7 +763,10 @@ class _PdfBuilder:
                     "to": pymupdf.Point(MARGIN_X, max(MARGIN_TOP, dest_y)),
                 }
             )
-        return self.doc.tobytes()
+        try:
+            return self.doc.tobytes()
+        finally:
+            self.doc.close()
 
 
 def _short_line(text: str, limit: int = 18) -> str:

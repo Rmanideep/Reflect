@@ -171,7 +171,13 @@ export default function PracticeAnalysisPage() {
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
+    let waitingVisibility = false;
     async function load() {
+      if (document.visibilityState !== "visible") {
+        waitingVisibility = true;
+        return;
+      }
+      waitingVisibility = false;
       try {
         const data = await apiFetch<PracticeAnalysis>(`/api/v1/practice/analyses/${analysisId}`);
         if (cancelled) return;
@@ -184,9 +190,16 @@ export default function PracticeAnalysisPage() {
         else setError(err instanceof ApiError ? err.message : "Could not load this analysis.");
       }
     }
+    const onVis = () => {
+      if (waitingVisibility && document.visibilityState === "visible") {
+        void load();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
     void load();
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVis);
       if (timer) window.clearTimeout(timer);
     };
   }, [analysisId, reloadKey]);

@@ -1,4 +1,5 @@
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
@@ -66,7 +67,7 @@ def _preprocess_for_handwriting(image_bytes: bytes) -> bytes:
         # Gentle sharpening to make pen strokes crisp
         blurred = cv2.GaussianBlur(enhanced, (0, 0), sigmaX=1.2)
         sharpened = cv2.addWeighted(enhanced, 1.4, blurred, -0.4, 0)
-        ok, encoded = cv2.imencode(".png", sharpened)
+        ok, encoded = cv2.imencode(".jpg", sharpened, [int(cv2.IMWRITE_JPEG_QUALITY), 82])
         return encoded.tobytes() if ok else image_bytes
     except Exception:
         return image_bytes
@@ -261,34 +262,38 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
         raise OCREngineError("PyMuPDF is not installed for PDF OCR.") from exc
 
     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-    if len(doc) == 0:
-        raise OCREngineError("Uploaded booklet PDF has no pages.")
+    try:
+        if len(doc) == 0:
+            raise OCREngineError("Uploaded booklet PDF has no pages.")
 
-    tat_seen_max = 0
-    previous_section: str | None = None
-    total_pages = len(doc)
+        total_pages = len(doc)
+        rendered_pages: list[tuple[int, bytes, str]] = []
+        for idx, page in enumerate(doc, start=1):
+            pix = page.get_pixmap(dpi=165, colorspace=pymupdf.csGRAY)
+            jpg_bytes = pix.tobytes("jpeg", jpg_quality=82)
+            embedded_text = page.get_text("text").strip()
+            rendered_pages.append((idx, jpg_bytes, embedded_text))
+    finally:
+        doc.close()
 
-    for idx, page in enumerate(doc, start=1):
-        pix = page.get_pixmap(dpi=180)
-        png_bytes = pix.tobytes("png")
-        embedded_text = page.get_text("text").strip()
-        section: str | None = None
-        explicit_header = False
-        items: dict[str, str] = {}
-        page_engine = _vision_engine_label()
-
+    def _ocr_single_page(page_tuple: tuple[int, bytes, str]):
+        idx, img_bytes, emb_text = page_tuple
+        sec_out: str | None = None
+        exp_hdr = False
+        parsed_items: dict[str, str] = {}
+        eng = _vision_engine_label()
         try:
             res = _extract_booklet_page_with_vision(
-                png_bytes,
+                img_bytes,
                 idx,
-                previous_section=previous_section,
+                previous_section=None,
                 total_pages=total_pages,
             )
-            explicit_header = bool(res.get("explicit_header", False))
+            exp_hdr = bool(res.get("explicit_header", False))
             sec_raw = str(res.get("section", "")).strip().upper()
             for candidate_sec in _SECTION_ORDER:
                 if candidate_sec in sec_raw:
-                    section = candidate_sec
+                    sec_out = candidate_sec
                     break
             raw_items = res.get("items")
             if isinstance(raw_items, dict):
@@ -296,61 +301,70 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
                     num_match = re.search(r"\d+", str(k))
                     text = _format_piq_value(v) if isinstance(v, (dict, list)) else str(v).strip()
                     if num_match and text:
-                        items[str(int(num_match.group(0)))] = text
+                        parsed_items[str(int(num_match.group(0)))] = text
             elif isinstance(raw_items, list):
                 for pos, entry in enumerate(raw_items, start=1):
                     text = _format_piq_value(entry) if isinstance(entry, (dict, list)) else str(entry).strip()
                     if text:
-                        items[str(pos)] = text
+                        parsed_items[str(pos)] = text
         except (urllib.error.URLError, TimeoutError, OCREngineError, json.JSONDecodeError, KeyError):
             pass
 
-        if not items:
+        if not parsed_items:
             raw_text = ""
             try:
-                raw_text = _extract_with_tesseract(png_bytes, suffix=".png")
-                page_engine = "tesseract"
+                raw_text = _extract_with_tesseract(img_bytes, suffix=".jpg")
+                eng = "tesseract"
             except OCREngineError:
-                raw_text = embedded_text
+                raw_text = emb_text
                 if raw_text:
-                    page_engine = "pymupdf_text"
+                    eng = "pymupdf_text"
             if raw_text:
-                embedded_text = raw_text
-                items = _parse_numbered_items_from_text(raw_text)
+                emb_text = raw_text
+                parsed_items = _parse_numbered_items_from_text(raw_text)
 
-        resolved_section = _resolve_booklet_section(
-            detected_section=section,
-            explicit_header=explicit_header,
-            previous_section=previous_section,
-            items=items,
-            embedded_text=embedded_text,
-            page_index=idx,
-        )
+        return idx, sec_out, exp_hdr, parsed_items, emb_text, eng
 
-        filtered_items: dict[str, str] = {}
-        if resolved_section in _SECTION_MAX_ITEMS and items:
-            max_allowed = _SECTION_MAX_ITEMS[resolved_section]
-            if resolved_section == "TAT" and tat_seen_max > 0 and "1" in items and tat_seen_max < max_allowed:
-                shifted: dict[str, str] = {}
+    tat_seen_max = 0
+    previous_section: str | None = None
+    max_workers = min(2, total_pages)
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        for idx, section, explicit_header, items, embedded_text, page_engine in pool.map(
+            _ocr_single_page, rendered_pages
+        ):
+            resolved_section = _resolve_booklet_section(
+                detected_section=section,
+                explicit_header=explicit_header,
+                previous_section=previous_section,
+                items=items,
+                embedded_text=embedded_text,
+                page_index=idx,
+            )
+
+            filtered_items: dict[str, str] = {}
+            if resolved_section in _SECTION_MAX_ITEMS and items:
+                max_allowed = _SECTION_MAX_ITEMS[resolved_section]
+                if resolved_section == "TAT" and tat_seen_max > 0 and "1" in items and tat_seen_max < max_allowed:
+                    shifted: dict[str, str] = {}
+                    for k, v in items.items():
+                        if k.isdigit():
+                            shifted[str(tat_seen_max + int(k))] = v
+                    items = shifted
+
                 for k, v in items.items():
-                    if k.isdigit():
-                        shifted[str(tat_seen_max + int(k))] = v
-                items = shifted
+                    if v and k.isdigit() and 1 <= int(k) <= max_allowed:
+                        filtered_items[k] = v
+                        if resolved_section == "TAT":
+                            tat_seen_max = max(tat_seen_max, int(k))
 
-            for k, v in items.items():
-                if v and k.isdigit() and 1 <= int(k) <= max_allowed:
-                    filtered_items[k] = v
-                    if resolved_section == "TAT":
-                        tat_seen_max = max(tat_seen_max, int(k))
-
-        previous_section = resolved_section
-        yield {
-            "page": idx,
-            "total_pages": total_pages,
-            "section": resolved_section,
-            "items": filtered_items,
-            "engine": page_engine,
-        }
+            previous_section = resolved_section
+            yield {
+                "page": idx,
+                "total_pages": total_pages,
+                "section": resolved_section,
+                "items": filtered_items,
+                "engine": page_engine,
+            }
 
 
 def extract_text_from_pdf(
@@ -364,27 +378,31 @@ def extract_text_from_pdf(
         raise OCREngineError("PyMuPDF is not installed for PDF OCR.") from exc
 
     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-    if len(doc) == 0:
-        raise OCREngineError("Uploaded PDF has no pages.")
+    try:
+        if len(doc) == 0:
+            raise OCREngineError("Uploaded PDF has no pages.")
 
-    page_texts: list[str] = []
-    engines_used: list[str] = []
-    for idx, page in enumerate(doc, start=1):
-        pix = page.get_pixmap(dpi=200)
-        png_bytes = pix.tobytes("png")
-        try:
-            res = extract_text_from_image(png_bytes, filename=f"page_{idx}.png", test_type=test_type)
-            txt = res["extracted_text"].strip()
-            engines_used.append(res["engine"])
-        except OCREngineError:
-            txt = page.get_text("text").strip()
+        total_pages = len(doc)
+        page_texts: list[str] = []
+        engines_used: list[str] = []
+        for idx, page in enumerate(doc, start=1):
+            pix = page.get_pixmap(dpi=180, colorspace=pymupdf.csGRAY)
+            jpg_bytes = pix.tobytes("jpeg", jpg_quality=82)
+            try:
+                res = extract_text_from_image(jpg_bytes, filename=f"page_{idx}.jpg", test_type=test_type)
+                txt = res["extracted_text"].strip()
+                engines_used.append(res["engine"])
+            except OCREngineError:
+                txt = page.get_text("text").strip()
+                if txt:
+                    engines_used.append("pymupdf_text")
             if txt:
-                engines_used.append("pymupdf_text")
-        if txt:
-            if len(doc) > 1:
-                page_texts.append(f"--- Page {idx} ---\n{txt}")
-            else:
-                page_texts.append(txt)
+                if total_pages > 1:
+                    page_texts.append(f"--- Page {idx} ---\n{txt}")
+                else:
+                    page_texts.append(txt)
+    finally:
+        doc.close()
 
     if not page_texts:
         raise OCREngineError("Could not extract any text from the uploaded PDF.")
@@ -453,55 +471,58 @@ def extract_piq_fields_from_pdf(pdf_bytes: bytes) -> dict[str, str | None]:
         raise OCREngineError("PyMuPDF is not installed for PIQ extraction.") from exc
 
     doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-    if len(doc) == 0:
-        return {}
-
-    page_images_b64: list[str] = []
-    fallback_texts: list[str] = []
-
-    for page in list(doc)[:4]:
-        pix = page.get_pixmap(dpi=180)
-        png_bytes = _preprocess_for_handwriting(pix.tobytes("png"))
-        page_images_b64.append(base64.b64encode(png_bytes).decode("ascii"))
-        txt = page.get_text("text").strip()
-        if txt:
-            fallback_texts.append(txt)
-
-    system_prompt = (
-        "Transcribe the candidate's handwritten or printed SSB PIQ (Personal Information Questionnaire) "
-        "form accurately into JSON with keys: "
-        '"education_summary", "activities_and_sports", "responsibilities_held", "achievements". '
-        "Each value must be a clean, human-readable plain text summary (NOT nested JSON objects or arrays). "
-        "Do not invent or assume anything not written on the form. Use null or empty string if a section is blank."
-    )
-
     try:
-        raw_json = _call_vision_model(
-            system_prompt=system_prompt,
-            user_text="Extract the PIQ form fields from these pages into JSON:",
-            images_b64=page_images_b64,
-            json_mode=True,
-        )
-        data = json.loads(raw_json)
-        if isinstance(data, dict):
-            return {
-                "education_summary": _format_piq_value(data.get("education_summary")),
-                "activities_and_sports": _format_piq_value(data.get("activities_and_sports")),
-                "responsibilities_held": _format_piq_value(data.get("responsibilities_held")),
-                "achievements": _format_piq_value(data.get("achievements")),
-            }
-    except Exception:
-        pass
+        if len(doc) == 0:
+            return {}
 
-    # Fallback to Tesseract on page 1 or embedded PDF text
-    if not fallback_texts:
+        page_images_b64: list[str] = []
+        fallback_texts: list[str] = []
+
+        for page in list(doc)[:4]:
+            pix = page.get_pixmap(dpi=165, colorspace=pymupdf.csGRAY)
+            jpg_bytes = _preprocess_for_handwriting(pix.tobytes("jpeg", jpg_quality=82))
+            page_images_b64.append(base64.b64encode(jpg_bytes).decode("ascii"))
+            txt = page.get_text("text").strip()
+            if txt:
+                fallback_texts.append(txt)
+
+        system_prompt = (
+            "Transcribe the candidate's handwritten or printed SSB PIQ (Personal Information Questionnaire) "
+            "form accurately into JSON with keys: "
+            '"education_summary", "activities_and_sports", "responsibilities_held", "achievements". '
+            "Each value must be a clean, human-readable plain text summary (NOT nested JSON objects or arrays). "
+            "Do not invent or assume anything not written on the form. Use null or empty string if a section is blank."
+        )
+
         try:
-            first_png = doc[0].get_pixmap(dpi=150).tobytes("png")
-            tess = _extract_with_tesseract(first_png, suffix=".png")
-            if tess:
-                fallback_texts.append(tess)
+            raw_json = _call_vision_model(
+                system_prompt=system_prompt,
+                user_text="Extract the PIQ form fields from these pages into JSON:",
+                images_b64=page_images_b64,
+                json_mode=True,
+            )
+            data = json.loads(raw_json)
+            if isinstance(data, dict):
+                return {
+                    "education_summary": _format_piq_value(data.get("education_summary")),
+                    "activities_and_sports": _format_piq_value(data.get("activities_and_sports")),
+                    "responsibilities_held": _format_piq_value(data.get("responsibilities_held")),
+                    "achievements": _format_piq_value(data.get("achievements")),
+                }
         except Exception:
             pass
+
+        # Fallback to Tesseract on page 1 or embedded PDF text
+        if not fallback_texts:
+            try:
+                first_png = doc[0].get_pixmap(dpi=150, colorspace=pymupdf.csGRAY).tobytes("png")
+                tess = _extract_with_tesseract(first_png, suffix=".png")
+                if tess:
+                    fallback_texts.append(tess)
+            except Exception:
+                pass
+    finally:
+        doc.close()
 
     if fallback_texts:
         return {

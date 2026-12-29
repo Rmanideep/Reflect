@@ -75,17 +75,15 @@ export async function syncSessionAnswersToServer(
   sessionId: string,
   answers: Record<string, string>,
 ): Promise<void> {
-  const tasks = Object.entries(answers)
-    .map(([sessionItemId, text]) => ({ sessionItemId, text: text.trim() }))
-    .filter((row) => row.text.length > 0)
-    .map((row) =>
-      apiFetch(`/api/v1/test-engine/sessions/${sessionId}/responses`, {
-        method: "POST",
-        body: JSON.stringify({
-          session_item_id: row.sessionItemId,
-          response_text: row.text,
-        }),
-      }).catch(() => undefined),
-    );
-  await Promise.all(tasks);
+  const responses = Object.entries(answers)
+    .map(([sessionItemId, text]) => ({
+      session_item_id: sessionItemId,
+      response_text: text.trim(),
+    }))
+    .filter((row) => row.response_text.length > 0);
+  if (responses.length === 0) return;
+  await apiFetch(`/api/v1/test-engine/sessions/${sessionId}/responses/batch`, {
+    method: "POST",
+    body: JSON.stringify({ responses }),
+  }).catch(() => undefined);
 }

@@ -5,6 +5,7 @@ import threading
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.security import get_current_user
@@ -19,12 +20,15 @@ from app.ocr.service import (
 router = APIRouter(prefix="/api/v1/ocr", tags=["OCR Engine"])
 
 _ocr_sem: threading.Semaphore | None = None
+_ocr_sem_lock = threading.Lock()
 
 
 def _ocr_semaphore() -> threading.Semaphore:
     global _ocr_sem
     if _ocr_sem is None:
-        _ocr_sem = threading.Semaphore(get_settings().ocr_max_concurrent)
+        with _ocr_sem_lock:
+            if _ocr_sem is None:
+                _ocr_sem = threading.Semaphore(get_settings().ocr_max_concurrent)
     return _ocr_sem
 
 ALLOWED_OCR_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
@@ -116,19 +120,22 @@ async def extract_handwritten_sheet(
             detail="Uploaded file exceeds the 25 MB limit.",
         )
 
+    def _run_extract() -> dict[str, str]:
+        try:
+            with _ocr_semaphore():
+                if ext == ".pdf":
+                    return extract_text_from_pdf(raw, test_type=test_type)
+                return extract_text_from_image(raw, filename=filename, test_type=test_type)
+        finally:
+            gc.collect()
+
     try:
-        with _ocr_semaphore():
-            if ext == ".pdf":
-                result = extract_text_from_pdf(raw, test_type=test_type)
-            else:
-                result = extract_text_from_image(raw, filename=filename, test_type=test_type)
+        result = await run_in_threadpool(_run_extract)
     except OCREngineError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(exc),
         ) from exc
-    finally:
-        gc.collect()
 
     return OCRExtractResponse(
         extracted_text=result["extracted_text"],

@@ -240,9 +240,9 @@ export default function LecturettePage() {
   const [talkStartedAt, setTalkStartedAt] = useState<number>(0);
   const [warningBellPlayed, setWarningBellPlayed] = useState(false);
 
-  // Live dictation & audio modulation refs
+  // Live dictation & audio modulation refs (DOM ref avoids 8x/s full-page re-renders)
   const [listening, setListening] = useState(false);
-  const [micLevel, setMicLevel] = useState(0);
+  const micBarRef = useRef<HTMLDivElement | null>(null);
   const shouldListenRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -275,7 +275,7 @@ export default function LecturettePage() {
     shouldListenRef.current = false;
     setListening(false);
     setInterimText("");
-    setMicLevel(0);
+    if (micBarRef.current) micBarRef.current.style.width = "0%";
 
     try {
       recognitionRef.current?.stop();
@@ -315,16 +315,12 @@ export default function LecturettePage() {
     }
 
     let cancelled = false;
-    Promise.all([
-      apiFetch<{ pro_active: boolean; cards: LecturetteCard[] }>("/api/v1/lecturette/cards"),
-      apiFetch<{ pro_active: boolean; attempts: LecturetteAttempt[] }>("/api/v1/lecturette/attempts"),
-    ])
-      .then(([cardRes, attRes]) => {
+    apiFetch<{ pro_active: boolean; cards: LecturetteCard[] }>("/api/v1/lecturette/cards")
+      .then((cardRes) => {
         if (cancelled) return;
         setProActive(cardRes.pro_active);
         setCards(cardRes.cards);
         setActiveCard(cardRes.cards[0] ?? null);
-        setAttempts(attRes.attempts);
 
         const saved = readSavedSession();
         if (saved) {
@@ -386,7 +382,10 @@ export default function LecturettePage() {
       talkStartedAt,
       warningBellPlayed,
     };
-    window.localStorage.setItem(SESSION_KEY, JSON.stringify(saved));
+    const timer = window.setTimeout(() => {
+      window.localStorage.setItem(SESSION_KEY, JSON.stringify(saved));
+    }, 250);
+    return () => window.clearTimeout(timer);
   }, [
     restoreDone,
     timerActive,
@@ -539,7 +538,10 @@ export default function LecturettePage() {
           const rms = Math.sqrt(sumSq / buffer.length);
           const db = 20 * Math.log10(Math.max(rms, 0.0001));
           dbSamplesRef.current.push(db);
-          setMicLevel(Math.max(0, Math.min(100, Math.round(((db + 55) / 45) * 100))));
+          const level = Math.max(0, Math.min(100, Math.round(((db + 55) / 45) * 100)));
+          if (micBarRef.current) {
+            micBarRef.current.style.width = `${Math.max(4, level)}%`;
+          }
 
           if (db < -46) {
             if (silenceStartRef.current === null) {
@@ -1150,10 +1152,11 @@ export default function LecturettePage() {
                 <div className="flex-1">
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-accent/10">
                     <div
-                      className={`h-full rounded-full transition-all duration-100 ${
+                      ref={micBarRef}
+                      className={`h-full rounded-full transition-[width] duration-100 ${
                         listening ? "bg-accent" : "bg-muted/30"
                       }`}
-                      style={{ width: `${listening ? Math.max(4, micLevel) : 0}%` }}
+                      style={{ width: listening ? "4%" : "0%" }}
                     />
                   </div>
                   <p className="mt-1 text-xs tabular-nums text-muted">

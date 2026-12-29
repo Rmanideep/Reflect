@@ -11,6 +11,8 @@ from app.database.connection import get_db
 from app.database.models.test_engine import TestSession
 from app.test_engine import service
 from app.test_engine.schemas import (
+    BatchResponsesSubmitOut,
+    BatchResponsesSubmitRequest,
     ResponseSubmitOut,
     ResponseSubmitRequest,
     SessionCreateRequest,
@@ -176,6 +178,21 @@ def submit_response(
     _require_session_owner_in_prod(db, credentials, session_id=session_id)
     try:
         return service.submit_session_response(db, session_id, payload)
+    except service.TestEngineError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post("/sessions/{session_id}/responses/batch", response_model=BatchResponsesSubmitOut)
+def submit_responses_batch(
+    session_id: uuid.UUID,
+    payload: BatchResponsesSubmitRequest,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    db: Session = Depends(get_db),
+) -> BatchResponsesSubmitOut:
+    """Batch upsert candidate responses for a session in a single transaction."""
+    _require_session_owner_in_prod(db, credentials, session_id=session_id)
+    try:
+        return service.submit_session_responses_batch(db, session_id, payload)
     except service.TestEngineError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 

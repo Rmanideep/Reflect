@@ -24,6 +24,7 @@ def build_provider(
             timeout_seconds=cfg.timeout_seconds,
             fallback_models=cfg.fallback_models,
             temperature=cfg.temperature if cfg.temperature is not None else default_temperature,
+            enable_thinking=cfg.enable_thinking,
         )
 
     return OpenAICompatibleProvider(

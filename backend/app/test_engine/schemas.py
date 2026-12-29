@@ -113,6 +113,19 @@ class ResponseSubmitOut(BaseModel):
     submitted_at: datetime
 
 
+class BatchResponsesSubmitRequest(BaseModel):
+    """Batch upsert of candidate responses for a session in one round-trip."""
+
+    responses: list[ResponseSubmitRequest] = Field(..., max_length=120)
+
+
+class BatchResponsesSubmitOut(BaseModel):
+    """Confirmation of batch-saved responses."""
+
+    saved: int
+    submitted_at: datetime
+
+
 class ExportedResponseItem(BaseModel):
     """Decoupled response record exported for the Evaluation Engine."""
 

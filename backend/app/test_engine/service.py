@@ -5,7 +5,7 @@ import re
 import uuid
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.database.models.identity import CandidateProfile
 from app.database.models.test_engine import (
@@ -17,6 +17,8 @@ from app.database.models.test_engine import (
 )
 from app.test_engine.practice_sets import FIRST_EDITION
 from app.test_engine.schemas import (
+    BatchResponsesSubmitOut,
+    BatchResponsesSubmitRequest,
     ExportedResponseItem,
     ResponseSubmitOut,
     ResponseSubmitRequest,
@@ -829,13 +831,24 @@ def get_test_session(db: Session, session_id: uuid.UUID) -> SessionOut:
 
     items = db.scalars(
         select(TestSessionItem)
+        .options(joinedload(TestSessionItem.response))
         .where(TestSessionItem.session_id == session.id)
         .order_by(TestSessionItem.sequence_order.asc())
     ).all()
 
+    content_ids = list({item.content_id for item in items})
+    contents_by_id: dict[uuid.UUID, TestContent] = (
+        {
+            row.id: row
+            for row in db.scalars(select(TestContent).where(TestContent.id.in_(content_ids))).all()
+        }
+        if content_ids
+        else {}
+    )
+
     out_items: list[SessionItemOut] = []
     for item in items:
-        content = db.get(TestContent, item.content_id)
+        content = contents_by_id.get(item.content_id)
         prompt_text = content.prompt_text if content else None
         if code == "SRT":
             prompt_text = _adapt_srt_prompt_for_gender(prompt_text, gender_norm)
@@ -908,6 +921,66 @@ def submit_session_response(
     )
 
 
+def submit_session_responses_batch(
+    db: Session,
+    session_id: uuid.UUID,
+    payload: BatchResponsesSubmitRequest,
+) -> BatchResponsesSubmitOut:
+    """Upsert all submitted responses for a session in one DB transaction."""
+    session = db.get(TestSession, session_id)
+    if session is None:
+        raise TestEngineError(f"Test session {session_id} not found.")
+    if session.status == "completed":
+        raise TestEngineError("Cannot submit responses to an already completed session.")
+
+    now = datetime.now(timezone.utc)
+    if not payload.responses:
+        return BatchResponsesSubmitOut(saved=0, submitted_at=now)
+
+    # Deduplicate by session_item_id, keeping latest entry
+    deduped = {r.session_item_id: r for r in payload.responses}
+    item_ids = list(deduped.keys())
+
+    valid_ids = set(
+        db.scalars(
+            select(TestSessionItem.id).where(
+                TestSessionItem.session_id == session_id,
+                TestSessionItem.id.in_(item_ids),
+            )
+        ).all()
+    )
+    if len(valid_ids) != len(item_ids):
+        raise TestEngineError("One or more session items do not belong to this session.")
+
+    existing_by_item = {
+        row.session_item_id: row
+        for row in db.scalars(
+            select(CandidateResponse).where(CandidateResponse.session_item_id.in_(item_ids))
+        ).all()
+    }
+
+    for item_id, entry in deduped.items():
+        existing = existing_by_item.get(item_id)
+        if existing is not None:
+            existing.response_text = entry.response_text
+            existing.response_duration_seconds = entry.response_duration_seconds
+            existing.submitted_at = now
+        else:
+            db.add(
+                CandidateResponse(
+                    session_id=session.id,
+                    session_item_id=item_id,
+                    user_id=session.user_id,
+                    response_text=entry.response_text,
+                    response_duration_seconds=entry.response_duration_seconds,
+                    submitted_at=now,
+                )
+            )
+
+    db.commit()
+    return BatchResponsesSubmitOut(saved=len(deduped), submitted_at=now)
+
+
 def complete_test_session(db: Session, session_id: uuid.UUID) -> SessionOut:
     """Mark a test session as completed."""
     session = db.get(TestSession, session_id)
@@ -930,15 +1003,26 @@ def export_session_for_evaluation(db: Session, session_id: uuid.UUID) -> Session
 
     items = db.scalars(
         select(TestSessionItem)
+        .options(joinedload(TestSessionItem.response))
         .where(TestSessionItem.session_id == session.id)
         .order_by(TestSessionItem.sequence_order.asc())
     ).all()
+
+    content_ids = list({item.content_id for item in items if item.response is not None})
+    contents_by_id: dict[uuid.UUID, TestContent] = (
+        {
+            row.id: row
+            for row in db.scalars(select(TestContent).where(TestContent.id.in_(content_ids))).all()
+        }
+        if content_ids
+        else {}
+    )
 
     exported: list[ExportedResponseItem] = []
     for item in items:
         if item.response is None:
             continue
-        content = db.get(TestContent, item.content_id)
+        content = contents_by_id.get(item.content_id)
         stim_text = content.prompt_text if content else None
         if content and content.notes and content.notes.strip():
             stim_text = (

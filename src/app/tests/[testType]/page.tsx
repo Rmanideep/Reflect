@@ -254,6 +254,9 @@ export default function TestRunnerPage() {
 
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const elapsedSecondsRef = useRef(0);
+  const advancingRef = useRef(false);
+  const modeRef = useRef(mode);
   const [phaseDeadlineMs, setPhaseDeadlineMs] = useState<number>(0);
   const [startedAtMs, setStartedAtMs] = useState<number>(0);
   const [starting, setStarting] = useState(false);
@@ -269,6 +272,16 @@ export default function TestRunnerPage() {
   >(null);
   const [breakSecondsLeft, setBreakSecondsLeft] = useState(0);
   const [timeExpired, setTimeExpired] = useState(false);
+  const timeExpiredRef = useRef(false);
+  useEffect(() => {
+    elapsedSecondsRef.current = elapsedSeconds;
+  }, [elapsedSeconds]);
+  useEffect(() => {
+    timeExpiredRef.current = timeExpired;
+  }, [timeExpired]);
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
   const [showOcrStep, setShowOcrStep] = useState(false);
   const [ocrSessionIds, setOcrSessionIds] = useState<string[]>([]);
   const [ocrTexts, setOcrTexts] = useState<Partial<Record<ValidTest, string>>>({});
@@ -724,20 +737,20 @@ export default function TestRunnerPage() {
       }
 
       try {
-        for (const item of activeSession.items) {
-          const text = (answersRef.current[item.session_item_id] || "").trim();
-          if (text) {
-            await apiFetch(
-              `/api/v1/test-engine/sessions/${activeSession.session_id}/responses`,
-              {
-                method: "POST",
-                body: JSON.stringify({
-                  session_item_id: item.session_item_id,
-                  response_text: text,
-                }),
-              },
-            );
-          }
+        const batchResponses = activeSession.items
+          .map((item) => ({
+            session_item_id: item.session_item_id,
+            response_text: (answersRef.current[item.session_item_id] || "").trim(),
+          }))
+          .filter((row) => row.response_text.length > 0);
+        if (batchResponses.length > 0) {
+          await apiFetch(
+            `/api/v1/test-engine/sessions/${activeSession.session_id}/responses/batch`,
+            {
+              method: "POST",
+              body: JSON.stringify({ responses: batchResponses }),
+            },
+          );
         }
 
         await apiFetch(
@@ -888,75 +901,91 @@ export default function TestRunnerPage() {
 
   const advanceSequentialItem = useCallback(
     async (activeSession: SessionOut, idx: number) => {
+      if (advancingRef.current) return;
       const item = activeSession.items[idx];
       if (!item) return;
 
-      if (!isTimed && testCode === "TAT" && tatPhase === "picture") {
-        playTransitionTone();
-        setTatPhase("write");
-        setPhaseDeadlineMs(Date.now() + TAT_WRITE_SECONDS * 1000);
-        return;
-      }
-
-      if (!isPracticeDisplayOnly) {
-        const text = (answersRef.current[item.session_item_id] || "").trim();
-        if (text) {
-          try {
-            await apiFetch(
-              `/api/v1/test-engine/sessions/${activeSession.session_id}/responses`,
-              {
-                method: "POST",
-                body: JSON.stringify({
-                  session_item_id: item.session_item_id,
-                  response_text: text,
-                  response_duration_seconds: elapsedSeconds,
-                }),
-              },
-            );
-          } catch (err) {
-            setError(
-              err instanceof ApiError ? err.message : "Failed to save response.",
-            );
-            return;
-          }
-        }
-      }
-
-      const isLast = idx >= activeSession.items.length - 1;
-      if (!isLast) {
-        playTransitionTone();
-        const now = Date.now();
-        // In timed evaluation WAT, pause 15s after word 20 (idx 19) and word 40 (idx 39) to turn booklet page
-        if (
-          testCode === "WAT" &&
-          mode === "evaluation" &&
-          isTimed &&
-          (idx === 19 || idx === 39) &&
-          !watPageTurnGap
-        ) {
-          setWatPageTurnGap(true);
-          setSecondsLeft(WAT_PAGE_TURN_SECONDS);
-          setPhaseDeadlineMs(now + WAT_PAGE_TURN_SECONDS * 1000);
+      advancingRef.current = true;
+      try {
+        if (!isTimed && testCode === "TAT" && tatPhase === "picture") {
+          playTransitionTone();
+          setTatPhase("write");
+          setPhaseDeadlineMs(Date.now() + TAT_WRITE_SECONDS * 1000);
           return;
         }
-        setWatPageTurnGap(false);
-        setCurrentIndex(idx + 1);
-        setElapsedSeconds(0);
-        if (testCode === "TAT") {
-          setTatPhase("picture");
-          setSecondsLeft(TAT_PICTURE_SECONDS);
-          setPhaseDeadlineMs(now + TAT_PICTURE_SECONDS * 1000);
-        } else if (testCode === "WAT") {
-          setSecondsLeft(WAT_WORD_SECONDS);
-          setPhaseDeadlineMs(now + WAT_WORD_SECONDS * 1000);
+
+        if (!isPracticeDisplayOnly) {
+          const text = (answersRef.current[item.session_item_id] || "").trim();
+          if (text) {
+            try {
+              await apiFetch(
+                `/api/v1/test-engine/sessions/${activeSession.session_id}/responses`,
+                {
+                  method: "POST",
+                  body: JSON.stringify({
+                    session_item_id: item.session_item_id,
+                    response_text: text,
+                    response_duration_seconds: elapsedSecondsRef.current,
+                  }),
+                },
+              );
+            } catch (err) {
+              setError(
+                err instanceof ApiError ? err.message : "Failed to save response.",
+              );
+              return;
+            }
+          }
         }
-      } else {
-        playTransitionTone();
-        await finalizeSession(activeSession);
+
+        const isLast = idx >= activeSession.items.length - 1;
+        if (!isLast) {
+          playTransitionTone();
+          const now = Date.now();
+          // In timed evaluation WAT, pause 15s after word 20 (idx 19) and word 40 (idx 39) to turn booklet page
+          if (
+            testCode === "WAT" &&
+            modeRef.current === "evaluation" &&
+            isTimed &&
+            (idx === 19 || idx === 39) &&
+            !watPageTurnGap
+          ) {
+            setWatPageTurnGap(true);
+            setSecondsLeft(WAT_PAGE_TURN_SECONDS);
+            setPhaseDeadlineMs(now + WAT_PAGE_TURN_SECONDS * 1000);
+            return;
+          }
+          setWatPageTurnGap(false);
+          setCurrentIndex(idx + 1);
+          setElapsedSeconds(0);
+          elapsedSecondsRef.current = 0;
+          if (testCode === "TAT") {
+            setTatPhase("picture");
+            setSecondsLeft(TAT_PICTURE_SECONDS);
+            setPhaseDeadlineMs(now + TAT_PICTURE_SECONDS * 1000);
+          } else if (testCode === "WAT") {
+            setSecondsLeft(WAT_WORD_SECONDS);
+            setPhaseDeadlineMs(now + WAT_WORD_SECONDS * 1000);
+          }
+        } else {
+          playTransitionTone();
+          await finalizeSession(activeSession);
+        }
+      } finally {
+        advancingRef.current = false;
       }
     },
-    [elapsedSeconds, finalizeSession, isPracticeDisplayOnly, isTimed, mode, tatPhase, testCode, watPageTurnGap],
+    [finalizeSession, isPracticeDisplayOnly, isTimed, tatPhase, testCode, watPageTurnGap],
   );
+
+  // Preload the next TAT picture while candidate writes/views the current slide
+  useEffect(() => {
+    if (testCode !== "TAT" || !session) return;
+    const nextMediaUrl = session.items[currentIndex + 1]?.media_url;
+    if (!nextMediaUrl) return;
+    const img = new window.Image();
+    img.src = `${API_BASE}${nextMediaUrl}`;
+  }, [currentIndex, session, testCode]);
 
   // Wall-clock timer — keeps running accurately even if user navigated away and returned
   useEffect(() => {
@@ -1000,12 +1029,13 @@ export default function TestRunnerPage() {
         return;
       }
       if (testCode === "SRT" || testCode === "SDT") {
-        if (mode === "evaluation") {
+        if (modeRef.current === "evaluation") {
           playTransitionTone();
           void finalizeSession(session);
           return;
         }
-        if (!timeExpired) {
+        if (!timeExpiredRef.current) {
+          timeExpiredRef.current = true;
           playTransitionTone();
           setTimeExpired(true);
         }

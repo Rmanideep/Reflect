@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.ai.providers.base import LLMProviderError
 from app.api.routes.billing import is_pro_active
@@ -720,39 +721,41 @@ async def transcribe_interview_audio(
 
     settings = get_settings()
     stt_model = resolve_lecturette_models()["stt"]
-    send_bytes = audio_bytes
-    send_fmt = audio_fmt
-    duration_seconds = 0.0
-    tmp_wav = None
-    try:
+    def _convert_and_transcribe():
+        local_tmp = None
+        local_bytes = audio_bytes
+        local_fmt = audio_fmt
+        local_dur = 0.0
         try:
-            pre = convert_to_standard_wav(
-                audio_bytes, audio_fmt, sample_rate=16000, max_duration_seconds=300.0
-            )
-            tmp_wav = pre.wav_path
-            send_bytes = pre.wav_path.read_bytes()
-            send_fmt = "wav"
-            duration_seconds = pre.duration_seconds
-        except AudioProcessingError:
-            # If FFmpeg isn't available in runtime, fall back to raw validated upload bytes.
-            send_bytes = audio_bytes
-            send_fmt = audio_fmt
-
-        try:
-            stt = transcribe_audio_openrouter(
+            try:
+                pre = convert_to_standard_wav(
+                    audio_bytes, audio_fmt, sample_rate=16000, max_duration_seconds=300.0
+                )
+                local_tmp = pre.wav_path
+                local_bytes = pre.wav_path.read_bytes()
+                local_fmt = "wav"
+                local_dur = pre.duration_seconds
+            except AudioProcessingError:
+                local_bytes = audio_bytes
+                local_fmt = audio_fmt
+            stt_res = transcribe_audio_openrouter(
                 api_key=openrouter_key,
-                audio_bytes=send_bytes,
-                audio_format=send_fmt,
-                duration_seconds=duration_seconds,
+                audio_bytes=local_bytes,
+                audio_format=local_fmt,
+                duration_seconds=local_dur,
                 model=stt_model,
                 app_url=settings.frontend_url,
             )
-        except LLMProviderError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
-            ) from exc
-    finally:
-        cleanup_temp_file(tmp_wav)
+            return stt_res, local_dur
+        finally:
+            cleanup_temp_file(local_tmp)
+
+    try:
+        stt, duration_seconds = await run_in_threadpool(_convert_and_transcribe)
+    except LLMProviderError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+        ) from exc
 
     if stt.text:
         db.add(

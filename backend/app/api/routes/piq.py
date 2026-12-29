@@ -8,7 +8,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
+from app.api.routes.ocr import _ocr_semaphore
 from app.core.security import get_current_user
 from app.database.connection import get_db
 from app.database.models.identity import PIQProfile, User
@@ -123,16 +125,18 @@ async def upload_piq_pdf(
             detail="Invalid PDF file header.",
         )
 
-    user_dir = PIQ_UPLOAD_DIR / str(current_user.id)
-    user_dir.mkdir(parents=True, exist_ok=True)
-    dest_path = user_dir / "piq_form.pdf"
-    dest_path.write_bytes(content)
+    def _save_and_extract() -> dict[str, str | None]:
+        user_dir.mkdir(parents=True, exist_ok=True)
+        dest_path.write_bytes(content)
+        try:
+            with _ocr_semaphore():
+                return extract_piq_fields_from_pdf(content)
+        except Exception:
+            return {}
 
-    extracted_fields: dict[str, str | None] = {}
-    try:
-        extracted_fields = extract_piq_fields_from_pdf(content)
-    except Exception:
-        extracted_fields = {}
+    user_dir = PIQ_UPLOAD_DIR / str(current_user.id)
+    dest_path = user_dir / "piq_form.pdf"
+    extracted_fields = await run_in_threadpool(_save_and_extract)
 
     now = datetime.now(timezone.utc)
     piq = db.scalar(select(PIQProfile).where(PIQProfile.user_id == current_user.id))

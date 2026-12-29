@@ -48,19 +48,21 @@ export default function AdminPage() {
     setError(null);
     setNotice(null);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/billing/admin/users`, {
-        headers: { "X-Admin-Secret": secret.trim() },
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.detail || `Failed (${res.status})`);
+      const [usersRes, notesRes] = await Promise.all([
+        fetch(`${API_BASE}/api/v1/billing/admin/users`, {
+          headers: { "X-Admin-Secret": secret.trim() },
+        }),
+        fetch(`${API_BASE}/api/v1/auth/admin/feedback`, {
+          headers: { "X-Admin-Secret": secret.trim() },
+        }).catch(() => null),
+      ]);
+      if (!usersRes.ok) {
+        const body = await usersRes.json().catch(() => ({}));
+        throw new Error(body.detail || `Failed (${usersRes.status})`);
       }
-      const data = (await res.json()) as AdminUserRow[];
+      const data = (await usersRes.json()) as AdminUserRow[];
       setUsers(data);
-      const notesRes = await fetch(`${API_BASE}/api/v1/auth/admin/feedback`, {
-        headers: { "X-Admin-Secret": secret.trim() },
-      });
-      if (notesRes.ok) {
+      if (notesRes?.ok) {
         setFeedback((await notesRes.json()) as FeedbackRow[]);
       }
     } catch (err) {

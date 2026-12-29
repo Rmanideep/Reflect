@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import logging
@@ -207,46 +208,68 @@ class EvaluationOrchestrator:
         provider_name = "deterministic"
         model_name: str | None = "rule_v1"
 
-        for session in request.sessions:
+        # Load checkpoints on main thread (SQLAlchemy Session is not thread-safe), then
+        # run uncached AI evaluators concurrently to cut battery latency ~3-4x.
+        session_plans: list[tuple[int, object, str, EvaluatorOutput | None]] = []
+        for idx, session in enumerate(request.sessions):
             for resp in session.responses:
                 responses_by_id[resp.response_id] = resp
-
-            evaluator = evaluators[session.test_type]
             resp_hash = _session_responses_hash(session.responses)
-            output: EvaluatorOutput | None = None
-            reused_checkpoint = False
+            cached: EvaluatorOutput | None = None
             if db is not None and request.use_ai:
-                output = _load_checkpoint(
+                cached = _load_checkpoint(
                     db, request.user_id, session.session_id, resp_hash, request.use_ai
                 )
-                if output is not None:
-                    reused_checkpoint = True
+                if cached is not None:
                     logger.info(
                         "Resumed %s session %s from checkpoint (no re-billing).",
                         session.test_type.value,
                         session.session_id,
                     )
+            session_plans.append((idx, session, resp_hash, cached))
 
-            if output is None:
-                output = evaluator.evaluate(
-                    session_id=session.session_id,
-                    responses=session.responses,
+        pending_plans = [p for p in session_plans if p[3] is None]
+        computed_by_idx: dict[int, EvaluatorOutput] = {}
+        if len(pending_plans) > 1 and request.use_ai:
+            def _eval_plan(plan: tuple[int, object, str, EvaluatorOutput | None]):
+                p_idx, sess, _rhash, _c = plan
+                ev = evaluators[sess.test_type]  # type: ignore[attr-defined]
+                return p_idx, ev.evaluate(
+                    session_id=sess.session_id,  # type: ignore[attr-defined]
+                    responses=sess.responses,  # type: ignore[attr-defined]
                     use_ai=request.use_ai,
                 )
-                if (
-                    db is not None
-                    and request.use_ai
-                    and output.model_provider not in {"deterministic", "rule_v1"}
-                ):
-                    _save_checkpoint(
-                        db,
-                        request.user_id,
-                        session.session_id,
-                        session.test_type.value,
-                        resp_hash,
-                        request.use_ai,
-                        output,
-                    )
+
+            with ThreadPoolExecutor(max_workers=min(4, len(pending_plans))) as pool:
+                for p_idx, out in pool.map(_eval_plan, pending_plans):
+                    computed_by_idx[p_idx] = out
+        else:
+            for p_idx, sess, _rhash, _c in pending_plans:
+                ev = evaluators[sess.test_type]  # type: ignore[attr-defined]
+                computed_by_idx[p_idx] = ev.evaluate(
+                    session_id=sess.session_id,  # type: ignore[attr-defined]
+                    responses=sess.responses,  # type: ignore[attr-defined]
+                    use_ai=request.use_ai,
+                )
+
+        for idx, session, resp_hash, cached in session_plans:
+            reused_checkpoint = cached is not None
+            output = cached if cached is not None else computed_by_idx[idx]
+            if (
+                not reused_checkpoint
+                and db is not None
+                and request.use_ai
+                and output.model_provider not in {"deterministic", "rule_v1"}
+            ):
+                _save_checkpoint(
+                    db,
+                    request.user_id,
+                    session.session_id,
+                    session.test_type.value,
+                    resp_hash,
+                    request.use_ai,
+                    output,
+                )
 
             evaluator_outputs.append(output)
             prompt_versions[session.test_type.value] = output.prompt_version
