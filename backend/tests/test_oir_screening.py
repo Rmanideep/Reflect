@@ -39,7 +39,8 @@ def test_set_detail_uses_r2_image_urls():
 
 def test_answer_keys_use_r2_urls():
     keys = list_oir_answer_keys()
-    assert len(keys) == 9
+    assert len(keys) == 4
+    assert [k["page"] for k in keys] == [518, 520, 519, 521]
     for k in keys:
         assert k["url"].startswith("https://pub-48106004ef3a4345bb31bc5e2406b83c.r2.dev/media/oir/answer_keys/")
         assert k["url"].endswith(".webp")

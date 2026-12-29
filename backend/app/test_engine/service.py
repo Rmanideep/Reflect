@@ -361,18 +361,33 @@ def list_tat_media_files(db: Session | None = None) -> list[TatMediaFile]:
                 annotated_by_url[row.media_url] = row
 
     result: list[TatMediaFile] = []
-    for f in files:
-        url = f"/media/tat/{f.name}"
-        existing = annotated_by_url.get(url)
-        result.append(
-            TatMediaFile(
-                filename=f.name,
-                url=url,
-                is_annotated=existing is not None,
-                stimulus_id=existing.id if existing else None,
-                annotation_tags=existing.annotation_tags if existing else None,
+    if files:
+        for f in files:
+            url = f"/media/tat/{f.name}"
+            existing = annotated_by_url.get(url)
+            result.append(
+                TatMediaFile(
+                    filename=f.name,
+                    url=url,
+                    is_annotated=existing is not None,
+                    stimulus_id=existing.id if existing else None,
+                    annotation_tags=existing.annotation_tags if existing else None,
+                )
             )
-        )
+    else:
+        # When TAT binaries are served purely from R2, fall back to annotated_tat.csv.
+        for row in read_tat_catalog():
+            url = row["media_url"]
+            existing = annotated_by_url.get(url)
+            result.append(
+                TatMediaFile(
+                    filename=row["filename"],
+                    url=url,
+                    is_annotated=existing is not None,
+                    stimulus_id=existing.id if existing else None,
+                    annotation_tags=existing.annotation_tags if existing else None,
+                )
+            )
     return result
 
 

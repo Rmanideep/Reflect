@@ -9,8 +9,9 @@ if (process.env.VERCEL && !backendUrl) {
   );
 }
 
+const DEFAULT_MEDIA_PUBLIC_URL = "https://pub-48106004ef3a4345bb31bc5e2406b83c.r2.dev";
 const rewriteTarget = backendUrl || "http://127.0.0.1:8000";
-const mediaTarget = mediaUrl || rewriteTarget;
+const mediaTarget = mediaUrl || DEFAULT_MEDIA_PUBLIC_URL;
 
 const nextConfig: NextConfig = {
   experimental: {

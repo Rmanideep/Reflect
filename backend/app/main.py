@@ -1,5 +1,7 @@
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import AsyncIterator
 
 from fastapi import FastAPI
 from sqlalchemy import update
@@ -49,15 +51,22 @@ def create_app() -> FastAPI:
     """Create and configure the Reflect FastAPI application."""
     settings = get_settings()
     logger = configure_logging(settings.log_level)
-    Base.metadata.create_all(bind=engine)
-    add_missing_columns(engine)
-    with SessionLocal() as db:
-        seeded = seed_annotated_stimuli_if_empty(db)
-        if seeded:
-            logger.info("Seeded annotated stimuli on startup: %s", seeded)
-        interrupted = fail_interrupted_jobs(db)
-        if interrupted:
-            logger.warning("Marked %s interrupted evaluation/practice job(s) as failed.", interrupted)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        Base.metadata.create_all(bind=engine)
+        add_missing_columns(engine)
+        with SessionLocal() as db:
+            seeded = seed_annotated_stimuli_if_empty(db)
+            if seeded:
+                logger.info("Seeded annotated stimuli on startup: %s", seeded)
+            interrupted = fail_interrupted_jobs(db)
+            if interrupted:
+                logger.warning(
+                    "Marked %s interrupted evaluation/practice job(s) as failed.",
+                    interrupted,
+                )
+        yield
 
     # Hide the schema and interactive docs on the public production host.
     docs_urls = (
@@ -69,6 +78,7 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         description=settings.app_description,
         version=settings.app_version,
+        lifespan=lifespan,
         **docs_urls,
     )
 

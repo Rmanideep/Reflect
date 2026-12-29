@@ -29,3 +29,9 @@ backend/.venv/
 # Rendered OIR booklet scan pages (uploaded to R2 via scripts/upload-oir-r2.sh)
 backend/data/oir/pages/
 backend/data/oir/answer_keys/
+
+# TAT image binaries (served from Cloudflare R2; keep annotated_tat.csv tracked)
+backend/data/annotated/tat/*.jpg
+backend/data/annotated/tat/*.jpeg
+backend/data/annotated/tat/*.png
+backend/data/annotated/tat/*.webp
