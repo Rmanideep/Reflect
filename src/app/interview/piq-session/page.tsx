@@ -344,6 +344,9 @@ export default function PiqSessionPage() {
   const [showEscPrompt, setShowEscPrompt] = useState(false);
   const dictationRunRef = useRef<number>(0);
   const dictationTimerRef = useRef<number | null>(null);
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const ttsCacheRef = useRef<Map<string, string>>(new Map());
+  const ttsInflightRef = useRef<Map<string, Promise<string | null>>>(new Map());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -357,6 +360,15 @@ export default function PiqSessionPage() {
     if (dictationTimerRef.current !== null) {
       window.clearTimeout(dictationTimerRef.current);
       dictationTimerRef.current = null;
+    }
+    if (audioElRef.current) {
+      try {
+        audioElRef.current.pause();
+        audioElRef.current.src = "";
+      } catch {
+        // ignore audio stop errors
+      }
+      audioElRef.current = null;
     }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
@@ -393,6 +405,9 @@ export default function PiqSessionPage() {
     return () => {
       stopSpeaking();
       stopListening();
+      ttsCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
+      ttsCacheRef.current.clear();
+      ttsInflightRef.current.clear();
     };
   }, [stopSpeaking, stopListening]);
 
@@ -642,13 +657,99 @@ export default function PiqSessionPage() {
     speakChunk(0);
   }
 
+  const OFFICER_VOICE = "en-IN-PrabhatNeural";
+  const OFFICER_PITCH = "-8Hz";
+  const OFFICER_RATE = "-6%";
+
+  function fetchOfficerAudioUrl(rawText: string): Promise<string | null> {
+    const cleaned = cleanQuestionText(rawText);
+    if (!cleaned) return Promise.resolve(null);
+    const cached = ttsCacheRef.current.get(cleaned);
+    if (cached) return Promise.resolve(cached);
+    const inflight = ttsInflightRef.current.get(cleaned);
+    if (inflight) return inflight;
+
+    const promise = (async (): Promise<string | null> => {
+      try {
+        const token = getStoredToken();
+        const res = await fetch(`${API_BASE}/api/v1/interview/tts`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            text: cleaned,
+            voice: OFFICER_VOICE,
+            pitch: OFFICER_PITCH,
+            rate: OFFICER_RATE,
+          }),
+        });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        if (!blob.size) return null;
+        const url = URL.createObjectURL(blob);
+        ttsCacheRef.current.set(cleaned, url);
+        return url;
+      } catch {
+        return null;
+      } finally {
+        ttsInflightRef.current.delete(cleaned);
+      }
+    })();
+
+    ttsInflightRef.current.set(cleaned, promise);
+    return promise;
+  }
+
+  function playOfficerAudio(
+    runId: number,
+    questionText: string,
+    fallbackProfileIdx: number,
+    onDone: () => void,
+    pauseAfterEnd: boolean,
+  ) {
+    const profile = OFFICER_PROFILES[fallbackProfileIdx % OFFICER_PROFILES.length];
+    const finish = () => {
+      if (dictationRunRef.current !== runId) return;
+      if (pauseAfterEnd) scheduleDictation(runId, onDone, profile.endPauseMs);
+      else onDone();
+    };
+    const fallbackBrowserSpeech = () => {
+      if (dictationRunRef.current !== runId) return;
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        finish();
+        return;
+      }
+      const voice = pickAuthoritativeVoice();
+      speakQuestionChunks(runId, voice, questionText, fallbackProfileIdx, onDone, pauseAfterEnd);
+    };
+
+    void fetchOfficerAudioUrl(questionText).then((url) => {
+      if (dictationRunRef.current !== runId) return;
+      if (!url) {
+        fallbackBrowserSpeech();
+        return;
+      }
+      const audio = new Audio(url);
+      audioElRef.current = audio;
+      audio.onended = () => {
+        if (audioElRef.current === audio) audioElRef.current = null;
+        finish();
+      };
+      audio.onerror = () => {
+        if (audioElRef.current === audio) audioElRef.current = null;
+        fallbackBrowserSpeech();
+      };
+      void audio.play().catch(() => {
+        if (audioElRef.current === audio) audioElRef.current = null;
+        fallbackBrowserSpeech();
+      });
+    });
+  }
+
   function dictateRandomQuestion(questionText: string, turnIdx: number) {
     if (!questionText.trim()) {
-      setRandomPhase("answering");
-      return;
-    }
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setError("Audio dictation is unavailable in this browser.");
       setRandomPhase("answering");
       return;
     }
@@ -657,10 +758,8 @@ export default function PiqSessionPage() {
     const runId = dictationRunRef.current;
     setError(null);
     setRandomPhase("dictating");
-    const voice = pickAuthoritativeVoice();
-    speakQuestionChunks(
+    playOfficerAudio(
       runId,
-      voice,
       questionText,
       turnIdx,
       () => {
@@ -847,6 +946,9 @@ export default function PiqSessionPage() {
         { method: "POST" },
       );
       setCiqSeq(data);
+      if (data.questions?.[0]?.text) {
+        void fetchOfficerAudioUrl(data.questions[0].text);
+      }
     } catch (err) {
       handleError(err, "Could not generate the CIQ sequence.");
     } finally {
@@ -856,18 +958,12 @@ export default function PiqSessionPage() {
 
   function dictateCiq() {
     if (!ciqSeq || !ciqSeq.questions.length) return;
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setError("Audio dictation is unavailable in this browser.");
-      setCiqPhase("answering");
-      return;
-    }
     requestFullscreenSafe();
     stopSpeaking();
     const runId = dictationRunRef.current;
     setError(null);
     setCiqPhase("dictating");
 
-    const voice = pickAuthoritativeVoice();
     const questions = ciqSeq.questions;
 
     const speakAt = (idx: number) => {
@@ -878,9 +974,11 @@ export default function PiqSessionPage() {
         return;
       }
       setActiveCiqIdx(idx);
-      speakQuestionChunks(
+      if (idx + 1 < questions.length) {
+        void fetchOfficerAudioUrl(questions[idx + 1].text);
+      }
+      playOfficerAudio(
         runId,
-        voice,
         questions[idx].text,
         idx,
         () => speakAt(idx + 1),

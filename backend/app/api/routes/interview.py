@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
+import hashlib
+import io
+import re
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Request, Response, UploadFile, status
@@ -956,6 +960,92 @@ def start_ciq_piq_session(
         )
     except LLMProviderError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+
+_TTS_LOCKED_DEFAULT_VOICE = "en-IN-PrabhatNeural"
+_ALLOWED_TTS_VOICES = {
+    "en-IN-PrabhatNeural",
+    "en-IN-NeerjaNeural",
+    "en-GB-RyanNeural",
+    "en-GB-ThomasNeural",
+}
+_TTS_RATE_RE = re.compile(r"^[+-](?:[0-9]|[1-4][0-9]|50)%$")
+_TTS_PITCH_RE = re.compile(r"^[+-](?:[0-9]|[1-4][0-9]|50)Hz$")
+_TTS_CACHE: OrderedDict[tuple[str, str, str, str], bytes] = OrderedDict()
+_TTS_CACHE_MAX = 64
+
+
+class _InterviewTtsIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1500)
+    voice: str = _TTS_LOCKED_DEFAULT_VOICE
+    pitch: str = "-8Hz"
+    rate: str = "-6%"
+
+
+@router.post("/tts")
+async def synthesize_interview_voice(
+    payload: _InterviewTtsIn,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Synthesize authoritative SSB Interviewing Officer speech using edge-tts."""
+    enforce_rate_limit(request, bucket="interview_tts", max_requests=90, window_seconds=300)
+    _require_piq_pro(db, current_user)
+
+    text = payload.text.strip()
+    voice = payload.voice.strip()
+    pitch = payload.pitch.strip()
+    rate = payload.rate.strip()
+
+    if voice not in _ALLOWED_TTS_VOICES:
+        voice = _TTS_LOCKED_DEFAULT_VOICE
+    if not _TTS_PITCH_RE.match(pitch):
+        pitch = "-8Hz"
+    if not _TTS_RATE_RE.match(rate):
+        rate = "-6%"
+
+    cache_key = (hashlib.sha256(text.encode("utf-8")).hexdigest(), voice, rate, pitch)
+    cached = _TTS_CACHE.get(cache_key)
+    if cached:
+        _TTS_CACHE.move_to_end(cache_key)
+        return Response(
+            content=cached,
+            media_type="audio/mpeg",
+            headers={"Cache-Control": "private, max-age=3600"},
+        )
+
+    try:
+        import edge_tts
+
+        communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
+        buf = io.BytesIO()
+        async for chunk in communicate.stream():
+            if chunk.get("type") == "audio" and chunk.get("data"):
+                buf.write(chunk["data"])
+        audio_bytes = buf.getvalue()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Voice synthesis unavailable: {exc}",
+        ) from exc
+
+    if not audio_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Voice synthesis returned empty audio.",
+        )
+
+    _TTS_CACHE[cache_key] = audio_bytes
+    _TTS_CACHE.move_to_end(cache_key)
+    while len(_TTS_CACHE) > _TTS_CACHE_MAX:
+        _TTS_CACHE.popitem(last=False)
+
+    return Response(
+        content=audio_bytes,
+        media_type="audio/mpeg",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.post("/piq-session/ciq/evaluate")
