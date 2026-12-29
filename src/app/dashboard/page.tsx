@@ -111,8 +111,7 @@ const AttemptPicker = memo(function AttemptPicker({
           open ? "border-accent" : "border-hairline hover:border-accent/60"
         }`}
       >
-        <span className="font-semibold text-ink">Attempt {selected.number}</span>
-        <span className="text-muted">{formatAttemptDate(selected.createdAt)}</span>
+        <span className="font-semibold text-ink">Test {selected.number}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 text-muted transition-transform duration-150 ${open ? "rotate-180" : ""}`}
           strokeWidth={2}
@@ -141,7 +140,7 @@ const AttemptPicker = memo(function AttemptPicker({
                 >
                   <span className="flex-1">
                     <span className="flex items-center gap-2">
-                      <span className="font-semibold text-ink">Attempt {a.number}</span>
+                      <span className="font-semibold text-ink">Test {a.number}</span>
                       {i === 0 && (
                         <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">
                           Latest
