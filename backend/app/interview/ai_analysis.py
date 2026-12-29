@@ -434,11 +434,34 @@ def _pick_fresh_angle(
     return rng.choice(fresh)
 
 
+_RANDOM_PACING_MODES: list[dict[str, str]] = [
+    {
+        "label": "Warm & Conversational (Easy)",
+        "guidance": "Keep it approachable, relaxed, and easy to answer — no trick or pressure tone. Aim for a comfortable medium length of 18 to 34 words.",
+    },
+    {
+        "label": "Warm & Conversational (Easy)",
+        "guidance": "Ask naturally about their day-to-day experience or background in a calm, friendly way. Target 16 to 30 words.",
+    },
+    {
+        "label": "Balanced & Thoughtful (Medium)",
+        "guidance": "Ask a clear, steady, medium-length question (22 to 38 words) that connects a couple of real details from their life without sounding confrontational.",
+    },
+    {
+        "label": "Balanced & Thoughtful (Medium)",
+        "guidance": "Invite an honest, practical explanation in a composed tone. Keep it medium length, around 20 to 35 words.",
+    },
+    {
+        "label": "Focused & Probing (Firm)",
+        "guidance": "Keep it crisp, direct, and challenging (12 to 24 words) to test clarity under light pressure.",
+    },
+]
+
 _RANDOM_OPEN_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO).
-Ask ONE sharp, natural, conversational Personal Interview question grounded in the candidate's PIQ (or a realistic general SSB angle if PIQ is sparse).
-Strictly follow the MANDATORY FOCUS CATEGORY and PROBING STYLE given in the user message.
+Ask ONE natural, conversational Personal Interview question grounded in the candidate's PIQ (or a realistic general SSB angle if PIQ is sparse).
+Strictly follow the MANDATORY FOCUS CATEGORY, TONE & LENGTH, and PROBING STYLE given in the user message.
+Not every question needs to be tough — real SSB interviews mix warm everyday questions, medium-length conversational questions, and occasional sharp probes.
 {_SPOKEN_QUESTION_FORMAT_RULES}
-- Target length: 12 to 26 words.
 - NEVER repeat, paraphrase, or ask about the exact same hook or detail as any question in the DO NOT REPEAT list.
 Respond ONLY with valid JSON:
 {{
@@ -480,6 +503,7 @@ def generate_random_opening_question(
         angle = _pick_fresh_angle(rng, prev_stages, used_angle_ids)
         used_angle_ids.add(angle["id"])
         technique = rng.choice(_PROBING_TECHNIQUES)
+        pacing = rng.choice(_RANDOM_PACING_MODES)
         nonce = secrets.token_hex(3)
 
         avoid_block = (
@@ -497,11 +521,12 @@ def generate_random_opening_question(
             f"Candidate PIQ:\n{piq_text}\n\n"
             f"MANDATORY FOCUS CATEGORY: {angle['label']}\n"
             f"Focus guidance: {angle['focus']}\n"
+            f"TONE & LENGTH: {pacing['label']} — {pacing['guidance']}\n"
             f"PROBING STYLE: {technique['label']} — {technique['instruction']}\n"
             f"Variety nonce: {nonce}"
             f"{avoid_block}"
             f"{retry_note}\n\n"
-            f"Generate ONE fresh, unexpected SSB opening question strictly within '{angle['label']}'."
+            f"Generate ONE fresh SSB opening question strictly within '{angle['label']}'."
         )
         response = provider.generate_json(_RANDOM_OPEN_PROMPT, user_prompt)
         parsed = _parse_json_object(response.content, "random opening question")
@@ -524,15 +549,16 @@ def generate_random_opening_question(
 
 
 _RANDOM_FOLLOWUP_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO).
-Given the candidate's PIQ and the conversation so far, ask ONE sharp follow-up question RIGHT ON THE SPOT based directly on what the candidate just said (their last answer + question).
-Apply the PROBING TECHNIQUE specified in the user message to dig one layer deeper:
+Given the candidate's PIQ and the conversation so far, ask ONE natural follow-up question RIGHT ON THE SPOT based directly on what the candidate just said (their last answer + question).
+Match a realistic board conversation: Turn 1 follow-up can stay approachable and medium-length (18 to 32 words); later follow-ups can dig a little deeper while staying respectful and calm.
+Apply the PROBING TECHNIQUE specified in the user message:
 - Granularity Drill: ask for concrete specifics, numbers, dates, or mechanics.
 - Cross-Contextual Consistency: test how their answer squares with another PIQ claim/area.
 - Ownership & Attribution: probe personal accountability vs blaming luck, peers, or circumstances.
 - Hypothetical Stress Test: introduce a realistic pressure trade-off grounded in their real life.
 - Direct Choice & Trade-off: force a clear choice between two competing duties or values.
 {_SPOKEN_QUESTION_FORMAT_RULES}
-- Target length: 12 to 26 words.
+- Target length: 16 to 34 words.
 - Never repeat or paraphrase any earlier question.
 Respond ONLY with valid JSON:
 {{
