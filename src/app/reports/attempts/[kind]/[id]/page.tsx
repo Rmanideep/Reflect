@@ -18,25 +18,205 @@ interface AttemptDetail {
   data: Record<string, unknown>;
 }
 
-function JsonSection({ label, value }: { label: string; value: unknown }) {
-  if (value === null || value === undefined || value === "") return null;
-  if (Array.isArray(value) && value.length === 0) return null;
-  return (
-    <div className="space-y-1.5">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</h3>
-      {typeof value === "string" ? (
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{value}</p>
-      ) : Array.isArray(value) && value.every((x) => typeof x === "string") ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
-          {(value as string[]).map((item, i) => (
-            <li key={i}>{item}</li>
+const HIDDEN_KEYS = new Set([
+  "model_provider",
+  "model_identifier",
+  "model",
+  "provider",
+  "attempt_id",
+  "rubric_version",
+  "input_tokens",
+  "output_tokens",
+  "total_tokens",
+  "processing_time_ms",
+  "estimated_cost_usd",
+  "actual_cost_usd",
+  "cost_usd",
+  "raw",
+]);
+
+const LABEL_MAP: Record<string, string> = {
+  olqs: "OLQs Demonstrated",
+  potential_olqs: "OLQs Demonstrated",
+  better_wording: "Better Wording",
+  box_alignment: "Box Alignment",
+  story_structure: "Story Structure",
+  narration_tips: "Narration Tips",
+  category_scores: "Category Scores",
+  overall_score: "Overall Score",
+  overall_feedback: "Overall Feedback",
+  follow_up_questions: "Follow-up Questions",
+  followups: "Follow-up Questions",
+  missed_items: "Missed Points",
+  answer_order: "Answer Order",
+};
+
+function formatLabel(key: string): string {
+  if (LABEL_MAP[key]) return LABEL_MAP[key];
+  return key
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function isEmptyValue(val: unknown): boolean {
+  if (val === null || val === undefined || val === "") return true;
+  if (Array.isArray(val) && val.length === 0) return true;
+  if (typeof val === "object" && !Array.isArray(val) && Object.keys(val as object).length === 0) {
+    return true;
+  }
+  return false;
+}
+
+function StructuredValue({
+  label,
+  value,
+  depth = 0,
+}: {
+  label?: string;
+  value: unknown;
+  depth?: number;
+}) {
+  if (isEmptyValue(value)) return null;
+
+  const isPillField =
+    label !== undefined &&
+    (label.toLowerCase().includes("olq") || label.toLowerCase().includes("tag"));
+  const isHighlightField =
+    label !== undefined &&
+    (label.toLowerCase().includes("better wording") ||
+      label.toLowerCase().includes("suggested") ||
+      label.toLowerCase().includes("sample"));
+
+  // Primitive value
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    const display = typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
+    return (
+      <div className="space-y-1.5">
+        {label && (
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+            {label}
+          </h3>
+        )}
+        <p
+          className={
+            isHighlightField
+              ? "whitespace-pre-wrap rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-4 py-3 text-sm leading-relaxed text-ink"
+              : "whitespace-pre-wrap text-sm leading-relaxed text-ink"
+          }
+        >
+          {display}
+        </p>
+      </div>
+    );
+  }
+
+  // Array of strings/numbers -> pills (for OLQs) or clean bullet list
+  if (
+    Array.isArray(value) &&
+    value.every((x) => typeof x === "string" || typeof x === "number")
+  ) {
+    return (
+      <div className="space-y-2">
+        {label && (
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+            {label}
+          </h3>
+        )}
+        {isPillField ? (
+          <div className="flex flex-wrap gap-2">
+            {(value as Array<string | number>).map((item, i) => (
+              <span
+                key={i}
+                className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900"
+              >
+                {String(item)}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink">
+            {(value as Array<string | number>).map((item, i) => (
+              <li key={i}>{String(item)}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
+  // Array of objects -> crisp stacked cards
+  if (Array.isArray(value)) {
+    return (
+      <div className="space-y-2.5">
+        {label && (
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+            {label}
+          </h3>
+        )}
+        <div className="space-y-3">
+          {value.map((item, i) => (
+            <div
+              key={i}
+              className="space-y-3 rounded-xl border border-hairline bg-white p-4"
+            >
+              <StructuredValue value={item} depth={depth + 1} />
+            </div>
           ))}
-        </ul>
-      ) : (
-        <pre className="overflow-x-auto rounded-xl border border-hairline bg-subtle p-4 text-xs text-ink">
-          {JSON.stringify(value, null, 2)}
-        </pre>
+        </div>
+      </div>
+    );
+  }
+
+  // Plain object -> filter internal keys; render numeric maps as clean score rows
+  const entries = Object.entries(value as Record<string, unknown>).filter(
+    ([k, v]) => !HIDDEN_KEYS.has(k) && !isEmptyValue(v),
+  );
+  if (entries.length === 0) return null;
+
+  const allNumeric = entries.every(([, v]) => typeof v === "number");
+  if (allNumeric) {
+    return (
+      <div className="space-y-2.5">
+        {label && (
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+            {label}
+          </h3>
+        )}
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {entries.map(([k, v]) => (
+            <div
+              key={k}
+              className="flex items-center justify-between rounded-xl border border-hairline bg-white px-4 py-3"
+            >
+              <span className="text-xs font-medium text-ink">{formatLabel(k)}</span>
+              <span className="text-sm font-semibold text-accent tabular-nums">
+                {String(v)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {label && (
+        <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+          {label}
+        </h3>
       )}
+      <div
+        className={
+          depth === 0
+            ? "space-y-4"
+            : "space-y-4 rounded-xl border border-hairline bg-subtle/40 p-4"
+        }
+      >
+        {entries.map(([k, v]) => (
+          <StructuredValue key={k} label={formatLabel(k)} value={v} depth={depth + 1} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -68,7 +248,7 @@ export default function AttemptDetailPage() {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Reports &amp; Attempts
+          Back to Reports
         </Link>
 
         {loading ? (
@@ -80,15 +260,11 @@ export default function AttemptDetailPage() {
         ) : attempt ? (
           <>
             <section className="glass rounded-[1.75rem] p-6 sm:p-8">
-              <p className="text-xs font-medium uppercase tracking-wide text-accent">
-                {attempt.kind.replace("_", " ")}
-              </p>
-              <h1 className="mt-1 font-serif text-2xl font-normal text-ink sm:text-3xl">
+              <h1 className="font-serif text-2xl font-normal text-ink sm:text-3xl">
                 {attempt.title}
               </h1>
-              {attempt.subtitle && <p className="mt-2 text-sm text-muted">{attempt.subtitle}</p>}
               {attempt.created_at && (
-                <p className="mt-2 text-xs text-muted tabular-nums">
+                <p className="mt-1.5 text-xs text-muted tabular-nums">
                   {parseServerDate(attempt.created_at).toLocaleString(undefined, {
                     dateStyle: "medium",
                     timeStyle: "short",
@@ -100,23 +276,17 @@ export default function AttemptDetailPage() {
             <section className="glass space-y-6 rounded-[1.75rem] p-6 sm:p-8">
               {attempt.kind === "ppdt" && (
                 <>
-                  <JsonSection label="Action Line" value={payload.box_action} />
-                  <JsonSection label="Your Story" value={payload.story_text} />
-                  <JsonSection label="Summary" value={result.summary} />
-                  <JsonSection label="Box Alignment" value={result.box_alignment} />
-                  <JsonSection label="Story Structure" value={result.story_structure} />
-                  <JsonSection label="OLQs Demonstrated" value={result.olqs} />
-                  <JsonSection label="Strengths" value={result.strengths} />
-                  <JsonSection label="Improvements" value={result.improvements} />
-                  <JsonSection label="Narration Tips" value={result.narration_tips} />
+                  <StructuredValue label="Action Line" value={payload.box_action} />
+                  <StructuredValue label="Your Story" value={payload.story_text} />
+                  <StructuredValue label="AI Feedback" value={result} />
                 </>
               )}
 
               {(attempt.kind === "piq_random" || attempt.kind === "piq_ciq") && (
                 <>
                   {Array.isArray(payload.turns) && (
-                    <div className="space-y-4">
-                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                    <div className="space-y-3">
+                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
                         Interview Q&amp;A
                       </h3>
                       {(payload.turns as Array<Record<string, unknown>>).map((t, i) => (
@@ -125,41 +295,44 @@ export default function AttemptDetailPage() {
                           <p className="mt-1 text-sm font-medium text-ink">
                             {String(t.question || "")}
                           </p>
-                          <p className="mt-2 whitespace-pre-wrap text-sm text-muted">
+                          <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted">
                             {String(t.answer || "")}
                           </p>
                         </div>
                       ))}
                     </div>
                   )}
-                  <JsonSection label="Your Answer" value={payload.answer_text} />
-                  <JsonSection label="Questions" value={payload.questions} />
-                  <JsonSection label="AI Evaluation" value={result} />
+                  <StructuredValue label="Questions" value={payload.questions} />
+                  <StructuredValue label="Your Answer" value={payload.answer_text} />
+                  <StructuredValue label="Evaluation" value={result} />
                 </>
               )}
 
               {attempt.kind === "lecturette" && (
                 <>
-                  <JsonSection label="Prep Notes" value={data.prep_notes} />
-                  <JsonSection label="Speech Transcript" value={data.speech_text} />
-                  <JsonSection label="Category Scores" value={data.category_scores} />
-                  <JsonSection label="AI Assessment" value={data.ai_analysis} />
+                  <StructuredValue label="Overall Score" value={data.overall_score} />
+                  <StructuredValue label="Prep Notes" value={data.prep_notes} />
+                  <StructuredValue label="Speech Transcript" value={data.speech_text} />
+                  <StructuredValue label="Category Scores" value={data.category_scores} />
+                  <StructuredValue label="AI Assessment" value={data.ai_analysis} />
                 </>
               )}
 
               {attempt.kind === "interview_lesson" && Array.isArray(data.answers) && (
-                <div className="space-y-4">
+                <div className="space-y-5">
                   {(data.answers as Array<Record<string, unknown>>).map((a, i) => (
-                    <div key={i} className="rounded-xl border border-hairline bg-white p-4">
-                      <p className="text-xs font-semibold text-accent">
-                        Question {String(a.question_id || i + 1)}
-                      </p>
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">
-                        {String(a.answer_text || "")}
-                      </p>
-                      {Boolean(a.ai_analysis) && (
-                        <div className="mt-3">
-                          <JsonSection label="AI Feedback" value={a.ai_analysis} />
+                    <div key={i} className="space-y-4 rounded-xl border border-hairline bg-white p-5">
+                      <div>
+                        <p className="text-xs font-semibold text-accent">
+                          Question {i + 1}
+                        </p>
+                        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">
+                          {String(a.answer_text || "")}
+                        </p>
+                      </div>
+                      {!isEmptyValue(a.ai_analysis) && (
+                        <div className="border-t border-hairline pt-4">
+                          <StructuredValue label="AI Feedback" value={a.ai_analysis} />
                         </div>
                       )}
                     </div>
@@ -168,8 +341,8 @@ export default function AttemptDetailPage() {
               )}
 
               {attempt.kind === "oir" && Array.isArray(data.review) && (
-                <div className="space-y-3">
-                  <JsonSection label="Band Note" value={data.band_note} />
+                <div className="space-y-4">
+                  <StructuredValue label="Summary" value={data.band_note} />
                   <ol className="divide-y divide-hairline">
                     {(data.review as Array<Record<string, unknown>>).map((r, i) => {
                       const opts = Array.isArray(r.options) ? (r.options as string[]) : [];
