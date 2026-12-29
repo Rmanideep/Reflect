@@ -347,14 +347,28 @@ export default function AttemptDetailPage() {
                     {(data.review as Array<Record<string, unknown>>).map((r, i) => {
                       const opts = Array.isArray(r.options) ? (r.options as string[]) : [];
                       const sel = typeof r.selected_index === "number" ? r.selected_index : null;
+                      const corr = typeof r.correct_index === "number" ? r.correct_index : null;
+                      const isCorrect = Boolean(r.is_correct);
+                      const letters = ["A", "B", "C", "D"];
                       return (
-                        <li key={i} className="py-3">
+                        <li key={i} className="space-y-1 py-3">
                           <p className="text-sm font-medium text-ink">
                             Q{String(r.number || i + 1)}. {String(r.prompt || "")}
                           </p>
-                          <p className="mt-1 text-xs text-muted">
-                            Your answer: {sel !== null ? opts[sel] ?? sel + 1 : "Unanswered"}
+                          <p className="text-xs text-muted">
+                            Your answer:{" "}
+                            <span className={isCorrect ? "font-medium text-emerald-700" : sel !== null ? "font-medium text-red-700" : "text-muted"}>
+                              {sel !== null ? `${letters[sel] ?? sel + 1}) ${opts[sel] ?? sel + 1}` : "Unanswered"}
+                            </span>
                           </p>
+                          {!isCorrect && corr !== null && opts[corr] && (
+                            <p className="text-xs text-muted">
+                              Correct answer:{" "}
+                              <span className="font-medium text-emerald-700">
+                                {letters[corr] ?? corr + 1}) {opts[corr]}
+                              </span>
+                            </p>
+                          )}
                         </li>
                       );
                     })}

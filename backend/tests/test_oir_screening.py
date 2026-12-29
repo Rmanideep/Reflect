@@ -1,11 +1,9 @@
-"""Tests for the booklet-based OIR screening bank."""
+"""Tests for the clean, verified, auto-graded OIR question bank."""
 
 from __future__ import annotations
 
 from app.screening.oir_sets import (
-    get_oir_answer_key_path,
     get_oir_bank_summary,
-    get_oir_page_path,
     get_oir_set,
     list_oir_answer_keys,
     list_oir_sets,
@@ -17,58 +15,44 @@ def test_bank_summary_and_sets_loaded():
     summary = get_oir_bank_summary()
     sets = list_oir_sets()
 
-    assert summary["source_pdf"] == "All original oir.pdf"
-    assert summary["unique_sets"] == len(sets)
-    assert len(sets) == 38
-    assert summary["total_questions"] == sum(s["total_questions"] for s in sets)
-    assert summary["total_questions"] > 0
+    assert summary["unique_sets"] == 4
+    assert len(sets) == 4
+    assert summary["total_questions"] == 100
+    assert all(s["total_questions"] == 25 for s in sets)
+    assert all(s["has_verified_keys"] is True for s in sets)
 
 
-def test_set_detail_uses_r2_image_urls():
+def test_set_detail_strips_answers():
     detail = get_oir_set(1, include_answers=False)
     assert detail is not None
-    assert detail["set_number"] == 1
-    assert len(detail["booklet_1"]) == detail["total_questions"]
+    assert len(detail["booklet_1"]) == 25
     assert detail["booklet_2"] == []
-
-    q0 = detail["booklet_1"][0]
-    assert q0["image_url"].startswith("https://pub-48106004ef3a4345bb31bc5e2406b83c.r2.dev/media/oir/pages/")
-    assert q0["image_url"].endswith(".webp")
-    assert "correct_index" not in q0
+    for q in detail["booklet_1"]:
+        assert len(q["options"]) == 4
+        assert "correct_index" not in q
 
 
-def test_answer_keys_use_r2_urls():
-    keys = list_oir_answer_keys()
-    assert len(keys) == 4
-    assert [k["page"] for k in keys] == [518, 520, 519, 521]
-    for k in keys:
-        assert k["url"].startswith("https://pub-48106004ef3a4345bb31bc5e2406b83c.r2.dev/media/oir/answer_keys/")
-        assert k["url"].endswith(".webp")
+def test_answer_keys_endpoint_is_empty():
+    assert list_oir_answer_keys() == []
 
 
 def test_unknown_set_returns_none():
     assert get_oir_set(0) is None
-    assert get_oir_set(999) is None
-    assert score_oir_set(999, {}) is None
+    assert get_oir_set(99) is None
+    assert score_oir_set(99, {}) is None
 
 
-def test_score_unkeyed_questions_marks_ungraded_not_wrong():
-    detail = get_oir_set(1, include_answers=False)
+def test_score_grades_right_wrong_and_unanswered():
+    detail = get_oir_set(1, include_answers=True)
     assert detail is not None
-    q0 = detail["booklet_1"][0]
+    q0, q1 = detail["booklet_1"][0], detail["booklet_1"][1]
+    wrong_idx = (q1["correct_index"] + 1) % 4
 
-    res = score_oir_set(1, {q0["id"]: 0})
+    res = score_oir_set(1, {q0["id"]: q0["correct_index"], q1["id"]: wrong_idx})
     assert res is not None
-    assert res["total"] == len(detail["booklet_1"])
-    assert res["graded_total"] == 0
-    assert res["ungraded"] == 1
-    assert res["incorrect"] == 0
-    assert res["unanswered"] == res["total"] - 1
-    assert res["oir_band"] == "Practice Complete"
-
-
-def test_page_and_key_path_reject_traversal():
-    assert get_oir_page_path("../secrets.txt") is None
-    assert get_oir_page_path("p0001.png") is None
-    assert get_oir_answer_key_path("../../etc/passwd") is None
-    assert get_oir_answer_key_path("ak_p0001.jpg") is None
+    assert res["total"] == 25
+    assert res["correct"] == 1
+    assert res["incorrect"] == 1
+    assert res["unanswered"] == 23
+    assert res["ungraded"] == 0
+    assert res["percentage"] == 4.0
