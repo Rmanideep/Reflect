@@ -211,12 +211,14 @@ export default function ReportsPage() {
                           <Link
                             href={item.href}
                             className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
-                              item.category === "PIQ Questionnaire"
+                              item.category === "PIQ Questionnaire" || item.category === "Lecturette"
                                 ? "bg-accent text-white hover:bg-accent-hover"
                                 : "border border-hairline bg-white text-ink hover:bg-subtle"
                             }`}
                           >
-                            {item.category === "PIQ Questionnaire" ? "Analysis" : "View"}
+                            {item.category === "PIQ Questionnaire" || item.category === "Lecturette"
+                              ? "Analysis"
+                              : "View"}
                             <ChevronRight className="h-3.5 w-3.5" />
                           </Link>
                         )}

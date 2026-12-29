@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { ApiError, apiFetch, parseServerDate } from "@/lib/api";
+import {
+  LecturetteDashboard,
+  type LecturetteAssessmentPayload,
+} from "@/components/LecturetteDashboard";
+import { API_BASE, ApiError, apiFetch, parseServerDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface AttemptDetail {
@@ -232,21 +236,51 @@ export default function AttemptDetailPage() {
   const [attempt, setAttempt] = useState<AttemptDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+
+  const loadAttempt = useCallback(async () => {
+    if (!params?.kind || !params?.id) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiFetch<AttemptDetail>(`/api/v1/reports/attempts/${params.kind}/${params.id}`);
+      setAttempt(res);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not load attempt.");
+    } finally {
+      setLoading(false);
+    }
+  }, [params]);
 
   useEffect(() => {
-    if (authLoading || !user || !params?.kind || !params?.id) return;
-    apiFetch<AttemptDetail>(`/api/v1/reports/attempts/${params.kind}/${params.id}`)
-      .then((res) => setAttempt(res))
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load attempt."))
-      .finally(() => setLoading(false));
-  }, [authLoading, user, params]);
+    if (authLoading || !user) return;
+    void loadAttempt();
+  }, [authLoading, user, loadAttempt]);
+
+  async function runLecturetteAnalysis() {
+    if (!attempt || analyzing) return;
+    setAnalyzing(true);
+    setError(null);
+    try {
+      await apiFetch(`/api/v1/lecturette/attempts/${attempt.id}/analyze`, { method: "POST" });
+      await loadAttempt();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not run lecturette analysis.");
+    } finally {
+      setAnalyzing(false);
+    }
+  }
 
   const data = (attempt?.data || {}) as Record<string, unknown>;
   const payload = (data.payload || {}) as Record<string, unknown>;
   const result = (data.result || {}) as Record<string, unknown>;
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-4xl flex-1 px-6 py-8 sm:px-8">
+    <WorkspaceShell
+      mainClassName={`mx-auto w-full flex-1 px-6 py-8 sm:px-8 ${
+        attempt?.kind === "lecturette" ? "max-w-5xl" : "max-w-4xl"
+      }`}
+    >
       <div className="animate-fade-up space-y-6">
         <Link
           href="/reports"
@@ -435,15 +469,75 @@ export default function AttemptDetailPage() {
                 );
               })()}
 
-              {attempt.kind === "lecturette" && (
-                <>
-                  <StructuredValue label="Overall Score" value={data.overall_score} />
-                  <StructuredValue label="Prep Notes" value={data.prep_notes} />
-                  <StructuredValue label="Speech Transcript" value={data.speech_text} />
-                  <StructuredValue label="Category Scores" value={data.category_scores} />
-                  <StructuredValue label="AI Assessment" value={data.ai_analysis} />
-                </>
-              )}
+              {attempt.kind === "lecturette" && (() => {
+                const assessmentResult = data.assessment_result as LecturetteAssessmentPayload | null | undefined;
+                const history = Array.isArray(data.history)
+                  ? (data.history as Array<{
+                      id: string;
+                      topic_title: string;
+                      overall_score: number | null;
+                      created_at: string;
+                    }>)
+                  : [];
+                const audioUrl =
+                  typeof data.audio_url === "string" && data.audio_url
+                    ? `${API_BASE}${data.audio_url}`
+                    : null;
+                const speechText = typeof data.speech_text === "string" ? data.speech_text.trim() : "";
+                const hasAnalysis = Boolean(assessmentResult || !isEmptyValue(data.ai_analysis));
+                const isInterrupted =
+                  attempt.status === "evaluating_lecturette" ||
+                  attempt.status === "preprocessing" ||
+                  attempt.status === "transcribing";
+
+                return (
+                  <div className="space-y-6">
+                    {assessmentResult && (
+                      <LecturetteDashboard
+                        result={assessmentResult}
+                        audioUrl={audioUrl}
+                        history={history}
+                      />
+                    )}
+
+                    {!assessmentResult && !isEmptyValue(data.ai_analysis) && (
+                      <>
+                        <StructuredValue label="Overall Score" value={data.overall_score} />
+                        <StructuredValue label="Category Scores" value={data.category_scores} />
+                        <StructuredValue label="AI Analysis" value={data.ai_analysis} />
+                      </>
+                    )}
+
+                    {!hasAnalysis && (
+                      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-5">
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium text-amber-950">
+                            {isInterrupted
+                              ? "Analysis was interrupted before completing."
+                              : "Analysis has not been generated for this talk yet."}
+                          </p>
+                          {typeof data.error_message === "string" && data.error_message && (
+                            <p className="text-xs text-amber-900/80">{data.error_message}</p>
+                          )}
+                        </div>
+                        {speechText && (
+                          <button
+                            type="button"
+                            disabled={analyzing}
+                            onClick={() => void runLecturetteAnalysis()}
+                            className="rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+                          >
+                            {analyzing ? "Analyzing..." : "Run analysis"}
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    <StructuredValue label="Speech Transcript" value={data.speech_text} />
+                    <StructuredValue label="Prep Notes" value={data.prep_notes} />
+                  </div>
+                );
+              })()}
 
               {attempt.kind === "interview_lesson" && Array.isArray(data.answers) && (
                 <div className="space-y-5">

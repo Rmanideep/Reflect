@@ -335,6 +335,13 @@ def get_my_attempt_detail(
         row = db.get(LecturetteAttempt, uid)
         if row is None or row.user_id != current_user.id:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attempt not found.")
+        has_audio = bool(row.audio_path and Path(row.audio_path).is_file())
+        history_rows = db.scalars(
+            select(LecturetteAttempt)
+            .where(LecturetteAttempt.user_id == current_user.id)
+            .order_by(desc(LecturetteAttempt.created_at))
+            .limit(20)
+        ).all()
         return UnifiedAttemptDetailOut(
             id=str(row.id),
             kind=kind,
@@ -348,8 +355,20 @@ def get_my_attempt_detail(
                 "duration_seconds": row.duration_seconds,
                 "overall_score": row.overall_score,
                 "category_scores": row.category_scores,
-                "ai_analysis": row.ai_analysis or row.assessment_result,
+                "ai_analysis": row.ai_analysis,
+                "assessment_result": row.assessment_result,
                 "speech_metrics": row.speech_metrics,
+                "error_message": row.error_message,
+                "audio_url": f"/api/v1/lecturette/attempts/{row.id}/audio" if has_audio else None,
+                "history": [
+                    {
+                        "id": str(h.id),
+                        "topic_title": h.topic_title,
+                        "overall_score": h.overall_score,
+                        "created_at": h.created_at.isoformat(),
+                    }
+                    for h in history_rows
+                ],
             },
         )
 

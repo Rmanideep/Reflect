@@ -18,10 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import {
-  LecturetteDashboard,
-  LecturetteAssessmentPayload,
-} from "@/components/LecturetteDashboard";
+import { type LecturetteAssessmentPayload } from "@/components/LecturetteDashboard";
 import { API_BASE, ApiError, apiFetch, downloadPdf, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -1058,83 +1055,6 @@ export default function LecturettePage() {
               </section>
             )}
 
-            {/* Saved Talks Dashboard */}
-            {attempts.length > 0 && !cardRevealed && (
-              <section className="glass overflow-hidden rounded-[1.75rem]">
-                <div className="border-b border-hairline px-6 py-5 sm:px-7">
-                  <h2 className="font-serif text-2xl font-normal text-ink">
-                    Your Lecturette talks
-                  </h2>
-                </div>
-                <div className="divide-y divide-hairline">
-                  {attempts.map((att) => {
-                    const isConfirming = confirmDeleteId === att.id;
-                    return (
-                      <div
-                        key={att.id}
-                        className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7"
-                      >
-                        <div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveAttempt(att);
-                              setStage("review");
-                            }}
-                            className="text-left text-[15px] font-medium text-ink hover:text-accent"
-                          >
-                            {att.topic_title}
-                          </button>
-                          <p className="mt-0.5 text-sm tabular-nums text-muted">
-                            {formatTimer(att.duration_seconds)} ·{" "}
-                            {new Date(att.created_at).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveAttempt(att);
-                              setStage("review");
-                            }}
-                            className="btn-secondary min-h-9 px-3.5 py-1.5 text-sm"
-                          >
-                            Open
-                          </button>
-                          <button
-                            type="button"
-                            disabled={exportingId === att.id}
-                            onClick={() => void handleExportPdf(att)}
-                            className="btn-secondary min-h-9 px-3.5 py-1.5 text-sm disabled:opacity-50"
-                          >
-                            <Download className="h-4 w-4" />
-                            PDF
-                          </button>
-                          {isConfirming ? (
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteAttempt(att.id)}
-                              className="inline-flex min-h-9 items-center rounded-full bg-red-700 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-red-800"
-                            >
-                              Confirm delete
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              aria-label={`Delete ${att.topic_title}`}
-                              onClick={() => setConfirmDeleteId(att.id)}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-white/60 text-muted transition-colors hover:border-red-300 hover:text-red-700"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
           </div>
         ) : stage === "prep" && selectedTopic ? (
           <section className="interview-step-in glass space-y-6 rounded-[1.75rem] p-7 sm:p-10">
@@ -1401,20 +1321,18 @@ export default function LecturettePage() {
                     </button>
                   </div>
 
-                  {activeAttempt.assessment_result && (
-                    <LecturetteDashboard
-                      result={activeAttempt.assessment_result}
-                      audioUrl={
-                        recordedAudioUrl ||
-                        (activeAttempt.audio_url ? `${API_BASE}${activeAttempt.audio_url}` : null)
-                      }
-                      history={attempts.map((a) => ({
-                        id: a.id,
-                        topic_title: a.topic_title,
-                        overall_score: a.overall_score ?? null,
-                        created_at: a.created_at,
-                      }))}
-                    />
+                  {(activeAttempt.assessment_result || activeAttempt.ai_analysis) && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/20 bg-accent-mist/35 px-5 py-4">
+                      <p className="text-sm text-ink">
+                        Your full Lecturette analysis is saved in Reports.
+                      </p>
+                      <Link
+                        href={`/reports/attempts/lecturette/${activeAttempt.id}`}
+                        className="btn-primary min-h-9 px-4 py-1.5 text-xs"
+                      >
+                        View in Reports
+                      </Link>
+                    </div>
                   )}
 
                   {!activeAttempt.assessment_result && activeAttempt.speech_metrics && (
