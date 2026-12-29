@@ -328,7 +328,7 @@ export default function ProfilePage() {
                       disabled={!editingProfile}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
+                      className="field mt-1.5 disabled:appearance-none disabled:bg-none disabled:bg-subtle disabled:text-muted"
                     />
                   </div>
 
@@ -361,7 +361,7 @@ export default function ProfilePage() {
                       value={gender}
                       onChange={(e) => setGender(e.target.value)}
                       required
-                      className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
+                      className="field mt-1.5 disabled:appearance-none disabled:bg-none disabled:bg-subtle disabled:text-muted"
                     >
                       <option value="">Select</option>
                       <option value="Male">Male</option>
@@ -382,7 +382,7 @@ export default function ProfilePage() {
                       value={attemptStatus}
                       onChange={(e) => setAttemptStatus(e.target.value)}
                       required
-                      className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
+                      className="field mt-1.5 disabled:appearance-none disabled:bg-none disabled:bg-subtle disabled:text-muted"
                     >
                       <option value="">Select</option>
                       <option value="Fresher">Fresher</option>
@@ -403,7 +403,7 @@ export default function ProfilePage() {
                       value={targetEntry}
                       onChange={(e) => setTargetEntry(e.target.value)}
                       required
-                      className="field mt-1.5 disabled:bg-subtle disabled:text-muted"
+                      className="field mt-1.5 disabled:appearance-none disabled:bg-none disabled:bg-subtle disabled:text-muted"
                     >
                       <option value="">Select entry</option>
                       <option value="10+2 Entry (NDA, NA, TES)">
