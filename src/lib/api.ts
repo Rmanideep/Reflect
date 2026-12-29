@@ -93,12 +93,32 @@ export async function apiFetch<T>(
  * Downloads an authenticated PDF. Without `filename`, the server's
  * Content-Disposition name is used.
  */
+const _PDF_BLOB_CACHE = new Map<string, { blob: Blob; filename: string; token: string }>();
+const _PDF_BLOB_CACHE_MAX = 20;
+
 export async function downloadPdf(
   path: string,
   filename?: string,
   failureLabel = "Download failed",
 ): Promise<void> {
-  const token = getStoredToken();
+  const token = getStoredToken() || "";
+  const triggerDownload = (blob: Blob, name: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
+
+  const cached = _PDF_BLOB_CACHE.get(path);
+  if (cached && cached.token === token) {
+    triggerDownload(cached.blob, filename || cached.filename);
+    return;
+  }
+
   const response = await fetch(`${API_BASE}${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
@@ -109,12 +129,14 @@ export async function downloadPdf(
   }
   const disposition = response.headers.get("Content-Disposition") || "";
   const name = filename || /filename="([^"]+)"/.exec(disposition)?.[1] || "reflect.pdf";
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  const blob = await response.blob();
+  if (token) {
+    _PDF_BLOB_CACHE.set(path, { blob, filename: name, token });
+    while (_PDF_BLOB_CACHE.size > _PDF_BLOB_CACHE_MAX) {
+      const oldest = _PDF_BLOB_CACHE.keys().next().value;
+      if (!oldest) break;
+      _PDF_BLOB_CACHE.delete(oldest);
+    }
+  }
+  triggerDownload(blob, name);
 }

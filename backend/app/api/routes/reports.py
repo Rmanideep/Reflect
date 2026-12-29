@@ -1,9 +1,12 @@
+from collections import OrderedDict
 from datetime import datetime
+import hashlib
 import json
 from pathlib import Path
+import threading
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
@@ -488,13 +491,19 @@ def get_report_detail(
     )
 
 
+_PDF_CACHE: OrderedDict[str, tuple[str, str, bytes]] = OrderedDict()
+_PDF_CACHE_LOCK = threading.Lock()
+_PDF_CACHE_MAX = 40
+
+
 @router.get("/{report_id}/pdf")
 def download_report_pdf(
     report_id: uuid.UUID,
+    if_none_match: str | None = Header(default=None, alias="If-None-Match"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Generate and download a complete color-coded SSB Psychologist PDF report."""
+    """Generate and download a complete color-coded SSB Psychologist PDF report (cached)."""
     report = db.get(Report, report_id)
     if report is None or report.user_id != current_user.id:
         raise HTTPException(
@@ -502,13 +511,49 @@ def download_report_pdf(
             detail="Report not found.",
         )
 
-    sidecar = _report_details(report)
+    # Fetch PIQ and CandidateProfile in a single round-trip.
+    profile_row = db.execute(
+        select(PIQProfile, CandidateProfile.full_name)
+        .select_from(User)
+        .outerjoin(PIQProfile, PIQProfile.user_id == User.id)
+        .outerjoin(CandidateProfile, CandidateProfile.user_id == User.id)
+        .where(User.id == current_user.id)
+    ).first()
+    piq = profile_row[0] if profile_row else None
+    raw_full_name = profile_row[1] if profile_row else None
 
-    piq = db.scalar(select(PIQProfile).where(PIQProfile.user_id == current_user.id))
     candidate_full_name = resolve_candidate_name(
-        db.scalar(select(CandidateProfile.full_name).where(CandidateProfile.user_id == current_user.id)),
+        raw_full_name,
         piq.structured_data if piq is not None else None,
     )
+    fingerprint_raw = (
+        f"{report.id}:{getattr(report, 'updated_at', report.created_at)}:"
+        f"{getattr(piq, 'updated_at', '') if piq is not None else ''}:"
+        f"{candidate_full_name or current_user.email}"
+    )
+    fingerprint = hashlib.sha256(fingerprint_raw.encode("utf-8")).hexdigest()[:24]
+    etag = f'"{fingerprint}"'
+    filename = f"reflect_ssb_report_{str(report.id)[:8]}.pdf"
+    base_headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "private, max-age=86400",
+        "ETag": etag,
+    }
+
+    cache_key = str(report.id)
+    with _PDF_CACHE_LOCK:
+        cached = _PDF_CACHE.get(cache_key)
+        if cached and cached[0] == fingerprint:
+            _PDF_CACHE.move_to_end(cache_key)
+            if if_none_match and if_none_match.strip() == etag:
+                return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=base_headers)
+            return Response(
+                content=cached[2],
+                media_type="application/pdf",
+                headers={**base_headers, "X-PDF-Cache": "HIT"},
+            )
+
+    sidecar = _report_details(report)
     piq_summary: dict[str, str] | None = None
     if piq is not None:
         piq_summary = {
@@ -532,10 +577,14 @@ def download_report_pdf(
         booklet_highlights=sidecar.get("booklet_highlights", []),  # type: ignore[arg-type]
         piq_summary=piq_summary,
     )
+    with _PDF_CACHE_LOCK:
+        _PDF_CACHE[cache_key] = (fingerprint, etag, pdf_bytes)
+        _PDF_CACHE.move_to_end(cache_key)
+        while len(_PDF_CACHE) > _PDF_CACHE_MAX:
+            _PDF_CACHE.popitem(last=False)
+
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="reflect_ssb_report_{str(report.id)[:8]}.pdf"',
-        },
+        headers={**base_headers, "X-PDF-Cache": "MISS"},
     )
