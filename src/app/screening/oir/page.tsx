@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE_URL, ApiError, apiFetch } from "@/lib/api";
+import { API_BASE, ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 interface OirBankSummary {
@@ -94,7 +94,7 @@ const OPTION_LETTERS = ["A", "B", "C", "D", "E"];
 function resolveImageUrl(url?: string | null): string | null {
   if (!url) return null;
   if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  return `${API_BASE_URL}${url}`;
+  return `${API_BASE}${url}`;
 }
 
 export default function ScreeningOirPage() {
