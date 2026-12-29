@@ -1071,16 +1071,8 @@ def build_report_pdf(
         )
 
     meaningful_flags = [b for b in flagged_items if not _is_pure_skip_flag(b)]
-    skipped_flag_count = len(flagged_items) - len(meaningful_flags)
 
     pdf.draw_section_heading("Section 5", "Flags", min_follow_space=70.0)
-    if skipped_flag_count > 0:
-        pdf.draw_text(
-            "Unanswered lines are excluded from Flags because skipped items often reflect time pressure rather than a negative response.",
-            fontsize=8.6,
-            color=MUTED,
-            gap_after=5.0,
-        )
     if meaningful_flags:
         for b in meaningful_flags:
             item_tag = item_num_label.get(id(b), str(b.get("test_type") or ""))

@@ -527,7 +527,7 @@ def download_report_pdf(
         piq.structured_data if piq is not None else None,
     )
     fingerprint_raw = (
-        f"pdf-v2:{report.id}:{getattr(report, 'updated_at', report.created_at)}:"
+        f"pdf-v3:{report.id}:{getattr(report, 'updated_at', report.created_at)}:"
         f"{getattr(piq, 'updated_at', '') if piq is not None else ''}:"
         f"{candidate_full_name or current_user.email}"
     )
