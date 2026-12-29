@@ -154,6 +154,9 @@ export default function InterviewLessonPage() {
     setDraftAnswers(initialText);
     setDraftChecks(initialChecks);
     setAnalyses(initialAnalyses);
+    if (res.completed && res.lesson.questions.length > 0) {
+      setStepIndex(res.lesson.questions.length + 1);
+    }
   }
 
   useEffect(() => {
@@ -992,81 +995,184 @@ export default function InterviewLessonPage() {
           </div>
         )}
 
-        {/* Complete Screen */}
+        {/* Complete / Report & Analysis Screen */}
         {isCompleteScreen && (
-          <div
-            key="complete"
-            className="relative overflow-hidden rounded-2xl border border-hairline bg-white/85 px-6 py-12 text-center sm:px-10"
-          >
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-28">
-              {CONFETTI_PIECES.map((c, idx) => (
-                <span
-                  key={idx}
-                  style={{
-                    left: c.left,
-                    backgroundColor: c.color,
-                    animationDelay: c.delay,
-                  }}
-                  className="interview-confetti absolute top-2 h-2.5 w-2.5 rounded-xs"
-                />
-              ))}
-            </div>
-
-            <div className="interview-pop-in mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent text-white shadow-sm">
-              <Trophy className="h-8 w-8 text-[#d4a024]" strokeWidth={1.85} />
-            </div>
-
-            <h1 className="type-page mt-6 text-ink">Lesson complete</h1>
-            <p className="mt-2 text-[15px] text-muted">
-              Your answers for <span className="text-ink">{lesson.title}</span> are saved.
-            </p>
-
-            <div className="mx-auto mt-7 flex max-w-md justify-center gap-8 border-y border-hairline py-4 text-sm tabular-nums">
-              <div>
-                <p className="text-muted">XP earned</p>
-                <p className="mt-0.5 text-lg font-medium text-accent">
-                  +{completeResult?.xp_awarded ?? 0}
-                </p>
+          <div key="complete" className="space-y-6">
+            <div className="relative overflow-hidden rounded-2xl border border-hairline bg-white/85 px-6 py-10 text-center sm:px-10">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-28">
+                {CONFETTI_PIECES.map((c, idx) => (
+                  <span
+                    key={idx}
+                    style={{
+                      left: c.left,
+                      backgroundColor: c.color,
+                      animationDelay: c.delay,
+                    }}
+                    className="interview-confetti absolute top-2 h-2.5 w-2.5 rounded-xs"
+                  />
+                ))}
               </div>
-              <div>
-                <p className="text-muted">Streak</p>
-                <p className="mt-0.5 text-lg font-medium text-ink">
-                  {completeResult?.stats.streak_days ?? 1} days
-                </p>
-              </div>
-              <div>
-                <p className="text-muted">Completed</p>
-                <p className="mt-0.5 text-lg font-medium text-ink">
-                  {completeResult?.stats.completed_lessons ?? 1}/
-                  {completeResult?.stats.total_lessons ?? 18}
-                </p>
-              </div>
-            </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                disabled={exportingPdf}
-                onClick={() => void handleExportPdf()}
-                className="btn-secondary"
-              >
-                <Download className="h-4 w-4" />
-                {exportingPdf ? "Exporting..." : "Export PDF"}
-              </button>
-              {data.next_lesson_id ? (
+              <div className="interview-pop-in mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-sm">
+                <Trophy className="h-7 w-7 text-[#d4a024]" strokeWidth={1.85} />
+              </div>
+
+              <h1 className="type-page mt-5 text-ink">{lesson.title}</h1>
+
+              {completeResult && (
+                <div className="mx-auto mt-6 flex max-w-md justify-center gap-8 border-y border-hairline py-4 text-sm tabular-nums">
+                  <div>
+                    <p className="text-muted">XP earned</p>
+                    <p className="mt-0.5 text-lg font-medium text-accent">
+                      +{completeResult.xp_awarded}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Streak</p>
+                    <p className="mt-0.5 text-lg font-medium text-ink">
+                      {completeResult.stats.streak_days} days
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted">Completed</p>
+                    <p className="mt-0.5 text-lg font-medium text-ink">
+                      {completeResult.stats.completed_lessons}/
+                      {completeResult.stats.total_lessons}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
-                  onClick={() => router.push(`/interview/${data.next_lesson_id}`)}
-                  className="btn-primary"
+                  onClick={() => setStepIndex(1)}
+                  className="btn-secondary"
                 >
-                  Next lesson
+                  Reattempt
                 </button>
-              ) : (
-                <Link href="/interview" className="btn-primary">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Back to course
-                </Link>
-              )}
+                <button
+                  type="button"
+                  disabled={exportingPdf}
+                  onClick={() => void handleExportPdf()}
+                  className="btn-secondary"
+                >
+                  <Download className="h-4 w-4" />
+                  {exportingPdf ? "Exporting..." : "Export PDF"}
+                </button>
+                {data.next_lesson_id ? (
+                  <button
+                    type="button"
+                    onClick={() => router.push(`/interview/${data.next_lesson_id}`)}
+                    className="btn-primary"
+                  >
+                    Next lesson
+                  </button>
+                ) : (
+                  <Link href="/interview" className="btn-primary">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Back to course
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            {/* Per-question Answers & AI Analysis */}
+            <div className="space-y-4">
+              {lesson.questions.map((q, idx) => {
+                const ans = (draftAnswers[q.id] ?? "").trim();
+                const analysis = analyses[q.id];
+                const isAnalyzing = analyzingQid === q.id;
+                return (
+                  <section
+                    key={q.id}
+                    className="space-y-4 rounded-2xl border border-hairline bg-white/90 p-6 sm:p-7"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-accent tabular-nums">
+                        Question {idx + 1}
+                      </p>
+                      <h2 className="mt-1 text-base font-medium leading-snug text-ink">
+                        {q.prompt}
+                      </h2>
+                    </div>
+
+                    <div className="rounded-xl border border-hairline bg-subtle/50 p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                        Your Answer
+                      </p>
+                      <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-ink">
+                        {ans || "No answer recorded."}
+                      </p>
+                    </div>
+
+                    {analysis ? (
+                      <div className="space-y-4 border-t border-hairline pt-4">
+                        {analysis.olqs && analysis.olqs.length > 0 && (
+                          <div className="space-y-2">
+                            <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                              OLQs Demonstrated
+                            </h3>
+                            <div className="flex flex-wrap gap-2">
+                              {analysis.olqs.map((olq, oi) => (
+                                <span
+                                  key={oi}
+                                  className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900"
+                                >
+                                  {olq}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        {analysis.strengths && (
+                          <div className="space-y-1">
+                            <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                              Strengths
+                            </h3>
+                            <p className="text-sm leading-relaxed text-ink">
+                              {analysis.strengths}
+                            </p>
+                          </div>
+                        )}
+                        {analysis.improvements && analysis.improvements.length > 0 && (
+                          <div className="space-y-1.5">
+                            <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                              Improvements
+                            </h3>
+                            <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink">
+                              {analysis.improvements.map((imp, ii) => (
+                                <li key={ii}>{imp}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {analysis.better_wording && (
+                          <div className="space-y-1.5">
+                            <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                              Better Wording
+                            </h3>
+                            <p className="whitespace-pre-wrap rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-4 py-3 text-sm leading-relaxed text-ink">
+                              {analysis.better_wording}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : data.pro_active && ans ? (
+                      <div className="border-t border-hairline pt-4">
+                        <button
+                          type="button"
+                          disabled={isAnalyzing}
+                          onClick={() => void handleAnalyzeAnswer(q)}
+                          className="btn-secondary text-xs disabled:opacity-60"
+                        >
+                          {isAnalyzing ? "Analyzing..." : "Analyze answer"}
+                        </button>
+                      </div>
+                    ) : null}
+                  </section>
+                );
+              })}
             </div>
           </div>
         )}
@@ -1094,13 +1200,13 @@ export default function InterviewLessonPage() {
               className="btn-primary disabled:opacity-60"
             >
               {saving
-                ? "Saving..."
+                ? "Continuing..."
                 : stepIndex === 0
                   ? totalQuestions === 0
                     ? "Generate questions"
                     : "Start lesson"
                   : stepIndex < totalQuestions
-                    ? "Save & next"
+                    ? "Next"
                     : "Finish lesson"}
             </button>
           </div>
