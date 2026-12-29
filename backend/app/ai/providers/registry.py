@@ -1,3 +1,6 @@
+from dataclasses import replace
+import os
+
 from app.ai.providers.base import LLMProvider, LLMProviderError, VisionProvider
 from app.ai.providers.gemini_provider import GeminiProvider
 from app.ai.providers.openai_compatible_provider import OpenAICompatibleProvider
@@ -66,6 +69,36 @@ def get_practice_provider(settings: Settings | None = None) -> LLMProvider | Non
     if cfg.practice is None:
         return None
     return build_provider(cfg.practice, default_temperature=0.2, app_url=cfg.frontend_url)
+
+
+_DEFAULT_PIQ_QWEN_MODELS: dict[str, str] = {
+    "openrouter": "qwen/qwen4-35b-a3b",
+    "qwen": "qwen4-35b-a3b",
+}
+
+
+def get_piq_question_provider(
+    temperature: float = 0.75,
+    settings: Settings | None = None,
+) -> LLMProvider:
+    """Dedicated Qwen-backed provider for PIQ interview question generation with controlled sampling."""
+    cfg = settings or get_settings()
+    base = cfg.practice or cfg.ai
+    override_model = os.getenv("AI_PIQ_QUESTION_MODEL", "").strip()
+    if override_model:
+        model = override_model
+    elif "qwen" in (base.model or "").lower():
+        model = base.model
+    else:
+        model = _DEFAULT_PIQ_QWEN_MODELS.get(base.provider, base.model)
+
+    tuned = replace(
+        base,
+        model=model,
+        temperature=temperature,
+        enable_thinking=False,
+    )
+    return build_provider(tuned, default_temperature=temperature, app_url=cfg.frontend_url)
 
 
 def get_ocr_provider(settings: Settings | None = None) -> VisionProvider:

@@ -8,7 +8,11 @@ import secrets
 from typing import Any
 
 from app.ai.providers.base import LLMProviderError
-from app.ai.providers.registry import get_llm_provider, get_practice_provider
+from app.ai.providers.registry import (
+    get_llm_provider,
+    get_piq_question_provider,
+    get_practice_provider,
+)
 from app.evaluation_engine.cross_test import OFFICIAL_15_OLQS, normalize_olq
 
 _SYSTEM_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO) coach.
@@ -111,19 +115,42 @@ def analyze_interview_answer(
     }
 
 
+_SPOKEN_QUESTION_FORMAT_RULES = """Formatting & spoken-delivery rules (for live Indian English IO voice):
+- Output ONLY the direct spoken question — zero titles, headings, topic labels, prefixes, quotes, bullet marks, or numbering (no "Q1.", "1)", or "Topic:").
+- Speak directly in calm, dignified second person ("you", "your") like a senior Armed Forces Board President across a desk.
+- No corporate HR phrasing ("Can you elaborate", "Describe a situation in which", "Tell me about a time when").
+- Built for natural speech synthesis: short crisp clauses separated by commas or periods. Never use em-dashes, parentheses, slashes, markdown, or asterisks.
+- Write years, scores, and counts as digits (e.g., 2023, 82%, 3 years), never spelled out as words.
+- Keep one sharp question focus per line — never bundle unrelated questions in a single prompt (unless explicitly generating a CIQ).
+- Ground every question in one real, verifiable detail from the candidate's PIQ; never invent facts."""
+
+
+def _clean_spoken_question(raw: str) -> str:
+    """Sanitize generated IO question text for clean display and neural TTS playback."""
+    text = re.sub(r"\*+|`+", "", raw).strip().strip('"').strip("'")
+    text = re.sub(r"^(?:q(?:uestion)?\s*\d+\s*[:.)\-]\s*|\d+\s*[.)\-:]\s*)", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"^[A-Za-z][A-Za-z\s&/]{1,28}:\s+(?=[A-Z0-9\"'])", "", text)
+    text = re.sub(r"\s*\([^)]*\)\s*", " ", text)
+    text = re.sub(r"\s*[—–]\s*", ", ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s+([?.!,])", r"\1", text)
+    text = re.sub(r",\s*,+", ", ", text).strip(" ,;-")
+    if text and text[-1] not in ".?!":
+        text += "?"
+    return text
+
+
 _PIQ_GEN_SYSTEM_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO) conducting a pre-interview PIQ audit.
 Generate exactly 5 sharp, personalized Personal Interview questions grounded STRICTLY in the candidate's PIQ details below.
 
 Audit priorities (mirror a real Board President / Deputy President):
-- Look for **spikes and dips** (sudden grade drops, gap years, dropped sports/activities, shifting priorities).
+- Look for **spikes and dips** (sudden grade drops, gap years, dropped sports or activities, shifting priorities).
 - Check **follow-through** (probe real depth behind listed hobbies, sports, and responsibilities rather than surface claims).
-- Include at least 1 question testing ownership/accountability or weaknesses grounded in their PIQ choices.
-- Include at least 1 multi-part CIQ-style sequence (3–4 linked sub-questions) to test structured recall under pressure.
-- Make `follow_up` a sharp counter-question that tests honesty vs. bluffing ("Are you sure?", "Why didn't you do better?", "Give one specific example").
+- Include at least 1 question testing ownership or weaknesses grounded in their PIQ choices.
+- Include at least 1 crisp multi-part CIQ-style sequence (3 to 4 linked sub-questions) to test structured recall under pressure.
+- Make `follow_up` a sharp counter-question that tests honesty vs. bluffing ("Are you sure?", "Why not better?", "Give one specific example.").
 
-Rules:
-- Reference specific facts, education, sports, responsibilities, or achievements actually listed in the PIQ.
-- Never invent facts, colleges, jobs, or awards not present in the PIQ.
+{_SPOKEN_QUESTION_FORMAT_RULES}
 - Tag each question with 1 to 2 OLQs from: {", ".join(OFFICIAL_15_OLQS)}.
 - Respond ONLY with valid JSON:
 {{
@@ -165,7 +192,7 @@ def generate_piq_questions(
     if not piq_lines:
         raise ValueError("Add your PIQ details in My Profile before generating personalized questions.")
 
-    provider = get_practice_provider() or get_llm_provider()
+    provider = get_piq_question_provider(temperature=0.7)
     user_prompt = "Candidate PIQ Profile:\n" + "\n".join(piq_lines)
     response = provider.generate_json(_PIQ_GEN_SYSTEM_PROMPT, user_prompt)
     raw_content = re.sub(r",\s*([\]}])", r"\1", response.content.strip())
@@ -182,7 +209,7 @@ def generate_piq_questions(
     for idx, item in enumerate(raw_qs[:5], start=1):
         if not isinstance(item, dict):
             continue
-        prompt = str(item.get("prompt") or "").strip()
+        prompt = _clean_spoken_question(str(item.get("prompt") or ""))
         if not prompt:
             continue
         olqs: list[str] = []
@@ -410,12 +437,9 @@ def _pick_fresh_angle(
 _RANDOM_OPEN_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO).
 Ask ONE sharp, natural, conversational Personal Interview question grounded in the candidate's PIQ (or a realistic general SSB angle if PIQ is sparse).
 Strictly follow the MANDATORY FOCUS CATEGORY and PROBING STYLE given in the user message.
-Rules:
-- Ask ONLY the direct spoken question — no titles, topic labels, prefixes, or numbering.
-- Write years and numbers as digits (e.g., 2023, 2026), never spelled out as words.
-- Keep it concise and punchy (1–2 crisp sentences max).
-- NEVER repeat, paraphrase, or ask about the exact same hook/detail as any question in the DO NOT REPEAT list.
-- Never invent personal facts not present in the PIQ.
+{_SPOKEN_QUESTION_FORMAT_RULES}
+- Target length: 12 to 26 words.
+- NEVER repeat, paraphrase, or ask about the exact same hook or detail as any question in the DO NOT REPEAT list.
 Respond ONLY with valid JSON:
 {{
   "prompt": "Single natural spoken IO question...",
@@ -447,7 +471,7 @@ def generate_random_opening_question(
     rng = secrets.SystemRandom()
     prev_qs = [q.strip() for q in (exclude_questions or []) if q and q.strip()]
     prev_stages = [s.strip() for s in (exclude_stages or []) if s and s.strip()]
-    provider = get_practice_provider() or get_llm_provider()
+    provider = get_piq_question_provider(temperature=0.85)
 
     used_angle_ids: set[str] = set()
     best_result: dict[str, Any] | None = None
@@ -481,7 +505,7 @@ def generate_random_opening_question(
         )
         response = provider.generate_json(_RANDOM_OPEN_PROMPT, user_prompt)
         parsed = _parse_json_object(response.content, "random opening question")
-        prompt = str(parsed.get("prompt") or "").strip()
+        prompt = _clean_spoken_question(str(parsed.get("prompt") or ""))
         if not prompt:
             raise LLMProviderError("AI returned an empty opening question.")
 
@@ -507,10 +531,8 @@ Apply the PROBING TECHNIQUE specified in the user message to dig one layer deepe
 - Ownership & Attribution: probe personal accountability vs blaming luck, peers, or circumstances.
 - Hypothetical Stress Test: introduce a realistic pressure trade-off grounded in their real life.
 - Direct Choice & Trade-off: force a clear choice between two competing duties or values.
-Rules:
-- Ask ONLY the direct spoken question — no titles, labels, prefixes, or numbering.
-- Write years and numbers as digits (e.g., 2023, 2026), never spelled out as words.
-- Keep it conversational and sharp (1–2 sentences max).
+{_SPOKEN_QUESTION_FORMAT_RULES}
+- Target length: 12 to 26 words.
 - Never repeat or paraphrase any earlier question.
 Respond ONLY with valid JSON:
 {{
@@ -567,7 +589,7 @@ def generate_adaptive_followup(
         else ""
     )
 
-    provider = get_practice_provider() or get_llm_provider()
+    provider = get_piq_question_provider(temperature=0.7)
     response = provider.generate_json(
         _RANDOM_FOLLOWUP_PROMPT,
         f"Candidate PIQ:\n{piq_text}\n\nConversation so far:\n{history}\n\n"
@@ -577,7 +599,7 @@ def generate_adaptive_followup(
         f"Ask follow-up question #{turn_idx}.",
     )
     parsed = _parse_json_object(response.content, "adaptive follow-up")
-    prompt = str(parsed.get("prompt") or "").strip()
+    prompt = _clean_spoken_question(str(parsed.get("prompt") or ""))
     if not prompt:
         raise LLMProviderError("AI returned an empty follow-up question.")
     return {
@@ -639,22 +661,20 @@ def evaluate_random_session(
     }
 
 
-_CIQ_GEN_PROMPT = """You are a senior Indian Armed Forces SSB Interviewing Officer (IO) conducting a real rapid-fire Comprehensive Information Questionnaire (CIQ).
-Generate a linked, spoken sequence of 10 to 12 concise questions grounded in the candidate's PIQ — flowing naturally in one breath from academics to family, friends, hobbies, sports, and daily routine.
-Rules:
-- Every question must be ONLY the direct spoken question — no titles, headings, topic labels, prefixes, or numbering.
-- Keep each question short, crisp, and punchy (one concise sentence, natural authoritative cadence).
-- Write years and numbers as digits (e.g., 2023, 2026), never spelled out as words.
-- Never invent personal facts not present in the PIQ.
+_CIQ_GEN_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO) conducting a real rapid-fire Comprehensive Information Questionnaire (CIQ).
+Generate a linked, spoken sequence of 10 to 12 concise questions grounded in the candidate's PIQ — flowing naturally from academics to family, friends, hobbies, sports, responsibilities, and daily routine.
+{_SPOKEN_QUESTION_FORMAT_RULES}
+- Target length per question: 8 to 18 words (crisp rapid-fire pace).
+- Sequence order: move logically from academics, to family, to close friends, to hobbies and sports, to responsibilities, to daily routine.
 - Respond ONLY with valid JSON:
-{
-  "title": "Short title (e.g., Education, Family & Routine CIQ)",
+{{
+  "title": "Short title",
   "questions": [
-    {"index": 1, "topic": "Academic track", "text": "Short spoken question 1?"},
-    {"index": 2, "topic": "Favorite subject", "text": "Short spoken question 2?"}
+    {{"index": 1, "topic": "Academic track", "text": "Short spoken question 1?"}},
+    {{"index": 2, "topic": "Favorite subject", "text": "Short spoken question 2?"}}
   ],
-  "dictation_script": "One smooth, authoritative spoken paragraph asking all questions in exact order, addressed directly to the candidate (no numbering spoken aloud, natural pauses with commas/periods)."
-}"""
+  "dictation_script": "One smooth, authoritative spoken paragraph asking all questions in exact order, addressed directly to the candidate (no numbering spoken aloud, natural pauses with commas and periods)."
+}}"""
 
 
 def generate_ciq_sequence(
@@ -674,7 +694,7 @@ def generate_ciq_sequence(
         target_entry=target_entry,
         attempt_status=attempt_status,
     )
-    provider = get_practice_provider() or get_llm_provider()
+    provider = get_piq_question_provider(temperature=0.65)
     response = provider.generate_json(
         _CIQ_GEN_PROMPT,
         f"Candidate PIQ:\n{piq_text}\n\nGenerate a 12-question rapid-fire CIQ sequence.",
@@ -684,13 +704,15 @@ def generate_ciq_sequence(
     questions: list[dict[str, Any]] = []
     for i, q in enumerate(raw_qs[:15], start=1):
         if isinstance(q, dict) and str(q.get("text") or "").strip():
-            questions.append(
-                {
-                    "index": i,
-                    "topic": str(q.get("topic") or f"Point {i}").strip(),
-                    "text": str(q.get("text") or "").strip(),
-                }
-            )
+            cleaned_q = _clean_spoken_question(str(q.get("text") or ""))
+            if cleaned_q:
+                questions.append(
+                    {
+                        "index": i,
+                        "topic": str(q.get("topic") or f"Point {i}").strip(),
+                        "text": cleaned_q,
+                    }
+                )
     if len(questions) < 6:
         raise LLMProviderError("AI did not generate enough CIQ questions. Please try again.")
     dictation_script = str(parsed.get("dictation_script") or "").strip()
