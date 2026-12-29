@@ -227,6 +227,7 @@ class Settings:
     razorpay_key_secret: str | None
     razorpay_webhook_secret: str | None
     evaluation_price_inr: int
+    pro_extra_evaluation_price_inr: int
     pro_price_inr: int
     pro_pass_days: int
     pro_full_evaluations_per_pass: int
@@ -293,6 +294,7 @@ def get_settings() -> Settings:
         razorpay_key_secret=os.getenv("RAZORPAY_KEY_SECRET", "").strip() or None,
         razorpay_webhook_secret=os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip() or None,
         evaluation_price_inr=int(os.getenv("EVALUATION_PRICE_INR", "149")),
+        pro_extra_evaluation_price_inr=int(os.getenv("PRO_EXTRA_EVALUATION_PRICE_INR", "49")),
         pro_price_inr=int(os.getenv("PRO_PRICE_INR", "299")),
         pro_pass_days=int(os.getenv("PRO_PASS_DAYS", "30")),
         # Full evaluations included in each 30-day pass bought from now on (0 = unlimited).

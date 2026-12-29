@@ -50,4 +50,10 @@ export const EVALUATION_FEATURES = [
   "Line-by-line Red / Amber / Green PDF report",
 ];
 
-export const DEFAULT_PRICES = { evaluation: 149, pro: 299, proDays: 30, proEvaluations: 3 };
+export const DEFAULT_PRICES = {
+  evaluation: 149,
+  proExtraEvaluation: 49,
+  pro: 299,
+  proDays: 30,
+  proEvaluations: 3,
+};

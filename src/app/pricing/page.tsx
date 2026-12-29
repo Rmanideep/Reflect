@@ -299,8 +299,11 @@ export default function PricingPage() {
                 <span className="font-semibold">
                   {entitlement?.pro_full_evaluations_per_pass || 3} full evaluations
                 </span>{" "}
-                every month, worth ₹
-                {(entitlement?.pro_full_evaluations_per_pass || 3) * (entitlement?.price_inr ?? 149)}
+                per month. Extra evaluations:{" "}
+                <span className="font-semibold">
+                  ₹{entitlement?.pro_extra_price_inr ?? 49}
+                </span>{" "}
+                each (Pro only).
               </div>
 
               <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
@@ -364,7 +367,9 @@ export default function PricingPage() {
                     1 Credit
                   </h2>
                   <p className="mt-1.5 text-sm text-white/80">
-                    1 Full Psychological Evaluation (1st free).
+                    {entitlement?.pro_active
+                      ? "Extra evaluation rate for Pro members."
+                      : "1 Full Psychological Evaluation (1st free)."}
                   </p>
                 </div>
                 <div className="text-right">
@@ -404,8 +409,9 @@ export default function PricingPage() {
               </button>
               {entitlement && (
                 <p className="text-center text-[11px] text-white/80">
-                  You have {evaluationsAvailableLabel(entitlement).toLowerCase()}
-                  {entitlement.pro_unlimited ? " full evaluations with Pro." : " available."}
+                  {entitlement.pro_active
+                    ? `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available. Extra: ₹${entitlement.pro_extra_price_inr ?? 49} each.`
+                    : `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available. Pro extra: ₹${entitlement.pro_extra_price_inr ?? 49}.`}
                 </p>
               )}
               <Link

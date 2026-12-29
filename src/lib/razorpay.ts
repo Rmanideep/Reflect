@@ -7,6 +7,7 @@ export interface BillingEntitlement {
   total_available: number;
   can_start_evaluation: boolean;
   price_inr: number;
+  pro_extra_price_inr?: number;
   razorpay_key_id: string | null;
   razorpay_configured: boolean;
   pro_active: boolean;
@@ -58,6 +59,7 @@ export interface PaymentOrderOut {
   amount_paise: number;
   currency: string;
   price_inr: number;
+  pro_extra_price_inr?: number;
   razorpay_key_id: string | null;
   is_sandbox: boolean;
   candidate_name: string;

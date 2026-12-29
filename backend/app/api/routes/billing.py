@@ -247,6 +247,7 @@ class EntitlementOut(BaseModel):
     total_available: int
     can_start_evaluation: bool
     price_inr: int
+    pro_extra_price_inr: int = 49
     razorpay_key_id: str | None
     razorpay_configured: bool
     pro_active: bool = False
@@ -265,6 +266,7 @@ class CreateOrderOut(BaseModel):
     amount_paise: int
     currency: str
     price_inr: int
+    pro_extra_price_inr: int = 49
     razorpay_key_id: str | None
     is_sandbox: bool
     candidate_name: str
@@ -402,13 +404,20 @@ def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
 
     razorpay_configured = bool(settings.razorpay_key_id and settings.razorpay_key_secret)
 
+    effective_price_inr = (
+        settings.pro_extra_evaluation_price_inr
+        if pro_pass is not None
+        else settings.evaluation_price_inr
+    )
+
     return EntitlementOut(
         free_used=free_remaining == 0,
         free_remaining=free_remaining,
         paid_credits=paid_remaining,
         total_available=total_available,
         can_start_evaluation=can_start,
-        price_inr=settings.evaluation_price_inr,
+        price_inr=effective_price_inr,
+        pro_extra_price_inr=settings.pro_extra_evaluation_price_inr,
         razorpay_key_id=settings.razorpay_key_id if razorpay_configured else None,
         razorpay_configured=razorpay_configured,
         pro_active=pro_pass is not None,
@@ -533,11 +542,18 @@ def create_payment_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CreateOrderOut:
-    """Create a Razorpay order (or dev sandbox order if keys are not configured) for 1 evaluation."""
+    """Create a Razorpay order for 1 evaluation (₹49 extra for active Pro users, standard price otherwise)."""
     settings = get_settings()
-    amount_paise = settings.evaluation_price_inr * 100
+    pro_active = is_pro_active(db, current_user.id)
+    unit_price_inr = (
+        settings.pro_extra_evaluation_price_inr
+        if pro_active
+        else settings.evaluation_price_inr
+    )
+    amount_paise = unit_price_inr * 100
     razorpay_configured = bool(settings.razorpay_key_id and settings.razorpay_key_secret)
-    rzp_order_id, is_sandbox = _create_razorpay_order(amount_paise, current_user.id, "psych_evaluation")
+    purpose = "pro_extra_evaluation" if pro_active else "psych_evaluation"
+    rzp_order_id, is_sandbox = _create_razorpay_order(amount_paise, current_user.id, purpose)
 
     order = PaymentOrder(
         user_id=current_user.id,
@@ -555,7 +571,7 @@ def create_payment_order(
         order_id=rzp_order_id,
         amount_paise=amount_paise,
         currency="INR",
-        price_inr=settings.evaluation_price_inr,
+        price_inr=unit_price_inr,
         razorpay_key_id=settings.razorpay_key_id if razorpay_configured else None,
         is_sandbox=is_sandbox,
         candidate_name=_candidate_name(db, current_user),
