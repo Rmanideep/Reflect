@@ -199,6 +199,30 @@ def get_all_my_attempts(
             )
         )
 
+    # 3b. Personalized PIQ Questionnaire lesson (keep only piq-personal, exclude practice lessons)
+    piq_lesson_rows = db.scalars(
+        select(InterviewAnswer)
+        .where(
+            InterviewAnswer.user_id == current_user.id,
+            InterviewAnswer.lesson_id == "piq-personal",
+        )
+        .order_by(desc(InterviewAnswer.updated_at))
+    ).all()
+    if piq_lesson_rows:
+        latest_piq_at = max(r.updated_at or r.created_at for r in piq_lesson_rows)
+        items.append(
+            UnifiedAttemptItem(
+                id="piq-personal",
+                kind="interview_lesson",
+                category="PIQ Questionnaire",
+                title="Personalized PIQ Questionnaire",
+                subtitle=f"{len(piq_lesson_rows)} answered question(s)",
+                status="completed",
+                href="/reports/attempts/interview_lesson/piq-personal",
+                created_at=latest_piq_at,
+            )
+        )
+
     # 4. Lecturette attempts
     lec_rows = db.scalars(
         select(LecturetteAttempt)

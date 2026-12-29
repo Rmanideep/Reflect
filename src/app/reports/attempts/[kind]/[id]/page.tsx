@@ -48,6 +48,11 @@ const LABEL_MAP: Record<string, string> = {
   follow_up_questions: "Follow-up Questions",
   followups: "Follow-up Questions",
   missed_items: "Missed Points",
+  missed_questions: "Questions Missed",
+  answered_indices: "Questions Answered",
+  order_status: "Answer Order",
+  order_feedback: "Order & Structure",
+  red_flags: "Points to Watch",
   answer_order: "Answer Order",
 };
 
@@ -282,10 +287,23 @@ export default function AttemptDetailPage() {
                 </>
               )}
 
-              {(attempt.kind === "piq_random" || attempt.kind === "piq_ciq") && (
+              {attempt.kind === "piq_random" && (
                 <>
-                  {Array.isArray(payload.turns) && (
-                    <div className="space-y-3">
+                  {typeof result.summary === "string" && result.summary && (
+                    <div className="space-y-1.5">
+                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                        Summary
+                      </h3>
+                      <p className="text-sm leading-relaxed text-ink">{result.summary}</p>
+                    </div>
+                  )}
+                  <StructuredValue label="OLQs Demonstrated" value={result.olqs} />
+                  <StructuredValue label="Strengths" value={result.strengths} />
+                  <StructuredValue label="Points to Watch" value={result.red_flags} />
+                  <StructuredValue label="How to Improve" value={result.improvements} />
+                  <StructuredValue label="Tighter Phrasing" value={result.better_wording} />
+                  {Array.isArray(payload.turns) && payload.turns.length > 0 && (
+                    <div className="space-y-3 border-t border-hairline pt-5">
                       <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
                         Interview Q&amp;A
                       </h3>
@@ -302,11 +320,120 @@ export default function AttemptDetailPage() {
                       ))}
                     </div>
                   )}
-                  <StructuredValue label="Questions" value={payload.questions} />
-                  <StructuredValue label="Your Answer" value={payload.answer_text} />
-                  <StructuredValue label="Evaluation" value={result} />
                 </>
               )}
+
+              {attempt.kind === "piq_ciq" && (() => {
+                const qs = Array.isArray(payload.questions)
+                  ? (payload.questions as Array<Record<string, unknown>>)
+                  : [];
+                const answered = Array.isArray(result.answered_indices)
+                  ? (result.answered_indices as number[])
+                  : [];
+                const missed = Array.isArray(result.missed_questions)
+                  ? (result.missed_questions as Array<Record<string, unknown>>)
+                  : [];
+                const followups = Array.isArray(result.followups)
+                  ? (result.followups as Array<Record<string, unknown>>)
+                  : [];
+                const orderLabel =
+                  result.order_status === "in_order"
+                    ? "In order"
+                    : result.order_status === "out_of_order"
+                      ? "Out of order"
+                      : "Mostly in order";
+                return (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-serif text-xl font-normal text-ink">
+                        CIQ Analysis
+                      </h2>
+                      <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-xs font-medium text-[#162718]">
+                        {orderLabel}
+                      </span>
+                    </div>
+                    {typeof result.summary === "string" && result.summary && (
+                      <p className="text-sm leading-relaxed text-ink">{result.summary}</p>
+                    )}
+                    <StructuredValue label="Order & Structure" value={result.order_feedback} />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-xl bg-emerald-50/70 p-4">
+                        <p className="text-xs font-medium text-emerald-900">Answered</p>
+                        <p className="mt-1 text-sm font-semibold text-emerald-800 tabular-nums">
+                          {answered.length} of {qs.length || answered.length + missed.length}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-amber-50/70 p-4">
+                        <p className="text-xs font-medium text-amber-900">Missed</p>
+                        <p className="mt-1 text-sm font-semibold text-amber-800 tabular-nums">
+                          {missed.length}
+                        </p>
+                      </div>
+                    </div>
+                    {missed.length > 0 && (
+                      <div className="space-y-2">
+                        <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                          Questions Missed
+                        </h3>
+                        <ul className="space-y-1.5 text-sm text-ink">
+                          {missed.map((q, i) => (
+                            <li key={i}>
+                              <span className="font-mono text-xs text-amber-700">
+                                Q{String(q.index ?? i + 1)}
+                              </span>{" "}
+                              {String(q.text || "")}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <StructuredValue label="OLQs Demonstrated" value={result.olqs} />
+                    <StructuredValue label="Strengths" value={result.strengths} />
+                    <StructuredValue label="How to Improve" value={result.improvements} />
+                    {followups.length > 0 && (
+                      <div className="space-y-2.5 border-t border-hairline pt-5">
+                        <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                          Follow-up Questions
+                        </h3>
+                        <ol className="space-y-3">
+                          {followups.map((f, i) => (
+                            <li key={i} className="rounded-xl border border-hairline bg-white p-4">
+                              <p className="text-sm font-medium text-ink">
+                                {String(f.index ?? i + 1)}. {String(f.prompt || "")}
+                              </p>
+                              {Boolean(f.based_on) && (
+                                <p className="mt-1 text-xs text-muted">{String(f.based_on)}</p>
+                              )}
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+                    {typeof payload.answer_text === "string" && payload.answer_text.trim() && (
+                      <div className="border-t border-hairline pt-5">
+                        <StructuredValue label="Your Answer" value={payload.answer_text} />
+                      </div>
+                    )}
+                    {qs.length > 0 && (
+                      <div className="space-y-2 border-t border-hairline pt-5">
+                        <h3 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">
+                          Questions Asked
+                        </h3>
+                        <ol className="space-y-1.5 text-sm text-muted">
+                          {qs.map((q, i) => (
+                            <li key={i}>
+                              <span className="font-mono text-xs text-ink">
+                                Q{String(q.index ?? i + 1)}
+                              </span>{" "}
+                              {String(q.text || "")}
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               {attempt.kind === "lecturette" && (
                 <>

@@ -21,10 +21,18 @@ interface UnifiedAttemptItem {
 const CATEGORIES = ["Full Test", "OIR", "PPDT", "Lecturette", "PIQ Questionnaire"] as const;
 type Category = (typeof CATEGORIES)[number];
 
+const EMPTY_CTA: Record<Category, { label: string; href: string }> = {
+  "Full Test": { label: "Start Full Test", href: "/evaluation" },
+  OIR: { label: "Start OIR", href: "/screening/oir" },
+  PPDT: { label: "Start PPDT", href: "/screening/ppdt" },
+  Lecturette: { label: "Start Lecturette", href: "/lecturette" },
+  "PIQ Questionnaire": { label: "Start PIQ Questionnaire", href: "/interview/piq-session" },
+};
+
 export default function ReportsPage() {
   const { user, loading: authLoading } = useAuth();
   const [attempts, setAttempts] = useState<UnifiedAttemptItem[]>([]);
-  const [filter, setFilter] = useState<Category | null>(null);
+  const [filter, setFilter] = useState<Category>("Full Test");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -40,9 +48,9 @@ export default function ReportsPage() {
       );
       setAttempts(sorted);
       setFilter((prev) => {
-        if (prev && sorted.some((a) => a.category === prev)) return prev;
+        if (sorted.some((a) => a.category === prev)) return prev;
         const firstAvailable = CATEGORIES.find((cat) => sorted.some((a) => a.category === cat));
-        return firstAvailable ?? null;
+        return firstAvailable ?? prev;
       });
     } catch (err) {
       setError(
@@ -90,15 +98,8 @@ export default function ReportsPage() {
     }
   }
 
-  const availableCategories = CATEGORIES.filter((cat) =>
-    attempts.some((a) => a.category === cat),
-  );
-  const activeFilter = filter && availableCategories.includes(filter)
-    ? filter
-    : availableCategories[0] ?? null;
-  const visible = activeFilter
-    ? attempts.filter((item) => item.category === activeFilter)
-    : [];
+  const visible = attempts.filter((item) => item.category === filter);
+  const emptyCta = EMPTY_CTA[filter];
 
   return (
     <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
@@ -133,37 +134,37 @@ export default function ReportsPage() {
           </div>
         ) : (
           <>
-            {availableCategories.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {availableCategories.map((cat) => {
-                  const count = attempts.filter((a) => a.category === cat).length;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setFilter(cat)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition tabular-nums ${
-                        activeFilter === cat
-                          ? "bg-accent text-white"
-                          : "border border-hairline bg-white text-muted hover:text-ink"
-                      }`}
-                    >
-                      {cat} ({count})
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => {
+                const count = attempts.filter((a) => a.category === cat).length;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setFilter(cat)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition tabular-nums ${
+                      filter === cat
+                        ? "bg-accent text-white"
+                        : "border border-hairline bg-white text-muted hover:text-ink"
+                    }`}
+                  >
+                    {count > 0 ? `${cat} (${count})` : cat}
+                  </button>
+                );
+              })}
+            </div>
 
             {visible.length === 0 ? (
               <div className="glass rounded-[1.75rem] p-8 sm:p-10">
-                <h2 className="font-serif text-xl font-normal text-ink">No attempts yet</h2>
+                <h2 className="font-serif text-xl font-normal text-ink">
+                  No {filter} reports yet
+                </h2>
                 <div className="mt-6">
                   <Link
-                    href="/screening"
+                    href={emptyCta.href}
                     className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
                   >
-                    Start Screening
+                    {emptyCta.label}
                   </Link>
                 </div>
               </div>
@@ -209,9 +210,13 @@ export default function ReportsPage() {
                         {!isFullReady && item.href && (
                           <Link
                             href={item.href}
-                            className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+                            className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
+                              item.category === "PIQ Questionnaire"
+                                ? "bg-accent text-white hover:bg-accent-hover"
+                                : "border border-hairline bg-white text-ink hover:bg-subtle"
+                            }`}
                           >
-                            View
+                            {item.category === "PIQ Questionnaire" ? "Analysis" : "View"}
                             <ChevronRight className="h-3.5 w-3.5" />
                           </Link>
                         )}

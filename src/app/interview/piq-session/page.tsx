@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Mic, MicOff, Shuffle, Upload, UserRound, Volume2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
@@ -16,6 +17,7 @@ interface RandomTurn {
 }
 
 interface RandomEvaluation {
+  attempt_id?: string;
   summary: string;
   olqs: string[];
   strengths: string;
@@ -43,6 +45,7 @@ interface CiqFollowup {
 }
 
 interface CiqEvaluation {
+  attempt_id?: string;
   order_status: string;
   order_feedback: string;
   answered_indices: number[];
@@ -1047,10 +1050,22 @@ export default function PiqSessionPage() {
                   </div>
                 )}
                 <div className="flex flex-wrap gap-3 pt-2">
+                  {randomEval.attempt_id && (
+                    <Link
+                      href={`/reports/attempts/piq_random/${randomEval.attempt_id}`}
+                      className="rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white hover:opacity-90"
+                    >
+                      View in Reports
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={startRandom}
-                    className="rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white hover:opacity-90"
+                    className={
+                      randomEval.attempt_id
+                        ? "rounded-full border border-black/10 bg-white/80 px-5 py-2 text-xs font-medium text-ink"
+                        : "rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white hover:opacity-90"
+                    }
                   >
                     New random session
                   </button>
@@ -1360,10 +1375,22 @@ export default function PiqSessionPage() {
                 )}
 
                 <div className="flex flex-wrap gap-3">
+                  {ciqEval.attempt_id && (
+                    <Link
+                      href={`/reports/attempts/piq_ciq/${ciqEval.attempt_id}`}
+                      className="rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white hover:opacity-90"
+                    >
+                      View in Reports
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={startCiq}
-                    className="rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white hover:opacity-90"
+                    className={
+                      ciqEval.attempt_id
+                        ? "rounded-full border border-black/10 bg-white/80 px-5 py-2 text-xs font-medium text-ink"
+                        : "rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white hover:opacity-90"
+                    }
                   >
                     New CIQ sequence
                   </button>
