@@ -25,3 +25,7 @@ backend/.venv/
 # Cloudflare Workers / OpenNext
 .open-next/
 .wrangler/
+
+# Rendered OIR booklet scan pages (uploaded to R2 via scripts/upload-oir-r2.sh)
+backend/data/oir/pages/
+backend/data/oir/answer_keys/

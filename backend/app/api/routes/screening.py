@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -15,7 +16,15 @@ from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
 from app.database.connection import get_db
 from app.database.models.identity import User
-from app.screening.oir_sets import get_oir_set, list_oir_sets, score_oir_set
+from app.screening.oir_sets import (
+    get_oir_answer_key_path,
+    get_oir_bank_summary,
+    get_oir_page_path,
+    get_oir_set,
+    list_oir_answer_keys,
+    list_oir_sets,
+    score_oir_set,
+)
 from app.screening.ppdt import evaluate_ppdt_story, pick_random_ppdt_picture
 from app.test_engine.service import (
     ProfileIncompleteError,
@@ -53,7 +62,35 @@ def get_oir_sets_list(
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     _ = current_user
-    return {"sets": list_oir_sets()}
+    return {
+        "summary": get_oir_bank_summary(),
+        "answer_keys": list_oir_answer_keys(),
+        "sets": list_oir_sets(),
+    }
+
+
+@router.get("/oir/pages/{filename}")
+def get_oir_page_image(filename: str) -> FileResponse:
+    path = get_oir_page_path(filename)
+    if path is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="OIR page image not found.")
+    return FileResponse(
+        path,
+        media_type="image/webp",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
+
+
+@router.get("/oir/answer-keys/{filename}")
+def get_oir_answer_key_image(filename: str) -> FileResponse:
+    path = get_oir_answer_key_path(filename)
+    if path is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="OIR answer key not found.")
+    return FileResponse(
+        path,
+        media_type="image/webp",
+        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+    )
 
 
 @router.get("/oir/sets/{set_number}")
