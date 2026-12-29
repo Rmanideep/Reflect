@@ -420,7 +420,9 @@ def evaluate_random_session(
 _CIQ_GEN_PROMPT = """You are a senior Indian Armed Forces SSB Interviewing Officer (IO) conducting a real rapid-fire Comprehensive Information Questionnaire (CIQ).
 Generate a linked, spoken sequence of 10 to 12 concise questions grounded in the candidate's PIQ — flowing naturally in one breath from academics to family, friends, hobbies, sports, and daily routine.
 Rules:
-- Every question must be short, crisp, and easy to dictate aloud in one continuous speech.
+- Every question must be ONLY the direct spoken question — no titles, headings, topic labels, prefixes, or numbering.
+- Keep each question short, crisp, and punchy (one concise sentence, natural authoritative cadence).
+- Write years and numbers as digits (e.g., 2023, 2026), never spelled out as words.
 - Never invent personal facts not present in the PIQ.
 - Respond ONLY with valid JSON:
 {

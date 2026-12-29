@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { Mic, MicOff, Shuffle, Square, Upload, UserRound, Volume2 } from "lucide-react";
+import { Mic, MicOff, Shuffle, Upload, UserRound, Volume2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
@@ -93,39 +92,46 @@ const ROBOTIC_VOICE_HINTS = [
   "wobble",
 ];
 
+const AUTHORITATIVE_VOICE_HINTS = [
+  "prabhat",
+  "ryan",
+  "george",
+  "daniel",
+  "oliver",
+  "arthur",
+  "guy",
+  "andrew",
+  "brian",
+  "william",
+  "thomas",
+  "rishi",
+  "alex",
+  "aaron",
+  "google uk english male",
+  "microsoft ryan",
+  "microsoft prabhat",
+  "microsoft george",
+  "microsoft guy",
+];
+
 function scoreVoice(v: SpeechSynthesisVoice): number {
   const name = v.name.toLowerCase();
   const lang = v.lang.toLowerCase();
   if (!lang.startsWith("en")) return -100;
   let score = 0;
-  if (ROBOTIC_VOICE_HINTS.some((bad) => name.includes(bad))) score -= 50;
-  if (name.includes("natural") || name.includes("neural")) score += 60;
+  if (ROBOTIC_VOICE_HINTS.some((bad) => name.includes(bad))) score -= 80;
+  if (name.includes("natural") || name.includes("neural")) score += 65;
   if (name.includes("enhanced") || name.includes("premium") || name.includes("siri")) score += 45;
   if (name.includes("online")) score += 35;
-  if (name.includes("google uk english male") || name.includes("google us english")) score += 40;
-  if (
-    name.includes("prabhat") ||
-    name.includes("ryan") ||
-    name.includes("libby") ||
-    name.includes("guy") ||
-    name.includes("aria") ||
-    name.includes("ava") ||
-    name.includes("samantha") ||
-    name.includes("oliver") ||
-    name.includes("serena") ||
-    name.includes("daniel") ||
-    name.includes("rishi")
-  ) {
-    score += 20;
-  }
-  if (lang === "en-in") score += 12;
-  else if (lang === "en-gb") score += 10;
+  if (AUTHORITATIVE_VOICE_HINTS.some((good) => name.includes(good))) score += 32;
+  if (lang === "en-in") score += 14;
+  else if (lang === "en-gb") score += 12;
   else if (lang === "en-us") score += 6;
   if (!v.localService) score += 8;
   return score;
 }
 
-function pickLivelyVoice(): SpeechSynthesisVoice | null {
+function pickAuthoritativeVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
@@ -133,13 +139,57 @@ function pickLivelyVoice(): SpeechSynthesisVoice | null {
   return ranked[0] || null;
 }
 
-const PROSODY_VARIANTS: Array<{ rate: number; pitch: number; pauseMs: number }> = [
-  { rate: 0.99, pitch: 1.03, pauseMs: 520 },
-  { rate: 0.95, pitch: 0.98, pauseMs: 600 },
-  { rate: 1.04, pitch: 1.06, pauseMs: 460 },
-  { rate: 0.97, pitch: 1.01, pauseMs: 560 },
-  { rate: 1.02, pitch: 1.08, pauseMs: 490 },
+const OFFICER_PROFILES: Array<{ baseRate: number; basePitch: number; endPauseMs: number }> = [
+  { baseRate: 0.99, basePitch: 0.9, endPauseMs: 700 },
+  { baseRate: 0.94, basePitch: 0.86, endPauseMs: 820 },
+  { baseRate: 1.03, basePitch: 0.93, endPauseMs: 640 },
+  { baseRate: 0.96, basePitch: 0.88, endPauseMs: 760 },
+  { baseRate: 1.01, basePitch: 0.91, endPauseMs: 680 },
 ];
+
+function cleanQuestionText(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^(?:q(?:uestion)?\s*\d+\s*[:.)\-]\s*|\d+\s*[.)\-:]\s*)/i, "")
+    .replace(/^[A-Za-z][A-Za-z\s&/]{1,28}:\s+(?=[A-Z0-9"'])/, "")
+    .trim();
+}
+
+function splitIntoSpokenChunks(text: string): Array<{ text: string; pauseMs: number; role: "lead" | "mid" | "ask" | "close" }> {
+  const cleaned = cleanQuestionText(text);
+  const rawParts = cleaned
+    .split(/(?<=[.?!;—–])\s+|,\s+(?=(?:what|why|how|when|where|who|which|do|did|does|can|could|would|should|tell|walk|name|explain|describe|list|state|and\s+(?:what|why|how|when|where))\b)/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const parts = rawParts.length ? rawParts : [cleaned];
+  return parts.map((rawPart, idx) => {
+    const isLast = idx === parts.length - 1;
+    const part = rawPart.replace(/\s*[—–]\s*$/, "").trim();
+    const isQuestion = part.endsWith("?");
+    const role = isQuestion ? "ask" : isLast ? "close" : idx === 0 ? "lead" : "mid";
+    const pauseMs = isLast
+      ? 0
+      : /[.?!]$/.test(rawPart)
+        ? 300
+        : /[:;—–]$/.test(rawPart)
+          ? 270
+          : 190;
+    return { text: part, pauseMs, role };
+  });
+}
+
+function requestFullscreenSafe() {
+  if (typeof document !== "undefined" && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+    void document.documentElement.requestFullscreen().catch(() => {});
+  }
+}
+
+function exitFullscreenSafe() {
+  if (typeof document !== "undefined" && document.fullscreenElement && document.exitFullscreen) {
+    void document.exitFullscreen().catch(() => {});
+  }
+}
 
 export default function PiqSessionPage() {
   const [mode, setMode] = useState<Mode>("choose");
@@ -165,7 +215,9 @@ export default function PiqSessionPage() {
   const [activeCiqIdx, setActiveCiqIdx] = useState<number>(-1);
   const [uploadingNote, setUploadingNote] = useState(false);
   const [transcribingAudio, setTranscribingAudio] = useState(false);
+  const [showEscPrompt, setShowEscPrompt] = useState(false);
   const dictationRunRef = useRef<number>(0);
+  const dictationTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -176,6 +228,10 @@ export default function PiqSessionPage() {
 
   const stopSpeaking = useCallback(() => {
     dictationRunRef.current += 1;
+    if (dictationTimerRef.current !== null) {
+      window.clearTimeout(dictationTimerRef.current);
+      dictationTimerRef.current = null;
+    }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -371,6 +427,8 @@ export default function PiqSessionPage() {
   function resetToChoose() {
     stopSpeaking();
     stopListening();
+    setShowEscPrompt(false);
+    exitFullscreenSafe();
     setMode("choose");
     setError(null);
     setRandomTurns([]);
@@ -391,6 +449,8 @@ export default function PiqSessionPage() {
   async function startRandom() {
     stopSpeaking();
     stopListening();
+    setShowEscPrompt(false);
+    requestFullscreenSafe();
     setMode("random");
     setBusy(true);
     setError(null);
@@ -466,6 +526,8 @@ export default function PiqSessionPage() {
   async function startCiq() {
     stopSpeaking();
     stopListening();
+    setShowEscPrompt(false);
+    requestFullscreenSafe();
     setMode("ciq");
     setBusy(true);
     setError(null);
@@ -495,13 +557,23 @@ export default function PiqSessionPage() {
       setCiqPhase("answering");
       return;
     }
+    requestFullscreenSafe();
     stopSpeaking();
     const runId = dictationRunRef.current;
     setError(null);
     setCiqPhase("dictating");
 
-    const voice = pickLivelyVoice();
+    const voice = pickAuthoritativeVoice();
     const questions = ciqSeq.questions;
+
+    const scheduleNext = (fn: () => void, ms: number) => {
+      if (dictationTimerRef.current !== null) window.clearTimeout(dictationTimerRef.current);
+      dictationTimerRef.current = window.setTimeout(() => {
+        dictationTimerRef.current = null;
+        if (dictationRunRef.current !== runId) return;
+        fn();
+      }, ms);
+    };
 
     const speakAt = (idx: number) => {
       if (dictationRunRef.current !== runId) return;
@@ -511,30 +583,54 @@ export default function PiqSessionPage() {
         return;
       }
       setActiveCiqIdx(idx);
-      const text = questions[idx].text.trim();
-      const variant = PROSODY_VARIANTS[idx % PROSODY_VARIANTS.length];
-      const utterance = new SpeechSynthesisUtterance(text);
-      if (voice) utterance.voice = voice;
-      utterance.pitch = text.endsWith("?") ? Math.min(1.12, variant.pitch + 0.04) : variant.pitch;
-      utterance.rate = idx === 0 ? 0.96 : variant.rate;
-      utterance.volume = 1.0;
-      utterance.onend = () => {
+      const profile = OFFICER_PROFILES[idx % OFFICER_PROFILES.length];
+      const chunks = splitIntoSpokenChunks(questions[idx].text);
+
+      const speakChunk = (ci: number) => {
         if (dictationRunRef.current !== runId) return;
-        window.setTimeout(() => speakAt(idx + 1), variant.pauseMs);
+        if (ci >= chunks.length) {
+          scheduleNext(() => speakAt(idx + 1), profile.endPauseMs);
+          return;
+        }
+        const chunk = chunks[ci];
+        const utterance = new SpeechSynthesisUtterance(chunk.text);
+        if (voice) utterance.voice = voice;
+
+        const isWhQuestion = /^(what|why|how|when|where|who|which)\b/i.test(chunk.text);
+        if (chunk.role === "lead") {
+          utterance.pitch = Math.max(0.82, profile.basePitch - 0.02);
+          utterance.rate = profile.baseRate + 0.03;
+        } else if (chunk.role === "mid") {
+          utterance.pitch = profile.basePitch + 0.03;
+          utterance.rate = profile.baseRate + 0.05;
+        } else if (chunk.role === "ask") {
+          utterance.pitch = isWhQuestion
+            ? Math.max(0.82, profile.basePitch - 0.01)
+            : Math.min(1.06, profile.basePitch + 0.09);
+          utterance.rate = Math.max(0.86, profile.baseRate - 0.05);
+        } else {
+          utterance.pitch = Math.max(0.82, profile.basePitch - 0.03);
+          utterance.rate = Math.max(0.88, profile.baseRate - 0.03);
+        }
+        utterance.volume = 1.0;
+
+        const after = () => {
+          if (dictationRunRef.current !== runId) return;
+          if (ci + 1 < chunks.length) {
+            scheduleNext(() => speakChunk(ci + 1), chunk.pauseMs);
+          } else {
+            scheduleNext(() => speakAt(idx + 1), profile.endPauseMs);
+          }
+        };
+        utterance.onend = after;
+        utterance.onerror = after;
+        window.speechSynthesis.speak(utterance);
       };
-      utterance.onerror = () => {
-        if (dictationRunRef.current !== runId) return;
-        window.setTimeout(() => speakAt(idx + 1), 320);
-      };
-      window.speechSynthesis.speak(utterance);
+
+      speakChunk(0);
     };
 
     speakAt(0);
-  }
-
-  function skipDictationToAnswer() {
-    stopSpeaking();
-    setCiqPhase("answering");
   }
 
   function replayDictation() {
@@ -582,9 +678,13 @@ export default function PiqSessionPage() {
 
   const testActive = mode !== "choose" && !randomEval && ciqPhase !== "evaluated";
 
-  // Lock browser Back and tab unload while a PIQ test is active until user clicks End test.
+  // Lock browser Back, tab unload, and fullscreen exit while a PIQ test is active until user clicks End test.
   useEffect(() => {
-    if (!testActive) return;
+    if (!testActive) {
+      exitFullscreenSafe();
+      setShowEscPrompt(false);
+      return;
+    }
     window.history.pushState({ piqLock: true }, "", window.location.href);
     const onPopState = () => {
       window.history.pushState({ piqLock: true }, "", window.location.href);
@@ -593,11 +693,16 @@ export default function PiqSessionPage() {
       e.preventDefault();
       e.returnValue = "";
     };
+    const onFs = () => {
+      if (!document.fullscreenElement) setShowEscPrompt(true);
+    };
     window.addEventListener("popstate", onPopState);
     window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("fullscreenchange", onFs);
     return () => {
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("fullscreenchange", onFs);
     };
   }, [testActive]);
 
@@ -609,7 +714,7 @@ export default function PiqSessionPage() {
       <div className="animate-fade-up space-y-8">
         <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] p-7 sm:p-9">
           <h1 className="type-page text-ink">PIQ Questionnaire</h1>
-          {testActive ? (
+          {testActive && (
             <button
               type="button"
               onClick={resetToChoose}
@@ -617,13 +722,6 @@ export default function PiqSessionPage() {
             >
               End test
             </button>
-          ) : (
-            <Link
-              href="/interview"
-              className="rounded-full border border-black/10 bg-white/75 px-4 py-2 text-xs font-medium text-muted transition hover:text-ink"
-            >
-              Back to Interview
-            </Link>
           )}
         </section>
 
@@ -823,99 +921,57 @@ export default function PiqSessionPage() {
             )}
 
             {ciqSeq && ciqPhase === "ready" && (
-              <div className="glass rounded-[1.75rem] p-8 text-center space-y-4">
-                <span className="inline-block rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
-                  {ciqSeq.questions.length} linked questions
-                </span>
-                <h2 className="font-serif text-2xl font-normal text-ink">
-                  {ciqSeq.title}
-                </h2>
-                <p className="mx-auto max-w-md text-sm leading-relaxed text-muted">
-                  The questions will be read aloud once by the Interviewing Officer and will not be shown on screen. Listen closely and answer them in order.
+              <div className="glass rounded-[1.75rem] p-8 text-center space-y-5">
+                <p className="text-sm text-muted">
+                  {ciqSeq.questions.length} questions will be read aloud once. Listen closely and answer them in order.
                 </p>
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={dictateCiq}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#162718] px-7 py-3 text-sm font-medium text-white transition hover:opacity-90"
-                  >
-                    <Volume2 className="h-4 w-4" />
-                    Start officer dictation
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={dictateCiq}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#162718] px-7 py-3 text-sm font-medium text-white transition hover:opacity-90"
+                >
+                  <Volume2 className="h-4 w-4" />
+                  Start dictation
+                </button>
               </div>
             )}
 
             {ciqSeq && ciqPhase === "dictating" && (
               <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1a11] text-white">
-                {/* Top bar */}
+                {/* Minimal top bar */}
                 <div className="flex items-center justify-between px-6 py-5 sm:px-10">
-                  <div>
-                    <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/50">
-                      Rapid-Fire CIQ
-                    </p>
-                    <p className="mt-0.5 text-sm text-white/80">
-                      {activeCiqIdx >= 0 ? activeCiqIdx + 1 : 1} of {ciqSeq.questions.length}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={skipDictationToAnswer}
-                      className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2 text-xs font-medium text-white transition hover:bg-white/20"
-                    >
-                      <Square className="h-3 w-3" />
-                      Stop &amp; answer
-                    </button>
-                    <button
-                      type="button"
-                      onClick={resetToChoose}
-                      className="rounded-full border border-red-400/40 bg-red-500/20 px-4 py-2 text-xs font-medium text-red-100 transition hover:bg-red-500/35"
-                    >
-                      End test
-                    </button>
-                  </div>
+                  <span className="font-mono text-xs tracking-wider text-white/60 tabular-nums">
+                    {activeCiqIdx >= 0 ? activeCiqIdx + 1 : 1} / {ciqSeq.questions.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={resetToChoose}
+                    className="rounded-full border border-red-400/40 bg-red-500/20 px-4 py-1.5 text-xs font-medium text-red-100 transition hover:bg-red-500/35"
+                  >
+                    End test
+                  </button>
                 </div>
 
-                {/* Full-screen split layout */}
-                <div className="grid flex-1 grid-cols-1 items-center gap-10 px-6 pb-10 sm:px-12 md:grid-cols-12">
-                  {/* Left: Interviewing Officer silhouette */}
-                  <div className="flex flex-col items-center justify-center md:col-span-5">
-                    <div className="relative flex h-44 w-44 items-center justify-center sm:h-56 sm:w-56">
-                      <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/15 [animation-duration:2.6s]" />
-                      <span className="absolute inset-3 rounded-full border border-white/15 bg-white/5" />
-                      <div className="relative flex h-32 w-32 items-center justify-center rounded-full bg-[#1a2e1d] shadow-2xl ring-1 ring-white/20 sm:h-40 sm:w-40">
-                        <UserRound className="h-16 w-16 text-white/90 sm:h-20 sm:w-20" strokeWidth={1.4} />
-                      </div>
-                    </div>
-                    <p className="mt-6 font-serif text-xl font-normal text-white">
-                      Interviewing Officer
-                    </p>
-                    <p className="mt-1 text-xs tracking-wide text-emerald-300/80">
-                      Speaking live · Listen closely
-                    </p>
+                {/* Centered briefing stage: contained emblem + clean single-question caption */}
+                <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-10 px-6 pb-12 text-center">
+                  <div className="relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border border-emerald-400/20 bg-[#1a2e1d]/90 shadow-2xl">
+                    <span className="absolute inset-0 animate-pulse rounded-full bg-emerald-400/10" />
+                    <span className="relative flex h-20 w-20 items-center justify-center rounded-full border border-white/15 bg-[#162718]">
+                      <UserRound className="h-9 w-9 text-white/90" strokeWidth={1.5} />
+                    </span>
                   </div>
 
-                  {/* Right: Spotify-lyrics style live prompt line (past questions removed) */}
-                  <div className="flex flex-col justify-center space-y-6 md:col-span-7 md:pr-8">
-                    {activeCiqIdx >= 0 && activeCiqIdx < ciqSeq.questions.length && (
-                      <p
-                        key={activeCiqIdx}
-                        className="font-serif text-3xl leading-snug tracking-tight text-white transition-all duration-500 sm:text-4xl lg:text-5xl"
-                      >
-                        {ciqSeq.questions[activeCiqIdx].text}
-                      </p>
-                    )}
-
-                    {activeCiqIdx >= 0 && activeCiqIdx + 1 < ciqSeq.questions.length && (
-                      <p className="font-serif text-xl leading-snug text-white/25 blur-[0.4px] transition-all duration-500 sm:text-2xl">
-                        {ciqSeq.questions[activeCiqIdx + 1].text}
-                      </p>
-                    )}
-                  </div>
+                  {activeCiqIdx >= 0 && activeCiqIdx < ciqSeq.questions.length && (
+                    <p
+                      key={activeCiqIdx}
+                      className="min-h-[6rem] max-w-2xl font-serif text-2xl leading-[1.4] tracking-tight text-white/95 transition-opacity duration-300 sm:text-3xl lg:text-[2.25rem]"
+                    >
+                      {cleanQuestionText(ciqSeq.questions[activeCiqIdx].text)}
+                    </p>
+                  )}
                 </div>
 
-                {/* Progress bar */}
+                {/* Bottom progress bar */}
                 <div className="h-1 w-full bg-white/10">
                   <div
                     className="h-full bg-emerald-400/80 transition-all duration-500"
@@ -1133,6 +1189,35 @@ export default function PiqSessionPage() {
                 </div>
               </div>
             )}
+          </div>
+        )}
+        {showEscPrompt && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4">
+            <div className="w-full max-w-sm rounded-2xl border border-hairline bg-white p-6 text-ink shadow-2xl">
+              <h3 className="font-serif text-xl font-normal">Resume full screen?</h3>
+              <p className="mt-2 text-xs text-muted">
+                You exited full screen. Resume to continue the test, or end it now.
+              </p>
+              <div className="mt-5 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEscPrompt(false);
+                    requestFullscreenSafe();
+                  }}
+                  className="rounded-full border border-hairline px-4 py-1.5 text-xs font-medium text-ink hover:bg-subtle"
+                >
+                  Resume
+                </button>
+                <button
+                  type="button"
+                  onClick={resetToChoose}
+                  className="rounded-full bg-[#162718] px-4 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                >
+                  End test
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
