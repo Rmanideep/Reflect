@@ -3,7 +3,7 @@
 AI-assisted psychology preparation and cross-test response analysis platform for Services Selection Board (SSB) candidates in India.
 
 - **Live Web App:** https://www.reflectssb.in
-- **API Health:** https://reflect-backend-uori.onrender.com/health
+- **API Health:** https://reflectssb.onrender.com/health
 
 ## Features
 
