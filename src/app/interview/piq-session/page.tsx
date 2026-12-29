@@ -199,6 +199,8 @@ export default function PiqSessionPage() {
 
   // Random mode state
   const [randomTurns, setRandomTurns] = useState<RandomTurn[]>([]);
+  const [randomPhase, setRandomPhase] = useState<"loading" | "dictating" | "answering" | "evaluated">("loading");
+  const [randomReplaysUsed, setRandomReplaysUsed] = useState(0);
   const [currentQuestion, setCurrentQuestion] = useState<string>("");
   const [currentStage, setCurrentStage] = useState<string>("");
   const [currentProbe, setCurrentProbe] = useState<string>("");
@@ -270,8 +272,9 @@ export default function PiqSessionPage() {
     };
   }, [stopSpeaking, stopListening]);
 
-  async function handleNoteUpload(file: File | undefined) {
+  async function handleNoteUpload(file: File | undefined, target: "random" | "ciq") {
     if (!file) return;
+    const appendAnswer = target === "random" ? setDraftAnswer : setCiqAnswer;
     setUploadingNote(true);
     setError(null);
     try {
@@ -282,7 +285,7 @@ export default function PiqSessionPage() {
           setError("That text file is empty.");
           return;
         }
-        setCiqAnswer((prev) => `${prev}${prev ? "\n" : ""}${text}`);
+        appendAnswer((prev) => `${prev}${prev ? "\n" : ""}${text}`);
         return;
       }
       const form = new FormData();
@@ -305,7 +308,7 @@ export default function PiqSessionPage() {
         setError("No readable text was found in that file.");
         return;
       }
-      setCiqAnswer((prev) => `${prev}${prev ? "\n" : ""}${extracted}`);
+      appendAnswer((prev) => `${prev}${prev ? "\n" : ""}${extracted}`);
     } catch (err) {
       handleError(err, "Could not read that uploaded note.");
     } finally {
@@ -314,11 +317,12 @@ export default function PiqSessionPage() {
     }
   }
 
-  async function toggleCiqRecording() {
+  async function toggleAudioRecording(target: "random" | "ciq") {
     if (listening) {
       stopListening();
       return;
     }
+    const appendAnswer = target === "random" ? setDraftAnswer : setCiqAnswer;
     setError(null);
     if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined") {
       try {
@@ -337,7 +341,7 @@ export default function PiqSessionPage() {
           setTranscribingAudio(true);
           try {
             const form = new FormData();
-            form.append("audio", blob, "ciq-answer.webm");
+            form.append("audio", blob, `${target}-answer.webm`);
             const token = getStoredToken();
             const res = await fetch(`${API_BASE}/api/v1/interview/transcribe`, {
               method: "POST",
@@ -350,7 +354,7 @@ export default function PiqSessionPage() {
             }
             const transcript = (body.text || "").trim();
             if (transcript) {
-              setCiqAnswer((prev) => `${prev}${prev ? " " : ""}${transcript}`);
+              appendAnswer((prev) => `${prev}${prev ? " " : ""}${transcript}`);
             }
           } catch (err) {
             handleError(err, "Could not transcribe your recording.");
@@ -366,7 +370,7 @@ export default function PiqSessionPage() {
         // Fall back to browser speech recognition if mic recorder is unavailable
       }
     }
-    toggleListening("ciq");
+    toggleListening(target);
   }
 
   function toggleListening(target: "random" | "ciq") {
@@ -432,6 +436,8 @@ export default function PiqSessionPage() {
     setMode("choose");
     setError(null);
     setRandomTurns([]);
+    setRandomPhase("loading");
+    setRandomReplaysUsed(0);
     setCurrentQuestion("");
     setCurrentStage("");
     setCurrentProbe("");
@@ -445,6 +451,107 @@ export default function PiqSessionPage() {
     setReplaysUsed(0);
   }
 
+  function scheduleDictation(runId: number, fn: () => void, ms: number) {
+    if (dictationTimerRef.current !== null) window.clearTimeout(dictationTimerRef.current);
+    dictationTimerRef.current = window.setTimeout(() => {
+      dictationTimerRef.current = null;
+      if (dictationRunRef.current !== runId) return;
+      fn();
+    }, ms);
+  }
+
+  function speakQuestionChunks(
+    runId: number,
+    voice: SpeechSynthesisVoice | null,
+    questionText: string,
+    profileIdx: number,
+    onDone: () => void,
+    pauseAfterEnd: boolean,
+  ) {
+    const profile = OFFICER_PROFILES[profileIdx % OFFICER_PROFILES.length];
+    const chunks = splitIntoSpokenChunks(questionText);
+
+    const speakChunk = (ci: number) => {
+      if (dictationRunRef.current !== runId) return;
+      if (ci >= chunks.length) {
+        if (pauseAfterEnd) scheduleDictation(runId, onDone, profile.endPauseMs);
+        else onDone();
+        return;
+      }
+      const chunk = chunks[ci];
+      const utterance = new SpeechSynthesisUtterance(chunk.text);
+      if (voice) utterance.voice = voice;
+
+      const isWhQuestion = /^(what|why|how|when|where|who|which)\b/i.test(chunk.text);
+      if (chunk.role === "lead") {
+        utterance.pitch = Math.max(0.82, profile.basePitch - 0.02);
+        utterance.rate = profile.baseRate + 0.03;
+      } else if (chunk.role === "mid") {
+        utterance.pitch = profile.basePitch + 0.03;
+        utterance.rate = profile.baseRate + 0.05;
+      } else if (chunk.role === "ask") {
+        utterance.pitch = isWhQuestion
+          ? Math.max(0.82, profile.basePitch - 0.01)
+          : Math.min(1.06, profile.basePitch + 0.09);
+        utterance.rate = Math.max(0.86, profile.baseRate - 0.05);
+      } else {
+        utterance.pitch = Math.max(0.82, profile.basePitch - 0.03);
+        utterance.rate = Math.max(0.88, profile.baseRate - 0.03);
+      }
+      utterance.volume = 1.0;
+
+      const after = () => {
+        if (dictationRunRef.current !== runId) return;
+        if (ci + 1 < chunks.length) {
+          scheduleDictation(runId, () => speakChunk(ci + 1), chunk.pauseMs);
+        } else if (pauseAfterEnd) {
+          scheduleDictation(runId, onDone, profile.endPauseMs);
+        } else {
+          onDone();
+        }
+      };
+      utterance.onend = after;
+      utterance.onerror = after;
+      window.speechSynthesis.speak(utterance);
+    };
+
+    speakChunk(0);
+  }
+
+  function dictateRandomQuestion(questionText: string, turnIdx: number) {
+    if (!questionText.trim()) {
+      setRandomPhase("answering");
+      return;
+    }
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setError("Audio dictation is unavailable in this browser.");
+      setRandomPhase("answering");
+      return;
+    }
+    requestFullscreenSafe();
+    stopSpeaking();
+    const runId = dictationRunRef.current;
+    setError(null);
+    setRandomPhase("dictating");
+    const voice = pickAuthoritativeVoice();
+    speakQuestionChunks(
+      runId,
+      voice,
+      questionText,
+      turnIdx,
+      () => {
+        setRandomPhase("answering");
+      },
+      false,
+    );
+  }
+
+  function replayRandomQuestion() {
+    if (randomReplaysUsed >= 1 || !currentQuestion) return;
+    setRandomReplaysUsed((n) => n + 1);
+    dictateRandomQuestion(currentQuestion, randomTurns.length);
+  }
+
   // ---- Random Questionnaire Flow ----
   async function startRandom() {
     stopSpeaking();
@@ -452,10 +559,13 @@ export default function PiqSessionPage() {
     setShowEscPrompt(false);
     requestFullscreenSafe();
     setMode("random");
+    setRandomPhase("loading");
+    setRandomReplaysUsed(0);
     setBusy(true);
     setError(null);
     setRandomTurns([]);
     setRandomEval(null);
+    setCurrentQuestion("");
     setDraftAnswer("");
     setCurrentProbe("");
     try {
@@ -465,10 +575,13 @@ export default function PiqSessionPage() {
       );
       setCurrentQuestion(data.prompt);
       setCurrentStage(data.stage || "Personal Interview");
-    } catch (err) {
-      handleError(err, "Could not start the random questionnaire.");
-    } finally {
       setBusy(false);
+      dictateRandomQuestion(data.prompt, 0);
+    } catch (err) {
+      setBusy(false);
+      setMode("choose");
+      exitFullscreenSafe();
+      handleError(err, "Could not start the random questionnaire.");
     }
   }
 
@@ -479,8 +592,11 @@ export default function PiqSessionPage() {
       return;
     }
     stopListening();
+    stopSpeaking();
     setBusy(true);
+    setRandomPhase("loading");
     setError(null);
+    const prevTurns = randomTurns;
     const updatedTurns: RandomTurn[] = [
       ...randomTurns,
       { question: currentQuestion, answer, stage: currentStage, probe_reason: currentProbe },
@@ -502,6 +618,9 @@ export default function PiqSessionPage() {
         setCurrentQuestion(next.prompt);
         setCurrentProbe(next.probe_reason || "");
         setCurrentStage(`Follow-up ${updatedTurns.length} of 3`);
+        setRandomReplaysUsed(0);
+        setBusy(false);
+        dictateRandomQuestion(next.prompt, updatedTurns.length);
       } else {
         const evaluation = await apiFetch<RandomEvaluation>(
           "/api/v1/interview/piq-session/random/evaluate",
@@ -513,12 +632,16 @@ export default function PiqSessionPage() {
           },
         );
         setRandomEval(evaluation);
+        setRandomPhase("evaluated");
         setCurrentQuestion("");
+        setBusy(false);
       }
     } catch (err) {
-      handleError(err, "Could not continue the interview.");
-    } finally {
       setBusy(false);
+      setRandomTurns(prevTurns);
+      setDraftAnswer(answer);
+      setRandomPhase("answering");
+      handleError(err, "Could not continue the interview.");
     }
   }
 
@@ -566,15 +689,6 @@ export default function PiqSessionPage() {
     const voice = pickAuthoritativeVoice();
     const questions = ciqSeq.questions;
 
-    const scheduleNext = (fn: () => void, ms: number) => {
-      if (dictationTimerRef.current !== null) window.clearTimeout(dictationTimerRef.current);
-      dictationTimerRef.current = window.setTimeout(() => {
-        dictationTimerRef.current = null;
-        if (dictationRunRef.current !== runId) return;
-        fn();
-      }, ms);
-    };
-
     const speakAt = (idx: number) => {
       if (dictationRunRef.current !== runId) return;
       if (idx >= questions.length) {
@@ -583,51 +697,14 @@ export default function PiqSessionPage() {
         return;
       }
       setActiveCiqIdx(idx);
-      const profile = OFFICER_PROFILES[idx % OFFICER_PROFILES.length];
-      const chunks = splitIntoSpokenChunks(questions[idx].text);
-
-      const speakChunk = (ci: number) => {
-        if (dictationRunRef.current !== runId) return;
-        if (ci >= chunks.length) {
-          scheduleNext(() => speakAt(idx + 1), profile.endPauseMs);
-          return;
-        }
-        const chunk = chunks[ci];
-        const utterance = new SpeechSynthesisUtterance(chunk.text);
-        if (voice) utterance.voice = voice;
-
-        const isWhQuestion = /^(what|why|how|when|where|who|which)\b/i.test(chunk.text);
-        if (chunk.role === "lead") {
-          utterance.pitch = Math.max(0.82, profile.basePitch - 0.02);
-          utterance.rate = profile.baseRate + 0.03;
-        } else if (chunk.role === "mid") {
-          utterance.pitch = profile.basePitch + 0.03;
-          utterance.rate = profile.baseRate + 0.05;
-        } else if (chunk.role === "ask") {
-          utterance.pitch = isWhQuestion
-            ? Math.max(0.82, profile.basePitch - 0.01)
-            : Math.min(1.06, profile.basePitch + 0.09);
-          utterance.rate = Math.max(0.86, profile.baseRate - 0.05);
-        } else {
-          utterance.pitch = Math.max(0.82, profile.basePitch - 0.03);
-          utterance.rate = Math.max(0.88, profile.baseRate - 0.03);
-        }
-        utterance.volume = 1.0;
-
-        const after = () => {
-          if (dictationRunRef.current !== runId) return;
-          if (ci + 1 < chunks.length) {
-            scheduleNext(() => speakChunk(ci + 1), chunk.pauseMs);
-          } else {
-            scheduleNext(() => speakAt(idx + 1), profile.endPauseMs);
-          }
-        };
-        utterance.onend = after;
-        utterance.onerror = after;
-        window.speechSynthesis.speak(utterance);
-      };
-
-      speakChunk(0);
+      speakQuestionChunks(
+        runId,
+        voice,
+        questions[idx].text,
+        idx,
+        () => speakAt(idx + 1),
+        true,
+      );
     };
 
     speakAt(0);
@@ -676,7 +753,7 @@ export default function PiqSessionPage() {
         ? "Out of order"
         : "Mostly in order";
 
-  const testActive = mode !== "choose" && !randomEval && ciqPhase !== "evaluated";
+  const testActive = mode !== "choose" && !needsPro && !randomEval && ciqPhase !== "evaluated";
 
   // Lock browser Back, tab unload, and fullscreen exit while a PIQ test is active until user clicks End test.
   useEffect(() => {
@@ -789,59 +866,145 @@ export default function PiqSessionPage() {
           </section>
         )}
 
-        {/* Random Adaptive Mode (ephemeral live practice — no stored history) */}
+        {/* Random Adaptive Mode (fullscreen dictation, one question at a time) */}
         {mode === "random" && !needsPro && (
           <div className="space-y-5">
-            {busy && !randomEval && (
-              <div className="glass rounded-[1.5rem] p-6 text-sm text-muted">
-                {randomTurns.length === 0
-                  ? "Preparing your PIQ question..."
-                  : randomTurns.length >= 4
-                    ? "Evaluating your interview sequence..."
-                    : "Listening to your answer and preparing the next follow-up..."}
-              </div>
-            )}
-
-            {!busy && currentQuestion && !randomEval && (
-              <div className="glass rounded-[1.75rem] p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
-                    {currentStage}
+            {!randomEval && (
+              <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1a11] text-white">
+                {/* Minimal top bar */}
+                <div className="flex items-center justify-between px-6 py-5 sm:px-10">
+                  <span className="font-mono text-xs tracking-wider text-white/60 tabular-nums">
+                    {Math.min(4, randomTurns.length + (randomPhase === "loading" && randomTurns.length >= 4 ? 0 : 1))} / 4
                   </span>
-                  <span className="font-mono text-xs text-muted">
-                    Turn {randomTurns.length + 1} / 4
-                  </span>
+                  <button
+                    type="button"
+                    onClick={resetToChoose}
+                    className="rounded-full border border-red-400/40 bg-red-500/20 px-4 py-1.5 text-xs font-medium text-red-100 transition hover:bg-red-500/35"
+                  >
+                    End test
+                  </button>
                 </div>
-                <p className="font-serif text-xl leading-snug text-ink">
-                  {currentQuestion}
-                </p>
-                <textarea
-                  value={draftAnswer}
-                  onChange={(e) => setDraftAnswer(e.target.value)}
-                  rows={5}
-                  placeholder="Speak or type your answer naturally..."
-                  className="w-full rounded-2xl border border-black/10 bg-white/80 p-4 text-sm text-ink outline-none focus:border-[#162718]"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => toggleListening("random")}
-                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
-                      listening
-                        ? "bg-red-600 text-white"
-                        : "border border-black/10 bg-white/80 text-ink hover:bg-white"
-                    }`}
-                  >
-                    {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                    {listening ? "Stop dictation" : "Dictate answer"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={submitRandomTurn}
-                    className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-white transition hover:opacity-90"
-                  >
-                    {randomTurns.length === 3 ? "Evaluate session" : "Submit & next follow-up"}
-                  </button>
+
+                <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-8 px-6 pb-12">
+                  <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-emerald-400/20 bg-[#1a2e1d]/90 shadow-2xl">
+                    <span
+                      className={`absolute inset-0 rounded-full bg-emerald-400/10 ${
+                        randomPhase === "dictating" || randomPhase === "loading" ? "animate-pulse" : ""
+                      }`}
+                    />
+                    <span className="relative flex h-16 w-16 items-center justify-center rounded-full border border-white/15 bg-[#162718]">
+                      <UserRound className="h-8 w-8 text-white/90" strokeWidth={1.5} />
+                    </span>
+                  </div>
+
+                  {error && (
+                    <div className="w-full rounded-2xl border border-red-400/30 bg-red-500/15 px-4 py-2.5 text-center text-xs text-red-100">
+                      {error}
+                    </div>
+                  )}
+
+                  {randomPhase === "loading" && (
+                    <p className="text-sm text-white/60">
+                      {randomTurns.length >= 4 ? "Evaluating..." : "Preparing question..."}
+                    </p>
+                  )}
+
+                  {randomPhase === "dictating" && currentQuestion && (
+                    <p
+                      key={`rand-${randomTurns.length}`}
+                      className="min-h-[5rem] text-center font-serif text-2xl leading-[1.4] tracking-tight text-white/95 sm:text-3xl lg:text-[2.15rem]"
+                    >
+                      {cleanQuestionText(currentQuestion)}
+                    </p>
+                  )}
+
+                  {randomPhase === "answering" && (
+                    <div className="w-full space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs text-white/60">
+                          Speak, type, or upload your answer.
+                        </p>
+                        {randomReplaysUsed < 1 && (
+                          <button
+                            type="button"
+                            onClick={replayRandomQuestion}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium text-white/85 transition hover:bg-white/20"
+                          >
+                            <Volume2 className="h-3 w-3" />
+                            Replay once
+                          </button>
+                        )}
+                      </div>
+
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*,.pdf,.txt,text/plain"
+                        className="hidden"
+                        onChange={(e) => void handleNoteUpload(e.target.files?.[0], "random")}
+                      />
+                      <textarea
+                        value={draftAnswer}
+                        onChange={(e) => setDraftAnswer(e.target.value)}
+                        rows={5}
+                        placeholder="Type your answer, or use Record / Upload below..."
+                        className="w-full rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-sm leading-relaxed text-white placeholder:text-white/35 outline-none focus:border-emerald-400/50"
+                      />
+
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={transcribingAudio}
+                            onClick={() => void toggleAudioRecording("random")}
+                            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                              listening
+                                ? "bg-red-600 text-white"
+                                : "border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                            } disabled:opacity-60`}
+                          >
+                            {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                            {listening
+                              ? "Stop & convert"
+                              : transcribingAudio
+                                ? "Converting..."
+                                : "Record answer"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={uploadingNote}
+                            onClick={() => fileInputRef.current?.click()}
+                            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition hover:bg-white/20 disabled:opacity-60"
+                          >
+                            <Upload className="h-3.5 w-3.5" />
+                            {uploadingNote ? "Reading note..." : "Upload note"}
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={busy || transcribingAudio || uploadingNote}
+                          onClick={submitRandomTurn}
+                          className="rounded-full bg-white px-6 py-2 text-xs font-medium text-[#0f1a11] transition hover:bg-white/90 disabled:opacity-60"
+                        >
+                          {randomTurns.length === 3 ? "Evaluate session" : "Submit"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom progress bar */}
+                <div className="h-1 w-full bg-white/10">
+                  <div
+                    className="h-full bg-emerald-400/80 transition-all duration-500"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        (Math.min(4, randomTurns.length + (randomPhase === "loading" && randomTurns.length >= 4 ? 0 : 1)) / 4) * 100,
+                      )}%`,
+                    }}
+                  />
                 </div>
               </div>
             )}
@@ -1011,7 +1174,7 @@ export default function PiqSessionPage() {
                   type="file"
                   accept="image/*,.pdf,.txt,text/plain"
                   className="hidden"
-                  onChange={(e) => void handleNoteUpload(e.target.files?.[0])}
+                  onChange={(e) => void handleNoteUpload(e.target.files?.[0], "ciq")}
                 />
                 <textarea
                   value={ciqAnswer}
@@ -1025,7 +1188,7 @@ export default function PiqSessionPage() {
                     <button
                       type="button"
                       disabled={transcribingAudio}
-                      onClick={() => void toggleCiqRecording()}
+                      onClick={() => void toggleAudioRecording("ciq")}
                       className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
                         listening
                           ? "bg-red-600 text-white"
