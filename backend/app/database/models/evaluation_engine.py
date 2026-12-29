@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, ForeignKey, Index, Integer, JSON, String, Text
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -103,3 +103,33 @@ class Report(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     evaluation: Mapped["Evaluation"] = relationship(back_populates="report")
+
+
+class EvaluatorCheckpoint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Temporary per-test LLM output checkpoint so interrupted batteries resume without re-billing.
+
+    Keyed uniquely by (user_id, session_id, responses_hash, use_ai). Deleted automatically
+    once the final Evaluation + Report commit cleanly so zero extra space is kept.
+    """
+
+    __tablename__ = "evaluator_checkpoints"
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id",
+            "session_id",
+            "responses_hash",
+            "use_ai",
+            name="uq_evaluator_checkpoints_key",
+        ),
+        Index("ix_evaluator_checkpoints_user_session", "user_id", "session_id"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    session_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    test_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    responses_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    use_ai: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    output_json: Mapped[dict] = mapped_column(JSON, nullable=False)

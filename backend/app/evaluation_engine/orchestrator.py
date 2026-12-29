@@ -1,8 +1,12 @@
+from __future__ import annotations
+
+import hashlib
 import json
+import logging
 from time import perf_counter
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.ai.providers.base import LLMProvider
@@ -11,7 +15,100 @@ from app.ai.providers.registry import (
     get_practice_provider,
     get_stage_provider,
 )
-from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
+from app.database.models.evaluation_engine import (
+    Evaluation,
+    EvaluatorCheckpoint,
+    EvidenceItem,
+    Report,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def _session_responses_hash(responses: list[ResponseInput]) -> str:
+    payload = sorted(
+        [(str(r.response_id), (r.response_text or "").strip()) for r in responses],
+        key=lambda pair: pair[0],
+    )
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _load_checkpoint(
+    db: Session,
+    user_id: uuid.UUID,
+    session_id: uuid.UUID,
+    responses_hash: str,
+    use_ai: bool,
+) -> EvaluatorOutput | None:
+    try:
+        row = db.scalar(
+            select(EvaluatorCheckpoint).where(
+                EvaluatorCheckpoint.user_id == user_id,
+                EvaluatorCheckpoint.session_id == session_id,
+                EvaluatorCheckpoint.responses_hash == responses_hash,
+                EvaluatorCheckpoint.use_ai == use_ai,
+            )
+        )
+        if row is None or not row.output_json:
+            return None
+        return EvaluatorOutput.model_validate(row.output_json)
+    except Exception:
+        logger.exception("Failed loading evaluator checkpoint for session %s", session_id)
+        return None
+
+
+def _save_checkpoint(
+    db: Session,
+    user_id: uuid.UUID,
+    session_id: uuid.UUID,
+    test_type: str,
+    responses_hash: str,
+    use_ai: bool,
+    output: EvaluatorOutput,
+) -> None:
+    try:
+        existing = db.scalar(
+            select(EvaluatorCheckpoint).where(
+                EvaluatorCheckpoint.user_id == user_id,
+                EvaluatorCheckpoint.session_id == session_id,
+                EvaluatorCheckpoint.responses_hash == responses_hash,
+                EvaluatorCheckpoint.use_ai == use_ai,
+            )
+        )
+        serialized = output.model_dump(mode="json")
+        if existing is None:
+            db.add(
+                EvaluatorCheckpoint(
+                    user_id=user_id,
+                    session_id=session_id,
+                    test_type=test_type,
+                    responses_hash=responses_hash,
+                    use_ai=use_ai,
+                    output_json=serialized,
+                )
+            )
+        else:
+            existing.output_json = serialized
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Could not persist evaluator checkpoint for session %s", session_id)
+
+
+def _clear_checkpoints(db: Session, user_id: uuid.UUID, session_ids: list[uuid.UUID]) -> None:
+    if not session_ids:
+        return
+    try:
+        db.execute(
+            delete(EvaluatorCheckpoint).where(
+                EvaluatorCheckpoint.user_id == user_id,
+                EvaluatorCheckpoint.session_id.in_(session_ids),
+            )
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Could not prune evaluator checkpoints for user %s", user_id)
 from app.database.models.identity import CandidateProfile, PIQProfile
 from app.evaluation_engine.critical_review import CriticalReviewAgent
 from app.evaluation_engine.cross_test import CrossTestAnalysisEngine, normalize_olq
@@ -115,11 +212,42 @@ class EvaluationOrchestrator:
                 responses_by_id[resp.response_id] = resp
 
             evaluator = evaluators[session.test_type]
-            output = evaluator.evaluate(
-                session_id=session.session_id,
-                responses=session.responses,
-                use_ai=request.use_ai,
-            )
+            resp_hash = _session_responses_hash(session.responses)
+            output: EvaluatorOutput | None = None
+            reused_checkpoint = False
+            if db is not None and request.use_ai:
+                output = _load_checkpoint(
+                    db, request.user_id, session.session_id, resp_hash, request.use_ai
+                )
+                if output is not None:
+                    reused_checkpoint = True
+                    logger.info(
+                        "Resumed %s session %s from checkpoint (no re-billing).",
+                        session.test_type.value,
+                        session.session_id,
+                    )
+
+            if output is None:
+                output = evaluator.evaluate(
+                    session_id=session.session_id,
+                    responses=session.responses,
+                    use_ai=request.use_ai,
+                )
+                if (
+                    db is not None
+                    and request.use_ai
+                    and output.model_provider not in {"deterministic", "rule_v1"}
+                ):
+                    _save_checkpoint(
+                        db,
+                        request.user_id,
+                        session.session_id,
+                        session.test_type.value,
+                        resp_hash,
+                        request.use_ai,
+                        output,
+                    )
+
             evaluator_outputs.append(output)
             prompt_versions[session.test_type.value] = output.prompt_version
             provider_name = output.model_provider
@@ -130,14 +258,19 @@ class EvaluationOrchestrator:
             total_out_tokens += out_tok
             total_retries += output.retry_count
             if request.use_ai and output.model_provider not in {"deterministic", "rule_v1"}:
-                llm_call_count += 1
+                if not reused_checkpoint:
+                    llm_call_count += 1
                 test_cost = (
-                    output.estimated_cost_usd
-                    if output.estimated_cost_usd is not None
-                    else estimate_cost_usd(
-                        model=output.model_identifier,
-                        input_tokens=in_tok,
-                        output_tokens=out_tok,
+                    0.0
+                    if reused_checkpoint
+                    else (
+                        output.estimated_cost_usd
+                        if output.estimated_cost_usd is not None
+                        else estimate_cost_usd(
+                            model=output.model_identifier,
+                            input_tokens=in_tok,
+                            output_tokens=out_tok,
+                        )
                     )
                 )
                 per_test_usage.append(
@@ -504,3 +637,8 @@ class EvaluationOrchestrator:
             if stored is not None:
                 stored.details = sidecar
         db.commit()
+        _clear_checkpoints(
+            db,
+            request.user_id,
+            [s.session_id for s in request.sessions],
+        )

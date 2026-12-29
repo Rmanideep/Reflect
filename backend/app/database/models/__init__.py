@@ -2,7 +2,12 @@
 
 from app.database.models.billing import PaymentOrder
 from app.database.models.evaluation_battery import EvaluationBatteryProgress
-from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
+from app.database.models.evaluation_engine import (
+    Evaluation,
+    EvaluatorCheckpoint,
+    EvidenceItem,
+    Report,
+)
 from app.database.models.identity import (
     CandidateProfile,
     FeedbackMessage,
@@ -35,6 +40,7 @@ __all__ = [
     "CandidateProfile",
     "CandidateResponse",
     "Evaluation",
+    "EvaluatorCheckpoint",
     "EvaluationBatteryProgress",
     "EvaluationRequest",
     "EvaluationRun",
