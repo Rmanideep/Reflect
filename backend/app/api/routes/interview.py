@@ -862,7 +862,7 @@ def evaluate_random_piq_session(
     enforce_rate_limit(request, bucket="interview_piq_session", max_requests=20, window_seconds=300)
     piq, _ = _require_piq_pro(db, current_user)
     try:
-        return evaluate_random_session(
+        result = evaluate_random_session(
             turns=[t.model_dump() for t in payload.turns],
             education_summary=piq.education_summary if piq else None,
             activities_and_sports=piq.activities_and_sports if piq else None,
@@ -872,6 +872,23 @@ def evaluate_random_piq_session(
     except (ValueError, LLMProviderError) as exc:
         code = status.HTTP_400_BAD_REQUEST if isinstance(exc, ValueError) else status.HTTP_503_SERVICE_UNAVAILABLE
         raise HTTPException(status_code=code, detail=str(exc)) from exc
+
+    from app.database.models.screening import SavedAttempt
+
+    saved = SavedAttempt(
+        user_id=current_user.id,
+        kind="piq_random",
+        title=f"PIQ Adaptive Interview ({len(payload.turns)} Qs)",
+        summary=str(result.get("summary") or result.get("overall_feedback") or "")[:480],
+        payload={"turns": [t.model_dump() for t in payload.turns]},
+        result=result if isinstance(result, dict) else {"value": result},
+    )
+    db.add(saved)
+    db.commit()
+    db.refresh(saved)
+    if isinstance(result, dict):
+        result["attempt_id"] = str(saved.id)
+    return result
 
 
 @router.post("/piq-session/ciq/start")
@@ -907,10 +924,30 @@ def evaluate_ciq_piq_session(
     enforce_rate_limit(request, bucket="interview_piq_session", max_requests=20, window_seconds=300)
     _require_piq_pro(db, current_user)
     try:
-        return evaluate_ciq_response(
+        result = evaluate_ciq_response(
             questions=[q.model_dump() for q in payload.questions],
             answer_text=payload.answer_text,
         )
     except (ValueError, LLMProviderError) as exc:
         code = status.HTTP_400_BAD_REQUEST if isinstance(exc, ValueError) else status.HTTP_503_SERVICE_UNAVAILABLE
         raise HTTPException(status_code=code, detail=str(exc)) from exc
+
+    from app.database.models.screening import SavedAttempt
+
+    saved = SavedAttempt(
+        user_id=current_user.id,
+        kind="piq_ciq",
+        title=f"PIQ CIQ Interview ({len(payload.questions)} Qs)",
+        summary=str(result.get("summary") or result.get("overall_feedback") or "")[:480],
+        payload={
+            "questions": [q.model_dump() for q in payload.questions],
+            "answer_text": payload.answer_text,
+        },
+        result=result if isinstance(result, dict) else {"value": result},
+    )
+    db.add(saved)
+    db.commit()
+    db.refresh(saved)
+    if isinstance(result, dict):
+        result["attempt_id"] = str(saved.id)
+    return result

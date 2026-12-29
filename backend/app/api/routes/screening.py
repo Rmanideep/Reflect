@@ -18,7 +18,7 @@ from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
 from app.database.connection import get_db
 from app.database.models.identity import User
-from app.database.models.screening import OirAttempt
+from app.database.models.screening import OirAttempt, SavedAttempt
 from app.screening.oir_sets import (
     get_oir_answer_key_path,
     get_oir_bank_summary,
@@ -242,7 +242,7 @@ def evaluate_ppdt(
         )
     chosen_gender = normalize_candidate_gender(profile.gender) or "male"
     try:
-        return evaluate_ppdt_story(
+        result = evaluate_ppdt_story(
             picture_category=payload.picture_category,
             gender=chosen_gender,
             box_action=payload.box_action,
@@ -253,3 +253,23 @@ def evaluate_ppdt(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except LLMProviderError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+    saved = SavedAttempt(
+        user_id=current_user.id,
+        kind="ppdt",
+        title=f"PPDT · {payload.picture_category.title()}",
+        summary=str(result.get("summary") or "")[:480],
+        payload={
+            "picture_category": payload.picture_category,
+            "gender": chosen_gender,
+            "box_action": payload.box_action,
+            "main_character": payload.main_character,
+            "story_text": payload.story_text,
+        },
+        result=result,
+    )
+    db.add(saved)
+    db.commit()
+    db.refresh(saved)
+    result["attempt_id"] = str(saved.id)
+    return result

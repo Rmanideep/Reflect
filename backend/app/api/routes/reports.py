@@ -5,13 +5,17 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
 from app.database.connection import get_db
 from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Report
 from app.database.models.identity import CandidateProfile, PIQProfile, User
+from app.database.models.interview import InterviewAnswer
+from app.database.models.lecturette import LecturetteAttempt
+from app.database.models.practice import PracticeAnalysis
+from app.database.models.screening import OirAttempt, SavedAttempt
 from app.evaluation_engine.pdf_report import build_report_pdf
 from app.evaluation_engine.reports import ReportHistoryItem, list_user_reports, resolve_candidate_name
 
@@ -102,6 +106,278 @@ class ReportDetailOut(BaseModel):
     skipped_flags: list[dict[str, object]] = Field(default_factory=list)
     duplicate_word_checks: list[dict[str, object]] = Field(default_factory=list)
     created_at: datetime
+
+
+class UnifiedAttemptItem(BaseModel):
+    id: str
+    kind: str
+    category: str
+    title: str
+    subtitle: str
+    status: str
+    href: str | None = None
+    created_at: datetime
+
+
+class UnifiedAttemptDetailOut(BaseModel):
+    id: str
+    kind: str
+    title: str
+    subtitle: str
+    status: str
+    created_at: datetime | None = None
+    data: dict[str, object] = Field(default_factory=dict)
+
+
+@router.get("/history", response_model=list[UnifiedAttemptItem])
+def get_all_my_attempts(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[UnifiedAttemptItem]:
+    """Unified chronological list of every saved test & practice attempt for introspection."""
+    items: list[UnifiedAttemptItem] = []
+
+    # 1. Full Test Battery evaluations & reports
+    for r in list_user_reports(current_user.id, db):
+        items.append(
+            UnifiedAttemptItem(
+                id=str(r.report_id or r.evaluation_id),
+                kind="full_test",
+                category="Full Test",
+                title="Full Psychology Battery",
+                subtitle=r.summary[:120] if r.summary else "Pending evaluation",
+                status=r.status,
+                href=f"/reports/{r.report_id}" if r.report_id else None,
+                created_at=r.created_at,
+            )
+        )
+
+    # 2. Practice AI analyses
+    practice_rows = db.scalars(
+        select(PracticeAnalysis)
+        .where(PracticeAnalysis.user_id == current_user.id)
+        .order_by(desc(PracticeAnalysis.created_at))
+        .limit(100)
+    ).all()
+    for pa in practice_rows:
+        items.append(
+            UnifiedAttemptItem(
+                id=str(pa.id),
+                kind="practice",
+                category="Practice",
+                title=f"{pa.test_type} Practice · Set {pa.set_number}",
+                subtitle="Practice set analysis",
+                status=pa.status,
+                href=f"/practice/analysis/{pa.id}",
+                created_at=pa.created_at,
+            )
+        )
+
+    # 3. OIR attempts
+    oir_rows = db.scalars(
+        select(OirAttempt)
+        .where(OirAttempt.user_id == current_user.id)
+        .order_by(desc(OirAttempt.created_at))
+        .limit(100)
+    ).all()
+    for o in oir_rows:
+        subtitle = (
+            f"{o.oir_band} · {o.correct}/{o.total} ({o.percentage}%)"
+            if o.oir_band.startswith("OIR")
+            else f"{o.oir_band} · {o.total - o.unanswered}/{o.total} answered"
+        )
+        items.append(
+            UnifiedAttemptItem(
+                id=str(o.id),
+                kind="oir",
+                category="OIR",
+                title=o.title,
+                subtitle=subtitle,
+                status="completed",
+                href=f"/reports/attempts/oir/{o.id}",
+                created_at=o.created_at,
+            )
+        )
+
+    # 4. PPDT & PIQ-based interview attempts
+    saved_rows = db.scalars(
+        select(SavedAttempt)
+        .where(SavedAttempt.user_id == current_user.id)
+        .order_by(desc(SavedAttempt.created_at))
+        .limit(100)
+    ).all()
+    for sa in saved_rows:
+        category = "PPDT" if sa.kind == "ppdt" else "Interview"
+        items.append(
+            UnifiedAttemptItem(
+                id=str(sa.id),
+                kind=sa.kind,
+                category=category,
+                title=sa.title,
+                subtitle=sa.summary[:120] if sa.summary else "Completed attempt",
+                status="completed",
+                href=f"/reports/attempts/{sa.kind}/{sa.id}",
+                created_at=sa.created_at,
+            )
+        )
+
+    # 5. Lecturette attempts
+    lec_rows = db.scalars(
+        select(LecturetteAttempt)
+        .where(LecturetteAttempt.user_id == current_user.id)
+        .order_by(desc(LecturetteAttempt.created_at))
+        .limit(100)
+    ).all()
+    for lec in lec_rows:
+        score_note = f"Score {lec.overall_score}/100" if lec.overall_score is not None else lec.topic_level
+        items.append(
+            UnifiedAttemptItem(
+                id=str(lec.id),
+                kind="lecturette",
+                category="Lecturette",
+                title=lec.topic_title,
+                subtitle=f"{lec.topic_level} · {score_note}" if lec.overall_score is not None else score_note,
+                status=lec.status or "completed",
+                href=f"/reports/attempts/lecturette/{lec.id}",
+                created_at=lec.created_at,
+            )
+        )
+
+    # 6. Interview lesson answers grouped by lesson
+    iv_rows = db.scalars(
+        select(InterviewAnswer)
+        .where(InterviewAnswer.user_id == current_user.id)
+        .order_by(desc(InterviewAnswer.updated_at))
+        .limit(300)
+    ).all()
+    by_lesson: dict[str, list[InterviewAnswer]] = {}
+    for ans in iv_rows:
+        by_lesson.setdefault(ans.lesson_id, []).append(ans)
+    for lesson_id, ans_list in by_lesson.items():
+        latest_ts = max(a.updated_at or a.created_at for a in ans_list)
+        label = lesson_id.replace("-", " ").replace("_", " ").title()
+        items.append(
+            UnifiedAttemptItem(
+                id=lesson_id,
+                kind="interview_lesson",
+                category="Interview",
+                title=f"Interview Lesson · {label}",
+                subtitle=f"{len(ans_list)} saved answer(s)",
+                status="completed",
+                href=f"/reports/attempts/interview_lesson/{lesson_id}",
+                created_at=latest_ts,
+            )
+        )
+
+    items.sort(key=lambda x: x.created_at, reverse=True)
+    return items
+
+
+@router.get("/attempts/{kind}/{attempt_id}", response_model=UnifiedAttemptDetailOut)
+def get_my_attempt_detail(
+    kind: str,
+    attempt_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UnifiedAttemptDetailOut:
+    """Return full saved snapshot of a user's attempt for introspection."""
+    if kind == "interview_lesson":
+        rows = db.scalars(
+            select(InterviewAnswer)
+            .where(
+                InterviewAnswer.user_id == current_user.id,
+                InterviewAnswer.lesson_id == attempt_id,
+            )
+            .order_by(InterviewAnswer.question_id)
+        ).all()
+        if not rows:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attempt not found.")
+        label = attempt_id.replace("-", " ").replace("_", " ").title()
+        return UnifiedAttemptDetailOut(
+            id=attempt_id,
+            kind=kind,
+            title=f"Interview Lesson · {label}",
+            subtitle=f"{len(rows)} saved answer(s)",
+            status="completed",
+            created_at=max(r.updated_at or r.created_at for r in rows),
+            data={
+                "answers": [
+                    {
+                        "question_id": r.question_id,
+                        "answer_text": r.answer_text,
+                        "ai_analysis": r.ai_analysis,
+                        "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+                    }
+                    for r in rows
+                ]
+            },
+        )
+
+    try:
+        uid = uuid.UUID(attempt_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid attempt id.") from exc
+
+    if kind == "oir":
+        row = db.get(OirAttempt, uid)
+        if row is None or row.user_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attempt not found.")
+        return UnifiedAttemptDetailOut(
+            id=str(row.id),
+            kind=kind,
+            title=row.title,
+            subtitle=f"{row.oir_band} · {row.total - row.unanswered}/{row.total} answered",
+            status="completed",
+            created_at=row.created_at,
+            data={
+                "band_note": row.band_note,
+                "total": row.total,
+                "correct": row.correct,
+                "incorrect": row.incorrect,
+                "unanswered": row.unanswered,
+                "percentage": row.percentage,
+                "duration_seconds": row.duration_seconds,
+                "review": row.review or [],
+            },
+        )
+
+    if kind in {"ppdt", "piq_random", "piq_ciq"}:
+        row = db.get(SavedAttempt, uid)
+        if row is None or row.user_id != current_user.id or row.kind != kind:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attempt not found.")
+        return UnifiedAttemptDetailOut(
+            id=str(row.id),
+            kind=row.kind,
+            title=row.title,
+            subtitle=row.summary,
+            status="completed",
+            created_at=row.created_at,
+            data={"payload": row.payload or {}, "result": row.result or {}},
+        )
+
+    if kind == "lecturette":
+        row = db.get(LecturetteAttempt, uid)
+        if row is None or row.user_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attempt not found.")
+        return UnifiedAttemptDetailOut(
+            id=str(row.id),
+            kind=kind,
+            title=row.topic_title,
+            subtitle=f"{row.topic_level}" + (f" · Score {row.overall_score}/100" if row.overall_score is not None else ""),
+            status=row.status or "completed",
+            created_at=row.created_at,
+            data={
+                "prep_notes": row.prep_notes,
+                "speech_text": row.speech_text,
+                "duration_seconds": row.duration_seconds,
+                "overall_score": row.overall_score,
+                "category_scores": row.category_scores,
+                "ai_analysis": row.ai_analysis or row.assessment_result,
+                "speech_metrics": row.speech_metrics,
+            },
+        )
+
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unsupported attempt type.")
 
 
 @router.get("", response_model=list[ReportHistoryItem])

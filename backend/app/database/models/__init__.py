@@ -22,7 +22,7 @@ from app.database.models.practice import (
     PracticeSessionSet,
     ProPass,
 )
-from app.database.models.screening import OirAttempt
+from app.database.models.screening import OirAttempt, SavedAttempt
 from app.database.models.test_engine import (
     CandidateResponse,
     TestContent,
@@ -52,6 +52,7 @@ __all__ = [
     "PracticeSessionSet",
     "ProPass",
     "Report",
+    "SavedAttempt",
     "TestContent",
     "TestSession",
     "TestSessionItem",

@@ -42,3 +42,24 @@ class OirAttempt(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     answers: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     category_breakdown: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
     review: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+
+
+class SavedAttempt(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Unified persistent snapshot for PPDT and PIQ-based interview sessions."""
+
+    __tablename__ = "saved_attempts"
+    __table_args__ = (
+        Index("ix_saved_attempts_user_id", "user_id"),
+        Index("ix_saved_attempts_user_kind", "user_id", "kind"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # "ppdt" | "piq_random" | "piq_ciq"
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    title: Mapped[str] = mapped_column(String(180), nullable=False)
+    summary: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    payload: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    result: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
