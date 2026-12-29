@@ -70,7 +70,7 @@ class EvidenceItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     observation: Mapped[str] = mapped_column(Text, nullable=False)
     interpretation: Mapped[str | None] = mapped_column(Text, nullable=True)
     recommendation: Mapped[str | None] = mapped_column(Text, nullable=True)
-    potential_dimension: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    potential_dimension: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence_label: Mapped[str] = mapped_column(String(32), default="uncertain", nullable=False)
     alternative_interpretation: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_insufficient_evidence: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
