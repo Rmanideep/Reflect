@@ -555,6 +555,45 @@ export default function PiqSessionPage() {
     dictateRandomQuestion(currentQuestion, randomTurns.length);
   }
 
+  const RANDOM_SEEN_KEY = "reflect_piq_random_seen_v1";
+
+  function readSeenRandom(): { questions: string[]; stages: string[] } {
+    if (typeof window === "undefined") return { questions: [], stages: [] };
+    try {
+      const raw = window.localStorage.getItem(RANDOM_SEEN_KEY);
+      if (!raw) return { questions: [], stages: [] };
+      const parsed = JSON.parse(raw) as { questions?: unknown; stages?: unknown };
+      return {
+        questions: Array.isArray(parsed.questions)
+          ? parsed.questions.filter((x): x is string => typeof x === "string")
+          : [],
+        stages: Array.isArray(parsed.stages)
+          ? parsed.stages.filter((x): x is string => typeof x === "string")
+          : [],
+      };
+    } catch {
+      return { questions: [], stages: [] };
+    }
+  }
+
+  function recordSeenRandom(question: string, stage?: string) {
+    if (typeof window === "undefined") return;
+    try {
+      const cur = readSeenRandom();
+      const q = question.trim();
+      if (q) {
+        cur.questions = [q, ...cur.questions.filter((x) => x !== q)].slice(0, 30);
+      }
+      if (stage && stage.trim() && !stage.startsWith("Follow-up")) {
+        const st = stage.trim();
+        cur.stages = [st, ...cur.stages.filter((x) => x !== st)].slice(0, 11);
+      }
+      window.localStorage.setItem(RANDOM_SEEN_KEY, JSON.stringify(cur));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
   // ---- Random Questionnaire Flow ----
   async function startRandom() {
     stopSpeaking();
@@ -571,11 +610,19 @@ export default function PiqSessionPage() {
     setCurrentQuestion("");
     setDraftAnswer("");
     setCurrentProbe("");
+    const seen = readSeenRandom();
     try {
       const data = await apiFetch<{ prompt: string; stage: string }>(
         "/api/v1/interview/piq-session/random/start",
-        { method: "POST" },
+        {
+          method: "POST",
+          body: JSON.stringify({
+            exclude_questions: seen.questions,
+            exclude_stages: seen.stages,
+          }),
+        },
       );
+      recordSeenRandom(data.prompt, data.stage);
       setCurrentQuestion(data.prompt);
       setCurrentStage(data.stage || "Personal Interview");
       setBusy(false);
@@ -609,15 +656,22 @@ export default function PiqSessionPage() {
 
     try {
       if (updatedTurns.length < 4) {
+        const seen = readSeenRandom();
         const next = await apiFetch<{ prompt: string; probe_reason: string }>(
           "/api/v1/interview/piq-session/random/followup",
           {
             method: "POST",
             body: JSON.stringify({
-              turns: updatedTurns.map((t) => ({ question: t.question, answer: t.answer })),
+              turns: updatedTurns.map((t) => ({
+                question: t.question,
+                answer: t.answer,
+                stage: t.stage || "",
+              })),
+              exclude_questions: seen.questions,
             }),
           },
         );
+        recordSeenRandom(next.prompt);
         setCurrentQuestion(next.prompt);
         setCurrentProbe(next.probe_reason || "");
         setCurrentStage(`Follow-up ${updatedTurns.length} of 3`);
@@ -630,7 +684,11 @@ export default function PiqSessionPage() {
           {
             method: "POST",
             body: JSON.stringify({
-              turns: updatedTurns.map((t) => ({ question: t.question, answer: t.answer })),
+              turns: updatedTurns.map((t) => ({
+                question: t.question,
+                answer: t.answer,
+                stage: t.stage || "",
+              })),
             }),
           },
         );

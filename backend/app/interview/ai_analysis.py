@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 from typing import Any
 
 from app.ai.providers.base import LLMProviderError
@@ -262,14 +263,163 @@ def _clean_olqs(raw: Any) -> list[str]:
     return out
 
 
+_RANDOM_IO_ANGLES: list[dict[str, str]] = [
+    {
+        "id": "family_hometown",
+        "label": "Family & Hometown",
+        "focus": "Ask about parents' work, siblings, household responsibilities, hometown reality/local challenges, or financial awareness.",
+    },
+    {
+        "id": "friends_peers",
+        "label": "Friends & Peer Relations",
+        "focus": "Ask about their closest friend, genuine flaws of that friend, handling a disagreement, or who they confide in under stress.",
+    },
+    {
+        "id": "academic_track",
+        "label": "Education & Academic Decisions",
+        "focus": "Ask about stream/branch choice, any score dip or spike, favourite vs least favourite teacher and why, gap years, or backup career plan.",
+    },
+    {
+        "id": "sports_stamina",
+        "label": "Sports & Physical Grit",
+        "focus": "Ask about rules/tactics/positions in a sport they play, a tough loss or injury, training consistency, or team vs individual discipline.",
+    },
+    {
+        "id": "hobbies_depth",
+        "label": "Hobbies & Intellectual Depth",
+        "focus": "Drill into exact specifics of a hobby or free-time pursuit (last book read, technique, consistency, what changed their thinking).",
+    },
+    {
+        "id": "responsibility_leadership",
+        "label": "Positions of Responsibility",
+        "focus": "Ask for one concrete incident where they had to lead, delegate, resolve conflict, or take ownership of a mistake in a group.",
+    },
+    {
+        "id": "daily_routine",
+        "label": "Daily Routine & Discipline",
+        "focus": "Ask how an ordinary weekday differs from a weekend, how they split sleep/study/fitness/screen time, and one habit they struggle to fix.",
+    },
+    {
+        "id": "failures_setbacks",
+        "label": "Failures & Accountability",
+        "focus": "Ask about a real personal failure, missed goal, or past rejection — focus on what they owned vs blamed and what changed afterwards.",
+    },
+    {
+        "id": "defence_motivation",
+        "label": "Defence Motivation & Service",
+        "focus": "Ask why the Armed Forces over their civilian alternative, what junior-officer life actually demands, or specifics of their target entry/service.",
+    },
+    {
+        "id": "situational_dilemma",
+        "label": "Situational & Moral Dilemma",
+        "focus": "Pose a realistic short ethical, loyalty-vs-rules, or resource-constraint dilemma drawn from college, hostel, sports, or family life.",
+    },
+    {
+        "id": "self_awareness",
+        "label": "Self-Awareness & Composure",
+        "focus": "Ask about specific criticism they recently received from family/teachers/peers, what irritates them, or a claimed strength backed by real proof.",
+    },
+    {
+        "id": "current_surroundings",
+        "label": "Awareness & Surroundings",
+        "focus": "Ask about one major national/geopolitical/economic issue, or a sharp observation about their college/city/state and a practical view on it.",
+    },
+]
+
+_PROBING_TECHNIQUES: list[dict[str, str]] = [
+    {
+        "id": "granularity_drill",
+        "label": "Granularity Drill",
+        "instruction": "Drill into concrete, verifiable specifics (names, numbers, timeline, exact role, or how-it-worked mechanics) instead of broad claims.",
+    },
+    {
+        "id": "consistency_check",
+        "label": "Cross-Contextual Consistency",
+        "instruction": "Connect two different areas of their life/PIQ (e.g., academics vs leadership, hobby vs routine, ambition vs backup) and test consistency.",
+    },
+    {
+        "id": "attribution_shift",
+        "label": "Ownership & Attribution",
+        "instruction": "Test whether they own lapses and outcomes personally rather than crediting luck or blaming teachers, peers, or circumstances.",
+    },
+    {
+        "id": "hypothetical_stress",
+        "label": "Hypothetical Stress Test",
+        "instruction": "Use a crisp 'what if' trade-off grounded in their real background (distance, pressure, family needs, conflicting duties) to test emotional maturity.",
+    },
+    {
+        "id": "priority_tradeoff",
+        "label": "Direct Choice & Trade-off",
+        "instruction": "Force a clear, practical choice between two competing priorities or values and ask them to justify it concisely.",
+    },
+]
+
+_STOPWORDS = {
+    "a", "an", "the", "is", "are", "was", "were", "be", "to", "of", "in", "on",
+    "for", "and", "or", "with", "at", "by", "from", "as", "that", "this", "it",
+    "you", "your", "me", "my", "about", "tell", "what", "why", "how", "when",
+    "where", "who", "which", "do", "did", "does", "can", "could", "would", "have",
+    "has", "had", "if", "one", "most", "really", "give",
+}
+
+
+def _tokenize_question(text: str) -> set[str]:
+    return {
+        tok
+        for tok in re.findall(r"[a-z0-9]+", text.lower())
+        if len(tok) > 2 and tok not in _STOPWORDS
+    }
+
+
+def _is_too_similar(candidate: str, previous: list[str], threshold: float = 0.50) -> bool:
+    cand_norm = re.sub(r"\s+", " ", candidate.strip().lower())
+    cand_toks = _tokenize_question(candidate)
+    if not cand_toks:
+        return False
+    for prev in previous:
+        prev_norm = re.sub(r"\s+", " ", prev.strip().lower())
+        if cand_norm == prev_norm:
+            return True
+        prev_toks = _tokenize_question(prev)
+        if not prev_toks:
+            continue
+        overlap = len(cand_toks & prev_toks) / len(cand_toks | prev_toks)
+        if overlap >= threshold:
+            return True
+    return False
+
+
+def _pick_fresh_angle(
+    rng: secrets.SystemRandom,
+    excluded_stages: list[str],
+    used_ids: set[str],
+) -> dict[str, str]:
+    excluded_lower = {s.strip().lower() for s in excluded_stages if s and s.strip()}
+    fresh = [
+        a
+        for a in _RANDOM_IO_ANGLES
+        if a["id"] not in used_ids
+        and a["id"].lower() not in excluded_lower
+        and a["label"].lower() not in excluded_lower
+    ]
+    if not fresh:
+        fresh = [a for a in _RANDOM_IO_ANGLES if a["id"] not in used_ids] or _RANDOM_IO_ANGLES
+    return rng.choice(fresh)
+
+
 _RANDOM_OPEN_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO).
-Ask ONE sharp, conversational opening Personal Interview question grounded in the candidate's PIQ (or a realistic general SSB stage if PIQ is sparse).
-Vary the angle naturally: Education dips/spikes, Family & duties, Hobbies/sports follow-through, Responsibilities, Daily routine, or Service motivation.
-Never invent facts not in the PIQ.
+Ask ONE sharp, natural, conversational Personal Interview question grounded in the candidate's PIQ (or a realistic general SSB angle if PIQ is sparse).
+Strictly follow the MANDATORY FOCUS CATEGORY and PROBING STYLE given in the user message.
+Rules:
+- Ask ONLY the direct spoken question — no titles, topic labels, prefixes, or numbering.
+- Write years and numbers as digits (e.g., 2023, 2026), never spelled out as words.
+- Keep it concise and punchy (1–2 crisp sentences max).
+- NEVER repeat, paraphrase, or ask about the exact same hook/detail as any question in the DO NOT REPEAT list.
+- Never invent personal facts not present in the PIQ.
 Respond ONLY with valid JSON:
 {{
   "prompt": "Single natural spoken IO question...",
-  "stage": "Short stage label (e.g., Education & Academic Track)",
+  "stage": "Short category label matching the focus",
   "olqs": ["OLQ Name"]
 }}
 Allowed OLQs: {", ".join(OFFICIAL_15_OLQS)}."""
@@ -283,6 +433,8 @@ def generate_random_opening_question(
     achievements: str | None,
     target_entry: str | None = None,
     attempt_status: str | None = None,
+    exclude_questions: list[str] | None = None,
+    exclude_stages: list[str] | None = None,
 ) -> dict[str, Any]:
     piq_text = _format_piq_lines(
         education_summary=education_summary,
@@ -292,30 +444,74 @@ def generate_random_opening_question(
         target_entry=target_entry,
         attempt_status=attempt_status,
     )
+    rng = secrets.SystemRandom()
+    prev_qs = [q.strip() for q in (exclude_questions or []) if q and q.strip()]
+    prev_stages = [s.strip() for s in (exclude_stages or []) if s and s.strip()]
     provider = get_practice_provider() or get_llm_provider()
-    response = provider.generate_json(
-        _RANDOM_OPEN_PROMPT,
-        f"Candidate PIQ:\n{piq_text}\n\nGenerate one fresh opening question.",
-    )
-    parsed = _parse_json_object(response.content, "random opening question")
-    prompt = str(parsed.get("prompt") or "").strip()
-    if not prompt:
-        raise LLMProviderError("AI returned an empty opening question.")
-    return {
-        "prompt": prompt,
-        "stage": str(parsed.get("stage") or "Personal Interview").strip(),
-        "olqs": _clean_olqs(parsed.get("olqs")),
-    }
+
+    used_angle_ids: set[str] = set()
+    best_result: dict[str, Any] | None = None
+
+    for attempt in range(2):
+        angle = _pick_fresh_angle(rng, prev_stages, used_angle_ids)
+        used_angle_ids.add(angle["id"])
+        technique = rng.choice(_PROBING_TECHNIQUES)
+        nonce = secrets.token_hex(3)
+
+        avoid_block = (
+            "\n\nDO NOT REPEAT or paraphrase any of these previously asked questions:\n"
+            + "\n".join(f"- {q}" for q in prev_qs[-25:])
+            if prev_qs
+            else ""
+        )
+        retry_note = (
+            "\n\nIMPORTANT: Your previous draft was too close to an earlier question. Pick a completely different detail and phrasing."
+            if attempt > 0
+            else ""
+        )
+        user_prompt = (
+            f"Candidate PIQ:\n{piq_text}\n\n"
+            f"MANDATORY FOCUS CATEGORY: {angle['label']}\n"
+            f"Focus guidance: {angle['focus']}\n"
+            f"PROBING STYLE: {technique['label']} — {technique['instruction']}\n"
+            f"Variety nonce: {nonce}"
+            f"{avoid_block}"
+            f"{retry_note}\n\n"
+            f"Generate ONE fresh, unexpected SSB opening question strictly within '{angle['label']}'."
+        )
+        response = provider.generate_json(_RANDOM_OPEN_PROMPT, user_prompt)
+        parsed = _parse_json_object(response.content, "random opening question")
+        prompt = str(parsed.get("prompt") or "").strip()
+        if not prompt:
+            raise LLMProviderError("AI returned an empty opening question.")
+
+        candidate = {
+            "prompt": prompt,
+            "stage": angle["label"],
+            "angle_id": angle["id"],
+            "olqs": _clean_olqs(parsed.get("olqs")),
+        }
+        best_result = candidate
+        if not _is_too_similar(prompt, prev_qs):
+            return candidate
+
+    assert best_result is not None
+    return best_result
 
 
 _RANDOM_FOLLOWUP_PROMPT = f"""You are a senior Indian Armed Forces SSB Interviewing Officer (IO).
 Given the candidate's PIQ and the conversation so far, ask ONE sharp follow-up question RIGHT ON THE SPOT based directly on what the candidate just said (their last answer + question).
-Probe for:
-- Concrete examples if they were vague or used coaching clichés.
-- Ownership if they blamed others or luck.
-- Consistency if a claim looks exaggerated or shallow.
-- Honest depth if they gave a real, strong answer.
-Keep it conversational and direct (1–2 sentences). Never repeat an earlier question.
+Apply the PROBING TECHNIQUE specified in the user message to dig one layer deeper:
+- Granularity Drill: ask for concrete specifics, numbers, dates, or mechanics.
+- Cross-Contextual Consistency: test how their answer squares with another PIQ claim/area.
+- Ownership & Attribution: probe personal accountability vs blaming luck, peers, or circumstances.
+- Hypothetical Stress Test: introduce a realistic pressure trade-off grounded in their real life.
+- Direct Choice & Trade-off: force a clear choice between two competing duties or values.
+Rules:
+- Ask ONLY the direct spoken question — no titles, labels, prefixes, or numbering.
+- Write years and numbers as digits (e.g., 2023, 2026), never spelled out as words.
+- Keep it conversational and sharp (1–2 sentences max).
+- Never repeat or paraphrase any earlier question.
 Respond ONLY with valid JSON:
 {{
   "prompt": "Direct IO follow-up question...",
@@ -334,6 +530,7 @@ def generate_adaptive_followup(
     achievements: str | None,
     target_entry: str | None = None,
     attempt_status: str | None = None,
+    exclude_questions: list[str] | None = None,
 ) -> dict[str, Any]:
     if not turns:
         raise ValueError("At least one answered turn is required to generate a follow-up.")
@@ -349,10 +546,35 @@ def generate_adaptive_followup(
         f"Turn {idx}:\nIO: {t.get('question', '').strip()}\nCandidate: {t.get('answer', '').strip()}"
         for idx, t in enumerate(turns, start=1)
     )
+    turn_idx = len(turns)
+    technique_order = [
+        _PROBING_TECHNIQUES[0],  # Turn 1 follow-up: Granularity Drill
+        _PROBING_TECHNIQUES[1] if turn_idx % 2 == 0 else _PROBING_TECHNIQUES[2],
+        _PROBING_TECHNIQUES[3],  # Final follow-up: Hypothetical Stress Test
+    ]
+    technique = technique_order[min(turn_idx - 1, len(technique_order) - 1)]
+    rng = secrets.SystemRandom()
+    if turn_idx == 2:
+        technique = rng.choice([_PROBING_TECHNIQUES[1], _PROBING_TECHNIQUES[2], _PROBING_TECHNIQUES[4]])
+    elif turn_idx >= 3:
+        technique = rng.choice([_PROBING_TECHNIQUES[3], _PROBING_TECHNIQUES[4]])
+
+    avoid_qs = [t.get("question", "").strip() for t in turns if t.get("question")]
+    avoid_qs.extend(q.strip() for q in (exclude_questions or []) if q and q.strip())
+    avoid_block = (
+        "\n\nDO NOT repeat or paraphrase:\n" + "\n".join(f"- {q}" for q in avoid_qs[-20:])
+        if avoid_qs
+        else ""
+    )
+
     provider = get_practice_provider() or get_llm_provider()
     response = provider.generate_json(
         _RANDOM_FOLLOWUP_PROMPT,
-        f"Candidate PIQ:\n{piq_text}\n\nConversation so far:\n{history}\n\nAsk follow-up question #{len(turns)}.",
+        f"Candidate PIQ:\n{piq_text}\n\nConversation so far:\n{history}\n\n"
+        f"PROBING TECHNIQUE FOR FOLLOW-UP #{turn_idx}: {technique['label']} — {technique['instruction']}\n"
+        f"Variety nonce: {secrets.token_hex(3)}"
+        f"{avoid_block}\n\n"
+        f"Ask follow-up question #{turn_idx}.",
     )
     parsed = _parse_json_object(response.content, "adaptive follow-up")
     prompt = str(parsed.get("prompt") or "").strip()
@@ -360,7 +582,7 @@ def generate_adaptive_followup(
         raise LLMProviderError("AI returned an empty follow-up question.")
     return {
         "prompt": prompt,
-        "probe_reason": str(parsed.get("probe_reason") or "Probing depth and consistency.").strip(),
+        "probe_reason": str(parsed.get("probe_reason") or technique["label"]).strip(),
         "olqs": _clean_olqs(parsed.get("olqs")),
     }
 

@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Request, Response, UploadFile, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -768,10 +768,17 @@ async def transcribe_interview_audio(
 class _TurnItem(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     answer: str = Field(min_length=1, max_length=8000)
+    stage: str = ""
+
+
+class _RandomStartIn(BaseModel):
+    exclude_questions: list[str] = Field(default_factory=list, max_length=40)
+    exclude_stages: list[str] = Field(default_factory=list, max_length=20)
 
 
 class _RandomFollowupIn(BaseModel):
     turns: list[_TurnItem] = Field(min_length=1, max_length=6)
+    exclude_questions: list[str] = Field(default_factory=list, max_length=40)
 
 
 class _CiqQuestionItem(BaseModel):
@@ -807,12 +814,47 @@ def _require_piq_pro(
 @router.post("/piq-session/random/start")
 def start_random_piq_session(
     request: Request,
+    payload: _RandomStartIn | None = Body(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Generate a PIQ-grounded opening question for the adaptive random questionnaire."""
+    """Generate a non-repeating PIQ-grounded opening question across SSB IO categories."""
     enforce_rate_limit(request, bucket="interview_piq_session", max_requests=30, window_seconds=300)
     piq, profile = _require_piq_pro(db, current_user)
+
+    from app.database.models.screening import SavedAttempt
+
+    recent_saved = db.scalars(
+        select(SavedAttempt)
+        .where(SavedAttempt.user_id == current_user.id, SavedAttempt.kind == "piq_random")
+        .order_by(desc(SavedAttempt.created_at))
+        .limit(25)
+    ).all()
+
+    seen_questions: list[str] = []
+    seen_stages: list[str] = []
+    for row in recent_saved:
+        turns = (row.payload or {}).get("turns") if isinstance(row.payload, dict) else None
+        if isinstance(turns, list) and turns:
+            first = turns[0]
+            if isinstance(first, dict):
+                q_text = str(first.get("question") or "").strip()
+                st = str(first.get("stage") or "").strip()
+                if q_text and q_text not in seen_questions:
+                    seen_questions.append(q_text)
+                if st and st not in seen_stages:
+                    seen_stages.append(st)
+
+    if payload:
+        for q_text in payload.exclude_questions:
+            cleaned = q_text.strip()
+            if cleaned and cleaned not in seen_questions:
+                seen_questions.append(cleaned)
+        for st in payload.exclude_stages:
+            cleaned = st.strip()
+            if cleaned and cleaned not in seen_stages:
+                seen_stages.append(cleaned)
+
     try:
         return generate_random_opening_question(
             education_summary=piq.education_summary if piq else None,
@@ -821,6 +863,8 @@ def start_random_piq_session(
             achievements=piq.achievements if piq else None,
             target_entry=profile.target_entry if profile else None,
             attempt_status=profile.attempt_status if profile else None,
+            exclude_questions=seen_questions,
+            exclude_stages=seen_stages,
         )
     except LLMProviderError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
@@ -845,6 +889,7 @@ def next_random_piq_followup(
             achievements=piq.achievements if piq else None,
             target_entry=profile.target_entry if profile else None,
             attempt_status=profile.attempt_status if profile else None,
+            exclude_questions=payload.exclude_questions,
         )
     except (ValueError, LLMProviderError) as exc:
         code = status.HTTP_400_BAD_REQUEST if isinstance(exc, ValueError) else status.HTTP_503_SERVICE_UNAVAILABLE
