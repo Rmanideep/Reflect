@@ -828,7 +828,7 @@ def build_report_pdf(
         return "Not seen at all in the written responses."
 
     strength_cols = ["Quality", "How well it showed"]
-    pdf.ensure_space(75.0)
+    pdf.ensure_space(115.0)
     pdf.draw_text("Strengths", fontsize=12.5, color=ACCENT, fontname="hebo", gap_after=3.5)
     if strong_names:
         named = ", ".join(strong_names[:3])
@@ -844,7 +844,7 @@ def build_report_pdf(
         pdf.draw_text("No quality came through as a practical action.", fontsize=9.2, color=INK, gap_after=8.0)
 
     pdf.y += 6.0
-    pdf.ensure_space(75.0)
+    pdf.ensure_space(115.0)
     pdf.draw_text("Weaknesses", fontsize=12.5, color=RED_INK, fontname="hebo", gap_after=3.5)
     weak_names = shown_poorly_list + contradicted_list + missed_list
     if weak_names:
@@ -898,7 +898,7 @@ def build_report_pdf(
         c for c in contradictions if not str(c).strip().lower().startswith("timed completion in ")
     ]
     if piq_mismatches:
-        pdf.ensure_space(65.0)
+        pdf.ensure_space(90.0)
         pdf.draw_text("Where the PIQ and the answers do not match:", fontsize=11.0, color=RED_INK, fontname="hebo", gap_after=3.5)
         for c in piq_mismatches:
             pdf.draw_text(f"- {c}", fontsize=9.0, color=INK, gap_after=2.5)
@@ -1279,7 +1279,7 @@ def build_report_pdf(
                     seen_keys[merge_key] = copy_bh
                     items.append(copy_bh)
 
-            pdf.ensure_space(80.0)
+            pdf.ensure_space(240.0 if tt == "TAT" else 150.0)
             pdf.draw_text(SECTION_TITLES.get(tt, tt), fontsize=13.5, color=ACCENT, fontname="hebo", gap_after=2.0)
             pdf.draw_divider(gap_before=0.0, gap_after=10.0, color=LINE, width=0.9)
             for idx, bh in enumerate(items, start=1):
