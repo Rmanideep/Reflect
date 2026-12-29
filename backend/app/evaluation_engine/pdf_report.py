@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import math
+import os
 from pathlib import Path
+import re
+import threading
 from typing import Any
+from urllib.request import Request, urlopen
 
 import pymupdf
 
@@ -19,6 +25,108 @@ from app.evaluation_engine.marking import (
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 TAT_MEDIA_DIR = BACKEND_ROOT / "data" / "annotated" / "tat"
+DEFAULT_MEDIA_PUBLIC_URL = "https://pub-48106004ef3a4345bb31bc5e2406b83c.r2.dev"
+_SAFE_TAT_FILENAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:jpe?g|png|webp)$", re.IGNORECASE)
+_TAT_STIM_FILENAME_RE = re.compile(r"\b(tat_[A-Za-z0-9._-]+\.(?:jpe?g|png|webp))\b", re.IGNORECASE)
+_TAT_IMAGE_CACHE: OrderedDict[str, bytes] = OrderedDict()
+_TAT_IMAGE_CACHE_LOCK = threading.Lock()
+_TAT_IMAGE_CACHE_MAX = 80
+_TAT_PDF_MAX_PX = 750
+
+
+def _resolve_tat_filename(media_url: Any, stimulus_text: Any = None) -> str | None:
+    if isinstance(media_url, str) and media_url.strip():
+        candidate = media_url.split("?", 1)[0].rsplit("/", 1)[-1].strip()
+        if _SAFE_TAT_FILENAME_RE.match(candidate):
+            return candidate
+    if isinstance(stimulus_text, str) and stimulus_text.strip():
+        match = _TAT_STIM_FILENAME_RE.search(stimulus_text)
+        if match:
+            candidate = match.group(1)
+            if _SAFE_TAT_FILENAME_RE.match(candidate):
+                return candidate
+    return None
+
+
+def _compress_tat_image(raw_bytes: bytes, ext: str) -> bytes:
+    filetype = "jpeg" if ext.lower() in ("jpg", "jpeg") else ext.lower()
+    src_doc = pymupdf.open(stream=raw_bytes, filetype=filetype)
+    try:
+        page = src_doc[0]
+        rect = page.rect
+        scale = min(1.0, _TAT_PDF_MAX_PX / max(rect.width, 1.0))
+        pix = page.get_pixmap(
+            matrix=pymupdf.Matrix(scale, scale),
+            colorspace=pymupdf.csRGB,
+            alpha=False,
+        )
+        return pix.tobytes("jpeg", jpg_quality=78)
+    finally:
+        src_doc.close()
+
+
+def _fetch_tat_image_bytes(filename: str) -> bytes | None:
+    with _TAT_IMAGE_CACHE_LOCK:
+        cached = _TAT_IMAGE_CACHE.get(filename)
+        if cached is not None:
+            _TAT_IMAGE_CACHE.move_to_end(filename)
+            return cached
+
+    raw: bytes | None = None
+    local_path = TAT_MEDIA_DIR / filename
+    if local_path.is_file():
+        try:
+            raw = local_path.read_bytes()
+        except OSError:
+            raw = None
+
+    if raw is None:
+        base_url = (os.getenv("MEDIA_PUBLIC_URL") or DEFAULT_MEDIA_PUBLIC_URL).strip().rstrip("/")
+        url = f"{base_url}/media/tat/{filename}"
+        try:
+            req = Request(url, headers={"User-Agent": "Reflect-PDF/1.0"})
+            with urlopen(req, timeout=6.0) as resp:
+                raw = resp.read()
+        except Exception:
+            return None
+
+    if not raw:
+        return None
+    ext = filename.rsplit(".", 1)[-1]
+    try:
+        optimized = _compress_tat_image(raw, ext)
+    except Exception:
+        optimized = raw
+
+    with _TAT_IMAGE_CACHE_LOCK:
+        _TAT_IMAGE_CACHE[filename] = optimized
+        _TAT_IMAGE_CACHE.move_to_end(filename)
+        while len(_TAT_IMAGE_CACHE) > _TAT_IMAGE_CACHE_MAX:
+            _TAT_IMAGE_CACHE.popitem(last=False)
+    return optimized
+
+
+def _prefetch_tat_images(items: list[dict[str, Any]]) -> dict[str, bytes]:
+    filenames = list(
+        dict.fromkeys(
+            fname
+            for item in items
+            if (fname := _resolve_tat_filename(item.get("media_url"), item.get("stimulus_text")))
+        )
+    )
+    if not filenames:
+        return {}
+    results: dict[str, bytes] = {}
+    with ThreadPoolExecutor(max_workers=min(6, len(filenames))) as pool:
+        future_map = {fname: pool.submit(_fetch_tat_image_bytes, fname) for fname in filenames}
+        for fname, future in future_map.items():
+            try:
+                data = future.result()
+            except Exception:
+                data = None
+            if data:
+                results[fname] = data
+    return results
 
 PAGE_W = 595.0
 PAGE_H = 842.0
@@ -1282,6 +1390,7 @@ def build_report_pdf(
             pdf.ensure_space(240.0 if tt == "TAT" else 150.0)
             pdf.draw_text(SECTION_TITLES.get(tt, tt), fontsize=13.5, color=ACCENT, fontname="hebo", gap_after=2.0)
             pdf.draw_divider(gap_before=0.0, gap_after=10.0, color=LINE, width=0.9)
+            tat_images = _prefetch_tat_images(items) if tt == "TAT" else {}
             for idx, bh in enumerate(items, start=1):
                 color_key = str(bh.get("color", "yellow")).lower()
                 raw_stim = str(bh.get("stimulus_text") or "").replace("PICTURE CONTEXT:", "").strip()
@@ -1310,16 +1419,15 @@ def build_report_pdf(
                     rec = advice_for_response(tt, resp_txt, "", color_key)
                 olqs = ", ".join(dict.fromkeys(str(o) for o in (bh.get("potential_olqs") or []) if str(o).strip()))
 
-                img_path: Path | None = None
-                media_url = bh.get("media_url")
-                if isinstance(media_url, str) and media_url.strip():
-                    candidate_path = TAT_MEDIA_DIR / media_url.rsplit("/", 1)[-1]
-                    if candidate_path.is_file():
-                        img_path = candidate_path
+                img_bytes: bytes | None = None
+                if tt == "TAT":
+                    tat_fname = _resolve_tat_filename(bh.get("media_url"), bh.get("stimulus_text"))
+                    if tat_fname:
+                        img_bytes = tat_images.get(tat_fname)
 
                 block_h = (
                     pdf.measure_height(f"{idx:02d}   {stim}", CONTENT_W, 11.0)
-                    + (180.0 if img_path else 0.0)
+                    + (180.0 if img_bytes else 0.0)
                     + pdf.measure_height(resp_txt, CONTENT_W, 9.2)
                     + (pdf.measure_height(obs, CONTENT_W, 9.0) + 4.0 if obs else 0.0)
                     + (pdf.measure_height(rec, CONTENT_W, 8.8) + 4.0 if rec else 0.0)
@@ -1335,14 +1443,14 @@ def build_report_pdf(
                     fontname="hebo",
                     gap_after=1.0,
                 )
-                if img_path and img_path.is_file():
+                if img_bytes:
                     img_w = 250.0
                     img_h = 168.0
                     pdf.ensure_space(img_h + 12.0)
                     frame = pymupdf.Rect(MARGIN_X, pdf.y, MARGIN_X + img_w, pdf.y + img_h)
                     pdf.page.draw_rect(frame, color=LINE, fill=(0.97, 0.97, 0.96), width=0.6)
                     try:
-                        pdf.page.insert_image(frame, filename=str(img_path), keep_proportion=True)
+                        pdf.page.insert_image(frame, stream=img_bytes, keep_proportion=True)
                     except Exception:
                         pdf.draw_text("Picture could not be placed.", fontsize=8.5, color=MUTED, gap_after=4.0)
                     pdf.y += img_h + 8.0
