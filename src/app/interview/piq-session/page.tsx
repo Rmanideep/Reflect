@@ -279,7 +279,7 @@ function InterviewStage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[radial-gradient(ellipse_at_top_left,_#FAF6EE_0%,_#F2EADF_55%,_#E8DCC8_100%)] text-[#162718]">
+    <div className="fixed inset-0 z-50 flex h-dvh w-screen flex-col bg-[radial-gradient(ellipse_at_top_left,_#FAF6EE_0%,_#F2EADF_55%,_#E8DCC8_100%)] text-[#162718]">
       {/* Minimal top bar */}
       <div className="flex items-center justify-between px-6 py-5 sm:px-10">
         <span className="font-mono text-xs tracking-wider text-[#162718]/55 tabular-nums">
@@ -967,6 +967,269 @@ export default function PiqSessionPage() {
     };
   }, [testActive]);
 
+  const escModal = showEscPrompt ? (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4">
+      <div className="w-full max-w-sm rounded-2xl border border-hairline bg-white p-6 text-ink shadow-2xl">
+        <h3 className="font-serif text-xl font-normal">Resume full screen?</h3>
+        <p className="mt-2 text-xs text-muted">
+          You exited full screen. Resume to continue the test, or end it now.
+        </p>
+        <div className="mt-5 flex justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setShowEscPrompt(false);
+              requestFullscreenSafe();
+            }}
+            className="rounded-full border border-hairline px-4 py-1.5 text-xs font-medium text-ink hover:bg-subtle"
+          >
+            Resume
+          </button>
+          <button
+            type="button"
+            onClick={resetToChoose}
+            className="rounded-full bg-[#162718] px-4 py-1.5 text-xs font-medium text-white hover:opacity-90"
+          >
+            End test
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  // Render active Random interview outside WorkspaceShell/animate-fade-up so fixed fullscreen fills 100% of the viewport.
+  if (mode === "random" && !needsPro && !randomEval) {
+    const stepNum = Math.min(
+      4,
+      randomTurns.length + (randomPhase === "loading" && randomTurns.length >= 4 ? 0 : 1),
+    );
+    return (
+      <>
+        <InterviewStage
+          counter={`${stepNum} / 4`}
+          progressPct={(stepNum / 4) * 100}
+          speaking={randomPhase === "dictating"}
+          onEnd={resetToChoose}
+        >
+          {error && (
+            <div className="mb-4 rounded-2xl border border-[#9B2C2C]/25 bg-red-50/90 px-4 py-2.5 text-xs text-[#9B2C2C]">
+              {error}
+            </div>
+          )}
+
+          {randomPhase === "loading" && (
+            <p className="font-serif text-2xl font-normal text-[#162718]/65">
+              {randomTurns.length >= 4 ? "Preparing your analysis..." : "Preparing question..."}
+            </p>
+          )}
+
+          {randomPhase === "dictating" && currentQuestion && (
+            <p
+              key={`rand-${randomTurns.length}`}
+              className="font-serif text-2xl leading-[1.38] tracking-tight text-[#162718] transition-opacity duration-300 sm:text-3xl lg:text-[2.3rem]"
+            >
+              {cleanQuestionText(currentQuestion)}
+            </p>
+          )}
+
+          {randomPhase === "answering" && (
+            <div className="w-full space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-serif text-xl font-normal text-[#162718]">
+                  Your answer
+                </p>
+                {randomReplaysUsed < 1 && (
+                  <button
+                    type="button"
+                    onClick={replayRandomQuestion}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#162718]/15 bg-white/70 px-3.5 py-1 text-xs font-medium text-[#162718]/80 transition hover:bg-white"
+                  >
+                    <Volume2 className="h-3 w-3" />
+                    Replay once
+                  </button>
+                )}
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.pdf,.txt,text/plain"
+                className="hidden"
+                onChange={(e) => void handleNoteUpload(e.target.files?.[0], "random")}
+              />
+              <textarea
+                value={draftAnswer}
+                onChange={(e) => setDraftAnswer(e.target.value)}
+                rows={6}
+                placeholder="Speak, upload notes, or type your answer..."
+                className="w-full rounded-2xl border border-[#162718]/15 bg-[#FCF9F4] p-4 text-sm leading-relaxed text-[#162718] placeholder:text-[#162718]/40 shadow-sm outline-none focus:border-[#162718]"
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={transcribingAudio}
+                    onClick={() => void toggleAudioRecording("random")}
+                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                      listening
+                        ? "bg-red-600 text-white"
+                        : "border border-[#162718]/15 bg-white/75 text-[#162718] hover:bg-white"
+                    } disabled:opacity-60`}
+                  >
+                    {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                    {listening
+                      ? "Stop & convert"
+                      : transcribingAudio
+                        ? "Converting..."
+                        : "Record answer"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploadingNote}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#162718]/15 bg-white/75 px-4 py-2 text-xs font-medium text-[#162718] transition hover:bg-white disabled:opacity-60"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingNote ? "Reading note..." : "Upload note"}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busy || transcribingAudio || uploadingNote}
+                  onClick={submitRandomTurn}
+                  className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-[#FAF6EE] transition hover:opacity-90 disabled:opacity-60"
+                >
+                  {randomTurns.length === 3 ? "Evaluate session" : "Submit"}
+                </button>
+              </div>
+            </div>
+          )}
+        </InterviewStage>
+        {escModal}
+      </>
+    );
+  }
+
+  // Render active CIQ dictation/answering outside WorkspaceShell/animate-fade-up so fixed fullscreen fills 100% of the viewport.
+  if (mode === "ciq" && !needsPro && ciqSeq && (ciqPhase === "dictating" || ciqPhase === "answering")) {
+    return (
+      <>
+        {ciqPhase === "dictating" ? (
+          <InterviewStage
+            counter={`${activeCiqIdx >= 0 ? activeCiqIdx + 1 : 1} / ${ciqSeq.questions.length}`}
+            progressPct={((activeCiqIdx >= 0 ? activeCiqIdx + 1 : 0) / ciqSeq.questions.length) * 100}
+            speaking
+            onEnd={resetToChoose}
+          >
+            <div className="flex flex-col justify-center space-y-6">
+              {activeCiqIdx >= 0 && activeCiqIdx < ciqSeq.questions.length && (
+                <p
+                  key={activeCiqIdx}
+                  className="font-serif text-2xl leading-[1.38] tracking-tight text-[#162718] transition-opacity duration-300 sm:text-3xl lg:text-[2.3rem]"
+                >
+                  {cleanQuestionText(ciqSeq.questions[activeCiqIdx].text)}
+                </p>
+              )}
+
+              {activeCiqIdx >= 0 && activeCiqIdx + 1 < ciqSeq.questions.length && (
+                <p className="font-serif text-lg leading-[1.45] text-[#162718]/30 transition-opacity duration-500 sm:text-xl lg:text-2xl">
+                  {cleanQuestionText(ciqSeq.questions[activeCiqIdx + 1].text)}
+                </p>
+              )}
+            </div>
+          </InterviewStage>
+        ) : (
+          <InterviewStage
+            counter={`${ciqSeq.questions.length} / ${ciqSeq.questions.length}`}
+            progressPct={100}
+            speaking={false}
+            onEnd={resetToChoose}
+          >
+            <div className="w-full space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-serif text-2xl font-normal text-[#162718]">
+                  Answer in order
+                </h2>
+                {replaysUsed < 1 && (
+                  <button
+                    type="button"
+                    onClick={replayDictation}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#162718]/15 bg-white/70 px-3.5 py-1 text-xs font-medium text-[#162718]/80 transition hover:bg-white"
+                  >
+                    <Volume2 className="h-3 w-3" />
+                    Replay once
+                  </button>
+                )}
+              </div>
+
+              {error && (
+                <div className="rounded-2xl border border-[#9B2C2C]/25 bg-red-50/90 px-4 py-2.5 text-xs text-[#9B2C2C]">
+                  {error}
+                </div>
+              )}
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*,.pdf,.txt,text/plain"
+                className="hidden"
+                onChange={(e) => void handleNoteUpload(e.target.files?.[0], "ciq")}
+              />
+              <textarea
+                value={ciqAnswer}
+                onChange={(e) => setCiqAnswer(e.target.value)}
+                rows={8}
+                placeholder="Speak, upload notes, or type your answer in order..."
+                className="w-full rounded-2xl border border-[#162718]/15 bg-[#FCF9F4] p-4 text-sm leading-relaxed text-[#162718] placeholder:text-[#162718]/40 shadow-sm outline-none focus:border-[#162718]"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={transcribingAudio}
+                    onClick={() => void toggleAudioRecording("ciq")}
+                    className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                      listening
+                        ? "bg-red-600 text-white"
+                        : "border border-[#162718]/15 bg-white/75 text-[#162718] hover:bg-white"
+                    } disabled:opacity-60`}
+                  >
+                    {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+                    {listening
+                      ? "Stop & convert"
+                      : transcribingAudio
+                        ? "Converting..."
+                        : "Record answer"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploadingNote}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#162718]/15 bg-white/75 px-4 py-2 text-xs font-medium text-[#162718] transition hover:bg-white disabled:opacity-60"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingNote ? "Reading note..." : "Upload note"}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy || transcribingAudio || uploadingNote}
+                  onClick={evaluateCiq}
+                  className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-[#FAF6EE] transition hover:opacity-90 disabled:opacity-60"
+                >
+                  {busy ? "Evaluating..." : "Submit for evaluation"}
+                </button>
+              </div>
+            </div>
+          </InterviewStage>
+        )}
+        {escModal}
+      </>
+    );
+  }
+
   return (
     <WorkspaceShell
       navLocked={testActive}
@@ -1041,120 +1304,9 @@ export default function PiqSessionPage() {
           </section>
         )}
 
-        {/* Random Adaptive Mode (warm beige fullscreen split stage, one question at a time) */}
-        {mode === "random" && !needsPro && (
+        {/* Random Adaptive Mode evaluation */}
+        {mode === "random" && !needsPro && randomEval && (
           <div className="space-y-5">
-            {!randomEval && (() => {
-              const stepNum = Math.min(
-                4,
-                randomTurns.length + (randomPhase === "loading" && randomTurns.length >= 4 ? 0 : 1),
-              );
-              return (
-                <InterviewStage
-                  counter={`${stepNum} / 4`}
-                  progressPct={(stepNum / 4) * 100}
-                  speaking={randomPhase === "dictating"}
-                  onEnd={resetToChoose}
-                >
-                  {error && (
-                    <div className="mb-4 rounded-2xl border border-[#9B2C2C]/25 bg-red-50/90 px-4 py-2.5 text-xs text-[#9B2C2C]">
-                      {error}
-                    </div>
-                  )}
-
-                  {randomPhase === "loading" && (
-                    <p className="font-serif text-2xl font-normal text-[#162718]/65">
-                      {randomTurns.length >= 4 ? "Preparing your analysis..." : "Preparing question..."}
-                    </p>
-                  )}
-
-                  {randomPhase === "dictating" && currentQuestion && (
-                    <p
-                      key={`rand-${randomTurns.length}`}
-                      className="font-serif text-2xl leading-[1.38] tracking-tight text-[#162718] transition-opacity duration-300 sm:text-3xl lg:text-[2.3rem]"
-                    >
-                      {cleanQuestionText(currentQuestion)}
-                    </p>
-                  )}
-
-                  {randomPhase === "answering" && (
-                    <div className="w-full space-y-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-serif text-xl font-normal text-[#162718]">
-                          Your answer
-                        </p>
-                        {randomReplaysUsed < 1 && (
-                          <button
-                            type="button"
-                            onClick={replayRandomQuestion}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#162718]/15 bg-white/70 px-3.5 py-1 text-xs font-medium text-[#162718]/80 transition hover:bg-white"
-                          >
-                            <Volume2 className="h-3 w-3" />
-                            Replay once
-                          </button>
-                        )}
-                      </div>
-
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*,.pdf,.txt,text/plain"
-                        className="hidden"
-                        onChange={(e) => void handleNoteUpload(e.target.files?.[0], "random")}
-                      />
-                      <textarea
-                        value={draftAnswer}
-                        onChange={(e) => setDraftAnswer(e.target.value)}
-                        rows={6}
-                        placeholder="Speak, upload notes, or type your answer..."
-                        className="w-full rounded-2xl border border-[#162718]/15 bg-[#FCF9F4] p-4 text-sm leading-relaxed text-[#162718] placeholder:text-[#162718]/40 shadow-sm outline-none focus:border-[#162718]"
-                      />
-
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={transcribingAudio}
-                            onClick={() => void toggleAudioRecording("random")}
-                            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
-                              listening
-                                ? "bg-red-600 text-white"
-                                : "border border-[#162718]/15 bg-white/75 text-[#162718] hover:bg-white"
-                            } disabled:opacity-60`}
-                          >
-                            {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                            {listening
-                              ? "Stop & convert"
-                              : transcribingAudio
-                                ? "Converting..."
-                                : "Record answer"}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={uploadingNote}
-                            onClick={() => fileInputRef.current?.click()}
-                            className="inline-flex items-center gap-2 rounded-full border border-[#162718]/15 bg-white/75 px-4 py-2 text-xs font-medium text-[#162718] transition hover:bg-white disabled:opacity-60"
-                          >
-                            <Upload className="h-3.5 w-3.5" />
-                            {uploadingNote ? "Reading note..." : "Upload note"}
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={busy || transcribingAudio || uploadingNote}
-                          onClick={submitRandomTurn}
-                          className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-[#FAF6EE] transition hover:opacity-90 disabled:opacity-60"
-                        >
-                          {randomTurns.length === 3 ? "Evaluate session" : "Submit"}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </InterviewStage>
-              );
-            })()}
-
             {randomEval && (
               <div className="glass rounded-[1.75rem] p-6 space-y-5">
                 <h2 className="font-serif text-2xl font-normal text-ink">
@@ -1255,118 +1407,6 @@ export default function PiqSessionPage() {
                   Start dictation
                 </button>
               </div>
-            )}
-
-            {ciqSeq && ciqPhase === "dictating" && (
-              <InterviewStage
-                counter={`${activeCiqIdx >= 0 ? activeCiqIdx + 1 : 1} / ${ciqSeq.questions.length}`}
-                progressPct={((activeCiqIdx >= 0 ? activeCiqIdx + 1 : 0) / ciqSeq.questions.length) * 100}
-                speaking
-                onEnd={resetToChoose}
-              >
-                <div className="flex flex-col justify-center space-y-6">
-                  {activeCiqIdx >= 0 && activeCiqIdx < ciqSeq.questions.length && (
-                    <p
-                      key={activeCiqIdx}
-                      className="font-serif text-2xl leading-[1.38] tracking-tight text-[#162718] transition-opacity duration-300 sm:text-3xl lg:text-[2.3rem]"
-                    >
-                      {cleanQuestionText(ciqSeq.questions[activeCiqIdx].text)}
-                    </p>
-                  )}
-
-                  {activeCiqIdx >= 0 && activeCiqIdx + 1 < ciqSeq.questions.length && (
-                    <p className="font-serif text-lg leading-[1.45] text-[#162718]/30 transition-opacity duration-500 sm:text-xl lg:text-2xl">
-                      {cleanQuestionText(ciqSeq.questions[activeCiqIdx + 1].text)}
-                    </p>
-                  )}
-                </div>
-              </InterviewStage>
-            )}
-
-            {ciqSeq && ciqPhase === "answering" && (
-              <InterviewStage
-                counter={`${ciqSeq.questions.length} / ${ciqSeq.questions.length}`}
-                progressPct={100}
-                speaking={false}
-                onEnd={resetToChoose}
-              >
-                <div className="w-full space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-serif text-2xl font-normal text-[#162718]">
-                      Answer in order
-                    </h2>
-                    {replaysUsed < 1 && (
-                      <button
-                        type="button"
-                        onClick={replayDictation}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-[#162718]/15 bg-white/70 px-3.5 py-1 text-xs font-medium text-[#162718]/80 transition hover:bg-white"
-                      >
-                        <Volume2 className="h-3 w-3" />
-                        Replay once
-                      </button>
-                    )}
-                  </div>
-
-                  {error && (
-                    <div className="rounded-2xl border border-[#9B2C2C]/25 bg-red-50/90 px-4 py-2.5 text-xs text-[#9B2C2C]">
-                      {error}
-                    </div>
-                  )}
-
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*,.pdf,.txt,text/plain"
-                    className="hidden"
-                    onChange={(e) => void handleNoteUpload(e.target.files?.[0], "ciq")}
-                  />
-                  <textarea
-                    value={ciqAnswer}
-                    onChange={(e) => setCiqAnswer(e.target.value)}
-                    rows={8}
-                    placeholder="Speak, upload notes, or type your answer in order..."
-                    className="w-full rounded-2xl border border-[#162718]/15 bg-[#FCF9F4] p-4 text-sm leading-relaxed text-[#162718] placeholder:text-[#162718]/40 shadow-sm outline-none focus:border-[#162718]"
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={transcribingAudio}
-                        onClick={() => void toggleAudioRecording("ciq")}
-                        className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
-                          listening
-                            ? "bg-red-600 text-white"
-                            : "border border-[#162718]/15 bg-white/75 text-[#162718] hover:bg-white"
-                        } disabled:opacity-60`}
-                      >
-                        {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-                        {listening
-                          ? "Stop & convert"
-                          : transcribingAudio
-                            ? "Converting..."
-                            : "Record answer"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={uploadingNote}
-                        onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-2 rounded-full border border-[#162718]/15 bg-white/75 px-4 py-2 text-xs font-medium text-[#162718] transition hover:bg-white disabled:opacity-60"
-                      >
-                        <Upload className="h-3.5 w-3.5" />
-                        {uploadingNote ? "Reading note..." : "Upload note"}
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={busy || transcribingAudio || uploadingNote}
-                      onClick={evaluateCiq}
-                      className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-[#FAF6EE] transition hover:opacity-90 disabled:opacity-60"
-                    >
-                      {busy ? "Evaluating..." : "Submit for evaluation"}
-                    </button>
-                  </div>
-                </div>
-              </InterviewStage>
             )}
 
             {ciqSeq && ciqPhase === "evaluated" && ciqEval && (
@@ -1511,35 +1551,7 @@ export default function PiqSessionPage() {
             )}
           </div>
         )}
-        {showEscPrompt && (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4">
-            <div className="w-full max-w-sm rounded-2xl border border-hairline bg-white p-6 text-ink shadow-2xl">
-              <h3 className="font-serif text-xl font-normal">Resume full screen?</h3>
-              <p className="mt-2 text-xs text-muted">
-                You exited full screen. Resume to continue the test, or end it now.
-              </p>
-              <div className="mt-5 flex justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowEscPrompt(false);
-                    requestFullscreenSafe();
-                  }}
-                  className="rounded-full border border-hairline px-4 py-1.5 text-xs font-medium text-ink hover:bg-subtle"
-                >
-                  Resume
-                </button>
-                <button
-                  type="button"
-                  onClick={resetToChoose}
-                  className="rounded-full bg-[#162718] px-4 py-1.5 text-xs font-medium text-white hover:opacity-90"
-                >
-                  End test
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {escModal}
       </div>
     </WorkspaceShell>
   );
