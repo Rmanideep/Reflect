@@ -197,54 +197,22 @@ function exitFullscreenSafe() {
 function OfficerPortrait({ speaking }: { speaking: boolean }) {
   return (
     <div className="relative flex flex-col items-center gap-5">
-      <div className="relative flex h-56 w-56 items-center justify-center overflow-hidden rounded-full border border-[#162718]/12 bg-[#EAE0CE] shadow-[0_24px_60px_-28px_rgba(22,39,24,0.28)] sm:h-64 sm:w-64">
-        <span
-          className={`pointer-events-none absolute inset-3 rounded-full border border-[#162718]/10 transition-opacity duration-500 ${
-            speaking ? "animate-pulse opacity-100" : "opacity-40"
-          }`}
-        />
-        <svg
-          viewBox="0 0 220 220"
-          className="relative h-full w-full"
-          aria-hidden="true"
-        >
-          {/* Soft warm halo */}
-          <circle cx="110" cy="96" r="56" fill="#F5EFE4" opacity="0.65" />
-          {/* Shoulders / tunic */}
-          <path
-            d="M36 226 C40 176 68 152 110 152 C152 152 180 176 184 226 Z"
-            fill="#1E3122"
+      <div className="relative">
+        {speaking && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-2.5 animate-pulse rounded-full border border-[#162718]/20"
           />
-          {/* Subtle brass shoulder strap pips */}
-          <rect x="60" y="160" width="22" height="5" rx="2.5" fill="#9A805A" transform="rotate(-12 60 160)" opacity="0.8" />
-          <rect x="138" y="155" width="22" height="5" rx="2.5" fill="#9A805A" transform="rotate(12 138 155)" opacity="0.8" />
-          {/* Crisp collar & tie */}
-          <polygon points="110,152 93,152 110,188" fill="#FAF6EE" opacity="0.95" />
-          <polygon points="110,152 127,152 110,188" fill="#FAF6EE" opacity="0.95" />
-          <polygon points="106,158 114,158 112,188 108,188" fill="#162718" />
-          {/* Lapels */}
-          <path d="M93 152 L82 178 L110 202 L110 188 Z" fill="#162718" opacity="0.55" />
-          <path d="M127 152 L138 178 L110 202 L110 188 Z" fill="#162718" opacity="0.55" />
-          {/* Neck */}
-          <rect x="97" y="128" width="26" height="30" rx="8" fill="#C9A889" />
-          {/* Head */}
-          <ellipse cx="110" cy="96" rx="34" ry="40" fill="#D5B597" />
-          {/* Ears */}
-          <ellipse cx="75" cy="99" rx="5.5" ry="9" fill="#C9A889" />
-          <ellipse cx="145" cy="99" rx="5.5" ry="9" fill="#C9A889" />
-          {/* Clean cropped hair */}
-          <path
-            d="M75 94 C74 62 90 50 110 50 C130 50 146 62 145 94 C143 79 134 69 110 69 C86 69 77 79 75 94 Z"
-            fill="#1D261F"
+        )}
+        <div className="relative h-56 w-56 overflow-hidden rounded-full border border-[#162718]/15 bg-[#E6DAC5] shadow-[0_24px_60px_-24px_rgba(22,39,24,0.38)] sm:h-64 sm:w-64 lg:h-72 lg:w-72">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/interviewing-officer.webp"
+            alt="Interviewing Officer"
+            className="h-full w-full object-cover object-[50%_22%]"
+            draggable={false}
           />
-          {/* Subtle composed brows & eyes */}
-          <path d="M91 91 Q98 88 104 91" stroke="#1D261F" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-          <path d="M116 91 Q122 88 129 91" stroke="#1D261F" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-          <circle cx="98" cy="97" r="2.6" fill="#1D261F" />
-          <circle cx="122" cy="97" r="2.6" fill="#1D261F" />
-          {/* Calm mouth */}
-          <path d="M100 117 Q110 121 120 117" stroke="#8C664C" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-        </svg>
+        </div>
       </div>
       {/* Quiet speaking wave indicator */}
       <div className="flex h-4 items-center justify-center gap-1.5" aria-hidden="true">
@@ -252,7 +220,7 @@ function OfficerPortrait({ speaking }: { speaking: boolean }) {
           <span
             key={i}
             className={`w-1 rounded-full bg-[#162718] transition-all duration-300 ${
-              speaking ? "animate-pulse opacity-65" : "h-1 opacity-15"
+              speaking ? "animate-pulse opacity-70" : "h-1 opacity-20"
             }`}
             style={{
               height: speaking ? (i === 1 ? "14px" : "8px") : "4px",
