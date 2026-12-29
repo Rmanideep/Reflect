@@ -301,7 +301,8 @@ export default function PiqSessionPage() {
 
   // Random mode state
   const [randomTurns, setRandomTurns] = useState<RandomTurn[]>([]);
-  const [randomPhase, setRandomPhase] = useState<"loading" | "dictating" | "answering" | "evaluated">("loading");
+  const [randomPhase, setRandomPhase] = useState<"ready" | "loading" | "dictating" | "answering" | "evaluated">("ready");
+  const [randomAudioReady, setRandomAudioReady] = useState(false);
   const [randomReplaysUsed, setRandomReplaysUsed] = useState(0);
   const [currentQuestion, setCurrentQuestion] = useState<string>("");
   const [currentStage, setCurrentStage] = useState<string>("");
@@ -554,7 +555,8 @@ export default function PiqSessionPage() {
     setMode("choose");
     setError(null);
     setRandomTurns([]);
-    setRandomPhase("loading");
+    setRandomPhase("ready");
+    setRandomAudioReady(false);
     setRandomReplaysUsed(0);
     setCurrentQuestion("");
     setCurrentStage("");
@@ -807,9 +809,9 @@ export default function PiqSessionPage() {
     stopSpeaking();
     stopListening();
     setShowEscPrompt(false);
-    requestFullscreenSafe();
     setMode("random");
-    setRandomPhase("loading");
+    setRandomPhase("ready");
+    setRandomAudioReady(false);
     setRandomReplaysUsed(0);
     setBusy(true);
     setError(null);
@@ -833,14 +835,36 @@ export default function PiqSessionPage() {
       recordSeenRandom(data.prompt, data.stage);
       setCurrentQuestion(data.prompt);
       setCurrentStage(data.stage || "Personal Interview");
-      setBusy(false);
-      dictateRandomQuestion(data.prompt, 0);
+      // Preload officer TTS audio before enabling Start so Turn 1 speaks with zero lag.
+      await Promise.race([
+        fetchOfficerAudioUrl(data.prompt),
+        new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 6000)),
+      ]);
+      setRandomAudioReady(true);
     } catch (err) {
-      setBusy(false);
       setMode("choose");
-      exitFullscreenSafe();
       handleError(err, "Could not start the random questionnaire.");
+    } finally {
+      setBusy(false);
     }
+  }
+
+  function beginRandomInterview() {
+    if (!currentQuestion) return;
+    requestFullscreenSafe();
+    stopSpeaking();
+    const runId = dictationRunRef.current;
+    setError(null);
+    setRandomPhase("dictating");
+    playOfficerAudio(
+      runId,
+      currentQuestion,
+      0,
+      () => {
+        setRandomPhase("answering");
+      },
+      false,
+    );
   }
 
   async function submitRandomTurn() {
@@ -1029,7 +1053,7 @@ export default function PiqSessionPage() {
 
   const testActive =
     !needsPro &&
-    ((mode === "random" && !randomEval) ||
+    ((mode === "random" && !randomEval && randomPhase !== "ready") ||
       (mode === "ciq" && (ciqPhase === "dictating" || ciqPhase === "answering")));
 
   // Lock browser Back, tab unload, and fullscreen exit while a PIQ test is active until user clicks End test.
@@ -1091,7 +1115,7 @@ export default function PiqSessionPage() {
   ) : null;
 
   // Render active Random interview outside WorkspaceShell/animate-fade-up so fixed fullscreen fills 100% of the viewport.
-  if (mode === "random" && !needsPro && !randomEval) {
+  if (mode === "random" && !needsPro && !randomEval && randomPhase !== "ready") {
     const stepNum = Math.min(
       4,
       randomTurns.length + (randomPhase === "loading" && randomTurns.length >= 4 ? 0 : 1),
@@ -1397,7 +1421,32 @@ export default function PiqSessionPage() {
           </section>
         )}
 
-        {/* Random Adaptive Mode evaluation */}
+        {/* Random Adaptive Mode ready & evaluation */}
+        {mode === "random" && !needsPro && randomPhase === "ready" && (
+          <div className="space-y-5">
+            {busy && !currentQuestion ? (
+              <div className="glass rounded-[1.75rem] p-6 text-sm text-muted">
+                Preparing your opening question and voice...
+              </div>
+            ) : currentQuestion ? (
+              <div className="glass rounded-[1.75rem] p-8 text-center space-y-5">
+                <p className="text-sm text-muted">
+                  4 adaptive questions with live voice. Listen closely and speak, type, or upload your answer.
+                </p>
+                <button
+                  type="button"
+                  disabled={!randomAudioReady}
+                  onClick={beginRandomInterview}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#162718] px-7 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-65"
+                >
+                  <Volume2 className="h-4 w-4" />
+                  {randomAudioReady ? "Start interview" : "Preparing audio..."}
+                </button>
+              </div>
+            ) : null}
+          </div>
+        )}
+
         {mode === "random" && !needsPro && randomEval && (
           <div className="space-y-5">
             {randomEval && (
