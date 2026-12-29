@@ -10,6 +10,7 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Request, Response, UploadFile, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
@@ -1019,32 +1020,50 @@ async def synthesize_interview_voice(
         import edge_tts
 
         communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
-        buf = io.BytesIO()
-        async for chunk in communicate.stream():
+        stream_iter = communicate.stream().__aiter__()
+        first_audio: bytes | None = None
+        while first_audio is None:
+            try:
+                chunk = await stream_iter.__anext__()
+            except StopAsyncIteration:
+                break
             if chunk.get("type") == "audio" and chunk.get("data"):
-                buf.write(chunk["data"])
-        audio_bytes = buf.getvalue()
+                first_audio = chunk["data"]
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"Voice synthesis unavailable: {exc}",
         ) from exc
 
-    if not audio_bytes:
+    if not first_audio:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Voice synthesis returned empty audio.",
         )
 
-    _TTS_CACHE[cache_key] = audio_bytes
-    _TTS_CACHE.move_to_end(cache_key)
-    while len(_TTS_CACHE) > _TTS_CACHE_MAX:
-        _TTS_CACHE.popitem(last=False)
+    async def _stream_and_cache():
+        buf = io.BytesIO()
+        buf.write(first_audio)
+        yield first_audio
+        try:
+            async for chunk in stream_iter:
+                if chunk.get("type") == "audio" and chunk.get("data"):
+                    data = chunk["data"]
+                    buf.write(data)
+                    yield data
+        except Exception:
+            return
+        audio_bytes = buf.getvalue()
+        if audio_bytes:
+            _TTS_CACHE[cache_key] = audio_bytes
+            _TTS_CACHE.move_to_end(cache_key)
+            while len(_TTS_CACHE) > _TTS_CACHE_MAX:
+                _TTS_CACHE.popitem(last=False)
 
-    return Response(
-        content=audio_bytes,
+    return StreamingResponse(
+        _stream_and_cache(),
         media_type="audio/mpeg",
-        headers={"Cache-Control": "private, max-age=3600"},
+        headers={"Cache-Control": "private, max-age=3600", "X-Accel-Buffering": "no"},
     )
 
 

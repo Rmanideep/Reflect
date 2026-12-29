@@ -199,12 +199,22 @@ function OfficerPortrait({ speaking }: { speaking: boolean }) {
     <div className="relative flex flex-col items-center gap-5">
       <div className="relative">
         {speaking && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -inset-2.5 animate-pulse rounded-full border border-[#162718]/20"
-          />
+          <>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-2.5 animate-pulse rounded-full border border-[#162718]/22"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-5 animate-ping rounded-full border border-[#162718]/10 [animation-duration:2.6s]"
+            />
+          </>
         )}
-        <div className="relative h-56 w-56 overflow-hidden rounded-full border border-[#162718]/15 bg-[#E6DAC5] shadow-[0_24px_60px_-24px_rgba(22,39,24,0.38)] sm:h-64 sm:w-64 lg:h-72 lg:w-72">
+        <div
+          className={`relative h-56 w-56 overflow-hidden rounded-full border border-[#162718]/15 bg-[#E6DAC5] shadow-[0_24px_60px_-24px_rgba(22,39,24,0.38)] transition-transform duration-700 ease-in-out sm:h-64 sm:w-64 lg:h-72 lg:w-72 ${
+            speaking ? "scale-[1.02]" : "scale-100"
+          }`}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/interviewing-officer.webp"
@@ -307,6 +317,7 @@ export default function PiqSessionPage() {
   const [followupDrafts, setFollowupDrafts] = useState<Record<number, string>>({});
   const [replaysUsed, setReplaysUsed] = useState(0);
   const [activeCiqIdx, setActiveCiqIdx] = useState<number>(-1);
+  const [ciqAudioReady, setCiqAudioReady] = useState(false);
   const [uploadingNote, setUploadingNote] = useState(false);
   const [transcribingAudio, setTranscribingAudio] = useState(false);
   const [showEscPrompt, setShowEscPrompt] = useState(false);
@@ -725,16 +736,25 @@ export default function PiqSessionPage() {
     stopSpeaking();
     const runId = dictationRunRef.current;
     setError(null);
-    setRandomPhase("dictating");
-    playOfficerAudio(
-      runId,
-      questionText,
-      turnIdx,
-      () => {
-        setRandomPhase("answering");
-      },
-      false,
-    );
+    // Wait briefly for TTS audio so text and voice begin together with zero silent lag.
+    setRandomPhase("loading");
+    const audioReady = Promise.race([
+      fetchOfficerAudioUrl(questionText),
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 3500)),
+    ]);
+    void audioReady.then(() => {
+      if (dictationRunRef.current !== runId) return;
+      setRandomPhase("dictating");
+      playOfficerAudio(
+        runId,
+        questionText,
+        turnIdx,
+        () => {
+          setRandomPhase("answering");
+        },
+        false,
+      );
+    });
   }
 
   function replayRandomQuestion() {
@@ -904,6 +924,7 @@ export default function PiqSessionPage() {
     setError(null);
     setCiqSeq(null);
     setCiqPhase("ready");
+    setCiqAudioReady(false);
     setCiqAnswer("");
     setCiqEval(null);
     setFollowupDrafts({});
@@ -914,8 +935,14 @@ export default function PiqSessionPage() {
         { method: "POST" },
       );
       setCiqSeq(data);
+      // Prefetch Q1 and Q2 immediately so Start dictation begins with zero lag.
+      if (data.questions?.[1]?.text) {
+        void fetchOfficerAudioUrl(data.questions[1].text);
+      }
       if (data.questions?.[0]?.text) {
-        void fetchOfficerAudioUrl(data.questions[0].text);
+        void fetchOfficerAudioUrl(data.questions[0].text).finally(() => setCiqAudioReady(true));
+      } else {
+        setCiqAudioReady(true);
       }
     } catch (err) {
       handleError(err, "Could not generate the CIQ sequence.");
@@ -1466,11 +1493,12 @@ export default function PiqSessionPage() {
                 </p>
                 <button
                   type="button"
+                  disabled={!ciqAudioReady}
                   onClick={dictateCiq}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#162718] px-7 py-3 text-sm font-medium text-white transition hover:opacity-90"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#162718] px-7 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-65"
                 >
                   <Volume2 className="h-4 w-4" />
-                  Start dictation
+                  {ciqAudioReady ? "Start dictation" : "Preparing audio..."}
                 </button>
               </div>
             )}
