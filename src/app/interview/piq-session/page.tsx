@@ -68,40 +68,78 @@ interface SpeechRecognitionInstance {
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
 
-const MALE_VOICE_HINTS = [
-  "rishi",
-  "daniel",
-  "oliver",
-  "arthur",
-  "google uk english male",
-  "google us english",
-  "microsoft george",
-  "microsoft david",
-  "microsoft mark",
-  "microsoft rishi",
-  "alex",
+const ROBOTIC_VOICE_HINTS = [
+  "compact",
   "fred",
-  "aaron",
-  "tom",
-  "nathan",
-  "male",
+  "albert",
+  "bad news",
+  "bahh",
+  "bells",
+  "boing",
+  "bubbles",
+  "cellos",
+  "deranged",
+  "good news",
+  "hysterical",
+  "pipe organ",
+  "trinoids",
+  "whisper",
+  "zarvox",
+  "espeak",
+  "junior",
+  "ralph",
+  "kathy",
+  "superstar",
+  "wobble",
 ];
 
-function pickAuthoritativeMaleVoice(): SpeechSynthesisVoice | null {
+function scoreVoice(v: SpeechSynthesisVoice): number {
+  const name = v.name.toLowerCase();
+  const lang = v.lang.toLowerCase();
+  if (!lang.startsWith("en")) return -100;
+  let score = 0;
+  if (ROBOTIC_VOICE_HINTS.some((bad) => name.includes(bad))) score -= 50;
+  if (name.includes("natural") || name.includes("neural")) score += 60;
+  if (name.includes("enhanced") || name.includes("premium") || name.includes("siri")) score += 45;
+  if (name.includes("online")) score += 35;
+  if (name.includes("google uk english male") || name.includes("google us english")) score += 40;
+  if (
+    name.includes("prabhat") ||
+    name.includes("ryan") ||
+    name.includes("libby") ||
+    name.includes("guy") ||
+    name.includes("aria") ||
+    name.includes("ava") ||
+    name.includes("samantha") ||
+    name.includes("oliver") ||
+    name.includes("serena") ||
+    name.includes("daniel") ||
+    name.includes("rishi")
+  ) {
+    score += 20;
+  }
+  if (lang === "en-in") score += 12;
+  else if (lang === "en-gb") score += 10;
+  else if (lang === "en-us") score += 6;
+  if (!v.localService) score += 8;
+  return score;
+}
+
+function pickLivelyVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
-  const english = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
-  const pool = english.length ? english : voices;
-  for (const hint of MALE_VOICE_HINTS) {
-    const match = pool.find((v) => v.name.toLowerCase().includes(hint));
-    if (match) return match;
-  }
-  const enIn = pool.find((v) => v.lang.toLowerCase() === "en-in");
-  if (enIn) return enIn;
-  const enGb = pool.find((v) => v.lang.toLowerCase() === "en-gb");
-  return enGb || pool[0];
+  const ranked = [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  return ranked[0] || null;
 }
+
+const PROSODY_VARIANTS: Array<{ rate: number; pitch: number; pauseMs: number }> = [
+  { rate: 0.99, pitch: 1.03, pauseMs: 520 },
+  { rate: 0.95, pitch: 0.98, pauseMs: 600 },
+  { rate: 1.04, pitch: 1.06, pauseMs: 460 },
+  { rate: 0.97, pitch: 1.01, pauseMs: 560 },
+  { rate: 1.02, pitch: 1.08, pauseMs: 490 },
+];
 
 export default function PiqSessionPage() {
   const [mode, setMode] = useState<Mode>("choose");
@@ -462,7 +500,7 @@ export default function PiqSessionPage() {
     setError(null);
     setCiqPhase("dictating");
 
-    const voice = pickAuthoritativeMaleVoice();
+    const voice = pickLivelyVoice();
     const questions = ciqSeq.questions;
 
     const speakAt = (idx: number) => {
@@ -473,18 +511,20 @@ export default function PiqSessionPage() {
         return;
       }
       setActiveCiqIdx(idx);
-      const utterance = new SpeechSynthesisUtterance(questions[idx].text);
+      const text = questions[idx].text.trim();
+      const variant = PROSODY_VARIANTS[idx % PROSODY_VARIANTS.length];
+      const utterance = new SpeechSynthesisUtterance(text);
       if (voice) utterance.voice = voice;
-      utterance.pitch = 0.86;
-      utterance.rate = 0.92;
+      utterance.pitch = text.endsWith("?") ? Math.min(1.12, variant.pitch + 0.04) : variant.pitch;
+      utterance.rate = idx === 0 ? 0.96 : variant.rate;
       utterance.volume = 1.0;
       utterance.onend = () => {
         if (dictationRunRef.current !== runId) return;
-        window.setTimeout(() => speakAt(idx + 1), 380);
+        window.setTimeout(() => speakAt(idx + 1), variant.pauseMs);
       };
       utterance.onerror = () => {
         if (dictationRunRef.current !== runId) return;
-        window.setTimeout(() => speakAt(idx + 1), 250);
+        window.setTimeout(() => speakAt(idx + 1), 320);
       };
       window.speechSynthesis.speak(utterance);
     };
@@ -540,8 +580,29 @@ export default function PiqSessionPage() {
         ? "Out of order"
         : "Mostly in order";
 
+  const testActive = mode !== "choose" && !randomEval && ciqPhase !== "evaluated";
+
+  // Lock browser Back and tab unload while a PIQ test is active until user clicks End test.
+  useEffect(() => {
+    if (!testActive) return;
+    window.history.pushState({ piqLock: true }, "", window.location.href);
+    const onPopState = () => {
+      window.history.pushState({ piqLock: true }, "", window.location.href);
+    };
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("popstate", onPopState);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, [testActive]);
+
   return (
-    <WorkspaceShell>
+    <WorkspaceShell navLocked={testActive}>
       <div className="mx-auto max-w-3xl space-y-6 py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -553,21 +614,22 @@ export default function PiqSessionPage() {
             </h1>
           </div>
           <div className="flex items-center gap-2">
-            {mode !== "choose" && (
+            {testActive ? (
               <button
                 type="button"
                 onClick={resetToChoose}
-                className="rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-xs font-medium text-ink transition hover:bg-white"
+                className="rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100"
               >
-                Switch mode
+                End test
               </button>
+            ) : (
+              <Link
+                href="/interview"
+                className="rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-xs font-medium text-muted transition hover:text-ink"
+              >
+                Back to Interview
+              </Link>
             )}
-            <Link
-              href="/interview"
-              className="rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-xs font-medium text-muted transition hover:text-ink"
-            >
-              Back to Interview
-            </Link>
           </div>
         </div>
 
@@ -794,14 +856,23 @@ export default function PiqSessionPage() {
                       {activeCiqIdx >= 0 ? activeCiqIdx + 1 : 1} of {ciqSeq.questions.length}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={skipDictationToAnswer}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2 text-xs font-medium text-white transition hover:bg-white/20"
-                  >
-                    <Square className="h-3 w-3" />
-                    Stop &amp; answer
-                  </button>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={skipDictationToAnswer}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2 text-xs font-medium text-white transition hover:bg-white/20"
+                    >
+                      <Square className="h-3 w-3" />
+                      Stop &amp; answer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetToChoose}
+                      className="rounded-full border border-red-400/40 bg-red-500/20 px-4 py-2 text-xs font-medium text-red-100 transition hover:bg-red-500/35"
+                    >
+                      End test
+                    </button>
+                  </div>
                 </div>
 
                 {/* Full-screen split layout */}
