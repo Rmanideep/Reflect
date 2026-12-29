@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Mic, MicOff, Shuffle, Upload, UserRound, Volume2 } from "lucide-react";
+import { Mic, MicOff, Shuffle, Upload, Volume2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
@@ -192,6 +192,127 @@ function exitFullscreenSafe() {
   if (typeof document !== "undefined" && document.fullscreenElement && document.exitFullscreen) {
     void document.exitFullscreen().catch(() => {});
   }
+}
+
+function OfficerPortrait({ speaking }: { speaking: boolean }) {
+  return (
+    <div className="relative flex flex-col items-center gap-5">
+      <div className="relative flex h-56 w-56 items-center justify-center overflow-hidden rounded-full border border-[#162718]/12 bg-[#EAE0CE] shadow-[0_24px_60px_-28px_rgba(22,39,24,0.28)] sm:h-64 sm:w-64">
+        <span
+          className={`pointer-events-none absolute inset-3 rounded-full border border-[#162718]/10 transition-opacity duration-500 ${
+            speaking ? "animate-pulse opacity-100" : "opacity-40"
+          }`}
+        />
+        <svg
+          viewBox="0 0 220 220"
+          className="relative h-full w-full"
+          aria-hidden="true"
+        >
+          {/* Soft warm halo */}
+          <circle cx="110" cy="96" r="56" fill="#F5EFE4" opacity="0.65" />
+          {/* Shoulders / tunic */}
+          <path
+            d="M36 226 C40 176 68 152 110 152 C152 152 180 176 184 226 Z"
+            fill="#1E3122"
+          />
+          {/* Subtle brass shoulder strap pips */}
+          <rect x="60" y="160" width="22" height="5" rx="2.5" fill="#9A805A" transform="rotate(-12 60 160)" opacity="0.8" />
+          <rect x="138" y="155" width="22" height="5" rx="2.5" fill="#9A805A" transform="rotate(12 138 155)" opacity="0.8" />
+          {/* Crisp collar & tie */}
+          <polygon points="110,152 93,152 110,188" fill="#FAF6EE" opacity="0.95" />
+          <polygon points="110,152 127,152 110,188" fill="#FAF6EE" opacity="0.95" />
+          <polygon points="106,158 114,158 112,188 108,188" fill="#162718" />
+          {/* Lapels */}
+          <path d="M93 152 L82 178 L110 202 L110 188 Z" fill="#162718" opacity="0.55" />
+          <path d="M127 152 L138 178 L110 202 L110 188 Z" fill="#162718" opacity="0.55" />
+          {/* Neck */}
+          <rect x="97" y="128" width="26" height="30" rx="8" fill="#C9A889" />
+          {/* Head */}
+          <ellipse cx="110" cy="96" rx="34" ry="40" fill="#D5B597" />
+          {/* Ears */}
+          <ellipse cx="75" cy="99" rx="5.5" ry="9" fill="#C9A889" />
+          <ellipse cx="145" cy="99" rx="5.5" ry="9" fill="#C9A889" />
+          {/* Clean cropped hair */}
+          <path
+            d="M75 94 C74 62 90 50 110 50 C130 50 146 62 145 94 C143 79 134 69 110 69 C86 69 77 79 75 94 Z"
+            fill="#1D261F"
+          />
+          {/* Subtle composed brows & eyes */}
+          <path d="M91 91 Q98 88 104 91" stroke="#1D261F" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+          <path d="M116 91 Q122 88 129 91" stroke="#1D261F" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+          <circle cx="98" cy="97" r="2.6" fill="#1D261F" />
+          <circle cx="122" cy="97" r="2.6" fill="#1D261F" />
+          {/* Calm mouth */}
+          <path d="M100 117 Q110 121 120 117" stroke="#8C664C" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+        </svg>
+      </div>
+      {/* Quiet speaking wave indicator */}
+      <div className="flex h-4 items-center justify-center gap-1.5" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className={`w-1 rounded-full bg-[#162718] transition-all duration-300 ${
+              speaking ? "animate-pulse opacity-65" : "h-1 opacity-15"
+            }`}
+            style={{
+              height: speaking ? (i === 1 ? "14px" : "8px") : "4px",
+              animationDelay: `${i * 180}ms`,
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function InterviewStage({
+  counter,
+  progressPct,
+  speaking,
+  onEnd,
+  children,
+}: {
+  counter: string;
+  progressPct: number;
+  speaking: boolean;
+  onEnd: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-[radial-gradient(ellipse_at_top_left,_#FAF6EE_0%,_#F2EADF_55%,_#E8DCC8_100%)] text-[#162718]">
+      {/* Minimal top bar */}
+      <div className="flex items-center justify-between px-6 py-5 sm:px-10">
+        <span className="font-mono text-xs tracking-wider text-[#162718]/55 tabular-nums">
+          {counter}
+        </span>
+        <button
+          type="button"
+          onClick={onEnd}
+          className="rounded-full border border-[#9B2C2C]/25 bg-white/65 px-4 py-1.5 text-xs font-medium text-[#9B2C2C] transition hover:bg-red-50"
+        >
+          End test
+        </button>
+      </div>
+
+      {/* Full-screen split stage: Officer on left, subtitles / composer on right */}
+      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-10 overflow-y-auto px-6 pb-10 sm:px-12 md:grid-cols-12">
+        <div className="flex items-center justify-center md:col-span-4 lg:col-span-5">
+          <OfficerPortrait speaking={speaking} />
+        </div>
+        <div className="flex flex-col justify-center md:col-span-8 lg:col-span-7 md:pl-4">
+          {children}
+        </div>
+      </div>
+
+      {/* Bottom progress bar */}
+      <div className="h-1 w-full bg-[#162718]/10">
+        <div
+          className="h-full bg-[#162718] transition-all duration-500"
+          style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
+        />
+      </div>
+    </div>
+  );
 }
 
 export default function PiqSessionPage() {
@@ -920,53 +1041,37 @@ export default function PiqSessionPage() {
           </section>
         )}
 
-        {/* Random Adaptive Mode (fullscreen dictation, one question at a time) */}
+        {/* Random Adaptive Mode (warm beige fullscreen split stage, one question at a time) */}
         {mode === "random" && !needsPro && (
           <div className="space-y-5">
-            {!randomEval && (
-              <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1a11] text-white">
-                {/* Minimal top bar */}
-                <div className="flex items-center justify-between px-6 py-5 sm:px-10">
-                  <span className="font-mono text-xs tracking-wider text-white/60 tabular-nums">
-                    {Math.min(4, randomTurns.length + (randomPhase === "loading" && randomTurns.length >= 4 ? 0 : 1))} / 4
-                  </span>
-                  <button
-                    type="button"
-                    onClick={resetToChoose}
-                    className="rounded-full border border-red-400/40 bg-red-500/20 px-4 py-1.5 text-xs font-medium text-red-100 transition hover:bg-red-500/35"
-                  >
-                    End test
-                  </button>
-                </div>
-
-                <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-8 px-6 pb-12">
-                  <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-emerald-400/20 bg-[#1a2e1d]/90 shadow-2xl">
-                    <span
-                      className={`absolute inset-0 rounded-full bg-emerald-400/10 ${
-                        randomPhase === "dictating" || randomPhase === "loading" ? "animate-pulse" : ""
-                      }`}
-                    />
-                    <span className="relative flex h-16 w-16 items-center justify-center rounded-full border border-white/15 bg-[#162718]">
-                      <UserRound className="h-8 w-8 text-white/90" strokeWidth={1.5} />
-                    </span>
-                  </div>
-
+            {!randomEval && (() => {
+              const stepNum = Math.min(
+                4,
+                randomTurns.length + (randomPhase === "loading" && randomTurns.length >= 4 ? 0 : 1),
+              );
+              return (
+                <InterviewStage
+                  counter={`${stepNum} / 4`}
+                  progressPct={(stepNum / 4) * 100}
+                  speaking={randomPhase === "dictating"}
+                  onEnd={resetToChoose}
+                >
                   {error && (
-                    <div className="w-full rounded-2xl border border-red-400/30 bg-red-500/15 px-4 py-2.5 text-center text-xs text-red-100">
+                    <div className="mb-4 rounded-2xl border border-[#9B2C2C]/25 bg-red-50/90 px-4 py-2.5 text-xs text-[#9B2C2C]">
                       {error}
                     </div>
                   )}
 
                   {randomPhase === "loading" && (
-                    <p className="text-sm text-white/60">
-                      {randomTurns.length >= 4 ? "Evaluating..." : "Preparing question..."}
+                    <p className="font-serif text-2xl font-normal text-[#162718]/65">
+                      {randomTurns.length >= 4 ? "Preparing your analysis..." : "Preparing question..."}
                     </p>
                   )}
 
                   {randomPhase === "dictating" && currentQuestion && (
                     <p
                       key={`rand-${randomTurns.length}`}
-                      className="min-h-[5rem] text-center font-serif text-2xl leading-[1.4] tracking-tight text-white/95 sm:text-3xl lg:text-[2.15rem]"
+                      className="font-serif text-2xl leading-[1.38] tracking-tight text-[#162718] transition-opacity duration-300 sm:text-3xl lg:text-[2.3rem]"
                     >
                       {cleanQuestionText(currentQuestion)}
                     </p>
@@ -975,14 +1080,14 @@ export default function PiqSessionPage() {
                   {randomPhase === "answering" && (
                     <div className="w-full space-y-4">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs text-white/60">
-                          Speak, type, or upload your answer.
+                        <p className="font-serif text-xl font-normal text-[#162718]">
+                          Your answer
                         </p>
                         {randomReplaysUsed < 1 && (
                           <button
                             type="button"
                             onClick={replayRandomQuestion}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium text-white/85 transition hover:bg-white/20"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#162718]/15 bg-white/70 px-3.5 py-1 text-xs font-medium text-[#162718]/80 transition hover:bg-white"
                           >
                             <Volume2 className="h-3 w-3" />
                             Replay once
@@ -1000,9 +1105,9 @@ export default function PiqSessionPage() {
                       <textarea
                         value={draftAnswer}
                         onChange={(e) => setDraftAnswer(e.target.value)}
-                        rows={5}
-                        placeholder="Type your answer, or use Record / Upload below..."
-                        className="w-full rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-sm leading-relaxed text-white placeholder:text-white/35 outline-none focus:border-emerald-400/50"
+                        rows={6}
+                        placeholder="Speak, upload notes, or type your answer..."
+                        className="w-full rounded-2xl border border-[#162718]/15 bg-[#FCF9F4] p-4 text-sm leading-relaxed text-[#162718] placeholder:text-[#162718]/40 shadow-sm outline-none focus:border-[#162718]"
                       />
 
                       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1014,7 +1119,7 @@ export default function PiqSessionPage() {
                             className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
                               listening
                                 ? "bg-red-600 text-white"
-                                : "border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                                : "border border-[#162718]/15 bg-white/75 text-[#162718] hover:bg-white"
                             } disabled:opacity-60`}
                           >
                             {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -1028,7 +1133,7 @@ export default function PiqSessionPage() {
                             type="button"
                             disabled={uploadingNote}
                             onClick={() => fileInputRef.current?.click()}
-                            className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition hover:bg-white/20 disabled:opacity-60"
+                            className="inline-flex items-center gap-2 rounded-full border border-[#162718]/15 bg-white/75 px-4 py-2 text-xs font-medium text-[#162718] transition hover:bg-white disabled:opacity-60"
                           >
                             <Upload className="h-3.5 w-3.5" />
                             {uploadingNote ? "Reading note..." : "Upload note"}
@@ -1039,29 +1144,16 @@ export default function PiqSessionPage() {
                           type="button"
                           disabled={busy || transcribingAudio || uploadingNote}
                           onClick={submitRandomTurn}
-                          className="rounded-full bg-white px-6 py-2 text-xs font-medium text-[#0f1a11] transition hover:bg-white/90 disabled:opacity-60"
+                          className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-[#FAF6EE] transition hover:opacity-90 disabled:opacity-60"
                         >
                           {randomTurns.length === 3 ? "Evaluate session" : "Submit"}
                         </button>
                       </div>
                     </div>
                   )}
-                </div>
-
-                {/* Bottom progress bar */}
-                <div className="h-1 w-full bg-white/10">
-                  <div
-                    className="h-full bg-emerald-400/80 transition-all duration-500"
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        (Math.min(4, randomTurns.length + (randomPhase === "loading" && randomTurns.length >= 4 ? 0 : 1)) / 4) * 100,
-                      )}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            )}
+                </InterviewStage>
+              );
+            })()}
 
             {randomEval && (
               <div className="glass rounded-[1.75rem] p-6 space-y-5">
@@ -1166,93 +1258,48 @@ export default function PiqSessionPage() {
             )}
 
             {ciqSeq && ciqPhase === "dictating" && (
-              <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1a11] text-white">
-                {/* Minimal top bar */}
-                <div className="flex items-center justify-between px-6 py-5 sm:px-10">
-                  <span className="font-mono text-xs tracking-wider text-white/60 tabular-nums">
-                    {activeCiqIdx >= 0 ? activeCiqIdx + 1 : 1} / {ciqSeq.questions.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={resetToChoose}
-                    className="rounded-full border border-red-400/40 bg-red-500/20 px-4 py-1.5 text-xs font-medium text-red-100 transition hover:bg-red-500/35"
-                  >
-                    End test
-                  </button>
+              <InterviewStage
+                counter={`${activeCiqIdx >= 0 ? activeCiqIdx + 1 : 1} / ${ciqSeq.questions.length}`}
+                progressPct={((activeCiqIdx >= 0 ? activeCiqIdx + 1 : 0) / ciqSeq.questions.length) * 100}
+                speaking
+                onEnd={resetToChoose}
+              >
+                <div className="flex flex-col justify-center space-y-6">
+                  {activeCiqIdx >= 0 && activeCiqIdx < ciqSeq.questions.length && (
+                    <p
+                      key={activeCiqIdx}
+                      className="font-serif text-2xl leading-[1.38] tracking-tight text-[#162718] transition-opacity duration-300 sm:text-3xl lg:text-[2.3rem]"
+                    >
+                      {cleanQuestionText(ciqSeq.questions[activeCiqIdx].text)}
+                    </p>
+                  )}
+
+                  {activeCiqIdx >= 0 && activeCiqIdx + 1 < ciqSeq.questions.length && (
+                    <p className="font-serif text-lg leading-[1.45] text-[#162718]/30 transition-opacity duration-500 sm:text-xl lg:text-2xl">
+                      {cleanQuestionText(ciqSeq.questions[activeCiqIdx + 1].text)}
+                    </p>
+                  )}
                 </div>
-
-                {/* Full-screen split layout with clean subtitles (no titles or dashboard) */}
-                <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-10 px-6 pb-10 sm:px-12 md:grid-cols-12">
-                  {/* Left: Contained officer emblem */}
-                  <div className="flex items-center justify-center md:col-span-4">
-                    <div className="relative flex h-44 w-44 items-center justify-center overflow-hidden rounded-full border border-emerald-400/20 bg-[#1a2e1d]/90 shadow-2xl sm:h-52 sm:w-52">
-                      <span className="absolute inset-0 animate-pulse rounded-full bg-emerald-400/10" />
-                      <span className="relative flex h-28 w-28 items-center justify-center rounded-full border border-white/15 bg-[#162718] sm:h-32 sm:w-32">
-                        <UserRound className="h-14 w-14 text-white/90 sm:h-16 sm:w-16" strokeWidth={1.4} />
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Right: Clean Spotify-lyrics style live subtitles */}
-                  <div className="flex flex-col justify-center space-y-6 md:col-span-8 md:pl-4">
-                    {activeCiqIdx >= 0 && activeCiqIdx < ciqSeq.questions.length && (
-                      <p
-                        key={activeCiqIdx}
-                        className="font-serif text-2xl leading-[1.35] tracking-tight text-white transition-opacity duration-300 sm:text-3xl lg:text-4xl"
-                      >
-                        {cleanQuestionText(ciqSeq.questions[activeCiqIdx].text)}
-                      </p>
-                    )}
-
-                    {activeCiqIdx >= 0 && activeCiqIdx + 1 < ciqSeq.questions.length && (
-                      <p className="font-serif text-lg leading-[1.45] text-white/25 transition-opacity duration-500 sm:text-xl lg:text-2xl">
-                        {cleanQuestionText(ciqSeq.questions[activeCiqIdx + 1].text)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Bottom progress bar */}
-                <div className="h-1 w-full bg-white/10">
-                  <div
-                    className="h-full bg-emerald-400/80 transition-all duration-500"
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        ((activeCiqIdx >= 0 ? activeCiqIdx + 1 : 0) / ciqSeq.questions.length) * 100,
-                      )}%`,
-                    }}
-                  />
-                </div>
-              </div>
+              </InterviewStage>
             )}
 
             {ciqSeq && ciqPhase === "answering" && (
-              <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1a11] text-white">
-                {/* Minimal top bar */}
-                <div className="flex items-center justify-between px-6 py-5 sm:px-10">
-                  <span className="font-mono text-xs tracking-wider text-white/60 tabular-nums">
-                    {ciqSeq.questions.length} / {ciqSeq.questions.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={resetToChoose}
-                    className="rounded-full border border-red-400/40 bg-red-500/20 px-4 py-1.5 text-xs font-medium text-red-100 transition hover:bg-red-500/35"
-                  >
-                    End test
-                  </button>
-                </div>
-
-                <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 px-6 pb-12">
+              <InterviewStage
+                counter={`${ciqSeq.questions.length} / ${ciqSeq.questions.length}`}
+                progressPct={100}
+                speaking={false}
+                onEnd={resetToChoose}
+              >
+                <div className="w-full space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="font-serif text-2xl font-normal text-white">
+                    <h2 className="font-serif text-2xl font-normal text-[#162718]">
                       Answer in order
                     </h2>
                     {replaysUsed < 1 && (
                       <button
                         type="button"
                         onClick={replayDictation}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-medium text-white/85 transition hover:bg-white/20"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#162718]/15 bg-white/70 px-3.5 py-1 text-xs font-medium text-[#162718]/80 transition hover:bg-white"
                       >
                         <Volume2 className="h-3 w-3" />
                         Replay once
@@ -1261,7 +1308,7 @@ export default function PiqSessionPage() {
                   </div>
 
                   {error && (
-                    <div className="rounded-2xl border border-red-400/30 bg-red-500/15 px-4 py-2.5 text-xs text-red-100">
+                    <div className="rounded-2xl border border-[#9B2C2C]/25 bg-red-50/90 px-4 py-2.5 text-xs text-[#9B2C2C]">
                       {error}
                     </div>
                   )}
@@ -1276,9 +1323,9 @@ export default function PiqSessionPage() {
                   <textarea
                     value={ciqAnswer}
                     onChange={(e) => setCiqAnswer(e.target.value)}
-                    rows={9}
+                    rows={8}
                     placeholder="Speak, upload notes, or type your answer in order..."
-                    className="w-full rounded-2xl border border-white/15 bg-white/[0.07] p-4 text-sm leading-relaxed text-white placeholder:text-white/35 outline-none focus:border-emerald-400/50"
+                    className="w-full rounded-2xl border border-[#162718]/15 bg-[#FCF9F4] p-4 text-sm leading-relaxed text-[#162718] placeholder:text-[#162718]/40 shadow-sm outline-none focus:border-[#162718]"
                   />
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1289,7 +1336,7 @@ export default function PiqSessionPage() {
                         className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
                           listening
                             ? "bg-red-600 text-white"
-                            : "border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                            : "border border-[#162718]/15 bg-white/75 text-[#162718] hover:bg-white"
                         } disabled:opacity-60`}
                       >
                         {listening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
@@ -1303,7 +1350,7 @@ export default function PiqSessionPage() {
                         type="button"
                         disabled={uploadingNote}
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition hover:bg-white/20 disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-full border border-[#162718]/15 bg-white/75 px-4 py-2 text-xs font-medium text-[#162718] transition hover:bg-white disabled:opacity-60"
                       >
                         <Upload className="h-3.5 w-3.5" />
                         {uploadingNote ? "Reading note..." : "Upload note"}
@@ -1313,13 +1360,13 @@ export default function PiqSessionPage() {
                       type="button"
                       disabled={busy || transcribingAudio || uploadingNote}
                       onClick={evaluateCiq}
-                      className="rounded-full bg-white px-6 py-2 text-xs font-medium text-[#0f1a11] transition hover:bg-white/90 disabled:opacity-60"
+                      className="rounded-full bg-[#162718] px-6 py-2 text-xs font-medium text-[#FAF6EE] transition hover:opacity-90 disabled:opacity-60"
                     >
                       {busy ? "Evaluating..." : "Submit for evaluation"}
                     </button>
                   </div>
                 </div>
-              </div>
+              </InterviewStage>
             )}
 
             {ciqSeq && ciqPhase === "evaluated" && ciqEval && (
