@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import gc
 import hashlib
+import hmac
 import json
 import logging
 import threading
@@ -12,6 +13,7 @@ from fastapi import (
     Depends,
     File,
     Form,
+    Header,
     HTTPException,
     Query,
     UploadFile,
@@ -666,3 +668,74 @@ def evaluate_test_battery(
         raise
     finally:
         release_in_flight_credit(db, reservation)
+
+
+class AdminBatteryEvaluationRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=320)
+    session_ids: list[uuid.UUID] = Field(..., min_length=1)
+    use_ai: bool = True
+    fallback_to_deterministic: bool = True
+    async_mode: bool = True
+
+
+@router.post("/admin/evaluate-battery")
+def admin_evaluate_battery(
+    payload: AdminBatteryEvaluationRequest,
+    background_tasks: BackgroundTasks,
+    x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret"),
+    db: Session = Depends(get_db),
+) -> dict[str, str | None]:
+    """Trigger evaluation of saved sessions for a candidate using X-Admin-Secret."""
+    settings = get_settings()
+    if not settings.admin_secret:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Admin evaluation trigger is not configured (set ADMIN_SECRET).",
+        )
+    if not x_admin_secret or not hmac.compare_digest(x_admin_secret, settings.admin_secret):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid admin secret.")
+
+    target_user = db.scalar(select(User).where(User.email == payload.email.strip().lower()))
+    if target_user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+
+    request_id, duplicate = _claim_request(
+        db,
+        target_user.id,
+        _request_fingerprint(payload.session_ids, {}, {}, payload.use_ai),
+    )
+    if duplicate is not None:
+        return duplicate
+    assert request_id is not None
+    try:
+        reservation = _require_evaluation_credit(db, target_user.id, request_id)
+    except Exception as exc:
+        _finish_request(db, request_id, error=exc)
+        raise
+    try:
+        request = _build_battery_request(
+            db,
+            target_user.id,
+            payload.session_ids,
+            {},
+            {},
+            payload.use_ai,
+        )
+    except Exception as exc:
+        _finish_request(db, request_id, error=exc)
+        release_in_flight_credit(db, reservation)
+        raise
+
+    background_tasks.add_task(
+        _run_battery_background,
+        request,
+        target_user.email,
+        payload.fallback_to_deterministic,
+        reservation,
+        request_id,
+    )
+    return {
+        "status": "submitted",
+        "request_id": str(request_id),
+        "message": f"Evaluation started for {target_user.email}. It will appear in Dashboard and Reports once complete.",
+    }
