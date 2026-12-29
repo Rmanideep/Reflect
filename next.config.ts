@@ -10,10 +10,16 @@ if (process.env.VERCEL && !backendUrl) {
 }
 
 const DEFAULT_MEDIA_PUBLIC_URL = "https://pub-48106004ef3a4345bb31bc5e2406b83c.r2.dev";
+const DEFAULT_GOOGLE_CLIENT_ID =
+  "600544012817-clm8rk1mjt0o3ps6knq753tr15plqlno.apps.googleusercontent.com";
 const rewriteTarget = backendUrl || "http://127.0.0.1:8000";
 const mediaTarget = mediaUrl || DEFAULT_MEDIA_PUBLIC_URL;
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID:
+      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID,
+  },
   experimental: {
     proxyTimeout: 300_000,
   },
