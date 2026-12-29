@@ -1,0 +1,79 @@
+{
+  "source_pdf": "All original oir.pdf",
+  "total_pages_scanned": 818,
+  "answer_key_pages": [
+    518,
+    519,
+    520,
+    521,
+    631,
+    632,
+    633,
+    634,
+    803,
+    813,
+    818
+  ],
+  "unique_question_pages": 441,
+  "duplicate_pages_dropped": 342,
+  "raw_verbal_blocks_extracted": 306,
+  "raw_non_verbal_blocks_extracted": 209,
+  "verbal_category_counts": {
+    "General Verbal Reasoning": 73,
+    "Word & Sentence Rearrangement": 42,
+    "Number Series": 38,
+    "Analogy": 36,
+    "Numerical Ability": 29,
+    "Dictionary Order": 26,
+    "Vocabulary & Comprehension": 15,
+    "Statement Logic": 12,
+    "Odd One Out": 10,
+    "Direction Sense": 9,
+    "Logical Justification": 6,
+    "Blood Relations": 4,
+    "Letter Odd One Out": 3,
+    "Coding-Decoding": 2,
+    "Number Odd One Out": 1
+  },
+  "non_verbal_category_counts": {
+    "Figures: Class A / Class B": 146,
+    "Cubes: Alike (Yes/No)": 35,
+    "Cubes: Group A / Group B": 9,
+    "Complete the Design": 9,
+    "Figure Series": 5,
+    "Figure Odd One Out": 3,
+    "Figure Analogy": 2
+  },
+  "curated_sets_summary": {
+    "sets": 2,
+    "questions_per_set": 50,
+    "verbal_per_set": 30,
+    "non_verbal_per_set": 20,
+    "duplicates_across_sets": 0,
+    "verbal_categories_in_exams": {
+      "Analogy": 9,
+      "Odd One Out": 9,
+      "Numerical Ability": 8,
+      "Word Rearrangement": 6,
+      "Mathematical Operations": 6,
+      "Dictionary Order": 4,
+      "Coding-Decoding": 4,
+      "Vocabulary & Proverbs": 4,
+      "Number Series": 3,
+      "Direction Sense": 3,
+      "Alphabet Series": 1,
+      "Syllogism": 1,
+      "Statement Logic": 1,
+      "Logical Justification": 1
+    },
+    "non_verbal_categories_in_exams": {
+      "Figure Series": 10,
+      "Complete the Design": 7,
+      "Figures: Class A / Class B": 7,
+      "Figure Odd One Out": 5,
+      "Cubes: Alike (Yes/No)": 5,
+      "Figure Analogy": 4,
+      "Cubes: Group A / Group B": 2
+    }
+  }
+}

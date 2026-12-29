@@ -1,70 +1,32 @@
 {
   "source_pdf": "All original oir.pdf",
-  "unique_sets": 4,
+  "source_pages_scanned": 818,
+  "unique_sets": 2,
   "total_questions": 100,
+  "total_verbal": 60,
+  "total_non_verbal": 40,
   "sets": [
     {
       "set_number": 1,
       "title": "OIR Set 1",
-      "total_questions": 25,
-      "total_minutes": 10,
-      "booklet_1_minutes": 10,
-      "booklet_2_minutes": 0,
+      "total_questions": 50,
+      "total_minutes": 25,
+      "booklet_1_count": 30,
+      "booklet_2_count": 20,
+      "booklet_1_minutes": 12,
+      "booklet_2_minutes": 13,
       "marking": "+1 mark each, no negative marking",
-      "target_pace": "~24 seconds per question",
+      "target_pace": "~24 seconds/question (Booklet 1: Verbal) · ~39 seconds/question (Booklet 2: Non-Verbal)",
       "has_verified_keys": true,
-      "questions": [
+      "booklet_1": [
         {
-          "id": "oir_s01_q01",
+          "id": "oir_s1_b1_q01",
           "number": 1,
           "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Jaw",
-            "Jerk",
-            "Junior",
-            "Juice"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q02",
-          "number": 2,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Bug",
-            "Legacy",
-            "Native",
-            "Stampede"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q03",
-          "number": 3,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Event",
-            "Evil",
-            "Every",
-            "Evoke"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q04",
-          "number": 4,
-          "booklet": 1,
+          "section": "verbal",
           "category": "Analogy",
-          "prompt": "Remembering is to Forgetting as Knowledge is to ___",
+          "source_ref": "p023 Q24",
+          "prompt": "Remembering is to Forgetting as Knowledge is to ___.",
           "options": [
             "Foolish",
             "Ignorance",
@@ -75,772 +37,13 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s01_q05",
-          "number": 5,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Make is to Break as Collect is to ___",
-          "options": [
-            "Destroy",
-            "Waste",
-            "Leave",
-            "Distribute"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q06",
-          "number": 6,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Result is to Examination as Night is to ___",
-          "options": [
-            "Darkness",
-            "Sunset",
-            "Stars",
-            "Moonlight"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q07",
-          "number": 7,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Motor-car is to Driver as Aeroplane is to ___",
-          "options": [
-            "Sky",
-            "Wings",
-            "Pilot",
-            "Engine"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q08",
-          "number": 8,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Success is to Effort as Habit is to ___",
-          "options": [
-            "Work",
-            "Practice",
-            "Reform",
-            "Study"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q09",
-          "number": 9,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Fan is to Blades as Wheel is to ___",
-          "options": [
-            "Tyre",
-            "Spokes",
-            "Road",
-            "Axle"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q10",
-          "number": 10,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Foot is to Man as Hoof is to ___",
-          "options": [
-            "Shoe",
-            "Horse",
-            "Leg",
-            "Tail"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q11",
-          "number": 11,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Washing",
-            "Cleaning",
-            "Sweeping",
-            "Ironing"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q12",
-          "number": 12,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Good",
-            "Brave",
-            "Valiant",
-            "Daring"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q13",
-          "number": 13,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Head",
-            "Cap",
-            "Turban",
-            "Helmet"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q14",
-          "number": 14,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Improve",
-            "Mar",
-            "Refine",
-            "Rectify"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q15",
-          "number": 15,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which group of letters does NOT belong to the same class?",
-          "options": [
-            "ABDC",
-            "EFHG",
-            "IJLK",
-            "MNOP"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q16",
-          "number": 16,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'CIPLNE' (an item of stationery). What is its LAST letter?",
-          "options": [
-            "E",
-            "L",
-            "N",
-            "C"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q17",
-          "number": 17,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'ECENI' (a family relation). What is its LAST letter?",
-          "options": [
-            "E",
-            "C",
-            "I",
-            "N"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q18",
-          "number": 18,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'OMMEECCN' (meaning 'begin'). What is its SECOND letter?",
-          "options": [
-            "O",
-            "M",
-            "E",
-            "C"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q19",
-          "number": 19,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Which word stands in the middle when arranged by size: Angle, Line, Triangle, Square, Pentagon?",
-          "options": [
-            "Angle",
-            "Line",
-            "Triangle",
-            "Square"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q20",
-          "number": 20,
-          "booklet": 1,
-          "category": "Coding & Series",
-          "prompt": "If NIT is coded as MHS, how is PRINT coded?",
-          "options": [
-            "OQIMS",
-            "OQHMS",
-            "QSHOU",
-            "OQHNT"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q21",
-          "number": 21,
-          "booklet": 1,
-          "category": "Coding & Series",
-          "prompt": "If 5 is less than 8 write 7, unless 5 and 4 make 12, in which case write 9.",
-          "options": [
-            "7",
-            "9",
-            "5",
-            "8"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q22",
-          "number": 22,
-          "booklet": 1,
-          "category": "Numerical Ability",
-          "prompt": "What is the least 5-digit number divisible by 3?",
-          "options": [
-            "10000",
-            "10001",
-            "10002",
-            "10003"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q23",
-          "number": 23,
-          "booklet": 1,
-          "category": "Numerical Ability",
-          "prompt": "If 10 = 4, 11 = 15, 12 = 27, 13 = 40, then 14 = ?",
-          "options": [
-            "28",
-            "44",
-            "54",
-            "27"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q24",
-          "number": 24,
-          "booklet": 1,
-          "category": "Numerical Ability",
-          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 803 − 11 × 15 + 12 ÷ 163",
-          "options": [
-            "56",
-            "120",
-            "240",
-            "66"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s01_q25",
-          "number": 25,
-          "booklet": 1,
-          "category": "Direction & Logic",
-          "prompt": "What does the proverb 'Man is a social animal' mean?",
-          "options": [
-            "Animals are closely related to humans.",
-            "Man is the finest of God's creations.",
-            "Man cannot live in isolation without society.",
-            "Man cannot live without animals."
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        }
-      ]
-    },
-    {
-      "set_number": 2,
-      "title": "OIR Set 2",
-      "total_questions": 25,
-      "total_minutes": 10,
-      "booklet_1_minutes": 10,
-      "booklet_2_minutes": 0,
-      "marking": "+1 mark each, no negative marking",
-      "target_pace": "~24 seconds per question",
-      "has_verified_keys": true,
-      "questions": [
-        {
-          "id": "oir_s02_q01",
-          "number": 1,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Spider",
-            "Depart",
-            "Label",
-            "Budget"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q02",
+          "id": "oir_s1_b1_q02",
           "number": 2,
           "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Trophy",
-            "Vertex",
-            "Ulterior",
-            "Rabbit"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q03",
-          "number": 3,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Unadapted",
-            "Transit",
-            "Wish",
-            "Yawn"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q04",
-          "number": 4,
-          "booklet": 1,
+          "section": "verbal",
           "category": "Analogy",
-          "prompt": "Light is to Darkness as Company is to ___",
-          "options": [
-            "Friendship",
-            "Enmity",
-            "Shyness",
-            "Solitude"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q05",
-          "number": 5,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "God is to Dog as Pot is to ___",
-          "options": [
-            "Water",
-            "Clay",
-            "Top",
-            "Pit"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q06",
-          "number": 6,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "March is to January as Three is to ___",
-          "options": [
-            "One",
-            "Two",
-            "Zero",
-            "Four"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q07",
-          "number": 7,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Gold is to Ornament as Wood is to ___",
-          "options": [
-            "Forest",
-            "Tree",
-            "Furniture",
-            "Timber"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q08",
-          "number": 8,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Yesterday is to Day-after-tomorrow as Tuesday is to ___",
-          "options": [
-            "Monday",
-            "Saturday",
-            "Friday",
-            "Thursday"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q09",
-          "number": 9,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Poverty is to Humility as Richness is to ___",
-          "options": [
-            "Vanity",
-            "Luxury",
-            "Charity",
-            "Wealth"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q10",
-          "number": 10,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Bird is to Fly as Fish is to ___",
-          "options": [
-            "Water",
-            "Swim",
-            "Fin",
-            "River"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q11",
-          "number": 11,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Desirable",
-            "Abominable",
-            "Detestable",
-            "Hateful"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q12",
-          "number": 12,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which pair of words does NOT belong to the same class as the others?",
-          "options": [
-            "Ask – Refuse",
-            "Buy – Sell",
-            "Delay – Hurry",
-            "Good – Right"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q13",
-          "number": 13,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which item does NOT belong to the same group as the others?",
-          "options": [
-            "Steam-coal",
-            "Iron",
-            "Gold",
-            "Silver"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q14",
-          "number": 14,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which group of letters does NOT belong to the same class?",
-          "options": [
-            "HIGJ",
-            "UVTW",
-            "CDBE",
-            "ONMP"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q15",
-          "number": 15,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which group of letters does NOT belong to the same class?",
-          "options": [
-            "DFHJ",
-            "LNPR",
-            "BDFG",
-            "CEGI"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q16",
-          "number": 16,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'EULMIL' to mean 'kindle'. What is its SECOND letter?",
-          "options": [
-            "I",
-            "L",
-            "U",
-            "E"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q17",
-          "number": 17,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'RALDOPE' (an animal with spotted skin). What is its LAST letter?",
-          "options": [
-            "E",
-            "D",
-            "R",
-            "P"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q18",
-          "number": 18,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'ABGELN' (a former region/state of India). What is its LAST letter?",
-          "options": [
-            "N",
-            "L",
-            "E",
-            "G"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q19",
-          "number": 19,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Which stands in the middle when arranged by size: Well, Pond, Lake, Sea, Ocean?",
-          "options": [
-            "Pond",
-            "Lake",
-            "Sea",
-            "Well"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q20",
-          "number": 20,
-          "booklet": 1,
-          "category": "Coding & Series",
-          "prompt": "If UQP is coded as SON, how is HGCT coded?",
-          "options": [
-            "HEAR",
-            "FEAR",
-            "FEAT",
-            "JEST"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q21",
-          "number": 21,
-          "booklet": 1,
-          "category": "Coding & Series",
-          "prompt": "Which letter pair comes next: AZ, BY, CX, DW, ?",
-          "options": [
-            "EV",
-            "EU",
-            "FV",
-            "EW"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q22",
-          "number": 22,
-          "booklet": 1,
-          "category": "Numerical Ability",
-          "prompt": "Find the next two numbers: 11, 1, 13, 3, 16, 6, 20, 10, 25, ?, ?",
-          "options": [
-            "15, 31",
-            "14, 30",
-            "15, 30",
-            "16, 31"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q23",
-          "number": 23,
-          "booklet": 1,
-          "category": "Numerical Ability",
-          "prompt": "A man in a train counts 101 telegraph posts in 1 minute, placed 10 metres apart. What is the train's speed in km/h?",
-          "options": [
-            "40",
-            "50",
-            "60",
-            "72"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q24",
-          "number": 24,
-          "booklet": 1,
-          "category": "Numerical Ability",
-          "prompt": "How many 4s come immediately after 9 in: 424392491294573893214941943494?",
-          "options": [
-            "2",
-            "4",
-            "5",
-            "6"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s02_q25",
-          "number": 25,
-          "booklet": 1,
-          "category": "Direction & Logic",
-          "prompt": "What does the proverb 'A rolling stone gathers no moss' mean?",
-          "options": [
-            "Someone who never settles down gains no lasting success or wealth.",
-            "Stones roll faster downhill.",
-            "Hard work always brings moss.",
-            "Friends always gather around travellers."
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        }
-      ]
-    },
-    {
-      "set_number": 3,
-      "title": "OIR Set 3",
-      "total_questions": 25,
-      "total_minutes": 10,
-      "booklet_1_minutes": 10,
-      "booklet_2_minutes": 0,
-      "marking": "+1 mark each, no negative marking",
-      "target_pace": "~24 seconds per question",
-      "has_verified_keys": true,
-      "questions": [
-        {
-          "id": "oir_s03_q01",
-          "number": 1,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Zone",
-            "Yell",
-            "Come",
-            "Marshal"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q02",
-          "number": 2,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Hop",
-            "Hope",
-            "Hook",
-            "Home"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q03",
-          "number": 3,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Storm",
-            "Strap",
-            "Sodium",
-            "Spend"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q04",
-          "number": 4,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Rationality is to Man as Heat is to ___",
+          "source_ref": "p036 Q42",
+          "prompt": "Rationality is to Man as Heat is to ___.",
           "options": [
             "Temperature",
             "Fan",
@@ -851,161 +54,149 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q05",
+          "id": "oir_s1_b1_q03",
+          "number": 3,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Analogy",
+          "source_ref": "p087 Q28",
+          "prompt": "Make is to Break as Collect is to ___.",
+          "options": [
+            "Destroy",
+            "Waste",
+            "Leave",
+            "Distribute"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q04",
+          "number": 4,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Analogy",
+          "source_ref": "p816 Q43",
+          "prompt": "___ is to Tree as Grape is to ___.",
+          "options": [
+            "Bird, Water",
+            "Greenery, Sweet",
+            "Apple, Vine",
+            "Shade, Water"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q05",
           "number": 5,
           "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Wealth is to Poverty as Health is to ___",
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p027 Q46",
+          "prompt": "Which household activity differs from the others: Washing, Cleaning, Sweeping, Ironing?",
           "options": [
-            "Hunger",
-            "Medicine",
-            "Weakness",
-            "Disease"
+            "Washing",
+            "Cleaning",
+            "Sweeping",
+            "Ironing"
           ],
           "correct_index": 3,
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q06",
+          "id": "oir_s1_b1_q06",
           "number": 6,
           "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Island is to Sea as Lake is to ___",
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p088 Q29",
+          "prompt": "Which pair of words does NOT share the same relationship as the others?",
           "options": [
-            "Water",
-            "Mountain",
-            "Coast",
-            "Land"
+            "Ask - Refuse",
+            "Buy - Sell",
+            "Delay - Hurry",
+            "Good - Right"
           ],
           "correct_index": 3,
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q07",
+          "id": "oir_s1_b1_q07",
           "number": 7,
           "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Medicine is to Doctor as Education is to ___",
-          "options": [
-            "Book",
-            "School",
-            "Teacher",
-            "Lesson"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q08",
-          "number": 8,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "THIS is to THAT as NEAR is to ___",
-          "options": [
-            "Those",
-            "These",
-            "Far",
-            "Clear"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q09",
-          "number": 9,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Ship is to Captain as Bus is to ___",
-          "options": [
-            "Ticket",
-            "Station",
-            "Driver",
-            "Road"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q10",
-          "number": 10,
-          "booklet": 1,
+          "section": "verbal",
           "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
+          "source_ref": "p809 Q17",
+          "prompt": "Which word does NOT belong to the same class as the others?",
           "options": [
-            "This",
-            "When",
-            "There",
-            "Then"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q11",
-          "number": 11,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Plant",
-            "Tree",
-            "Branch",
-            "Shrub"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q12",
-          "number": 12,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Eye",
-            "Nose",
-            "Lip",
-            "Face"
+            "Psychology",
+            "Physiology",
+            "Ecology",
+            "Apology"
           ],
           "correct_index": 3,
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q13",
-          "number": 13,
+          "id": "oir_s1_b1_q08",
+          "number": 8,
           "booklet": 1,
+          "section": "verbal",
           "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
+          "source_ref": "p814 Q36",
+          "prompt": "Which group of letters does NOT follow the same pattern?",
           "options": [
-            "Hunger",
-            "Grief",
-            "Anger",
-            "Joy"
+            "HIGJ",
+            "UVTW",
+            "CDBE",
+            "ONMP"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q09",
+          "number": 9,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Dictionary Order",
+          "source_ref": "p006 Q34",
+          "prompt": "Arrange alphabetically and pick the word that comes LAST:",
+          "options": [
+            "Jaw",
+            "Jerk",
+            "Junior",
+            "Juice"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q10",
+          "number": 10,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Dictionary Order",
+          "source_ref": "p006 Q36",
+          "prompt": "Which of these four words appears LAST in a standard English dictionary?",
+          "options": [
+            "Spider",
+            "Depart",
+            "Label",
+            "Budget"
           ],
           "correct_index": 0,
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q14",
-          "number": 14,
+          "id": "oir_s1_b1_q11",
+          "number": 11,
           "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which group of letters does NOT belong to the same class?",
-          "options": [
-            "1122",
-            "1110",
-            "1100",
-            "5566"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q15",
-          "number": 15,
-          "booklet": 1,
+          "section": "verbal",
           "category": "Word Rearrangement",
-          "prompt": "Rearrange 'PMISAH' to mean 'accident'. What is its LAST letter?",
+          "source_ref": "p305 Q45",
+          "prompt": "Unscramble 'PMISAH' (meaning 'accident'). What is its LAST letter?",
           "options": [
             "H",
             "P",
@@ -1016,56 +207,81 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q16",
-          "number": 16,
+          "id": "oir_s1_b1_q12",
+          "number": 12,
           "booklet": 1,
+          "section": "verbal",
           "category": "Word Rearrangement",
-          "prompt": "Rearrange 'QUOTUBE' (a bunch of flowers presented as a gift). What is its LAST letter?",
+          "source_ref": "p037 Q48",
+          "prompt": "Unscramble 'TRAMRY' (one who dies for an ideal). What is its LAST letter?",
           "options": [
-            "E",
+            "Y",
             "T",
-            "Q",
-            "U"
+            "R",
+            "M"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q13",
+          "number": 13,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Word Rearrangement",
+          "source_ref": "p081 Q02",
+          "prompt": "Arranged from smallest to largest, which comes in the middle: Angle, Line, Triangle, Square, Pentagon?",
+          "options": [
+            "Angle",
+            "Line",
+            "Triangle",
+            "Square"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q14",
+          "number": 14,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Coding-Decoding",
+          "source_ref": "p814 Q37",
+          "prompt": "If NIT is coded as MKS, how is PRINT coded?",
+          "options": [
+            "OHPTS",
+            "OTHPS",
+            "OTPHS",
+            "OTGOS"
           ],
           "correct_index": 1,
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q17",
-          "number": 17,
+          "id": "oir_s1_b1_q15",
+          "number": 15,
           "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'PLAPPEENI' (a fruit). What is its SECOND letter?",
+          "section": "verbal",
+          "category": "Coding-Decoding",
+          "source_ref": "p171 Q47",
+          "prompt": "If UGDC means 'WIFE', what does QFMPR mean?",
           "options": [
-            "I",
-            "N",
-            "P",
-            "E"
+            "SHORT",
+            "SHARP",
+            "QUICK",
+            "SHORE"
           ],
           "correct_index": 0,
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q18",
-          "number": 18,
+          "id": "oir_s1_b1_q16",
+          "number": 16,
           "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange the words to form a sentence: 'honesty / noted / is / his / for / he'. Which word comes LAST?",
-          "options": [
-            "honesty",
-            "noted",
-            "his",
-            "he"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q19",
-          "number": 19,
-          "booklet": 1,
-          "category": "Coding & Series",
-          "prompt": "Find the next two pairs of letters: BB, CC, DD, EE, FF, ?, ?",
+          "section": "verbal",
+          "category": "Alphabet Series",
+          "source_ref": "p093 Q01",
+          "prompt": "Find the next two letter pairs: BB, CC, DD, EE, FF, ?, ?",
           "options": [
             "GG, HH",
             "FF, GG",
@@ -1076,25 +292,80 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q20",
-          "number": 20,
+          "id": "oir_s1_b1_q17",
+          "number": 17,
           "booklet": 1,
-          "category": "Coding & Series",
-          "prompt": "If ARMY is coded as BSNZ, how is NAVY coded?",
+          "section": "verbal",
+          "category": "Number Series",
+          "source_ref": "p814 Q34",
+          "prompt": "Which number does NOT fit the series: 3, 9, 27, 81, 243, 723, 2187?",
           "options": [
-            "OBWZ",
-            "OBWY",
-            "OCWZ",
-            "MBWZ"
+            "27",
+            "81",
+            "243",
+            "723"
           ],
-          "correct_index": 0,
+          "correct_index": 3,
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q21",
+          "id": "oir_s1_b1_q18",
+          "number": 18,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Mathematical Operations",
+          "source_ref": "p809 Q18",
+          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 5 + 100 × 15 ÷ 10 + 15 − 10",
+          "options": [
+            "100",
+            "150",
+            "500",
+            "350"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q19",
+          "number": 19,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Mathematical Operations",
+          "source_ref": "p809 Q19",
+          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 12 + 9 ÷ 108 − 6 × 37",
+          "options": [
+            "144",
+            "107",
+            "89",
+            "98"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q20",
+          "number": 20,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Mathematical Operations",
+          "source_ref": "p816 Q42",
+          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 729 − 9 × 15 + 9 ÷ 152",
+          "options": [
+            "642",
+            "194",
+            "98",
+            "37"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q21",
           "number": 21,
           "booklet": 1,
+          "section": "verbal",
           "category": "Numerical Ability",
+          "source_ref": "p001 Q03",
           "prompt": "What is the last digit of the smallest number: 564321, 365214, 615342, 146235?",
           "options": [
             "5",
@@ -1106,383 +377,12 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s03_q22",
+          "id": "oir_s1_b1_q22",
           "number": 22,
           "booklet": 1,
+          "section": "verbal",
           "category": "Numerical Ability",
-          "prompt": "Find the next two numbers: 45, 42, 46, 41, 47, ?, ?",
-          "options": [
-            "40, 48",
-            "39, 48",
-            "40, 49",
-            "41, 48"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q23",
-          "number": 23,
-          "booklet": 1,
-          "category": "Numerical Ability",
-          "prompt": "A man buys two ice creams at 95 paise each using a ₹10 note. After paying a 10-paise tip, how much change remains?",
-          "options": [
-            "₹8.00",
-            "₹8.10",
-            "₹7.90",
-            "₹8.20"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q24",
-          "number": 24,
-          "booklet": 1,
-          "category": "Direction & Logic",
-          "prompt": "I drove West for 2 km, turned right and drove North for 0.5 km, then turned right again and drove 2 km. How far am I from the start?",
-          "options": [
-            "0.5 km",
-            "1 km",
-            "2 km",
-            "4.5 km"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s03_q25",
-          "number": 25,
-          "booklet": 1,
-          "category": "Direction & Logic",
-          "prompt": "What does the proverb 'The darkest hour precedes the dawn' mean?",
-          "options": [
-            "Night is always longer than day.",
-            "Things are often at their worst just before they improve.",
-            "Sunrise happens before midnight.",
-            "Sleep is deepest before morning."
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        }
-      ]
-    },
-    {
-      "set_number": 4,
-      "title": "OIR Set 4",
-      "total_questions": 25,
-      "total_minutes": 10,
-      "booklet_1_minutes": 10,
-      "booklet_2_minutes": 0,
-      "marking": "+1 mark each, no negative marking",
-      "target_pace": "~24 seconds per question",
-      "has_verified_keys": true,
-      "questions": [
-        {
-          "id": "oir_s04_q01",
-          "number": 1,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Wicket",
-            "Homage",
-            "Ugly",
-            "Quack"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q02",
-          "number": 2,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Intersect",
-            "Interrupt",
-            "Knife",
-            "Have"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q03",
-          "number": 3,
-          "booklet": 1,
-          "category": "Dictionary Order",
-          "prompt": "Which word comes LAST in the dictionary?",
-          "options": [
-            "Lawn",
-            "Bubble",
-            "Demonstrate",
-            "Napkin"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q04",
-          "number": 4,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Cheerful is to Lively as Shining is to ___",
-          "options": [
-            "Light",
-            "Bright",
-            "Burning",
-            "Smooth"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q05",
-          "number": 5,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Speech is to Dumb as Writing is to ___",
-          "options": [
-            "Blind",
-            "Deaf",
-            "Illiterate",
-            "Uneducated"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q06",
-          "number": 6,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Freedom is to Independence as Fight is to ___",
-          "options": [
-            "Slavery",
-            "Struggle",
-            "Courage",
-            "Enemy"
-          ],
-          "correct_index": 1,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q07",
-          "number": 7,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Black is to White as Virtue is to ___",
-          "options": [
-            "Red",
-            "Wisdom",
-            "Vice",
-            "Purity"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q08",
-          "number": 8,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Thumb is to Hand as Toe is to ___",
-          "options": [
-            "Leg",
-            "Arm",
-            "Foot",
-            "Heel"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q09",
-          "number": 9,
-          "booklet": 1,
-          "category": "Analogy",
-          "prompt": "Strings are to Music as Brushes are to ___",
-          "options": [
-            "Painting",
-            "Cleaning",
-            "Stroking",
-            "Wood"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q10",
-          "number": 10,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Coat",
-            "Trouser",
-            "Dhoti",
-            "Pyjama"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q11",
-          "number": 11,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Dove",
-            "Crow",
-            "Sparrow",
-            "Hawk"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q12",
-          "number": 12,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which pair of words does NOT belong to the same class as the others?",
-          "options": [
-            "Light – Dark",
-            "Move – Stay",
-            "Lengthy – Short",
-            "Active – Brisk"
-          ],
-          "correct_index": 3,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q13",
-          "number": 13,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which word does NOT belong to the same group as the others?",
-          "options": [
-            "Room",
-            "Cottage",
-            "Hut",
-            "Palace"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q14",
-          "number": 14,
-          "booklet": 1,
-          "category": "Odd One Out",
-          "prompt": "Which pair does NOT belong to the same class?",
-          "options": [
-            "Active – Brisk",
-            "Custom – Fashion",
-            "Dingy – Bright",
-            "Due – Proper"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q15",
-          "number": 15,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'TRAMRY' (a person who dies for an ideal). What is its LAST letter?",
-          "options": [
-            "Y",
-            "T",
-            "R",
-            "M"
-          ],
-          "correct_index": 2,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q16",
-          "number": 16,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'WPROASR' (a common bird). What is its LAST letter?",
-          "options": [
-            "W",
-            "R",
-            "O",
-            "S"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q17",
-          "number": 17,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'LASYRCT' (something hard and angular). What is its SECOND letter?",
-          "options": [
-            "R",
-            "Y",
-            "C",
-            "S"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q18",
-          "number": 18,
-          "booklet": 1,
-          "category": "Word Rearrangement",
-          "prompt": "Rearrange 'spoil Spare and child the the rod'. Which letter ends the sentence?",
-          "options": [
-            "D",
-            "L",
-            "T",
-            "E"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q19",
-          "number": 19,
-          "booklet": 1,
-          "category": "Coding & Series",
-          "prompt": "Find the next two letters: A, B, O, E, F, O, I, J, O, ?, ?",
-          "options": [
-            "M, N",
-            "L, K",
-            "L, O",
-            "K, N"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q20",
-          "number": 20,
-          "booklet": 1,
-          "category": "Coding & Series",
-          "prompt": "If 3×2 = 94, 4×1 = 161, 4×5 = 1625, 9×8 = 8164, then 2×2 = ?",
-          "options": [
-            "44",
-            "48",
-            "11",
-            "84"
-          ],
-          "correct_index": 0,
-          "has_answer_key": true
-        },
-        {
-          "id": "oir_s04_q21",
-          "number": 21,
-          "booklet": 1,
-          "category": "Numerical Ability",
+          "source_ref": "p070 Q35",
           "prompt": "What number is greater by 2 than 4/5 of 55?",
           "options": [
             "23",
@@ -1494,26 +394,47 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s04_q22",
-          "number": 22,
+          "id": "oir_s1_b1_q23",
+          "number": 23,
           "booklet": 1,
+          "section": "verbal",
           "category": "Numerical Ability",
-          "prompt": "Find the next two numbers: 1, 6, 12, 19, ?, ?",
+          "source_ref": "p068 Q25",
+          "prompt": "A deposits a sum with B. B adds 20% and passes it to C, who receives ₹720. How much did A deposit?",
           "options": [
-            "27, 36",
-            "26, 35",
-            "27, 35",
-            "28, 36"
+            "₹800",
+            "₹600",
+            "₹700",
+            "₹620"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q24",
+          "number": 24,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Direction Sense",
+          "source_ref": "p053 Q33",
+          "prompt": "I drove West 2 km, turned right and drove North 0.5 km, then turned right and drove 2 km. How far am I from start?",
+          "options": [
+            "0.5 km",
+            "1 km",
+            "2 km",
+            "3 km"
           ],
           "correct_index": 0,
           "has_answer_key": true
         },
         {
-          "id": "oir_s04_q23",
-          "number": 23,
+          "id": "oir_s1_b1_q25",
+          "number": 25,
           "booklet": 1,
-          "category": "Numerical Ability",
-          "prompt": "It is 3:00 PM on a clock. If the hour hand moves 90° clockwise, what time will it be?",
+          "section": "verbal",
+          "category": "Direction Sense",
+          "source_ref": "p079 Q26",
+          "prompt": "At 3:00 PM on a clock, if the hour hand turns 90° clockwise, what time will it show?",
           "options": [
             "4:30 PM",
             "6:00 PM",
@@ -1524,31 +445,1345 @@
           "has_answer_key": true
         },
         {
-          "id": "oir_s04_q24",
-          "number": 24,
+          "id": "oir_s1_b1_q26",
+          "number": 26,
           "booklet": 1,
-          "category": "Direction & Logic",
-          "prompt": "I drove South for 3 km, turned left and drove East for 2 km, turned left again and drove 3 km. Which direction am I from my starting point?",
+          "section": "verbal",
+          "category": "Syllogism",
+          "source_ref": "p816 Q41",
+          "prompt": "All horses are quadrupeds. Dogs are not horses. Therefore:",
           "options": [
-            "North",
-            "South",
-            "East",
-            "West"
+            "Dogs may or may not be quadrupeds.",
+            "Dogs are quadrupeds.",
+            "Dogs are not quadrupeds.",
+            "All quadrupeds are horses."
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q27",
+          "number": 27,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Statement Logic",
+          "source_ref": "p002 Q05",
+          "prompt": "Evaluate: 'An efficient management initiates labour strikes and then works against them to make them succeed.'",
+          "options": [
+            "True",
+            "Probable",
+            "False",
+            "Absurd"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q28",
+          "number": 28,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Logical Justification",
+          "source_ref": "p002 Q07",
+          "prompt": "India is a secular state because:",
+          "options": [
+            "The President lives in seclusion.",
+            "There is freedom of speech.",
+            "The Government has no religion and treats all religions equally.",
+            "Indians are God-fearing."
           ],
           "correct_index": 2,
           "has_answer_key": true
         },
         {
-          "id": "oir_s04_q25",
+          "id": "oir_s1_b1_q29",
+          "number": 29,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Vocabulary & Proverbs",
+          "source_ref": "p003 Q11",
+          "prompt": "Choose the word that replaces 'Repair' without changing meaning: 'Repair this shirt in the best possible way.'",
+          "options": [
+            "Sew",
+            "Shoes",
+            "Couple",
+            "Mend"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b1_q30",
+          "number": 30,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Vocabulary & Proverbs",
+          "source_ref": "p062 Q03",
+          "prompt": "What does the proverb 'Man is a social animal' mean?",
+          "options": [
+            "Animals are closely related to humans.",
+            "Man is the finest of God's creations.",
+            "Man cannot live in isolation without society.",
+            "Man cannot live without animals."
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        }
+      ],
+      "booklet_2": [
+        {
+          "id": "oir_s1_b2_q01",
+          "number": 1,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Complete the Design",
+          "source_ref": "p201 Q32",
+          "prompt": "Which numbered figure (1–6) completes the 3×3 matrix?",
+          "image_url": "/images/oir/nv/s1_q01_cd_04.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "correct_index": 4,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q02",
+          "number": 2,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Complete the Design",
+          "source_ref": "p806 Q12",
+          "prompt": "Which figure (1–4) completes the 3×3 pattern?",
+          "image_url": "/images/oir/nv/s1_q02_cd_06.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q03",
+          "number": 3,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Complete the Design",
+          "source_ref": "p815 Q39",
+          "prompt": "Which choice completes the 3×3 circle matrix?",
+          "image_url": "/images/oir/nv/s1_q03_cd_09.webp",
+          "options": [
+            "B",
+            "C",
+            "A",
+            "E",
+            "D"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q04",
+          "number": 4,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p083 Q10",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s1_q04_fs_01.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q05",
+          "number": 5,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p085 Q17",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s1_q05_fs_03.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q06",
+          "number": 6,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p086 Q22",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s1_q06_fs_05.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 4,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q07",
+          "number": 7,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p166 Q16",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s1_q07_fs_07.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q08",
+          "number": 8,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p804 Q07",
+          "prompt": "Which figure (1–4) comes next in the series?",
+          "image_url": "/images/oir/nv/s1_q08_fs_10.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q09",
+          "number": 9,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Analogy",
+          "source_ref": "p157 Q24",
+          "prompt": "Figures A and B are related. Figure C has the same relation with which figure?",
+          "image_url": "/images/oir/nv/s1_q09_fa_01.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q10",
+          "number": 10,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Analogy",
+          "source_ref": "p239 Q30",
+          "prompt": "Figures A and B are related. Figure C has the same relation with which figure?",
+          "image_url": "/images/oir/nv/s1_q10_fa_03.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q11",
+          "number": 11,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Odd One Out",
+          "source_ref": "p207 Q12",
+          "prompt": "Which figure (1–5) does NOT belong with the others?",
+          "image_url": "/images/oir/nv/s1_q11_fo_02.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q12",
+          "number": 12,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Odd One Out",
+          "source_ref": "p544 Q10",
+          "prompt": "Which figure (1–5) does NOT belong with the others?",
+          "image_url": "/images/oir/nv/s1_q12_fo_06.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q13",
+          "number": 13,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Odd One Out",
+          "source_ref": "p805 Q10",
+          "prompt": "Which figure (1–5) does NOT belong with the others?",
+          "image_url": "/images/oir/nv/s1_q13_fo_07.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q14",
+          "number": 14,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figures: Class A / Class B",
+          "source_ref": "p024 Q30",
+          "prompt": "Which TWO figures belong to Class A?",
+          "image_url": "/images/oir/nv/s1_q14_ca_01.webp",
+          "options": [
+            "1 & 2",
+            "1 & 3",
+            "2 & 3",
+            "2 & 4"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q15",
+          "number": 15,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figures: Class A / Class B",
+          "source_ref": "p035 Q39",
+          "prompt": "Which TWO figures belong to Class A?",
+          "image_url": "/images/oir/nv/s1_q15_ca_04.webp",
+          "options": [
+            "1 & 2",
+            "1 & 3",
+            "2 & 4",
+            "3 & 4"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q16",
+          "number": 16,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figures: Class A / Class B",
+          "source_ref": "p087 Q26",
+          "prompt": "Which TWO figures belong to Class A?",
+          "image_url": "/images/oir/nv/s1_q16_ca_06.webp",
+          "options": [
+            "1 & 2",
+            "1 & 3",
+            "2 & 4",
+            "3 & 4"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q17",
+          "number": 17,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figures: Class A / Class B",
+          "source_ref": "p807 Q14",
+          "prompt": "Which TWO figures belong to Class A?",
+          "image_url": "/images/oir/nv/s1_q17_ca_10.webp",
+          "options": [
+            "i, ii",
+            "ii, iii",
+            "ii, iv",
+            "i, iii",
+            "i, iv"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q18",
+          "number": 18,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Cubes: Group A / Group B",
+          "source_ref": "p076 Q16",
+          "prompt": "Which cube (1–3) can possibly belong to Group A?",
+          "image_url": "/images/oir/nv/s1_q18_cg_03.webp",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q19",
+          "number": 19,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Cubes: Alike (Yes/No)",
+          "source_ref": "p001 Q04",
+          "prompt": "Can these two views belong to the same cube?",
+          "image_url": "/images/oir/nv/s1_q19_ck_01.webp",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s1_b2_q20",
+          "number": 20,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Cubes: Alike (Yes/No)",
+          "source_ref": "p073 Q08",
+          "prompt": "Can these two views belong to the same cube?",
+          "image_url": "/images/oir/nv/s1_q20_ck_08.webp",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        }
+      ]
+    },
+    {
+      "set_number": 2,
+      "title": "OIR Set 2",
+      "total_questions": 50,
+      "total_minutes": 25,
+      "booklet_1_count": 30,
+      "booklet_2_count": 20,
+      "booklet_1_minutes": 12,
+      "booklet_2_minutes": 13,
+      "marking": "+1 mark each, no negative marking",
+      "target_pace": "~24 seconds/question (Booklet 1: Verbal) · ~39 seconds/question (Booklet 2: Non-Verbal)",
+      "has_verified_keys": true,
+      "booklet_1": [
+        {
+          "id": "oir_s2_b1_q01",
+          "number": 1,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Analogy",
+          "source_ref": "p033 Q30",
+          "prompt": "Wealth is to Poverty as Health is to ___.",
+          "options": [
+            "Hunger",
+            "Medicine",
+            "Weakness",
+            "Disease"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q02",
+          "number": 2,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Analogy",
+          "source_ref": "p086 Q21",
+          "prompt": "Cheerful is to Lively as Shining is to ___.",
+          "options": [
+            "Light",
+            "Bright",
+            "Burning",
+            "Smooth"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q03",
+          "number": 3,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Analogy",
+          "source_ref": "p192 Q17",
+          "prompt": "Yesterday is to Day-after-tomorrow as Tuesday is to ___.",
+          "options": [
+            "Monday",
+            "Saturday",
+            "Friday",
+            "Thursday"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q04",
+          "number": 4,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Analogy",
+          "source_ref": "p529 Q39",
+          "prompt": "Island is to Sea as Lake is to ___.",
+          "options": [
+            "Water",
+            "Mountain",
+            "Coast",
+            "Land"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q05",
+          "number": 5,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p086 Q02",
+          "prompt": "Choose the word that stands apart in meaning: Good, Brave, Valiant, Daring.",
+          "options": [
+            "Good",
+            "Brave",
+            "Valiant",
+            "Daring"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q06",
+          "number": 6,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p089 Q36",
+          "prompt": "Which word pair differs in relation from the other three?",
+          "options": [
+            "Active - Brisk",
+            "Custom - Fashion",
+            "Dingy - Bright",
+            "Due - Proper"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q07",
+          "number": 7,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p814 Q35",
+          "prompt": "Identify the odd word out: IMPROVE, MAR, REFINE, RECTIFY.",
+          "options": [
+            "IMPROVE",
+            "MAR",
+            "REFINE",
+            "RECTIFY"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q08",
+          "number": 8,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p082 Q07",
+          "prompt": "Which letter group breaks the spacing rule?",
+          "options": [
+            "GKOSW",
+            "ADFIL",
+            "CGKOS",
+            "DHLPT"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q09",
+          "number": 9,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Dictionary Order",
+          "source_ref": "p069 Q30",
+          "prompt": "Which word comes LAST when sorted in alphabetical order?",
+          "options": [
+            "Hop",
+            "Hope",
+            "Hook",
+            "Home"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q10",
+          "number": 10,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Dictionary Order",
+          "source_ref": "p070 Q36",
+          "prompt": "Pick the word placed LAST in a dictionary listing:",
+          "options": [
+            "Bug",
+            "Legacy",
+            "Native",
+            "Stampede"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q11",
+          "number": 11,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Word Rearrangement",
+          "source_ref": "p034 Q34",
+          "prompt": "Unscramble 'EULMIL' (meaning 'kindle'). What is its SECOND letter?",
+          "options": [
+            "I",
+            "L",
+            "U",
+            "E"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q12",
+          "number": 12,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Word Rearrangement",
+          "source_ref": "p134 Q12",
+          "prompt": "Unscramble 'LASYRCT' (hard, angular solid). What is its SECOND letter?",
+          "options": [
+            "R",
+            "Y",
+            "C",
+            "S"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q13",
+          "number": 13,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Word Rearrangement",
+          "source_ref": "p381 Q14",
+          "prompt": "Which stands in the middle ordered smallest to largest: Well, Pond, Lake, Sea, Ocean?",
+          "options": [
+            "Pond",
+            "Lake",
+            "Sea",
+            "Well"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q14",
+          "number": 14,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Coding-Decoding",
+          "source_ref": "p814 Q38",
+          "prompt": "If SXZW is coded as 8314, how is RUTY coded?",
+          "options": [
+            "9627",
+            "9672",
+            "6927",
+            "6972"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q15",
+          "number": 15,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Coding-Decoding",
+          "source_ref": "p055 Q37",
+          "prompt": "If 3×2 = 94, 4×1 = 161, 4×5 = 1625, 9×8 = 8164, then 2×2 = ?",
+          "options": [
+            "44",
+            "48",
+            "11",
+            "84"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q16",
+          "number": 16,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Number Series",
+          "source_ref": "p025 Q36",
+          "prompt": "Find the next two numbers: 11, 1, 13, 3, 16, 6, 20, 10, 25, ?, ?",
+          "options": [
+            "15, 31",
+            "14, 30",
+            "15, 30",
+            "16, 31"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q17",
+          "number": 17,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Number Series",
+          "source_ref": "p789 Q39",
+          "prompt": "Find the next two numbers: 45, 42, 46, 41, 47, ?, ?",
+          "options": [
+            "40, 48",
+            "39, 48",
+            "40, 49",
+            "41, 48"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q18",
+          "number": 18,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Mathematical Operations",
+          "source_ref": "p809 Q20",
+          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 391 − 17 × 19 + 13 ÷ 293",
+          "options": [
+            "89",
+            "88",
+            "78",
+            "69"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q19",
+          "number": 19,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Mathematical Operations",
+          "source_ref": "p809 Q21",
+          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 354 ÷ 15 + 9 × 975 − 39",
+          "options": [
+            "454",
+            "453",
+            "464",
+            "474"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q20",
+          "number": 20,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Mathematical Operations",
+          "source_ref": "p816 Q44",
+          "prompt": "If '+' means ×, '×' means −, '÷' means +, and '−' means ÷, solve: 22 + 17 × 3145 − 85 ÷ 12 × 304",
+          "options": [
+            "47",
+            "45",
+            "127",
+            "347"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q21",
+          "number": 21,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p177 Q38",
+          "prompt": "What is the least 5-digit number exactly divisible by 3?",
+          "options": [
+            "10000",
+            "10001",
+            "10002",
+            "10003"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q22",
+          "number": 22,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p007 Q40",
+          "prompt": "A buys two ice creams at 95 paise each using a ₹10 note and has ₹7.20 left after tipping. What was the tip?",
+          "options": [
+            "₹0.90",
+            "₹0.80",
+            "₹1.00",
+            "₹1.10"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q23",
+          "number": 23,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p068 Q27",
+          "prompt": "A garden has 7 trees: 2 bear fruit Apr 17–Sep 20, 3 bear fruit May 21–Dec 19, and 2 bear fruit Jan 1–May 16. How many bear fruit on May 11?",
+          "options": [
+            "3",
+            "2",
+            "4",
+            "6"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q24",
+          "number": 24,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Direction Sense",
+          "source_ref": "p232 Q23",
+          "prompt": "I drove South 3 km, left (East) 2 km, left (North) 3 km, and left (West) 1 km. How far am I from the start?",
+          "options": [
+            "0.5 km",
+            "1 km",
+            "2 km",
+            "3 km"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q25",
           "number": 25,
           "booklet": 1,
-          "category": "Direction & Logic",
-          "prompt": "Choose the word that best replaces the underlined word in 'He shall make adequate arrangement for your departure.'",
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p208 Q01",
+          "prompt": "If 100 ÷ 4 = 48, 56 ÷ 14 = 21, 15 ÷ 3 = 6, and 64 ÷ 8 = 28, then 45 ÷ 5 = ?",
           "options": [
-            "Accurate",
-            "Sufficient",
+            "225",
+            "40",
+            "20",
+            "50"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q26",
+          "number": 26,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Analogy",
+          "source_ref": "p088 Q30",
+          "prompt": "God is to Dog as Pot is to ___.",
+          "options": [
+            "Water",
+            "Clay",
+            "Top",
+            "Pit"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q27",
+          "number": 27,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Numerical Ability",
+          "source_ref": "p138 Q43",
+          "prompt": "From a train, a man counts 101 telegraph posts in 1 minute (spaced 10 m apart). Find the train's speed in km/h.",
+          "options": [
+            "40",
+            "50",
+            "60",
+            "72"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q28",
+          "number": 28,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Odd One Out",
+          "source_ref": "p239 Q31",
+          "prompt": "Which word does NOT belong with the others: Work, Labour, Rest, Task, Toil?",
+          "options": [
+            "Work",
+            "Labour",
+            "Rest",
+            "Task"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q29",
+          "number": 29,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Vocabulary & Proverbs",
+          "source_ref": "p011 Q17",
+          "prompt": "What does the proverb 'The darkest hour precedes the dawn' mean?",
+          "options": [
+            "Night lasts forever.",
+            "Human misery never ends.",
+            "Hardship is often followed by better times.",
+            "A dark night is better than day."
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b1_q30",
+          "number": 30,
+          "booklet": 1,
+          "section": "verbal",
+          "category": "Vocabulary & Proverbs",
+          "source_ref": "p079 Q25",
+          "prompt": "Pick the synonym for 'adequate': 'He shall make adequate arrangements for your departure.'",
+          "options": [
             "Quick",
-            "Simple"
+            "Sufficient",
+            "Extra",
+            "Late"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        }
+      ],
+      "booklet_2": [
+        {
+          "id": "oir_s2_b2_q01",
+          "number": 1,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Complete the Design",
+          "source_ref": "p171 Q46",
+          "prompt": "Which numbered figure (1–6) completes the 3×3 matrix?",
+          "image_url": "/images/oir/nv/s2_q01_cd_03.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "correct_index": 5,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q02",
+          "number": 2,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Complete the Design",
+          "source_ref": "p817 Q45",
+          "prompt": "Which tile (1–5) completes the pattern?",
+          "image_url": "/images/oir/nv/s2_q02_cd_11.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q03",
+          "number": 3,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Complete the Design",
+          "source_ref": "p817 Q46",
+          "prompt": "Which figure (1–5) completes the 3×3 symbol matrix?",
+          "image_url": "/images/oir/nv/s2_q03_cd_12.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q04",
+          "number": 4,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p085 Q18",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s2_q04_fs_04.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q05",
+          "number": 5,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p087 Q25",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s2_q05_fs_06.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q06",
+          "number": 6,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p310 Q21",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s2_q06_fs_08.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 4,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q07",
+          "number": 7,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p804 Q08",
+          "prompt": "Which figure (1–4) comes next in the series?",
+          "image_url": "/images/oir/nv/s2_q07_fs_11.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q08",
+          "number": 8,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Series",
+          "source_ref": "p029 Q15",
+          "prompt": "Which figure (1–5) comes next in the series?",
+          "image_url": "/images/oir/nv/s2_q08_fs_12.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q09",
+          "number": 9,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Analogy",
+          "source_ref": "p185 Q20",
+          "prompt": "Figures A and B are related. Figure C has the same relation with which figure?",
+          "image_url": "/images/oir/nv/s2_q09_fa_02.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q10",
+          "number": 10,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Analogy",
+          "source_ref": "p805 Q09",
+          "prompt": "Figures A and B are related. Figure C has the same relation with which figure?",
+          "image_url": "/images/oir/nv/s2_q10_fa_04.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q11",
+          "number": 11,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Odd One Out",
+          "source_ref": "p207 Q14",
+          "prompt": "Which figure (1–5) does NOT belong with the others?",
+          "image_url": "/images/oir/nv/s2_q11_fo_03.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q12",
+          "number": 12,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figure Odd One Out",
+          "source_ref": "p807 Q13",
+          "prompt": "Which figure (1–5) does NOT belong with the others?",
+          "image_url": "/images/oir/nv/s2_q12_fo_08.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q13",
+          "number": 13,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figures: Class A / Class B",
+          "source_ref": "p029 Q16",
+          "prompt": "Which TWO figures belong to Class A?",
+          "image_url": "/images/oir/nv/s2_q13_ca_02.webp",
+          "options": [
+            "1 & 2",
+            "1 & 3",
+            "2 & 3",
+            "1 & 4"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q14",
+          "number": 14,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figures: Class A / Class B",
+          "source_ref": "p035 Q40",
+          "prompt": "Which TWO figures belong to Class A?",
+          "image_url": "/images/oir/nv/s2_q14_ca_05.webp",
+          "options": [
+            "1 & 2",
+            "1 & 4",
+            "2 & 3",
+            "3 & 4"
+          ],
+          "correct_index": 2,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q15",
+          "number": 15,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Figures: Class A / Class B",
+          "source_ref": "p087 Q27",
+          "prompt": "Which TWO figures belong to Class A?",
+          "image_url": "/images/oir/nv/s2_q15_ca_07.webp",
+          "options": [
+            "1 & 2",
+            "1 & 3",
+            "2 & 3",
+            "2 & 4"
+          ],
+          "correct_index": 3,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q16",
+          "number": 16,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Complete the Design",
+          "source_ref": "p812 Q28",
+          "prompt": "Which tile (1–5) completes the hexagon pattern?",
+          "image_url": "/images/oir/nv/s2_q16_cd_08.webp",
+          "options": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q17",
+          "number": 17,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Cubes: Group A / Group B",
+          "source_ref": "p174 Q20",
+          "prompt": "Which cube (1–3) can possibly belong to Group A?",
+          "image_url": "/images/oir/nv/s2_q17_cg_06.webp",
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "correct_index": 0,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q18",
+          "number": 18,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Cubes: Alike (Yes/No)",
+          "source_ref": "p073 Q09",
+          "prompt": "Can these two views belong to the same cube?",
+          "image_url": "/images/oir/nv/s2_q18_ck_06.webp",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q19",
+          "number": 19,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Cubes: Alike (Yes/No)",
+          "source_ref": "p077 Q19",
+          "prompt": "Can these two views belong to the same cube?",
+          "image_url": "/images/oir/nv/s2_q19_ck_10.webp",
+          "options": [
+            "Yes",
+            "No"
+          ],
+          "correct_index": 1,
+          "has_answer_key": true
+        },
+        {
+          "id": "oir_s2_b2_q20",
+          "number": 20,
+          "booklet": 2,
+          "section": "non_verbal",
+          "category": "Cubes: Alike (Yes/No)",
+          "source_ref": "p075 Q14",
+          "prompt": "Can these two views belong to the same cube?",
+          "image_url": "/images/oir/nv/s2_q20_ck_12.webp",
+          "options": [
+            "Yes",
+            "No"
           ],
           "correct_index": 1,
           "has_answer_key": true

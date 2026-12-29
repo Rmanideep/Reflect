@@ -1,7 +1,9 @@
 """Clean, verified SSB OIR question bank curated from `All original oir.pdf`.
 
-4 balanced sets of 25 MCQs each (100 total verified verbal & reasoning questions),
-properly categorized and auto-graded (+1 mark each, no negative marking).
+2 authentic 2-booklet SSB OIR exam sets (100 unique verified questions total):
+- Each set has Booklet 1 (Verbal Reasoning, 30 MCQs, 12 min)
+  and Booklet 2 (Non-Verbal Reasoning, 20 diagram MCQs, 13 min).
+- Zero duplicates across or within sets. Auto-graded (+1 mark each, no negative marking).
 """
 
 from __future__ import annotations
@@ -59,8 +61,11 @@ def get_oir_bank_summary() -> dict[str, Any]:
     manifest = _load_manifest()
     return {
         "source_pdf": manifest.get("source_pdf", "All original oir.pdf"),
+        "source_pages_scanned": manifest.get("source_pages_scanned", 818),
         "unique_sets": manifest.get("unique_sets", len(manifest.get("sets", []))),
         "total_questions": manifest.get("total_questions", 0),
+        "total_verbal": manifest.get("total_verbal", 0),
+        "total_non_verbal": manifest.get("total_non_verbal", 0),
     }
 
 
@@ -72,26 +77,30 @@ def list_oir_sets() -> list[dict[str, Any]]:
             "title": s["title"],
             "total_questions": s["total_questions"],
             "total_minutes": s["total_minutes"],
-            "booklet_1_count": s["total_questions"],
-            "booklet_2_count": 0,
-            "booklet_1_minutes": s["total_minutes"],
-            "booklet_2_minutes": 0,
+            "booklet_1_count": s.get("booklet_1_count", len(s.get("booklet_1", s.get("questions", [])))),
+            "booklet_2_count": s.get("booklet_2_count", len(s.get("booklet_2", []))),
+            "booklet_1_minutes": s.get("booklet_1_minutes", s["total_minutes"]),
+            "booklet_2_minutes": s.get("booklet_2_minutes", 0),
             "has_verified_keys": True,
         }
         for s in manifest.get("sets", [])
     ]
 
 
-def _format_question(q: dict[str, Any], include_answer: bool) -> dict[str, Any]:
+def _format_question(q: dict[str, Any], default_booklet: int, include_answer: bool) -> dict[str, Any]:
+    booklet = int(q.get("booklet", default_booklet))
     item: dict[str, Any] = {
         "id": q["id"],
         "number": q["number"],
-        "booklet": 1,
+        "booklet": booklet,
+        "section": q.get("section", "verbal" if booklet == 1 else "non_verbal"),
         "category": q.get("category", "General Reasoning"),
         "prompt": q["prompt"],
         "options": q["options"],
         "has_answer_key": q.get("correct_index") is not None,
     }
+    if q.get("image_url"):
+        item["image_url"] = q["image_url"]
     if include_answer:
         item["correct_index"] = q.get("correct_index")
     return item
@@ -102,19 +111,22 @@ def get_oir_set(set_number: int, include_answers: bool = False) -> dict[str, Any
     raw = next((s for s in manifest.get("sets", []) if s["set_number"] == set_number), None)
     if raw is None:
         return None
-    formatted = [_format_question(q, include_answer=include_answers) for q in raw.get("questions", [])]
+    raw_b1 = raw.get("booklet_1", raw.get("questions", []))
+    raw_b2 = raw.get("booklet_2", [])
+    b1 = [_format_question(q, default_booklet=1, include_answer=include_answers) for q in raw_b1]
+    b2 = [_format_question(q, default_booklet=2, include_answer=include_answers) for q in raw_b2]
     return {
         "set_number": raw["set_number"],
         "title": raw["title"],
-        "total_questions": raw["total_questions"],
+        "total_questions": len(b1) + len(b2),
         "total_minutes": raw["total_minutes"],
-        "booklet_1_minutes": raw["total_minutes"],
-        "booklet_2_minutes": 0,
+        "booklet_1_minutes": raw.get("booklet_1_minutes", raw["total_minutes"]),
+        "booklet_2_minutes": raw.get("booklet_2_minutes", 0),
         "marking": raw.get("marking", "+1 mark each, no negative marking"),
         "target_pace": raw.get("target_pace", "~24 seconds per question"),
         "has_verified_keys": True,
-        "booklet_1": formatted,
-        "booklet_2": [],
+        "booklet_1": b1,
+        "booklet_2": b2,
     }
 
 
@@ -126,7 +138,7 @@ def _oir_band(pct: float) -> tuple[str, str]:
     if pct >= 60:
         return "OIR 3", "Solid base. Keep pushing speed and accuracy."
     if pct >= 45:
-        return "OIR 4", "Developing. Practise series, analogies, and coding."
+        return "OIR 4", "Developing. Practise series, matrices, and analogies."
     return "OIR 5", "Focus on accuracy first, then build up to target pace."
 
 
@@ -135,10 +147,14 @@ def score_oir_set(set_number: int, answers: dict[str, int]) -> dict[str, Any] | 
     if raw is None:
         return None
 
-    all_q = raw["booklet_1"]
+    b1 = raw["booklet_1"]
+    b2 = raw["booklet_2"]
+    all_q = b1 + b2
     correct = 0
     incorrect = 0
     unanswered = 0
+    b1_score = 0
+    b2_score = 0
     by_cat: dict[str, dict[str, int]] = {}
     review: list[dict[str, Any]] = []
 
@@ -156,25 +172,31 @@ def score_oir_set(set_number: int, answers: dict[str, int]) -> dict[str, Any] | 
         elif has_key and selected == correct_idx:
             correct += 1
             bucket["correct"] += 1
+            if q["booklet"] == 1:
+                b1_score += 1
+            else:
+                b2_score += 1
             is_correct = True
         else:
             incorrect += 1
             is_correct = False
 
-        review.append(
-            {
-                "id": q["id"],
-                "number": q["number"],
-                "booklet": 1,
-                "category": cat,
-                "prompt": q["prompt"],
-                "options": q["options"],
-                "selected_index": selected,
-                "correct_index": correct_idx,
-                "has_answer_key": has_key,
-                "is_correct": is_correct,
-            }
-        )
+        item_review: dict[str, Any] = {
+            "id": q["id"],
+            "number": q["number"],
+            "booklet": q["booklet"],
+            "section": q["section"],
+            "category": cat,
+            "prompt": q["prompt"],
+            "options": q["options"],
+            "selected_index": selected,
+            "correct_index": correct_idx,
+            "has_answer_key": has_key,
+            "is_correct": is_correct,
+        }
+        if q.get("image_url"):
+            item_review["image_url"] = q["image_url"]
+        review.append(item_review)
 
     total = len(all_q)
     pct = round((correct / total) * 100, 1) if total else 0.0
@@ -188,10 +210,10 @@ def score_oir_set(set_number: int, answers: dict[str, int]) -> dict[str, Any] | 
         "incorrect": incorrect,
         "unanswered": unanswered,
         "ungraded": 0,
-        "booklet_1_score": correct,
-        "booklet_1_total": total,
-        "booklet_2_score": 0,
-        "booklet_2_total": 0,
+        "booklet_1_score": b1_score,
+        "booklet_1_total": len(b1),
+        "booklet_2_score": b2_score,
+        "booklet_2_total": len(b2),
         "percentage": pct,
         "oir_band": band,
         "band_note": band_note,
