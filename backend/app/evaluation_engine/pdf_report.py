@@ -257,22 +257,38 @@ class _PdfBuilder:
     def mark_anchor(self, key: str) -> None:
         self.anchors[key] = (self.page.number, self.y)
 
-    def draw_divider(self, gap_before: float = 4.0, gap_after: float = 8.0) -> None:
+    def draw_divider(
+        self,
+        gap_before: float = 4.0,
+        gap_after: float = 8.0,
+        color: tuple[float, float, float] = LINE,
+        width: float = 0.6,
+    ) -> None:
         self.y += gap_before
         self.ensure_space(gap_after + 2.0)
         self.page.draw_line(
             pymupdf.Point(MARGIN_X, self.y),
             pymupdf.Point(PAGE_W - MARGIN_X, self.y),
-            color=LINE,
-            width=0.6,
+            color=color,
+            width=width,
         )
         self.y += gap_after
 
-    def draw_section_heading(self, eyebrow: str, heading: str, min_follow_space: float = 90.0) -> None:
-        self.ensure_space(44.0 + min_follow_space)
-        self.draw_text(eyebrow.upper(), fontsize=8.0, color=ACCENT, fontname="hebo", gap_after=2.0)
-        self.draw_text(heading, fontsize=14.0, color=INK, fontname="hebo", gap_after=3.0)
-        self.draw_divider(gap_before=2.0, gap_after=10.0)
+    def draw_section_heading(
+        self,
+        eyebrow: str,
+        heading: str,
+        min_follow_space: float = 90.0,
+        *,
+        new_page: bool = True,
+    ) -> None:
+        if new_page and self.y > MARGIN_TOP + 1.0:
+            self.new_page()
+        else:
+            self.ensure_space(48.0 + min_follow_space)
+        self.draw_text(eyebrow.upper(), fontsize=8.5, color=ACCENT, fontname="hebo", gap_after=1.0)
+        self.draw_text(heading, fontsize=17.0, color=INK, fontname="hebo", gap_after=2.0)
+        self.draw_divider(gap_before=1.0, gap_after=14.0, color=ACCENT, width=1.4)
 
     def draw_subheading_with_body(
         self,
@@ -295,17 +311,17 @@ class _PdfBuilder:
         headers: list[str],
         rows: list[list[str]],
         col_widths: list[float],
-        row_h: float = 22.0,
+        row_h: float = 21.0,
     ) -> None:
         def _row_height(cells: list[str]) -> float:
             needed = max(
-                (self.measure_height(c, cw - 14.0, 8.5, line_height=1.45) for c, cw in zip(cells, col_widths)),
+                (self.measure_height(c, cw - 10.0, 8.3, line_height=1.36) for c, cw in zip(cells, col_widths)),
                 default=row_h,
             )
-            return max(row_h, needed + 10.0)
+            return max(row_h, needed + 6.0)
 
         all_rows = [headers] + rows
-        total_table_h = sum(_row_height(r) for r in all_rows) + 12.0
+        total_table_h = sum(_row_height(r) for r in all_rows) + 8.0
         usable_page_h = PAGE_H - MARGIN_TOP - MARGIN_BOTTOM
         if total_table_h <= usable_page_h:
             self.ensure_space(total_table_h)
@@ -322,8 +338,8 @@ class _PdfBuilder:
             else:
                 self.page.draw_rect(rect_full, color=LINE, width=0.5)
             for cell, cw in zip(cells, col_widths):
-                crect = pymupdf.Rect(x + 5.0, self.y + 5.0, x + cw - 4.0, self.y + rh - 2.0)
-                self.page.insert_textbox(
+                crect = pymupdf.Rect(x + 5.0, self.y + 4.0, x + cw - 4.0, self.y + rh - 1.0)
+                rc = self.page.insert_textbox(
                     crect,
                     _ascii_safe(cell),
                     fontsize=8.3,
@@ -331,13 +347,23 @@ class _PdfBuilder:
                     color=INK,
                     align=0,
                 )
+                if rc < 0:
+                    # Fallback if PyMuPDF metrics wrapped slightly tighter than estimate
+                    self.page.insert_textbox(
+                        pymupdf.Rect(x + 5.0, self.y + 2.0, x + cw - 4.0, self.y + rh + 2.0),
+                        _ascii_safe(cell),
+                        fontsize=7.6,
+                        fontname="hebo" if bold else "helv",
+                        color=INK,
+                        align=0,
+                    )
                 x += cw
             self.y += rh
 
         _draw_row(headers, TABLE_HEADER_BG, bold=True)
         for idx, r in enumerate(rows):
             _draw_row(r, ROW_ALT_BG if idx % 2 == 1 else None, bold=False)
-        self.y += 10.0
+        self.y += 6.0
 
     def draw_highlighted_content(
         self,
@@ -348,14 +374,14 @@ class _PdfBuilder:
         fontsize: float = 9.5,
     ) -> None:
         safe = _ascii_safe(text)
-        h = self.measure_height(safe, width - 12.0, fontsize)
-        box_h = h + 8.0
+        h = self.measure_height(safe, width - 16.0, fontsize, line_height=1.28)
+        box_h = h + 10.0
         self.ensure_space(box_h + 4.0)
         rect = pymupdf.Rect(x, self.y, x + width, self.y + box_h)
         self.page.draw_rect(rect, color=ink_bg, fill=ink_bg, width=0)
-        trect = pymupdf.Rect(x + 6.0, self.y + 4.0, x + width - 6.0, self.y + box_h + 4.0)
+        trect = pymupdf.Rect(x + 8.0, self.y + 7.0, x + width - 8.0, self.y + box_h - 3.0)
         self.page.insert_textbox(trect, safe, fontsize=fontsize, fontname="helv", color=INK, align=0)
-        self.y += box_h + 5.0
+        self.y += box_h + 6.0
 
     def draw_marked_sentences(self, sentences: list[tuple[str, str]]) -> None:
         """Keep the answer as one paragraph, with each sentence highlighted in place."""
@@ -386,18 +412,18 @@ class _PdfBuilder:
 
     def draw_olq_spider_chart(self, recurring_olqs: list[dict[str, Any]]) -> None:
         """Draw a large, cleanly aligned 15-axis Spider/Radar chart of Strong OLQ exhibitions."""
-        chart_h = 335.0
-        self.ensure_space(chart_h + 32.0)
+        chart_h = 282.0
+        self.ensure_space(chart_h + 26.0)
         self.draw_text(
             "Qualities that appeared",
-            fontsize=11.0,
+            fontsize=11.5,
             color=ACCENT,
             fontname="hebo",
-            gap_after=6.0,
+            gap_after=4.0,
         )
         cx = PAGE_W / 2.0
-        cy = self.y + 158.0
-        radius = 112.0
+        cy = self.y + 132.0
+        radius = 102.0
 
         lookup = {str(o.get("olq", "")): o for o in recurring_olqs}
         scores: list[int] = []
@@ -484,7 +510,7 @@ class _PdfBuilder:
         self.ensure_space(chart_h + 24.0)
         self.draw_text(
             "Practical answers and flagged answers, by quality",
-            fontsize=10.5,
+            fontsize=11.5,
             color=ACCENT,
             fontname="hebo",
             gap_after=6.0,
@@ -549,7 +575,7 @@ class _PdfBuilder:
         self.ensure_space(chart_h + 24.0)
         self.draw_text(
             "The four factor groups",
-            fontsize=10.5,
+            fontsize=11.5,
             color=ACCENT,
             fontname="hebo",
             gap_after=6.0,
@@ -564,9 +590,9 @@ class _PdfBuilder:
             factor_stats.append((f_name, f_pos, f_neg))
 
         label_x = MARGIN_X
-        label_w = 155.0
+        label_w = 150.0
         bar_x = MARGIN_X + label_w + 8.0
-        bar_max_w = CONTENT_W - label_w - 75.0
+        bar_max_w = CONTENT_W - label_w - 96.0
 
         y_cur = self.y
         for f_name, f_pos, f_neg in factor_stats:
@@ -685,15 +711,27 @@ def build_report_pdf(
     """Generate a clean 4-part SSB Psychologist PDF report with content-only phrase highlights."""
     pdf = _PdfBuilder()
 
-    pdf.draw_text("SSB Psych Evaluation Report", fontsize=18.0, color=INK, fontname="hebo", gap_after=2.0)
-    pdf.draw_text(
-        created_at.strftime("%d %B %Y, %H:%M UTC"),
+    title_text = "SSB Psych Evaluation Report"
+    date_text = created_at.strftime("%d %B %Y, %H:%M UTC")
+    title_h = pdf.measure_height(title_text, 345.0, 21.0)
+    pdf.page.insert_textbox(
+        pymupdf.Rect(MARGIN_X, pdf.y, MARGIN_X + 345.0, pdf.y + title_h + 6.0),
+        title_text,
+        fontsize=21.0,
+        fontname="hebo",
+        color=INK,
+        align=0,
+    )
+    pdf.page.insert_textbox(
+        pymupdf.Rect(MARGIN_X + 345.0, pdf.y + 9.0, PAGE_W - MARGIN_X, pdf.y + title_h + 6.0),
+        date_text,
         fontsize=9.0,
+        fontname="helv",
         color=MUTED,
-        gap_after=6.0,
         align=2,
     )
-    pdf.draw_divider(gap_before=1.0, gap_after=10.0)
+    pdf.y += title_h + 2.0
+    pdf.draw_divider(gap_before=2.0, gap_after=16.0, color=ACCENT, width=1.8)
 
     constructive_items = [b for b in booklet_highlights if b.get("color") == "green"]
     flagged_items = [b for b in booklet_highlights if b.get("color") == "red"]
@@ -740,7 +778,7 @@ def build_report_pdf(
         rows.append([olq_name, status_lbl, f"{occ}x", tests, str(pos), str(neg)])
 
     # SECTION 1: Detailed Personality Review (Paragraphs for Review, Positives & Areas of Concern)
-    pdf.draw_section_heading("Section 1", "Personality Review")
+    pdf.draw_section_heading("Section 1", "Personality Review", new_page=False)
     personality_para = (personality_narrative or "").strip() or _build_personality_paragraph(
         recurring_olqs=recurring_olqs,
         constructive_count=len(constructive_items),
@@ -790,7 +828,8 @@ def build_report_pdf(
         return "Not seen at all in the written responses."
 
     strength_cols = ["Quality", "How well it showed"]
-    pdf.draw_text("Strengths", fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=2.0)
+    pdf.ensure_space(75.0)
+    pdf.draw_text("Strengths", fontsize=12.5, color=ACCENT, fontname="hebo", gap_after=3.5)
     if strong_names:
         named = ", ".join(strong_names[:3])
         pdf.draw_text(
@@ -805,7 +844,8 @@ def build_report_pdf(
         pdf.draw_text("No quality came through as a practical action.", fontsize=9.2, color=INK, gap_after=8.0)
 
     pdf.y += 6.0
-    pdf.draw_text("Weaknesses", fontsize=12.0, color=RED_INK, fontname="hebo", gap_after=2.0)
+    pdf.ensure_space(75.0)
+    pdf.draw_text("Weaknesses", fontsize=12.5, color=RED_INK, fontname="hebo", gap_after=3.5)
     weak_names = shown_poorly_list + contradicted_list + missed_list
     if weak_names:
         overview_parts: list[str] = []
@@ -829,8 +869,8 @@ def build_report_pdf(
 
     length_rows = length_summary(booklet_highlights)
     if length_rows:
-        pdf.draw_text("Length", fontsize=11.0, color=ACCENT, fontname="hebo", gap_after=3.0)
-        pdf.ensure_space(130.0)
+        pdf.ensure_space(150.0)
+        pdf.draw_text("Length", fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=4.0)
         note_x = MARGIN_X + 250.0
         start_y = pdf.y
         pdf.draw_table(["Type", "Accepted", "Short"], length_rows, [78.0, 80.0, 70.0])
@@ -858,8 +898,8 @@ def build_report_pdf(
         c for c in contradictions if not str(c).strip().lower().startswith("timed completion in ")
     ]
     if piq_mismatches:
-        pdf.ensure_space(60.0)
-        pdf.draw_text("Where the PIQ and the answers do not match:", fontsize=9.8, color=RED_INK, fontname="hebo", gap_after=2.5)
+        pdf.ensure_space(65.0)
+        pdf.draw_text("Where the PIQ and the answers do not match:", fontsize=11.0, color=RED_INK, fontname="hebo", gap_after=3.5)
         for c in piq_mismatches:
             pdf.draw_text(f"- {c}", fontsize=9.0, color=INK, gap_after=2.5)
         pdf.y += 4.0
@@ -955,8 +995,8 @@ def build_report_pdf(
         piq_rows.append([lbl, short_val, verdict])
 
     if piq_rows:
-        pdf.ensure_space(150.0)
-        pdf.draw_text("Does the writing agree with the PIQ?", fontsize=10.5, color=ACCENT, fontname="hebo", gap_after=4.0)
+        pdf.ensure_space(155.0)
+        pdf.draw_text("Does the writing agree with the PIQ?", fontsize=11.5, color=ACCENT, fontname="hebo", gap_after=4.5)
         pdf.draw_table(
             ["On the form", "What you reported", "What the answers show"],
             piq_rows,
@@ -967,8 +1007,8 @@ def build_report_pdf(
             "Does the writing agree with the PIQ?",
             "No PIQ details were available for this report, so the form and the answers could not be set side by side.",
             title_color=ACCENT,
-            title_size=10.0,
-            body_size=8.8,
+            title_size=11.5,
+            body_size=9.2,
             gap_after=10.0,
         )
 
@@ -1001,8 +1041,8 @@ def build_report_pdf(
         f"Strongest Group: {strongest_factor[0]} ({strongest_factor[2]} Strong, {strongest_factor[3]} Needs Work).  "
         f"Weakest group in this set: {weakest_factor[0]} ({weakest_factor[2]} strong, {weakest_factor[3]} needing work).",
         title_color=ACCENT,
-        title_size=9.3,
-        body_size=8.8,
+        title_size=10.5,
+        body_size=9.2,
         gap_after=8.0,
     )
 
@@ -1141,7 +1181,6 @@ def build_report_pdf(
 
     # SECTION 8: Full answers, coloured sentence by sentence
     if booklet_highlights:
-        pdf.new_page()
         pdf.draw_section_heading(
             "Section 8",
             "Detailed analysis",
@@ -1174,17 +1213,21 @@ def build_report_pdf(
                 color=INK,
             )
             pdf.y += 14.5
-        pdf.y += 6.0
+        pdf.y += 12.0
 
         grouped: dict[str, list[dict[str, Any]]] = {k: [] for k in SECTION_ORDER}
         for bh in booklet_highlights:
             tt = str(bh.get("test_type", "")).upper()
             grouped.setdefault(tt, []).append(bh)
 
+        drawn_test_sections = 0
         for tt in SECTION_ORDER:
             raw_items = grouped.get(tt) or []
             if not raw_items:
                 continue
+            if drawn_test_sections > 0:
+                pdf.new_page()
+            drawn_test_sections += 1
             # Merge duplicate evidence entries that belong to the same question/response
             # (fixes SDT parents/teachers/friends repeating as 01/02, 03/04, 05/06).
             items: list[dict[str, Any]] = []
@@ -1244,7 +1287,9 @@ def build_report_pdf(
                     seen_keys[merge_key] = copy_bh
                     items.append(copy_bh)
 
-            pdf.draw_text(SECTION_TITLES.get(tt, tt), fontsize=12.0, color=ACCENT, fontname="hebo", gap_after=6.0)
+            pdf.ensure_space(80.0)
+            pdf.draw_text(SECTION_TITLES.get(tt, tt), fontsize=13.5, color=ACCENT, fontname="hebo", gap_after=2.0)
+            pdf.draw_divider(gap_before=0.0, gap_after=10.0, color=LINE, width=0.9)
             for idx, bh in enumerate(items, start=1):
                 color_key = str(bh.get("color", "yellow")).lower()
                 raw_stim = str(bh.get("stimulus_text") or "").replace("PICTURE CONTEXT:", "").strip()
