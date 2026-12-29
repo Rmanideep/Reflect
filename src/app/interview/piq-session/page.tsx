@@ -143,11 +143,11 @@ function pickAuthoritativeVoice(): SpeechSynthesisVoice | null {
 }
 
 const OFFICER_PROFILES: Array<{ baseRate: number; basePitch: number; endPauseMs: number }> = [
-  { baseRate: 1.07, basePitch: 0.9, endPauseMs: 620 },
-  { baseRate: 1.03, basePitch: 0.86, endPauseMs: 700 },
-  { baseRate: 1.11, basePitch: 0.93, endPauseMs: 560 },
-  { baseRate: 1.05, basePitch: 0.88, endPauseMs: 650 },
-  { baseRate: 1.09, basePitch: 0.91, endPauseMs: 600 },
+  { baseRate: 1.13, basePitch: 0.9, endPauseMs: 560 },
+  { baseRate: 1.09, basePitch: 0.86, endPauseMs: 630 },
+  { baseRate: 1.17, basePitch: 0.93, endPauseMs: 510 },
+  { baseRate: 1.11, basePitch: 0.88, endPauseMs: 590 },
+  { baseRate: 1.15, basePitch: 0.91, endPauseMs: 540 },
 ];
 
 function cleanQuestionText(raw: string): string {
@@ -638,7 +638,7 @@ export default function PiqSessionPage() {
 
   const OFFICER_VOICE = "en-IN-PrabhatNeural";
   const OFFICER_PITCH = "-8Hz";
-  const OFFICER_RATE = "+2%";
+  const OFFICER_RATE = "+8%";
 
   function fetchOfficerAudioUrl(rawText: string): Promise<string | null> {
     const cleaned = cleanQuestionText(rawText);
@@ -740,7 +740,7 @@ export default function PiqSessionPage() {
     setRandomPhase("loading");
     const audioReady = Promise.race([
       fetchOfficerAudioUrl(questionText),
-      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 3500)),
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 6000)),
     ]);
     void audioReady.then(() => {
       if (dictationRunRef.current !== runId) return;

@@ -980,7 +980,7 @@ class _InterviewTtsIn(BaseModel):
     text: str = Field(min_length=1, max_length=1500)
     voice: str = _TTS_LOCKED_DEFAULT_VOICE
     pitch: str = "-8Hz"
-    rate: str = "+2%"
+    rate: str = "+8%"
 
 
 @router.post("/tts")
@@ -1004,7 +1004,7 @@ async def synthesize_interview_voice(
     if not _TTS_PITCH_RE.match(pitch):
         pitch = "-8Hz"
     if not _TTS_RATE_RE.match(rate):
-        rate = "+2%"
+        rate = "+8%"
 
     cache_key = (hashlib.sha256(text.encode("utf-8")).hexdigest(), voice, rate, pitch)
     cached = _TTS_CACHE.get(cache_key)
