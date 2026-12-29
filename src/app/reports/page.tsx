@@ -18,7 +18,7 @@ interface UnifiedAttemptItem {
   created_at: string;
 }
 
-const CATEGORIES = ["Full Test", "Practice", "OIR", "PPDT", "Interview", "Lecturette"] as const;
+const CATEGORIES = ["Full Test", "OIR", "PPDT", "Lecturette", "PIQ Questionnaire"] as const;
 type Category = (typeof CATEGORIES)[number];
 
 export default function ReportsPage() {

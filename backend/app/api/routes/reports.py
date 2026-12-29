@@ -14,7 +14,6 @@ from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Repo
 from app.database.models.identity import CandidateProfile, PIQProfile, User
 from app.database.models.interview import InterviewAnswer
 from app.database.models.lecturette import LecturetteAttempt
-from app.database.models.practice import PracticeAnalysis
 from app.database.models.screening import OirAttempt, SavedAttempt
 from app.evaluation_engine.pdf_report import build_report_pdf
 from app.evaluation_engine.reports import ReportHistoryItem, list_user_reports, resolve_candidate_name
@@ -152,28 +151,7 @@ def get_all_my_attempts(
             )
         )
 
-    # 2. Practice AI analyses
-    practice_rows = db.scalars(
-        select(PracticeAnalysis)
-        .where(PracticeAnalysis.user_id == current_user.id)
-        .order_by(desc(PracticeAnalysis.created_at))
-        .limit(100)
-    ).all()
-    for pa in practice_rows:
-        items.append(
-            UnifiedAttemptItem(
-                id=str(pa.id),
-                kind="practice",
-                category="Practice",
-                title=f"{pa.test_type} Practice · Set {pa.set_number}",
-                subtitle="Practice set analysis",
-                status=pa.status,
-                href=f"/practice/analysis/{pa.id}",
-                created_at=pa.created_at,
-            )
-        )
-
-    # 3. OIR attempts
+    # 2. OIR attempts
     oir_rows = db.scalars(
         select(OirAttempt)
         .where(OirAttempt.user_id == current_user.id)
@@ -199,7 +177,7 @@ def get_all_my_attempts(
             )
         )
 
-    # 4. PPDT & PIQ-based interview attempts
+    # 3. PPDT & PIQ-based questionnaire attempts
     saved_rows = db.scalars(
         select(SavedAttempt)
         .where(SavedAttempt.user_id == current_user.id)
@@ -207,7 +185,7 @@ def get_all_my_attempts(
         .limit(100)
     ).all()
     for sa in saved_rows:
-        category = "PPDT" if sa.kind == "ppdt" else "Interview"
+        category = "PPDT" if sa.kind == "ppdt" else "PIQ Questionnaire"
         items.append(
             UnifiedAttemptItem(
                 id=str(sa.id),
@@ -221,7 +199,7 @@ def get_all_my_attempts(
             )
         )
 
-    # 5. Lecturette attempts
+    # 4. Lecturette attempts
     lec_rows = db.scalars(
         select(LecturetteAttempt)
         .where(LecturetteAttempt.user_id == current_user.id)
@@ -240,32 +218,6 @@ def get_all_my_attempts(
                 status=lec.status or "completed",
                 href=f"/reports/attempts/lecturette/{lec.id}",
                 created_at=lec.created_at,
-            )
-        )
-
-    # 6. Interview lesson answers grouped by lesson
-    iv_rows = db.scalars(
-        select(InterviewAnswer)
-        .where(InterviewAnswer.user_id == current_user.id)
-        .order_by(desc(InterviewAnswer.updated_at))
-        .limit(300)
-    ).all()
-    by_lesson: dict[str, list[InterviewAnswer]] = {}
-    for ans in iv_rows:
-        by_lesson.setdefault(ans.lesson_id, []).append(ans)
-    for lesson_id, ans_list in by_lesson.items():
-        latest_ts = max(a.updated_at or a.created_at for a in ans_list)
-        label = lesson_id.replace("-", " ").replace("_", " ").title()
-        items.append(
-            UnifiedAttemptItem(
-                id=lesson_id,
-                kind="interview_lesson",
-                category="Interview",
-                title=f"Interview Lesson · {label}",
-                subtitle=f"{len(ans_list)} saved answer(s)",
-                status="completed",
-                href=f"/reports/attempts/interview_lesson/{lesson_id}",
-                created_at=latest_ts,
             )
         )
 
