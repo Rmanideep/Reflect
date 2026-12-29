@@ -18,7 +18,9 @@ const mediaTarget = mediaUrl || DEFAULT_MEDIA_PUBLIC_URL;
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_GOOGLE_CLIENT_ID:
-      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID,
+      process.env.GOOGLE_CLIENT_ID ||
+      process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+      DEFAULT_GOOGLE_CLIENT_ID,
   },
   experimental: {
     proxyTimeout: 300_000,

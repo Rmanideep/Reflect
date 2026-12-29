@@ -656,8 +656,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
               </div>
             ) : (
               <p className="text-center text-xs text-red-700">
-                Google Sign-In is not configured yet. Set NEXT_PUBLIC_GOOGLE_CLIENT_ID and
-                GOOGLE_CLIENT_ID.
+                Google Sign-In is not configured yet. Set GOOGLE_CLIENT_ID.
               </p>
             )}
           </>
