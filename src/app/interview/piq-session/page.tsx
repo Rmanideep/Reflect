@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Mic, MicOff, Square, Upload, UserRound, Volume2 } from "lucide-react";
+import { Mic, MicOff, Shuffle, Square, Upload, UserRound, Volume2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
@@ -602,36 +602,30 @@ export default function PiqSessionPage() {
   }, [testActive]);
 
   return (
-    <WorkspaceShell navLocked={testActive}>
-      <div className="mx-auto max-w-3xl space-y-6 py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted">
-              Personal Interview
-            </p>
-            <h1 className="font-serif text-3xl font-normal text-ink">
-              PIQ Questionnaire
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            {testActive ? (
-              <button
-                type="button"
-                onClick={resetToChoose}
-                className="rounded-full border border-red-200 bg-red-50 px-4 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100"
-              >
-                End test
-              </button>
-            ) : (
-              <Link
-                href="/interview"
-                className="rounded-full border border-black/10 bg-white/70 px-4 py-1.5 text-xs font-medium text-muted transition hover:text-ink"
-              >
-                Back to Interview
-              </Link>
-            )}
-          </div>
-        </div>
+    <WorkspaceShell
+      navLocked={testActive}
+      mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-10"
+    >
+      <div className="animate-fade-up space-y-8">
+        <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] p-7 sm:p-9">
+          <h1 className="type-page text-ink">PIQ Questionnaire</h1>
+          {testActive ? (
+            <button
+              type="button"
+              onClick={resetToChoose}
+              className="rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 transition hover:bg-red-100"
+            >
+              End test
+            </button>
+          ) : (
+            <Link
+              href="/interview"
+              className="rounded-full border border-black/10 bg-white/75 px-4 py-2 text-xs font-medium text-muted transition hover:text-ink"
+            >
+              Back to Interview
+            </Link>
+          )}
+        </section>
 
         {needsPro && (
           <ProUpgradeCard
@@ -648,45 +642,53 @@ export default function PiqSessionPage() {
 
         {/* Mode Selection */}
         {mode === "choose" && !needsPro && (
-          <div className="grid gap-5 md:grid-cols-2">
-            <button
-              type="button"
-              onClick={startRandom}
-              className="glass group flex flex-col items-start rounded-[1.75rem] p-7 text-left transition hover:border-[#162718]/30 hover:bg-white/90"
-            >
-              <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
-                Adaptive · 4 turns
-              </span>
-              <h2 className="mt-4 font-serif text-2xl font-normal text-ink">
-                Random Questionnaire
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                Starts with a PIQ-based question and asks 3 live follow-up questions on the spot based directly on your answers.
-              </p>
-              <span className="mt-6 rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white transition group-hover:opacity-90">
-                Start random session
-              </span>
-            </button>
+          <section className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+              <div>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-white">
+                  <Shuffle className="h-5 w-5" strokeWidth={1.75} />
+                </span>
+                <h2 className="mt-5 font-serif text-2xl font-normal tracking-tight text-ink">
+                  Random Questionnaire
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-muted">
+                  4 adaptive PIQ turns with live follow-ups.
+                </p>
+              </div>
+              <div className="mt-7">
+                <button
+                  type="button"
+                  onClick={startRandom}
+                  className="btn-primary w-full"
+                >
+                  Start random session
+                </button>
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={startCiq}
-              className="glass group flex flex-col items-start rounded-[1.75rem] p-7 text-left transition hover:border-[#162718]/30 hover:bg-white/90"
-            >
-              <span className="rounded-full bg-[#162718]/8 px-3 py-1 text-[11px] font-medium text-[#162718]">
-                Dictated · 10–15 questions
-              </span>
-              <h2 className="mt-4 font-serif text-2xl font-normal text-ink">
-                CIQ-Style Questionnaire
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                A rapid-fire sequence dictated aloud in an authoritative voice with questions hidden from screen. Checked for order, missed points, and 5 targeted follow-ups.
-              </p>
-              <span className="mt-6 rounded-full bg-[#162718] px-5 py-2 text-xs font-medium text-white transition group-hover:opacity-90">
-                Start CIQ session
-              </span>
-            </button>
-          </div>
+            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-7 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+              <div>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent text-white">
+                  <Volume2 className="h-5 w-5" strokeWidth={1.75} />
+                </span>
+                <h2 className="mt-5 font-serif text-2xl font-normal tracking-tight text-ink">
+                  CIQ-Style Questionnaire
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-muted">
+                  10–15 dictated questions, checked for order and recall.
+                </p>
+              </div>
+              <div className="mt-7">
+                <button
+                  type="button"
+                  onClick={startCiq}
+                  className="btn-primary w-full"
+                >
+                  Start CIQ session
+                </button>
+              </div>
+            </div>
+          </section>
         )}
 
         {/* Random Adaptive Mode (ephemeral live practice — no stored history) */}
