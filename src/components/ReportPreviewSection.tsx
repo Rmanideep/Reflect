@@ -594,7 +594,7 @@ export function ReportPreviewSection({
                   style={{
                     opacity: faded,
                     transform: `scale(${scale})`,
-                    filter: amount > 0.92 ? "none" : `blur(${((1 - amount) * 5).toFixed(2)}px)`,
+                    filter: amount > 0.92 ? "none" : `blur(${((1 - amount) * 2.5).toFixed(2)}px)`,
                     transformOrigin: "center center",
                   }}
                 >
