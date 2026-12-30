@@ -229,10 +229,10 @@ function OtpCodeInput({
           onKeyDown={(e) => handleKeyDown(idx, e)}
           onPaste={handlePaste}
           onFocus={(e) => e.currentTarget.select()}
-          className={`h-12 w-full rounded-xl border text-center font-mono text-lg font-semibold text-ink transition-all outline-none focus:border-accent focus:bg-white focus:ring-2 focus:ring-accent/15 disabled:opacity-50 ${
+          className={`h-[3.25rem] w-full rounded-[12px] border text-center font-mono text-xl font-semibold tabular-nums text-ink transition-all outline-none focus:border-accent focus:bg-white focus:ring-[3px] focus:ring-accent/14 disabled:opacity-50 ${
             digit
-              ? "border-accent/40 bg-white shadow-xs"
-              : "border-ink/15 bg-white/75"
+              ? "border-accent/55 bg-white shadow-[0_1px_3px_rgb(31_53_34/0.1)]"
+              : "border-ink/15 bg-[#f7f8f6] hover:border-ink/25"
           }`}
         />
       ))}
@@ -764,25 +764,46 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           {/* Card Header */}
           <div className="pr-8">
             {forgotStep === "request" && (
-              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-accent/15 bg-accent/8 text-accent">
+              <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-[14px] border border-accent/15 bg-accent/[0.06] text-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.8)]">
                 <KeyRound className="h-5 w-5" strokeWidth={1.85} />
               </div>
             )}
             {forgotStep === "reset" && (
-              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-accent/15 bg-accent/8 text-accent">
+              <div className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-[14px] border border-accent/15 bg-accent/[0.06] text-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.8)]">
                 <MailCheck className="h-5 w-5" strokeWidth={1.85} />
               </div>
             )}
 
-            <h2 className="font-serif text-[1.65rem] leading-tight font-normal tracking-tight text-ink sm:text-[1.85rem]">
+            <h2 className="font-serif text-[1.7rem] leading-tight font-normal tracking-[-0.025em] text-ink sm:text-[1.9rem]">
               {forgotStep === "request"
                 ? "Forgot password?"
                 : forgotStep === "reset"
-                  ? "Enter verification code."
+                  ? "Check your inbox."
                   : mode === "login"
                     ? "Welcome back."
                     : "Create your account."}
             </h2>
+
+            {forgotStep === "reset" && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+                <span>Code sent to</span>
+                <span className="font-mono text-[12.5px] font-medium text-ink">
+                  {inboxEnding(email)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotStep("request");
+                    setResetCode("");
+                    setError(null);
+                    setResetMessage(null);
+                  }}
+                  className="font-medium text-accent transition-opacity hover:underline"
+                >
+                  Change
+                </button>
+              </div>
+            )}
           </div>
 
         {/* Status Alerts */}
@@ -823,44 +844,41 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="field mt-1.5 bg-white"
+                  className="field mt-1.5 !rounded-[12px] !bg-white !py-2.5"
                 />
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-white px-3.5 py-2.5 shadow-xs">
-                  <p className="min-w-0 truncate font-mono text-sm font-medium text-ink">
-                    {inboxEnding(email)}
-                  </p>
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/8 px-2.5 py-1 text-[11px] font-medium text-accent">
-                    <Clock className="h-3 w-3" />
-                    15 min
-                  </span>
-                </div>
-
                 {resetMessage && resetMessage.startsWith("Verification code ready") && (
-                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 font-mono text-xs text-amber-800">
+                  <p className="rounded-[12px] border border-amber-200 bg-amber-50 px-3 py-2 font-mono text-xs text-amber-800">
                     {resetMessage}
                   </p>
                 )}
 
-                <div>
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-ink">
-                      Verification code
+                <div className="rounded-[14px] border border-ink/8 bg-[#f7f8f6]/75 p-3.5">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-medium text-ink">
+                      6-digit code
                     </span>
-                    <button
-                      type="button"
-                      disabled={resending || resendCooldown > 0}
-                      onClick={() => void requestResetCode(true)}
-                      className="text-xs font-medium text-accent transition-opacity hover:underline disabled:text-muted disabled:no-underline"
-                    >
-                      {resending
-                        ? "Sending..."
-                        : resendCooldown > 0
-                          ? `Resend in ${resendCooldown}s`
-                          : "Resend code"}
-                    </button>
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
+                        <Clock className="h-3 w-3" />
+                        15m
+                      </span>
+                      <span aria-hidden="true" className="h-3 w-px bg-ink/12" />
+                      <button
+                        type="button"
+                        disabled={resending || resendCooldown > 0}
+                        onClick={() => void requestResetCode(true)}
+                        className="text-[12px] font-medium text-accent transition-opacity hover:underline disabled:text-muted disabled:no-underline"
+                      >
+                        {resending
+                          ? "Sending..."
+                          : resendCooldown > 0
+                            ? `Resend in ${resendCooldown}s`
+                            : "Resend"}
+                      </button>
+                    </div>
                   </div>
                   <OtpCodeInput
                     value={resetCode}
@@ -872,7 +890,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 <div>
                   <label
                     htmlFor="new-password"
-                    className="block text-xs font-medium text-ink"
+                    className="block text-[12px] font-medium text-ink"
                   >
                     New password
                   </label>
@@ -885,7 +903,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="Create a strong password"
-                      className="field bg-white pr-10"
+                      className="field !rounded-[12px] !bg-white !py-2.5 pr-10"
                     />
                     <button
                       type="button"
@@ -904,7 +922,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="btn-primary w-full disabled:opacity-50"
+              className="btn-primary !min-h-[2.85rem] w-full !rounded-[12px] font-medium disabled:opacity-50"
             >
               {submitting
                 ? "Please wait..."
@@ -913,7 +931,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                   : "Update password"}
             </button>
 
-            <div className="flex items-center justify-between pt-1 text-xs">
+            <div className="flex items-center justify-center pt-1 text-xs">
               <button
                 type="button"
                 onClick={() => {
@@ -926,20 +944,6 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Back to sign in
               </button>
-              {forgotStep === "reset" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForgotStep("request");
-                    setResetCode("");
-                    setError(null);
-                    setResetMessage(null);
-                  }}
-                  className="font-medium text-muted transition-colors hover:text-ink"
-                >
-                  Change email
-                </button>
-              )}
             </div>
           </form>
         ) : (
