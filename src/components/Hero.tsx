@@ -690,7 +690,7 @@ export function Hero({
         const anchorX = b1L + 18;
         const anchorY = b1Bot - 1;
         const ridgeAtAnchor = sampleRidge(anchorX, ridgeRect, secRect).y;
-        const landX = b2R + 52;
+        const landX = b2R - 4;
         const ridgeAtLand = sampleRidge(landX, ridgeRect, secRect).y;
 
         const key = `${Math.round(ridgeRect.width)}:${Math.round(anchorX)}:${Math.round(landX)}`;
@@ -702,18 +702,18 @@ export function Hero({
 
         const t1 = baseTotal * 0.24;     // slope-aware hike -> beneath button 1
         const t2 = t1 + 920;             // coil -> throw whip -> latch + vibration
-        const t3 = t2 + 1780;            // hand-over-hand climb with surges & sway
-        const t3b = t3 + 280;            // mantle/step-up settle onto button 1
-        const t3c = t3b + 1080;          // brace on button edge & haul rope back up
-        const t4 = t3c + 1650;           // brisk biomechanical walk across button 1
+        const t3 = t2 + 1780;            // fixed taut rope foot-lock climb UP
+        const t3b = t3 + 280;            // step up & settle onto button 1
+        const t3c = t3b + 1150;          // TURN around (face left) & pull rope up
+        const t4 = t3c + 1650;           // turn right & walk across button 1
         const t4b = t4 + 240;            // anticipation crouch before leap
-        const t5 = t4b + 780;            // takeoff -> apex tuck -> descent reach to button 2
-        const t5b = t5 + 280;            // deep landing absorption & recovery on button 2
-        const t6 = t5b + 1480;           // brisk biomechanical walk across button 2
-        const t6b = t6 + 260;            // deeper crouch before ridge leap
-        const t7 = t6b + 1060;           // ballistic downhill leap onto mountain ridge
-        const t7b = t7 + 340;            // deep shock absorption & recovery on ridge
-        const t8 = t7b + baseTotal * 0.4; // slope-aware hike to summit peak
+        const t5 = t4b + 780;            // jump arc to button 2
+        const t5b = t5 + 280;            // landing absorption on button 2
+        const t6 = t5b + 1480;           // walk across button 2
+        const t6b = t6 + 820;            // hook & drop solid rope off right edge of button 2
+        const t7 = t6b + 2250;           // TURN around (face left) & rappel slowly down rope
+        const t7b = t7 + 680;            // land softly on ridge & pull/unhook rope
+        const t8 = t7b + baseTotal * 0.4; // turn right & hike to summit peak
 
         if (elapsed < t1) {
           hideRope();
@@ -786,7 +786,8 @@ export function Hero({
           const p = clamp01((elapsed - t3b) / (t3c - t3b));
           targetRig = evalPullRopeRig(p);
           blendSpeed = 18;
-          place(anchorX, b1Top + 1, 3, 1);
+          // Turn around to face LEFT (sx = -1) toward the rope edge while pulling it back up
+          place(anchorX + 6, b1Top + 1, -3, 1, -1, 1);
           // Haul the complete rope steadily back up into his hands until hook clears the lip
           const pullP = easeInOut(p);
           const ropeBotY = ridgeAtAnchor + 2 - (ridgeAtAnchor + 2 - (b1Top + 12)) * pullP;
@@ -837,31 +838,53 @@ export function Hero({
           targetRig = evalWalkRig(walkPhase, 0.88, 0, false);
           place(x, b2Top + 1, 2, 1);
         } else if (elapsed < t6b) {
-          hideRope();
+          // Throw/drop the solid rope straight off the right edge of "See how it works" to the ridge
           const p = clamp01((elapsed - t6) / (t6b - t6));
-          targetRig = evalCrouchRig(easeInOut(p));
-          blendSpeed = 20;
-          place(b2R - 14, b2Top + 1, 3, 1);
+          targetRig = evalThrowRig(p * 0.72 + 0.15);
+          blendSpeed = 18;
+          place(b2R - 12, b2Top + 1, 2, 1);
+          const dropP = easeOutCubic(clamp01((p - 0.15) / 0.85));
+          const ropeTopY = b2Top + 3;
+          const ropeBotY = ropeTopY + (ridgeAtLand + 2 - ropeTopY) * dropP;
+          const wave = (1 - dropP) * Math.sin(dropP * Math.PI * 2.4) * 14;
+          showRope(landX, ropeBotY, landX, ropeTopY, wave, 0);
         } else if (elapsed < t7) {
-          hideRope();
-          const p = clamp01((elapsed - t6b) / (t7 - t6b));
-          const sx = b2R - 14;
-          const x = sx + (landX - sx) * p;
-          const drop = p * p * (ridgeAtLand - b2Top);
-          const lift = Math.sin(p * Math.PI) * 34 * (1 - p * 0.35);
-          const y = b2Top + drop - lift;
-          const pitch = -12 + p * 26;
-          targetRig = evalJumpRig(p);
-          blendSpeed = 20;
-          place(x, y, pitch, 1);
+          // TURN around (face LEFT, sx = -1) and slowly rappel/climb down the solid rope
+          const rawP = clamp01((elapsed - t6b) / (t7 - t6b));
+          const totalSteps = 4;
+          const stepPos = rawP * totalSteps;
+          const stepIdx = Math.min(totalSteps - 1, Math.floor(stepPos));
+          const stepFrac = stepPos - stepIdx;
+          const lowerFrac =
+            stepFrac < 0.35 ? 0 : stepFrac < 0.8 ? easeInOut((stepFrac - 0.35) / 0.45) : 1;
+          const descendP = (stepIdx + lowerFrac) / totalSteps;
+
+          const footY = b2Top + 2 + (ridgeAtLand - (b2Top + 2)) * descendP;
+          const microSway = Math.sin(stepFrac * Math.PI) * 1.1 * (stepIdx % 2 === 0 ? -1 : 1);
+          targetRig = evalRopeRig(1 - stepFrac, stepIdx % 2 === 1);
+          blendSpeed = 16;
+          place(landX + 6 + microSway, footY, 2 - lowerFrac * 2, 1, -1, 1);
+
+          const tensionBow = Math.sin(stepFrac * Math.PI) * -1.2;
+          showRope(landX, ridgeAtLand + 2, landX, b2Top + 3, tensionBow, 0);
         } else if (elapsed < t7b) {
-          hideRope();
+          // Land gently on ridge, tug & retrieve the rope back down into hands
           const p = clamp01((elapsed - t7) / (t7b - t7));
-          if (p < 0.1 && dustStart < 0) spawnDust(landX, ridgeAtLand, now);
+          if (p < 0.12 && dustStart < 0) spawnDust(landX, ridgeAtLand, now);
           const { y, angleDeg } = sampleRidge(landX, ridgeRect, secRect);
-          targetRig = evalLandRig(p);
-          blendSpeed = 22;
-          place(landX, y, angleDeg * 0.55, 1);
+          targetRig = p < 0.38 ? evalLandRig(p / 0.38) : evalPullRopeRig((p - 0.38) / 0.62);
+          blendSpeed = 18;
+          // Face left while tugging the rope free, then flip back right right before t8
+          const facing = p < 0.88 ? -1 : 1;
+          place(landX + (facing === -1 ? 5 : 0), y, angleDeg * 0.45 * facing, 1, facing, 1);
+          if (p < 0.86) {
+            const retP = easeInOut(clamp01((p - 0.18) / 0.68));
+            const hookY = lerp(b2Top + 3, y - 34, retP);
+            const wiggle = Math.sin(retP * Math.PI * 4) * 3.5 * (1 - retP);
+            showRope(landX, y - 28, landX, hookY, wiggle, retP > 0.1 ? -18 * retP : 0);
+          } else {
+            hideRope();
+          }
         } else if (elapsed < t8) {
           hideRope();
           const p = clamp01((elapsed - t7b) / (t8 - t7b));
