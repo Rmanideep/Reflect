@@ -59,6 +59,7 @@ export function Hero({
   }
 
   return (
+    <>
     <section className="relative overflow-x-clip">
       {/* Clean full moon from 1st draft, matte with zero glare flare */}
       {isNight && (
@@ -256,166 +257,169 @@ export function Hero({
         </div>
       </div>
 
-      <div className="section-shell relative z-10 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:py-20">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="animate-fade-up lg:col-span-6">
-            <h1 className={`type-display ${isNight ? "!text-[#f4f7fb]" : "text-ink"}`}>
-              You are what you think you are.
-            </h1>
+      <div className="section-shell relative z-10 flex min-h-[70vh] flex-col items-center justify-center pt-16 pb-48 text-center sm:min-h-[74vh] sm:pt-20 sm:pb-56">
+        <div className="animate-fade-up mx-auto max-w-3xl">
+          <h1 className={`type-display ${isNight ? "!text-[#f4f7fb]" : "text-ink"}`}>
+            You are what you think you are.
+          </h1>
 
-            <p className={`type-lede max-w-xl ${isNight ? "!text-[#d4e0ee]" : ""}`}>
-              Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
-              so feedback reflects your real pattern rather than one lucky story.
-              Practise all tests, GTO, and Personal Interview in one focused
-              workspace.
-            </p>
+          <p className={`type-lede mx-auto max-w-xl ${isNight ? "!text-[#d4e0ee]" : ""}`}>
+            Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
+            so feedback reflects your real pattern rather than one lucky story.
+            Practise all tests, GTO, and Personal Interview in one focused
+            workspace.
+          </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3 sm:mt-10">
-              {onOpenAuth ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth("signup")}
-                  className={`btn-primary min-h-12 px-6 text-sm ${
-                    isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
-                  }`}
-                >
-                  Start free evaluation
-                </button>
-              ) : (
-                <Link
-                  href="/signup"
-                  className={`btn-primary min-h-12 px-6 text-sm ${
-                    isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
-                  }`}
-                >
-                  Start free evaluation
-                </Link>
-              )}
-
-              <a
-                href="#product-tour"
-                className={`btn-secondary min-h-12 px-6 text-sm ${
-                  isNight ? "!border-white/35 !bg-white/14 !text-white hover:!bg-white/22" : ""
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-10">
+            {onOpenAuth ? (
+              <button
+                type="button"
+                onClick={() => onOpenAuth("signup")}
+                className={`btn-primary min-h-12 px-6 text-sm ${
+                  isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
                 }`}
               >
-                See how it works
-              </a>
-            </div>
+                Start free evaluation
+              </button>
+            ) : (
+              <Link
+                href="/signup"
+                className={`btn-primary min-h-12 px-6 text-sm ${
+                  isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
+                }`}
+              >
+                Start free evaluation
+              </Link>
+            )}
+
+            <a
+              href="#product-tour"
+              className={`btn-secondary min-h-12 px-6 text-sm ${
+                isNight ? "!border-white/35 !bg-white/14 !text-white hover:!bg-white/22" : ""
+              }`}
+            >
+              See how it works
+            </a>
           </div>
+        </div>
+      </div>
+    </section>
 
-          <div className="animate-fade-up relative lg:col-span-6">
-            <div className="animate-hero-float overflow-hidden rounded-2xl border border-white/80 bg-white/92 shadow-[0_24px_64px_rgb(31_53_34_/_0.14),0_2px_8px_rgb(28_28_30_/_0.05)] backdrop-blur-md">
-              {/* Deep olive report header matching Reflect's brand surface */}
-              <div className="bg-[#162718] px-6 py-4 text-[#f4f6f2]">
-                <p className="text-sm font-medium text-[#f4f6f2]">Sample TAT Review</p>
-                <p className="text-xs text-[#d7e3d0]/80">
-                  Slide 04 · Two teammates facing a missed deadline
-                </p>
+    <section className="relative z-10 pb-14 pt-6 sm:pb-20 sm:pt-10">
+      <div className="section-shell">
+        <div className="mx-auto max-w-3xl">
+          <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/94 shadow-[0_24px_64px_rgb(31_53_34_/_0.14),0_2px_8px_rgb(28_28_30_/_0.05)] backdrop-blur-md">
+            {/* Deep olive report header matching Reflect's brand surface */}
+            <div className="bg-[#162718] px-6 py-4 text-[#f4f6f2]">
+              <p className="text-sm font-medium text-[#f4f6f2]">Sample TAT Review</p>
+              <p className="text-xs text-[#d7e3d0]/80">
+                Slide 04 · Two teammates facing a missed deadline
+              </p>
+            </div>
+
+            {/* Clean story reading surface */}
+            <div className="px-6 py-6 sm:px-7">
+              <p className="font-serif text-[1.08rem] leading-[1.75] text-ink">
+                Arjun noticed his unit&apos;s project report was stuck with
+                two days left.{" "}
+                <button
+                  type="button"
+                  onMouseEnter={() => pickQuality("green")}
+                  onFocus={() => pickQuality("green")}
+                  onClick={() => pickQuality("green")}
+                  className={`inline rounded px-1 py-0.5 text-left transition-colors ${
+                    selected === "green"
+                      ? "bg-[#c8efd4] text-ink ring-1 ring-emerald-600/50"
+                      : "bg-[#c8efd4]/55 text-ink hover:bg-[#c8efd4]"
+                  }`}
+                >
+                  He split the pending chapters by strength, took the field
+                  data himself, and fixed a morning review.
+                </button>{" "}
+                <button
+                  type="button"
+                  onMouseEnter={() => pickQuality("yellow")}
+                  onFocus={() => pickQuality("yellow")}
+                  onClick={() => pickQuality("yellow")}
+                  className={`inline rounded px-1 py-0.5 text-left transition-colors ${
+                    selected === "yellow"
+                      ? "bg-[#f8e7a0] text-ink ring-1 ring-amber-500/60"
+                      : "bg-[#f8e7a0]/55 text-ink hover:bg-[#f8e7a0]"
+                  }`}
+                >
+                  He checked in with the team to keep things moving.
+                </button>{" "}
+                <button
+                  type="button"
+                  onMouseEnter={() => pickQuality("red")}
+                  onFocus={() => pickQuality("red")}
+                  onClick={() => pickQuality("red")}
+                  className={`inline rounded px-1 py-0.5 text-left transition-colors ${
+                    selected === "red"
+                      ? "bg-[#f6cccc] text-ink ring-1 ring-red-500/50"
+                      : "bg-[#f6cccc]/55 text-ink hover:bg-[#f6cccc]"
+                  }`}
+                >
+                  He hoped the officers would like the presentation.
+                </button>
+              </p>
+
+              {/* Selector pills matching Reflect's real report colors */}
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { key: "green", label: "Practical", dot: "bg-emerald-600", activeCls: "border-emerald-600/50 bg-[#c8efd4]/70 text-emerald-950" },
+                    { key: "yellow", label: "Ordinary", dot: "bg-amber-500", activeCls: "border-amber-500/60 bg-[#f8e7a0]/80 text-amber-950" },
+                    { key: "red", label: "Needs work", dot: "bg-red-600", activeCls: "border-red-500/50 bg-[#f6cccc]/80 text-red-950" },
+                  ] as const
+                ).map((item) => {
+                  const isActive = selected === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => pickQuality(item.key)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                        isActive
+                          ? item.activeCls
+                          : "border-hairline bg-white text-muted hover:text-ink"
+                      }`}
+                    >
+                      <span className={`h-2 w-2 rounded-full ${item.dot}`} />
+                      {item.label}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              {/* Clean story reading surface */}
-              <div className="px-6 py-6 sm:px-7">
-                <p className="font-serif text-[1.08rem] leading-[1.75] text-ink">
-                  Arjun noticed his unit&apos;s project report was stuck with
-                  two days left.{" "}
-                  <button
-                    type="button"
-                    onMouseEnter={() => pickQuality("green")}
-                    onFocus={() => pickQuality("green")}
-                    onClick={() => pickQuality("green")}
-                    className={`inline rounded px-1 py-0.5 text-left transition-colors ${
-                      selected === "green"
-                        ? "bg-[#c8efd4] text-ink ring-1 ring-emerald-600/50"
-                        : "bg-[#c8efd4]/55 text-ink hover:bg-[#c8efd4]"
-                    }`}
-                  >
-                    He split the pending chapters by strength, took the field
-                    data himself, and fixed a morning review.
-                  </button>{" "}
-                  <button
-                    type="button"
-                    onMouseEnter={() => pickQuality("yellow")}
-                    onFocus={() => pickQuality("yellow")}
-                    onClick={() => pickQuality("yellow")}
-                    className={`inline rounded px-1 py-0.5 text-left transition-colors ${
-                      selected === "yellow"
-                        ? "bg-[#f8e7a0] text-ink ring-1 ring-amber-500/60"
-                        : "bg-[#f8e7a0]/55 text-ink hover:bg-[#f8e7a0]"
-                    }`}
-                  >
-                    He checked in with the team to keep things moving.
-                  </button>{" "}
-                  <button
-                    type="button"
-                    onMouseEnter={() => pickQuality("red")}
-                    onFocus={() => pickQuality("red")}
-                    onClick={() => pickQuality("red")}
-                    className={`inline rounded px-1 py-0.5 text-left transition-colors ${
-                      selected === "red"
-                        ? "bg-[#f6cccc] text-ink ring-1 ring-red-500/50"
-                        : "bg-[#f6cccc]/55 text-ink hover:bg-[#f6cccc]"
-                    }`}
-                  >
-                    He hoped the officers would like the presentation.
-                  </button>
-                </p>
-
-                {/* Selector pills matching Reflect's real report colors */}
-                <div className="mt-5 flex flex-wrap items-center gap-2">
-                  {(
-                    [
-                      { key: "green", label: "Practical", dot: "bg-emerald-600", activeCls: "border-emerald-600/50 bg-[#c8efd4]/70 text-emerald-950" },
-                      { key: "yellow", label: "Ordinary", dot: "bg-amber-500", activeCls: "border-amber-500/60 bg-[#f8e7a0]/80 text-amber-950" },
-                      { key: "red", label: "Needs work", dot: "bg-red-600", activeCls: "border-red-500/50 bg-[#f6cccc]/80 text-red-950" },
-                    ] as const
-                  ).map((item) => {
-                    const isActive = selected === item.key;
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => pickQuality(item.key)}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                          isActive
-                            ? item.activeCls
-                            : "border-hairline bg-white text-muted hover:text-ink"
-                        }`}
-                      >
-                        <span className={`h-2 w-2 rounded-full ${item.dot}`} />
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* Dynamic assessor note (one clean divider, no nested card) */}
+            <div className="border-t border-hairline bg-subtle/55 px-6 py-5 sm:px-7">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-ink">{active.quality}</p>
+                <span
+                  className={`text-xs font-medium ${
+                    selected === "green"
+                      ? "text-emerald-700"
+                      : selected === "yellow"
+                        ? "text-amber-700"
+                        : "text-red-700"
+                  }`}
+                >
+                  {active.label}
+                </span>
               </div>
-
-              {/* Dynamic assessor note (one clean divider, no nested card) */}
-              <div className="border-t border-hairline bg-subtle/55 px-6 py-5 sm:px-7">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-ink">{active.quality}</p>
-                  <span
-                    className={`text-xs font-medium ${
-                      selected === "green"
-                        ? "text-emerald-700"
-                        : selected === "yellow"
-                          ? "text-amber-700"
-                          : "text-red-700"
-                    }`}
-                  >
-                    {active.label}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                  {active.note}
-                </p>
-                <p className="mt-2.5 text-xs font-medium text-accent">
-                  {active.linked}
-                </p>
-              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                {active.note}
+              </p>
+              <p className="mt-2.5 text-xs font-medium text-accent">
+                {active.linked}
+              </p>
             </div>
           </div>
         </div>
       </div>
     </section>
+    </>
   );
 }
