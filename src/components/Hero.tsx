@@ -103,12 +103,12 @@ interface PaceProfile {
 
 const WEATHER_PACE: Record<WeatherMode, PaceProfile> = {
   // Steady walk in every weather. Sunny is the baseline; harsher weather slows from there.
-  sunny: { tempo: 1, uphillCost: 1.05, downhillCost: 1.02, ridgeStepFreq: 3.9, btnStepFreq: 5.1, strideAmp: 0.94 },
-  sunset: { tempo: 1.08, uphillCost: 1.16, downhillCost: 1.06, ridgeStepFreq: 3.65, btnStepFreq: 4.8, strideAmp: 0.9 },
-  misty: { tempo: 1.16, uphillCost: 1.28, downhillCost: 1.1, ridgeStepFreq: 3.4, btnStepFreq: 4.5, strideAmp: 0.86 },
-  night: { tempo: 1.24, uphillCost: 1.36, downhillCost: 1.14, ridgeStepFreq: 3.2, btnStepFreq: 4.25, strideAmp: 0.84 },
-  rainy: { tempo: 1.34, uphillCost: 1.52, downhillCost: 1.2, ridgeStepFreq: 3.0, btnStepFreq: 4.0, strideAmp: 0.8 },
-  snowy: { tempo: 1.52, uphillCost: 1.82, downhillCost: 1.28, ridgeStepFreq: 2.6, btnStepFreq: 3.5, strideAmp: 0.74 },
+  sunny: { tempo: 1.12, uphillCost: 1.05, downhillCost: 1.02, ridgeStepFreq: 3.5, btnStepFreq: 4.55, strideAmp: 0.94 },
+  sunset: { tempo: 1.21, uphillCost: 1.16, downhillCost: 1.06, ridgeStepFreq: 3.25, btnStepFreq: 4.3, strideAmp: 0.9 },
+  misty: { tempo: 1.3, uphillCost: 1.28, downhillCost: 1.1, ridgeStepFreq: 3.05, btnStepFreq: 4.0, strideAmp: 0.86 },
+  night: { tempo: 1.39, uphillCost: 1.36, downhillCost: 1.14, ridgeStepFreq: 2.85, btnStepFreq: 3.8, strideAmp: 0.84 },
+  rainy: { tempo: 1.5, uphillCost: 1.52, downhillCost: 1.2, ridgeStepFreq: 2.7, btnStepFreq: 3.55, strideAmp: 0.8 },
+  snowy: { tempo: 1.7, uphillCost: 1.82, downhillCost: 1.28, ridgeStepFreq: 2.3, btnStepFreq: 3.15, strideAmp: 0.74 },
 };
 
 function buildSlopeProgressTable(
@@ -758,12 +758,12 @@ export function Hero({
     }
 
     const durations: Record<WeatherMode, number> = {
-      sunny: 40_000,
-      sunset: 43_000,
-      misty: 46_000,
-      night: 48_000,
-      rainy: 52_000,
-      snowy: 58_000,
+      sunny: 45_000,
+      sunset: 48_000,
+      misty: 52_000,
+      night: 54_000,
+      rainy: 58_000,
+      snowy: 65_000,
     };
     const baseTotal = durations[weather];
     const startTs = performance.now();
