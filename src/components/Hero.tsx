@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthModalMode } from "@/components/AuthModal";
 import { WeatherMode } from "@/components/WeatherAtmosphere";
@@ -39,9 +39,24 @@ export function Hero({
   weather?: WeatherMode;
 }) {
   const [selected, setSelected] = useState<FocusQuality>("green");
+  const [userInteracted, setUserInteracted] = useState(false);
   const active = HERO_DEMO[selected];
   const showSun = weather === "sunny" || weather === "sunset";
   const isNight = weather === "night";
+
+  useEffect(() => {
+    if (userInteracted) return;
+    const order: FocusQuality[] = ["green", "yellow", "red"];
+    const id = window.setInterval(() => {
+      setSelected((prev) => order[(order.indexOf(prev) + 1) % order.length]);
+    }, 4500);
+    return () => window.clearInterval(id);
+  }, [userInteracted]);
+
+  function pickQuality(next: FocusQuality) {
+    setUserInteracted(true);
+    setSelected(next);
+  }
 
   return (
     <section className="relative overflow-x-clip">
@@ -49,7 +64,7 @@ export function Hero({
       {isNight && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <div
-            className="absolute top-6 left-[44%] h-12 w-12 rounded-full sm:top-8 sm:left-[46%] sm:h-16 sm:w-16"
+            className="absolute top-6 left-[34%] h-12 w-12 rounded-full sm:top-8 sm:left-[38%] sm:h-14 sm:w-14"
             style={{
               background:
                 "radial-gradient(circle at 38% 36%, #f4f8fc 0%, #dbe6f4 60%, #b4c8e0 100%)",
@@ -305,9 +320,9 @@ export function Hero({
                   two days left.{" "}
                   <button
                     type="button"
-                    onMouseEnter={() => setSelected("green")}
-                    onFocus={() => setSelected("green")}
-                    onClick={() => setSelected("green")}
+                    onMouseEnter={() => pickQuality("green")}
+                    onFocus={() => pickQuality("green")}
+                    onClick={() => pickQuality("green")}
                     className={`inline rounded px-1 py-0.5 text-left transition-colors ${
                       selected === "green"
                         ? "bg-[#c8efd4] text-ink ring-1 ring-emerald-600/50"
@@ -319,9 +334,9 @@ export function Hero({
                   </button>{" "}
                   <button
                     type="button"
-                    onMouseEnter={() => setSelected("yellow")}
-                    onFocus={() => setSelected("yellow")}
-                    onClick={() => setSelected("yellow")}
+                    onMouseEnter={() => pickQuality("yellow")}
+                    onFocus={() => pickQuality("yellow")}
+                    onClick={() => pickQuality("yellow")}
                     className={`inline rounded px-1 py-0.5 text-left transition-colors ${
                       selected === "yellow"
                         ? "bg-[#f8e7a0] text-ink ring-1 ring-amber-500/60"
@@ -332,9 +347,9 @@ export function Hero({
                   </button>{" "}
                   <button
                     type="button"
-                    onMouseEnter={() => setSelected("red")}
-                    onFocus={() => setSelected("red")}
-                    onClick={() => setSelected("red")}
+                    onMouseEnter={() => pickQuality("red")}
+                    onFocus={() => pickQuality("red")}
+                    onClick={() => pickQuality("red")}
                     className={`inline rounded px-1 py-0.5 text-left transition-colors ${
                       selected === "red"
                         ? "bg-[#f6cccc] text-ink ring-1 ring-red-500/50"
@@ -359,7 +374,7 @@ export function Hero({
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() => setSelected(item.key)}
+                        onClick={() => pickQuality(item.key)}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                           isActive
                             ? item.activeCls
