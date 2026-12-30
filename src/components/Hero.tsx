@@ -741,7 +741,7 @@ export function Hero({
 
         const tp = pace.tempo;
         const t1 = baseTotal * 0.24;          // slope-aware hike -> beneath button 1
-        const t2 = t1 + 920 * tp;             // coil -> throw whip -> latch + vibration
+        const t2 = t1 + 1680 * tp;            // twirl/spin rope overhead -> whip throw -> latch
         const t3 = t2 + 1780 * tp;            // fixed taut rope foot-lock climb UP
         const t3b = t3 + 280 * tp;            // step up & settle onto button 1
         const t3c = t3b + 1150 * tp;          // TURN around (face left) & pull rope up
@@ -766,31 +766,66 @@ export function Hero({
           place(x, y, angleDeg * 0.6, Math.min(1, p * 8));
         } else if (elapsed < t2) {
           const p = clamp01((elapsed - t1) / (t2 - t1));
-          targetRig = evalThrowRig(p);
-          blendSpeed = 18;
+          const handStartX = anchorX + 6;
+          const handStartY = ridgeAtAnchor - 42;
           place(anchorX, ridgeAtAnchor, 0, 1);
 
-          // Rope launches right after coil (p >= 0.30)
-          const ropeP = clamp01((p - 0.3) / 0.52);
-          if (ropeP > 0) {
-            const rp = easeOutCubic(ropeP);
-            const handStartX = anchorX + 6;
-            const handStartY = ridgeAtAnchor - 42;
-            const tipY = handStartY + (anchorY - handStartY) * rp;
-            // Traveling S-whip curve that turns into a decaying plucked-string vibration on latch
-            const whip =
-              ropeP < 1
-                ? (1 - rp) * Math.sin(rp * Math.PI * 2.5) * 20
-                : Math.sin((p - 0.82) * 58) * 6.5 * (1 - (p - 0.82) / 0.18);
-            const hookSpin = ropeP < 1 ? (1 - rp) * -175 : Math.sin((p - 0.82) * 48) * 7 * (1 - (p - 0.82) / 0.18);
-            showRope(handStartX, handStartY, anchorX, tipY, whip, hookSpin);
-          } else {
-            hideRope();
-          }
+          if (p < 0.58) {
+            // Twirl / lasso-spin the grappling rope overhead 2.5 accelerating revolutions
+            const sp = p / 0.58;
+            const easedSpin = sp * sp * 0.55 + sp * 0.45;
+            const spinAngle = easedSpin * Math.PI * 5; // 2.5 full spins
+            const radius = 14 + easeOutCubic(sp) * 14;
+            const hookX = handStartX + Math.cos(spinAngle) * radius;
+            const hookY = handStartY - 8 + Math.sin(spinAngle) * (radius * 0.68);
+            const curveBow = Math.sin(spinAngle) * -10;
+            const hookDeg = (spinAngle * 180) / Math.PI + 90;
 
-          if (p > 0.82 && !bumpedStart) {
-            bumpedStart = true;
-            triggerBump(startBtnRef.current);
+            // Dynamic overhead twirling arm & athletic knee rhythm
+            targetRig = {
+              hipL: -10,
+              kneeL: 16 + Math.sin(spinAngle) * 5,
+              footL: -2,
+              hipR: 12,
+              kneeR: 12 + Math.cos(spinAngle) * 4,
+              footR: 2,
+              shL: 28 + Math.sin(spinAngle) * 12,
+              elL: -36,
+              shR: -124 + Math.cos(spinAngle) * 28,
+              elR: -28 + Math.sin(spinAngle) * 20,
+              torsoY: Math.sin(spinAngle) * 1.1,
+              torsoRot: -3 + Math.cos(spinAngle) * 5,
+              packY: Math.sin(spinAngle - 0.5) * 1.2,
+              packRot: Math.cos(spinAngle - 0.5) * 3,
+              headRot: -18,
+              poleOp: 0,
+              shadowOp: 1,
+            };
+            blendSpeed = 20;
+            showRope(handStartX, handStartY, hookX, hookY, curveBow, hookDeg);
+          } else {
+            // Explosive upward whip-release from the peak of the spin -> latch & pluck vibration
+            const rpRaw = clamp01((p - 0.58) / 0.3);
+            const rp = easeOutCubic(rpRaw);
+            targetRig = evalThrowRig(0.32 + ((p - 0.58) / 0.42) * 0.68);
+            blendSpeed = 20;
+
+            const startX = handStartX + 18;
+            const startY = handStartY - 12;
+            const tipX = lerp(startX, anchorX, rp);
+            const tipY = lerp(startY, anchorY, rp);
+            const whip =
+              rpRaw < 1
+                ? (1 - rp) * Math.sin(rp * Math.PI * 2.4) * 22
+                : Math.sin((p - 0.88) * 62) * 6 * (1 - (p - 0.88) / 0.12);
+            const hookSpin =
+              rpRaw < 1 ? (1 - rp) * -220 : Math.sin((p - 0.88) * 48) * 7 * (1 - (p - 0.88) / 0.12);
+            showRope(handStartX, handStartY, tipX, tipY, whip, hookSpin);
+
+            if (p > 0.88 && !bumpedStart) {
+              bumpedStart = true;
+              triggerBump(startBtnRef.current);
+            }
           }
         } else if (elapsed < t3) {
           const rawP = clamp01((elapsed - t2) / (t3 - t2));
