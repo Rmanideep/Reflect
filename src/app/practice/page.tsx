@@ -416,7 +416,7 @@ export default function PracticePage() {
 
         {setsData && !setsData.pro_active && (
           <ProUpgradeCard
-            title="Practice is free. Pro analyses every test you practise."
+            title="Practice is free. Take Pro only if you need feedback."
             onActivated={() => void loadSets(activeTest.code)}
           />
         )}

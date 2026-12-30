@@ -11,7 +11,7 @@ interface ComparisonColumn {
 
 const columns: ComparisonColumn[] = [
   {
-    name: "Generic Prep Websites",
+    name: "Other prep sites",
     tag: "Single-test silos",
     summary:
       "Treat TAT, WAT, SRT, and SDT as isolated quizzes with memorised sample answers.",
@@ -22,7 +22,7 @@ const columns: ComparisonColumn[] = [
     ],
   },
   {
-    name: "Coaching Institutes",
+    name: "Paid reviews",
     tag: "High-cost evaluations",
     summary:
       "Charge steep fees for a single psychological review with slow turnaround.",
@@ -57,7 +57,7 @@ export function ComparisonSection() {
             </h2>
             <p className="type-lede">
               In SSB psychology, assessors never judge you from a single story or
-              word. Knowing your real pattern shouldn’t cost a fortune either.
+              word.
             </p>
           </div>
         </Reveal>
