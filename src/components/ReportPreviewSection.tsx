@@ -45,20 +45,20 @@ const TAT_DEMO: Record<
   green: {
     label: "Practical",
     quality: "Initiative & Organising Ability",
-    note: "Concrete first step under pressure: split the load, took ownership of the hardest part, and set a check-in.",
-    linked: "Matches your SRT and WAT PLAN",
+    note: "Uses the picture: the pipette, the stand, the second person. She resets the test, measures it herself, and gives Nisha a real job — check the tube against the chart.",
+    linked: "This is the action the assessor can see in the sketch",
   },
   yellow: {
     label: "Ordinary",
     quality: "Cooperation",
-    note: "Reasonable teamwork, but generic. Name who reviewed what and how you resolved the bottleneck.",
-    linked: "Consistent with your SDT peer note",
+    note: "Nisha is only watching. In the picture she is present — give her the chart, the clock, or the log. Standing behind is not cooperation.",
+    linked: "The second figure is scenery, not a colleague",
   },
   red: {
     label: "Needs work",
-    quality: "Determination",
-    note: "Passive closing wish. End with what actually happened and what you improved afterwards.",
-    linked: "Flagged across TAT endings",
+    quality: "Sense of Responsibility",
+    note: "The water sample never gets a result. The story ends on praise. Close with what happened to the test, not what seniors might think of her.",
+    linked: "Need-for-approval ending — a common TAT flag",
   },
 };
 
@@ -316,9 +316,9 @@ export function ReportPreviewSection({
       node: (
         <ReportChrome
           title="Sample TAT Review"
-          subtitle="Actual TAT picture · two colleagues at the bench"
+          subtitle="This picture · two women at the lab bench"
           image="/media/tat/tat_001.jpeg"
-          imageAlt="Official TAT sketch of two colleagues working at a laboratory bench"
+          imageAlt="Official TAT sketch of two women in lab coats at a test-tube stand"
           footer={
             <FooterNote
               quality={tat.quality}
@@ -330,8 +330,8 @@ export function ReportPreviewSection({
           }
         >
           <p className="font-serif text-[1.08rem] leading-[1.75] text-ink">
-            Arjun noticed his unit&apos;s project report was stuck with two
-            days left.{" "}
+            Meera&apos;s first water sample for the camp hospital had failed
+            before evening sick parade.{" "}
             <button
               type="button"
               onMouseEnter={() => pickQuality("green")}
@@ -343,8 +343,8 @@ export function ReportPreviewSection({
                   : "bg-[#c8efd4]/55 text-ink hover:bg-[#c8efd4]"
               }`}
             >
-              He split the pending chapters by strength, took the field data
-              himself, and fixed a morning review.
+              She reset the stand, measured the reagent herself, and asked
+              Nisha to check the second tube against the chart.
             </button>{" "}
             <button
               type="button"
@@ -357,7 +357,7 @@ export function ReportPreviewSection({
                   : "bg-[#f8e7a0]/55 text-ink hover:bg-[#f8e7a0]"
               }`}
             >
-              He checked in with the team to keep things moving.
+              Nisha stood behind her and they talked about being careful.
             </button>{" "}
             <button
               type="button"
@@ -370,7 +370,7 @@ export function ReportPreviewSection({
                   : "bg-[#f6cccc]/55 text-ink hover:bg-[#f6cccc]"
               }`}
             >
-              He hoped the officers would like the presentation.
+              She hoped the officers would appreciate her effort.
             </button>
           </p>
         </ReportChrome>
@@ -395,9 +395,9 @@ export function ReportPreviewSection({
         >
           <ul className="space-y-3 text-sm">
             <li className="border-l-2 border-red-600 pl-3">
-              <p className="font-medium text-ink">Passive TAT ending</p>
+              <p className="font-medium text-ink">Praise instead of a result</p>
               <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                He hoped the officers would like the presentation.
+                She hoped the officers would appreciate her effort.
               </p>
             </li>
             <li className="border-l-2 border-amber-500 pl-3">
