@@ -643,11 +643,11 @@ section[id] {
 }
 
 .climber-sunny {
-  animation-duration: 64s;
+  animation-duration: 58s;
 }
 
 .climber-rainy {
-  animation-duration: 76s;
+  animation-duration: 80s;
 }
 
 .climber-rainy .climber-figure {
@@ -655,19 +655,39 @@ section[id] {
 }
 
 .climber-snowy {
-  animation-duration: 86s;
+  animation-duration: 96s;
 }
 
 .climber-snowy .climber-figure {
-  animation: climb-bob-snow 2.8s ease-in-out infinite;
+  animation: climb-bob-snow 3s ease-in-out infinite;
 }
 
 .climber-sunset {
-  animation-duration: 70s;
+  animation-duration: 68s;
 }
 
 .climber-misty {
-  animation-duration: 72s;
+  animation-duration: 74s;
+}
+
+@keyframes umbrella-open {
+  0% {
+    opacity: 0;
+    transform: translate(18px, 10px) rotate(12deg) scale(0.25);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(18px, 3px) rotate(12deg) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(18px, 4px) rotate(12deg) scale(1);
+  }
+}
+
+.climber-umbrella {
+  transform-origin: 0px 24px;
+  animation: umbrella-open 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes climb-bob {
@@ -965,6 +985,7 @@ section[id] {
   .weather-wind-gust,
   .weather-lightning,
   .climber-scarf,
+  .climber-umbrella,
   .climber-breath,
   .climber-lantern-glow,
   .dawn-sun,

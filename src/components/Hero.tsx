@@ -128,9 +128,9 @@ export function Hero({
               />
             )}
 
-            {/* Rain umbrella tilted into the wind */}
+            {/* Rain umbrella pulled out and tilted into the wind */}
             {weather === "rainy" && (
-              <g transform="translate(18 4) rotate(12)">
+              <g className="climber-umbrella">
                 <line x1="0" y1="0" x2="0" y2="24" stroke="#162718" strokeWidth="1.8" strokeLinecap="round" />
                 <path
                   d="M-19 2 Q0 -14 19 2 Z"
@@ -147,11 +147,27 @@ export function Hero({
               </g>
             )}
 
-            {/* Backpack + torso */}
-            <path d="M10 18 h8 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-8 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z" fill="#1f3522" />
-            <path d="M14 16 C11 17 10 24 11 34 C12 37 22 37 23 34 C24 24 22 17 18 16 Z" fill="#1f3522" />
-            <circle cx="18" cy="11" r="4.4" fill="#1f3522" />
-            <path d="M14.2 9.2 a4 4 0 0 1 7.6 0" fill="none" stroke="#1f3522" strokeWidth="1.6" strokeLinecap="round" />
+            {/* Backpack + torso (bulky insulated puffer jacket + hood in snow) */}
+            <path d="M10 18 h8 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-8 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z" fill={weather === "snowy" ? "#1c2d3b" : "#1f3522"} />
+            {weather === "snowy" ? (
+              <>
+                {/* Heavy winter puffer jacket with quilted seams */}
+                <path d="M12.5 15 C8.5 16.5 8 24.5 9.5 35.5 C11 38.5 23.5 38.5 25 35.5 C26.5 24.5 24 16.5 19.5 15 Z" fill="#22384a" stroke="#152430" strokeWidth="1" />
+                <path d="M9.5 21.5 Q17 22.8 24.5 21.5" fill="none" stroke="#152430" strokeWidth="0.9" />
+                <path d="M9.2 26.8 Q17 28.2 25 26.8" fill="none" stroke="#152430" strokeWidth="0.9" />
+                <path d="M9.5 32 Q17 33.4 24.8 32" fill="none" stroke="#152430" strokeWidth="0.9" />
+                {/* Fur-trimmed hood around head */}
+                <circle cx="17.8" cy="11" r="5.6" fill="#22384a" stroke="#152430" strokeWidth="0.9" />
+                <circle cx="18.6" cy="11" r="4" fill="#d8e0e6" opacity="0.22" />
+                <path d="M14.5 7.2 Q19 4.5 22.8 8.2" fill="none" stroke="#e5edf2" strokeWidth="1.7" strokeLinecap="round" />
+              </>
+            ) : (
+              <>
+                <path d="M14 16 C11 17 10 24 11 34 C12 37 22 37 23 34 C24 24 22 17 18 16 Z" fill="#1f3522" />
+                <circle cx="18" cy="11" r="4.4" fill="#1f3522" />
+                <path d="M14.2 9.2 a4 4 0 0 1 7.6 0" fill="none" stroke="#1f3522" strokeWidth="1.6" strokeLinecap="round" />
+              </>
+            )}
 
             {/* Headlamp bulb in mist */}
             {weather === "misty" && (

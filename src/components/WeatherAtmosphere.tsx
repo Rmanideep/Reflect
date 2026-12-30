@@ -73,46 +73,46 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
 
   const rainDrops = useMemo(() => {
     const rand = seededRandom(42);
-    return Array.from({ length: 92 }, (_, i) => {
+    return Array.from({ length: 112 }, (_, i) => {
       const heavy = i % 3 === 0;
       return {
         id: i,
-        left: `${rand() * 116 - 4}%`,
+        left: `${rand() * 118 - 4}%`,
         delay: `${-rand() * 1.4}s`,
-        duration: heavy ? `${0.46 + rand() * 0.24}s` : `${0.68 + rand() * 0.34}s`,
-        height: heavy ? `${72 + rand() * 48}px` : `${42 + rand() * 34}px`,
-        width: heavy ? "2px" : "1.2px",
-        opacity: heavy ? 0.36 + rand() * 0.3 : 0.18 + rand() * 0.24,
+        duration: heavy ? `${0.48 + rand() * 0.22}s` : `${0.68 + rand() * 0.3}s`,
+        height: heavy ? `${26 + rand() * 12}px` : `${15 + rand() * 11}px`,
+        width: heavy ? "1.35px" : "0.95px",
+        opacity: heavy ? 0.42 + rand() * 0.28 : 0.22 + rand() * 0.24,
       };
     });
   }, []);
 
   const snowFlakes = useMemo(() => {
     const rand = seededRandom(99);
-    return Array.from({ length: 84 }, (_, i) => {
-      const close = i % 5 === 0;
-      const size = close ? 6 + rand() * 4.5 : 2.5 + rand() * 4;
+    return Array.from({ length: 135 }, (_, i) => {
+      const close = i % 4 === 0;
+      const size = close ? 6.5 + rand() * 5 : 2.5 + rand() * 4;
       return {
         id: i,
-        left: `${rand() * 116 - 4}%`,
-        delay: `${-rand() * 8}s`,
-        duration: close ? `${3.4 + rand() * 2.2}s` : `${5.2 + rand() * 4.2}s`,
+        left: `${rand() * 122 - 4}%`,
+        delay: `${-rand() * 7}s`,
+        duration: close ? `${2.9 + rand() * 1.8}s` : `${4.4 + rand() * 3.6}s`,
         size: `${size}px`,
-        opacity: close ? 0.72 + rand() * 0.26 : 0.48 + rand() * 0.4,
-        blur: close ? "blur(1.4px)" : "none",
+        opacity: close ? 0.78 + rand() * 0.22 : 0.52 + rand() * 0.4,
+        blur: close ? "blur(1.5px)" : "none",
       };
     });
   }, []);
 
   const windGusts = useMemo(() => {
     const rand = seededRandom(77);
-    return Array.from({ length: 9 }, (_, i) => ({
+    return Array.from({ length: 14 }, (_, i) => ({
       id: i,
-      top: `${8 + rand() * 78}%`,
-      delay: `${-rand() * 4.5}s`,
-      duration: `${2.2 + rand() * 1.8}s`,
-      width: `${160 + rand() * 220}px`,
-      opacity: 0.22 + rand() * 0.26,
+      top: `${5 + rand() * 86}%`,
+      delay: `${-rand() * 4}s`,
+      duration: `${1.8 + rand() * 1.4}s`,
+      width: `${180 + rand() * 260}px`,
+      opacity: 0.28 + rand() * 0.28,
     }));
   }, []);
 
@@ -196,6 +196,14 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
       {/* Fierce Himalayan snowstorm / blizzard with driving flakes + gale streaks */}
       {mode === "snowy" && (
         <div className="absolute inset-0 overflow-hidden">
+          <div
+            className="auth-mist-a absolute inset-x-[-20%] inset-y-0"
+            style={{
+              background:
+                "radial-gradient(60% 45% at 55% 42%, rgb(255 255 255 / 0.36) 0%, transparent 76%)",
+              filter: "blur(28px)",
+            }}
+          />
           {windGusts.map((gust) => (
             <span
               key={gust.id}
