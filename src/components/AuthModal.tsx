@@ -13,7 +13,6 @@ import {
   EyeOff,
   KeyRound,
   MailCheck,
-  ShieldCheck,
   X,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
@@ -107,14 +106,7 @@ function evaluatePassword(value: string): {
 function PasswordStrengthMeter({ value }: { value: string }) {
   const analysis = useMemo(() => evaluatePassword(value), [value]);
 
-  if (!value) {
-    return (
-      <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted">
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-muted/80" />
-        Use 8+ chars with upper, lower, number &amp; symbol.
-      </p>
-    );
-  }
+  if (!value) return null;
 
   return (
     <div className="mt-2 space-y-2 rounded-xl border border-hairline/80 bg-white/60 px-3 py-2.5">
@@ -575,6 +567,12 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   }
 
   const isCompactSignup = mode === "signup" && forgotStep === "none";
+  const panelLines =
+    forgotStep === "request"
+      ? ["PAUSE.", "RESET.", "CONTINUE."]
+      : forgotStep === "reset"
+        ? ["CHECK.", "VERIFY.", "RETURN."]
+        : ["OBSERVE.", "THINK.", "LEAD."];
 
   return (
     <div
@@ -592,61 +590,94 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
       onClick={() => {
         if (!submitting) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141c15]/45 px-4 py-6 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#121f14]/45 px-3 py-5 backdrop-blur-md sm:px-5 sm:py-8"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`animate-fade-up relative max-h-[92vh] w-full max-w-[27rem] overflow-y-auto rounded-[1.75rem] border border-white/80 bg-[#fbfbf9]/95 shadow-[0_28px_70px_rgb(18_31_20/0.22),0_2px_6px_rgb(18_31_20/0.06)] backdrop-blur-xl ${
-          isCompactSignup ? "p-6 sm:p-7" : "p-7 sm:p-8"
-        }`}
+        className="animate-auth-card relative flex max-h-[92vh] w-full max-w-[54rem] flex-col overflow-hidden rounded-[2rem] border border-white/80 bg-white shadow-[0_36px_90px_rgb(18_31_20/0.3),0_4px_16px_rgb(18_31_20/0.08)] md:flex-row"
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close modal"
-          className="absolute top-5 right-5 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-ink/6 hover:text-ink"
-        >
-          <X className="h-4 w-4" />
-        </button>
-
-        {/* Card Header */}
-        <div className="pr-8">
-          {forgotStep === "request" ? (
-            <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-accent/15 bg-accent/8 text-accent">
-              <KeyRound className="h-5 w-5" strokeWidth={1.85} />
-            </div>
-          ) : forgotStep === "reset" ? (
-            <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-accent/15 bg-accent/8 text-accent">
-              <MailCheck className="h-5 w-5" strokeWidth={1.85} />
-            </div>
-          ) : (
-            <div className={`inline-flex items-center gap-2 ${isCompactSignup ? "mb-2.5" : "mb-3.5"}`}>
-              <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-hairline bg-white shadow-xs">
-                <Logo className="h-4 w-4 text-ink" />
-              </span>
-              <span className="wordmark text-sm text-ink">Reflect</span>
-            </div>
-          )}
-
-          <h2 className="font-serif text-[1.65rem] leading-tight font-normal tracking-tight text-ink sm:text-[1.8rem]">
-            {forgotStep === "request"
-              ? "Forgot password?"
-              : forgotStep === "reset"
-                ? "Check your inbox."
-                : mode === "login"
-                  ? "Welcome back."
-                  : "Create your account."}
-          </h2>
-          <p className={`text-xs leading-relaxed text-muted ${isCompactSignup ? "mt-1" : "mt-1.5"}`}>
-            {forgotStep === "request"
-              ? "Enter the email linked to your account and we'll send a 6-digit verification code."
-              : forgotStep === "reset"
-                ? "Enter the 6-digit code sent to your email and set a strong new password."
-                : mode === "login"
-                  ? "Sign in to continue your SSB practice and evaluations."
-                  : "Free practice across all SSB tests, plus your first evaluation free."}
-          </p>
+        {/* Left Living Art Panel (Desktop) */}
+        <div className="relative hidden overflow-hidden bg-[#162718] md:flex md:w-[46%] md:flex-col md:justify-between">
+          <img
+            src="/images/auth-ridge.jpg"
+            alt="Reflect SSB aspirant overlooking misty Himalayan peaks at dawn"
+            className="animate-ken-burns absolute inset-0 h-full w-full object-cover object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#121f14]/88 via-[#121f14]/15 to-[#121f14]/25"
+          />
+          <div className="relative z-10 p-7">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-white backdrop-blur-md ring-1 ring-white/25">
+              <Logo className="h-4 w-4 text-white" />
+              <span className="wordmark text-sm text-white">Reflect</span>
+            </span>
+          </div>
+          <div className="relative z-10 p-7 pb-8">
+            <p className="font-sans text-[1.95rem] leading-[1.03] font-bold tracking-[-0.03em] text-white drop-shadow-sm lg:text-[2.2rem]">
+              {panelLines.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </p>
+          </div>
         </div>
+
+        {/* Right Form Panel */}
+        <div
+          className={`relative w-full overflow-y-auto bg-white md:w-[54%] ${
+            isCompactSignup ? "p-5 sm:p-7" : "p-6 sm:p-9"
+          }`}
+        >
+          {/* Compact Art Strip on Mobile */}
+          <div className="relative mb-5 h-28 overflow-hidden rounded-2xl bg-[#162718] md:hidden">
+            <img
+              src="/images/auth-ridge.jpg"
+              alt=""
+              className="animate-ken-burns h-full w-full object-cover object-[center_42%]"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#121f14]/82 via-[#121f14]/20 to-transparent"
+            />
+            <p className="absolute bottom-3 left-4 font-sans text-base leading-tight font-bold tracking-[-0.02em] text-white">
+              {panelLines.join(" ")}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-5 right-5 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-muted backdrop-blur-sm transition-colors hover:bg-subtle hover:text-ink md:bg-transparent md:backdrop-blur-none"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          {/* Card Header */}
+          <div className="pr-8">
+            {forgotStep === "request" && (
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-accent/15 bg-accent/8 text-accent">
+                <KeyRound className="h-5 w-5" strokeWidth={1.85} />
+              </div>
+            )}
+            {forgotStep === "reset" && (
+              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-accent/15 bg-accent/8 text-accent">
+                <MailCheck className="h-5 w-5" strokeWidth={1.85} />
+              </div>
+            )}
+
+            <h2 className="font-serif text-[1.65rem] leading-tight font-normal tracking-tight text-ink sm:text-[1.85rem]">
+              {forgotStep === "request"
+                ? "Forgot password?"
+                : forgotStep === "reset"
+                  ? "Enter verification code."
+                  : mode === "login"
+                    ? "Welcome back."
+                    : "Create your account."}
+            </h2>
+          </div>
 
         {/* Status Alerts */}
         {resetMessage && forgotStep === "none" && (
@@ -691,15 +722,10 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
               </div>
             ) : (
               <>
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-white px-3.5 py-3 shadow-xs">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
-                      Sent to
-                    </p>
-                    <p className="mt-0.5 truncate font-mono text-sm font-medium text-ink">
-                      {inboxEnding(email)}
-                    </p>
-                  </div>
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-white px-3.5 py-2.5 shadow-xs">
+                  <p className="min-w-0 truncate font-mono text-sm font-medium text-ink">
+                    {inboxEnding(email)}
+                  </p>
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/8 px-2.5 py-1 text-[11px] font-medium text-accent">
                     <Clock className="h-3 w-3" />
                     15 min
@@ -842,7 +868,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 htmlFor="modal-email"
                 className="block text-xs font-medium text-ink"
               >
-                Email address
+                Email
               </label>
               <input
                 id="modal-email"
@@ -1015,9 +1041,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           <>
             <div className={isCompactSignup ? "my-3 flex items-center gap-3" : "my-4 flex items-center gap-3"}>
               <div className="h-px flex-1 bg-hairline" />
-              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
-                or
-              </span>
+              <span className="text-xs text-muted">or</span>
               <div className="h-px flex-1 bg-hairline" />
             </div>
 
@@ -1086,6 +1110,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
             </p>
           </>
         )}
+        </div>
       </div>
     </div>
   );

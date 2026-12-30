@@ -40,6 +40,16 @@ export function Hero({
 
   return (
     <section className="relative overflow-hidden">
+      {/* Living atmospheric dawn backdrop */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <img
+          src="/images/hero-atmosphere.jpg"
+          alt=""
+          className="animate-ken-burns h-full w-full object-cover object-bottom opacity-85"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-[#eef1ec]" />
+      </div>
+
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 sm:h-56">
         <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="h-full w-full">
           <defs>
@@ -163,7 +173,7 @@ export function Hero({
           </div>
 
           <div className="animate-fade-up relative lg:col-span-6">
-            <div className="overflow-hidden rounded-2xl border border-hairline bg-white/90 shadow-[0_18px_50px_rgb(31_53_34_/_0.09)] backdrop-blur-md">
+            <div className="animate-hero-float overflow-hidden rounded-2xl border border-white/80 bg-white/92 shadow-[0_24px_64px_rgb(31_53_34_/_0.14),0_2px_8px_rgb(28_28_30_/_0.05)] backdrop-blur-md">
               {/* Deep olive report header matching Reflect's brand surface */}
               <div className="bg-[#162718] px-6 py-4 text-[#f4f6f2]">
                 <p className="text-sm font-medium text-[#f4f6f2]">Sample TAT Review</p>
