@@ -860,18 +860,19 @@ export function Hero({
             stepFrac < 0.38 ? 0 : stepFrac < 0.78 ? easeOutCubic((stepFrac - 0.38) / 0.4) : 1;
           const climbP = (stepIdx + pushFrac) / totalSteps;
 
+          // Rope swings gently under his weight on each pull while he hangs beside (not on top of) it
+          const swing =
+            Math.sin(rawP * Math.PI * 3.5) * 4.5 * (1 - rawP * 0.3) +
+            Math.sin(stepFrac * Math.PI) * 2.8 * (stepIdx % 2 === 0 ? -1 : 1);
           const ropeBaseX = lerp(launchX, anchorX, climbP);
           const footY = ridgeAtLaunch + (b1Top - ridgeAtLaunch) * climbP;
-          // Pin outstretched climbing hands directly along the taut rope vector from peak -> button
-          const microSway = Math.sin(stepFrac * Math.PI) * 0.9 * (stepIdx % 2 === 0 ? 1 : -1);
-          const climberX = ropeBaseX - 4.8 + microSway;
+          const climberX = ropeBaseX - 6.8 + swing * 0.65;
           targetRig = evalRopeRig(stepFrac, stepIdx % 2 === 0);
           blendSpeed = 18;
-          place(climberX, footY, -1.5 + pushFrac * 1.5, 1);
+          place(climberX, footY, swing * 0.55 - 1.5 + pushFrac * 1.5, 1);
 
-          // Fixed taut rope anchored straight from peak up to the button lip
-          const tensionBow = Math.sin(stepFrac * Math.PI) * 1.2;
-          showRope(launchX, ridgeAtLaunch + 2, anchorX, anchorY, tensionBow, 0);
+          // Rope visibly bows/swings along with his grip as he climbs up from the peak
+          showRope(launchX + swing * 0.25, ridgeAtLaunch + 2, anchorX, anchorY, swing * 1.15, 0);
         } else if (elapsed < t3b) {
           const p = clamp01((elapsed - t3) / (t3b - t3));
           targetRig = evalLandRig(p * 0.85 + 0.15);
@@ -966,13 +967,14 @@ export function Hero({
           const descendP = (stepIdx + lowerFrac) / totalSteps;
 
           const footY = b2Top + 2 + (ridgeAtLand - (b2Top + 2)) * descendP;
-          const microSway = Math.sin(stepFrac * Math.PI) * 0.9 * (stepIdx % 2 === 0 ? -1 : 1);
+          const swing =
+            Math.sin(rawP * Math.PI * 3.2) * 3.8 * (1 - rawP * 0.35) +
+            Math.sin(stepFrac * Math.PI) * 2.2 * (stepIdx % 2 === 0 ? 1 : -1);
           targetRig = evalRopeRig(1 - stepFrac, stepIdx % 2 === 1);
           blendSpeed = 16;
-          place(landX + 4.8 + microSway, footY, 1.5 - lowerFrac * 1.5, 1, -1, 1);
+          place(landX + 6.8 + swing * 0.6, footY, swing * 0.5 + 1.5 - lowerFrac * 1.5, 1, -1, 1);
 
-          const tensionBow = Math.sin(stepFrac * Math.PI) * -1.2;
-          showRope(landX, ridgeAtLand + 2, landX, b2Top + 3, tensionBow, 0);
+          showRope(landX + swing * 0.25, ridgeAtLand + 2, landX, b2Top + 3, swing * 1.05, 0);
         } else if (elapsed < t7b) {
           // Land gently on ridge, tug & retrieve the rope back down into hands
           const p = clamp01((elapsed - t7) / (t7b - t7));
