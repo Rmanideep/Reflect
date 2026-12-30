@@ -287,29 +287,43 @@ function evalThrowRig(p: number): RigState {
   };
 }
 
-function evalRopeRig(cyclePhase: number): RigState {
-  // Hand-over-hand with bent pulling elbow, arcing reach arm, and scrambling knee tucks
-  const a = Math.sin(cyclePhase);
-  const b = Math.sin(cyclePhase + Math.PI);
+function evalRopeRig(stepFrac: number, isLeftHigh: boolean): RigState {
+  // True military/mountaineering vertical rope climb (foot-lock + high reach):
+  // 0.00..0.38: top hand holds taut; knees tuck high up to clamp the rope
+  // 0.38..0.78: legs drive down straight, pushing chest UP past the holding hand
+  // 0.78..1.00: free hand shoots straight overhead to grab higher on the rope
+  const load = stepFrac < 0.38 ? easeInOut(stepFrac / 0.38) : 1;
+  const push = stepFrac < 0.38 ? 0 : stepFrac < 0.78 ? easeOutCubic((stepFrac - 0.38) / 0.4) : 1;
+  const reach = stepFrac < 0.72 ? 0 : easeOutCubic((stepFrac - 0.72) / 0.28);
+
+  // High gripping arm vs. lower supporting arm swapping cleanly each cycle
+  const highSh = lerp(-158, -112, push);
+  const highEl = lerp(-14, -68, push);
+  const lowSh = lerp(-102, -162, reach);
+  const lowEl = lerp(-62, -10, reach);
+
+  // Legs draw up together (foot-lock clamp on rope) then extend to push body UP
+  const hipBend = lerp(-16, -54, load * (1 - push));
+  const kneeBend = lerp(24, 78, load * (1 - push));
+
   return {
-    hipL: -26 + b * 20,
-    kneeL: 44 + b * 24,
-    footL: 12,
-    hipR: -26 + a * 20,
-    kneeR: 44 + a * 24,
-    footR: 12,
-    shL: -118 + a * 34,
-    elL: -36 + (-a * 0.5 + 0.5) * -48,
-    shR: -118 + b * 34,
-    elR: -36 + (-b * 0.5 + 0.5) * -48,
-    // Body surges upward on each arm pull with slight dip in between
-    torsoY: Math.sin(cyclePhase * 2) * 1.4,
-    torsoRot: a * 3.2,
-    packY: Math.sin(cyclePhase * 2 - 0.5) * 2.1,
-    packRot: -a * 3.5,
-    headRot: -18 + Math.sin(cyclePhase * 2) * 2,
+    hipL: hipBend - 4,
+    kneeL: kneeBend + 4,
+    footL: lerp(8, 22, load * (1 - push)),
+    hipR: hipBend + 6,
+    kneeR: kneeBend - 4,
+    footR: lerp(8, 18, load * (1 - push)),
+    shL: isLeftHigh ? highSh : lowSh,
+    elL: isLeftHigh ? highEl : lowEl,
+    shR: isLeftHigh ? lowSh : highSh,
+    elR: isLeftHigh ? lowEl : highEl,
+    torsoY: lerp(1.5, -1.6, push),
+    torsoRot: -6 + push * 4,
+    packY: lerp(1.8, -0.8, push),
+    packRot: -4 + push * 3,
+    headRot: -24,
     poleOp: 0,
-    shadowOp: 0.06,
+    shadowOp: 0.05,
   };
 }
 
@@ -713,17 +727,27 @@ export function Hero({
           }
         } else if (elapsed < t3) {
           const rawP = clamp01((elapsed - t2) / (t3 - t2));
-          // Rhythmic exertion bursts synced to each hand pull
-          const pullPhase = rawP * Math.PI * 7;
-          const surge = Math.sin(pullPhase * 2) * 0.018 * (1 - rawP * 0.3);
-          const climbP = clamp01(easeInOut(rawP) + surge);
+          // Discrete foot-lock climbing steps: clamp -> push body UP -> reach higher
+          const totalSteps = 4;
+          const stepPos = rawP * totalSteps;
+          const stepIdx = Math.min(totalSteps - 1, Math.floor(stepPos));
+          const stepFrac = stepPos - stepIdx;
+          const pushFrac =
+            stepFrac < 0.38 ? 0 : stepFrac < 0.78 ? easeOutCubic((stepFrac - 0.38) / 0.4) : 1;
+          const climbP = (stepIdx + pushFrac) / totalSteps;
+
           const footY = ridgeAtAnchor + (b1Top - ridgeAtAnchor) * climbP;
-          const sway = Math.sin(rawP * Math.PI * 3.5) * 4.5 * (1 - rawP * 0.5);
-          targetRig = evalRopeRig(pullPhase);
-          blendSpeed = 16;
-          place(anchorX + sway, footY, sway * 1.1, 1);
-          const handY = Math.max(anchorY, footY - 38);
-          showRope(anchorX + sway * 0.85 + 3, handY, anchorX, anchorY, -sway * 0.72, 0);
+          // Hug tight against the fixed vertical rope (tiny tension jitter, never pulling rope sideways)
+          const microSway = Math.sin(stepFrac * Math.PI) * 1.1 * (stepIdx % 2 === 0 ? 1 : -1);
+          const climberX = anchorX - 6 + microSway;
+          targetRig = evalRopeRig(stepFrac, stepIdx % 2 === 0);
+          blendSpeed = 18;
+          place(climberX, footY, -2 + pushFrac * 2, 1);
+
+          // Fixed taut rope anchored straight from button lip down below climber's boots
+          const ropeBotY = Math.min(ridgeAtAnchor + 2, footY + 12);
+          const tensionBow = Math.sin(stepFrac * Math.PI) * 1.3;
+          showRope(anchorX, ropeBotY, anchorX, anchorY, tensionBow, 0);
         } else if (elapsed < t3b) {
           hideRope();
           const p = clamp01((elapsed - t3) / (t3b - t3));
