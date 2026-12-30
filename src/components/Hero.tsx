@@ -40,9 +40,25 @@ export function Hero({
 }) {
   const [selected, setSelected] = useState<FocusQuality>("green");
   const [userInteracted, setUserInteracted] = useState(false);
+  const [summitReached, setSummitReached] = useState(false);
   const active = HERO_DEMO[selected];
   const showSun = weather === "sunny" || weather === "sunset";
   const isNight = weather === "night";
+
+  useEffect(() => {
+    setSummitReached(false);
+    const durations: Record<WeatherMode, number> = {
+      sunny: 58_000,
+      rainy: 80_000,
+      snowy: 96_000,
+      sunset: 68_000,
+      misty: 74_000,
+      night: 76_000,
+    };
+    const ms = Math.round(durations[weather] * 0.9);
+    const timer = window.setTimeout(() => setSummitReached(true), ms);
+    return () => window.clearTimeout(timer);
+  }, [weather]);
 
   useEffect(() => {
     if (userInteracted) return;
@@ -127,34 +143,36 @@ export function Hero({
             fill="url(#ridge-near)"
           />
           {/* Indian Tricolour hoisted from backpack ONLY when the climber reaches the peak (1380, 58) */}
-          <g transform="translate(1378, 33)">
-            <g className={`summit-flag-hoist summit-flag-${weather}`}>
-              <line x1="0" y1="0" x2="0" y2="26" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.95" />
-              {/* Tiny golden finial atop the pole */}
-              <circle cx="0" cy="0" r="1.4" fill="#d4a024" />
-              <g>
-                <animateTransform
-                  attributeName="transform"
-                  type="skewY"
-                  values="-3;3;-3"
-                  dur="2.2s"
-                  repeatCount="indefinite"
-                />
-                {/* Saffron band */}
-                <path d="M0,1.5 Q9,0.2 18,2 L18,5.8 Q9,4.2 0,5.5 Z" fill="#FF9933" />
-                {/* White band */}
-                <path d="M0,5.5 Q9,4.2 18,5.8 L18,9.6 Q9,8.2 0,9.5 Z" fill="#FFFFFF" />
-                {/* India Green band */}
-                <path d="M0,9.5 Q9,8.2 18,9.6 L18,13.4 Q9,12.2 0,13.5 Z" fill="#138808" />
-                {/* Navy Ashoka Chakra */}
-                <circle cx="9" cy="7.1" r="1.35" fill="none" stroke="#000080" strokeWidth="0.5" />
-                <circle cx="9" cy="7.1" r="0.35" fill="#000080" />
+          {summitReached && (
+            <g transform="translate(1378, 33)">
+              <g className="summit-flag-pop">
+                <line x1="0" y1="0" x2="0" y2="26" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.95" />
+                {/* Tiny golden finial atop the pole */}
+                <circle cx="0" cy="0" r="1.4" fill="#d4a024" />
+                <g>
+                  <animateTransform
+                    attributeName="transform"
+                    type="skewY"
+                    values="-3;3;-3"
+                    dur="2.2s"
+                    repeatCount="indefinite"
+                  />
+                  {/* Saffron band */}
+                  <path d="M0,1.5 Q9,0.2 18,2 L18,5.8 Q9,4.2 0,5.5 Z" fill="#FF9933" />
+                  {/* White band */}
+                  <path d="M0,5.5 Q9,4.2 18,5.8 L18,9.6 Q9,8.2 0,9.5 Z" fill="#FFFFFF" />
+                  {/* India Green band */}
+                  <path d="M0,9.5 Q9,8.2 18,9.6 L18,13.4 Q9,12.2 0,13.5 Z" fill="#138808" />
+                  {/* Navy Ashoka Chakra */}
+                  <circle cx="9" cy="7.1" r="1.35" fill="none" stroke="#000080" strokeWidth="0.5" />
+                  <circle cx="9" cy="7.1" r="0.35" fill="#000080" />
+                </g>
               </g>
             </g>
-          </g>
+          )}
         </svg>
         <div className={`ridge-climber climber-${weather} absolute h-14 w-9`}>
-          <svg viewBox="0 0 46 82" className="climber-figure h-full w-full overflow-visible">
+          <svg viewBox="0 0 46 82" className={`${summitReached ? "climber-figure-summit" : "climber-figure"} h-full w-full overflow-visible`}>
             {/* Soft ground contact shadow anchoring boots to the ridge */}
             <ellipse cx="21" cy="71.5" rx="9" ry="2.1" fill="rgba(0,0,0,0.26)" />
 
@@ -181,56 +199,85 @@ export function Hero({
               />
             )}
 
-            {/* Back leg (tapered thigh -> calf -> heavy alpine boot) */}
-            <g transform="translate(20 39)">
-              <g>
-                <animateTransform attributeName="transform" type="rotate" values="-24;28;-24" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                <path d="M-2.8,0 C-3.2,6 -2.4,11 -1.8,15.5 L2.4,15.5 C2.8,11 3.2,6 2.8,0 Z" fill="#162718" />
-                <g transform="translate(0.3 14.5)">
+            {/* Legs: grounded victory stance once summit is reached, trekking gait while climbing */}
+            {summitReached ? (
+              <>
+                <path d="M16.5,39 L14,68 L18.2,68 L20.2,39 Z" fill="#162718" />
+                <path d="M13.5,67 L18.4,67 L22.2,69.2 C22.8,69.6 22.7,71 21.6,71.2 L13.4,71 Z" fill="#0f1b11" />
+                <path d="M22.2,39 L25.5,68 L21.4,68 L19.8,39 Z" fill={weather === "snowy" ? "#1d3140" : weather === "rainy" ? "#1a332b" : "#1f3522"} />
+                <path d="M21,67 L26,67 L30.2,69.2 C30.8,69.6 30.7,71 29.6,71.2 L20.8,71 Z" fill="#0d180f" />
+              </>
+            ) : (
+              <>
+                {/* Back leg (tapered thigh -> calf -> heavy alpine boot) */}
+                <g transform="translate(20 39)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="30;4;30" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                    <path d="M-2.1,0 L-1.9,14.5 L2,14.5 L2.4,0 Z" fill="#162718" />
-                    {/* Sculpted hiking boot */}
-                    <path d="M-2.4,13.5 L1.8,13.5 L7.4,15.2 C8.2,15.5 8.2,17.2 7,17.4 L-2.6,17.2 Z" fill="#0f1b11" />
+                    <animateTransform attributeName="transform" type="rotate" values="-24;28;-24" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                    <path d="M-2.8,0 C-3.2,6 -2.4,11 -1.8,15.5 L2.4,15.5 C2.8,11 3.2,6 2.8,0 Z" fill="#162718" />
+                    <g transform="translate(0.3 14.5)">
+                      <g>
+                        <animateTransform attributeName="transform" type="rotate" values="30;4;30" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                        <path d="M-2.1,0 L-1.9,14.5 L2,14.5 L2.4,0 Z" fill="#162718" />
+                        <path d="M-2.4,13.5 L1.8,13.5 L7.4,15.2 C8.2,15.5 8.2,17.2 7,17.4 L-2.6,17.2 Z" fill="#0f1b11" />
+                      </g>
+                    </g>
                   </g>
                 </g>
-              </g>
-            </g>
 
-            {/* Front leg (strong uphill knee drive & flat boot plant) */}
-            <g transform="translate(21 39)">
-              <g>
-                <animateTransform attributeName="transform" type="rotate" values="28;-24;28" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                <path d="M-3,0 C-3.4,6 -2.6,11 -2,15.5 L2.6,15.5 C3,11 3.4,6 3,0 Z" fill={weather === "snowy" ? "#1d3140" : weather === "rainy" ? "#1a332b" : "#1f3522"} />
-                <g transform="translate(0.3 14.5)">
+                {/* Front leg (strong uphill knee drive & flat boot plant) */}
+                <g transform="translate(21 39)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="4;32;4" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                    <path d="M-2.2,0 L-2,14.5 L2.2,14.5 L2.5,0 Z" fill={weather === "snowy" ? "#1d3140" : weather === "rainy" ? "#1a332b" : "#1f3522"} />
-                    {/* Sculpted hiking boot */}
-                    <path d="M-2.5,13.5 L2,13.5 L7.8,15.2 C8.6,15.5 8.6,17.2 7.2,17.4 L-2.7,17.2 Z" fill="#0d180f" />
+                    <animateTransform attributeName="transform" type="rotate" values="28;-24;28" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                    <path d="M-3,0 C-3.4,6 -2.6,11 -2,15.5 L2.6,15.5 C3,11 3.4,6 3,0 Z" fill={weather === "snowy" ? "#1d3140" : weather === "rainy" ? "#1a332b" : "#1f3522"} />
+                    <g transform="translate(0.3 14.5)">
+                      <g>
+                        <animateTransform attributeName="transform" type="rotate" values="4;32;4" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                        <path d="M-2.2,0 L-2,14.5 L2.2,14.5 L2.5,0 Z" fill={weather === "snowy" ? "#1d3140" : weather === "rainy" ? "#1a332b" : "#1f3522"} />
+                        <path d="M-2.5,13.5 L2,13.5 L7.8,15.2 C8.6,15.5 8.6,17.2 7.2,17.4 L-2.7,17.2 Z" fill="#0d180f" />
+                      </g>
+                    </g>
                   </g>
                 </g>
-              </g>
-            </g>
+              </>
+            )}
 
-            {/* Rear swinging arm */}
-            <g transform="translate(18 22)">
-              <g>
-                <animateTransform attributeName="transform" type="rotate" values="28;-24;28" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                <path d="M-2,0 L-2.6,11.5 C-2.6,13.2 -0.2,13.4 0.6,12 L2,0 Z" fill={weather === "snowy" ? "#1b2e3d" : "#162718"} />
+            {/* Arms raised high in joyful V-victory cheer once summit is reached */}
+            {summitReached ? (
+              <>
+                <g className="climber-cheer-left" transform="translate(17 20)">
+                  <path d="M0,0 L-8,-12 L-5.2,-14 L2.6,-1.6 Z" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#162718"} />
+                  <circle cx="-6.8" cy="-13.6" r="2" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#162718"} />
+                </g>
+                <g className="climber-cheer-right" transform="translate(25 20)">
+                  <path d="M0,0 L8.5,-13 L11.2,-11 L2.6,1.6 Z" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#1f3522"} />
+                  <circle cx="10" cy="-12.6" r="2" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#1f3522"} />
+                </g>
+              </>
+            ) : (
+              <g transform="translate(18 22)">
+                <g>
+                  <animateTransform attributeName="transform" type="rotate" values="28;-24;28" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                  <path d="M-2,0 L-2.6,11.5 C-2.6,13.2 -0.2,13.4 0.6,12 L2,0 Z" fill={weather === "snowy" ? "#1b2e3d" : "#162718"} />
+                </g>
               </g>
-            </g>
+            )}
 
             {/* Realistic expedition backpack + top sleeping roll */}
             <g>
-              <animateTransform attributeName="transform" type="translate" values="0,0; 0,-1.1; 0,0" dur="0.9s" repeatCount="indefinite" />
+              {!summitReached && (
+                <animateTransform attributeName="transform" type="translate" values="0,0; 0,-1.1; 0,0" dur="0.9s" repeatCount="indefinite" />
+              )}
               {/* Rolled sleeping mat strapped on top */}
               <rect x="6.5" y="15.5" width="9.5" height="4.2" rx="2.1" fill={weather === "snowy" ? "#3c4f60" : "#2f4734"} />
-              {/* Folded Tricolour flag pole tucked into pack side pocket */}
-              <line x1="9" y1="10.5" x2="10.2" y2="21" stroke={isNight ? "#dbe6da" : "#121f14"} strokeWidth="1" strokeLinecap="round" />
-              <rect x="8.3" y="10.5" width="1.8" height="2" rx="0.4" fill="#FF9933" />
-              <rect x="8.5" y="12.5" width="1.8" height="1.5" rx="0.2" fill="#FFFFFF" />
-              <rect x="8.7" y="14" width="1.8" height="1.8" rx="0.4" fill="#138808" />
+              {/* Folded Tricolour stays tucked in pack ONLY until hoisted at the summit */}
+              {!summitReached && (
+                <>
+                  <line x1="9" y1="10.5" x2="10.2" y2="21" stroke={isNight ? "#dbe6da" : "#121f14"} strokeWidth="1" strokeLinecap="round" />
+                  <rect x="8.3" y="10.5" width="1.8" height="2" rx="0.4" fill="#FF9933" />
+                  <rect x="8.5" y="12.5" width="1.8" height="1.5" rx="0.2" fill="#FFFFFF" />
+                  <rect x="8.7" y="14" width="1.8" height="1.8" rx="0.4" fill="#138808" />
+                </>
+              )}
               {/* Main pack body with lid flap */}
               <path
                 d="M7.5 19.5 h9 a2.5 2.5 0 0 1 2.5 2.5 v13 a2.5 2.5 0 0 1 -2.5 2.5 h-8.5 a2.5 2.5 0 0 1 -2.5 -2.5 v-13 a2 2 0 0 1 2 -2.5 z"
@@ -302,24 +349,26 @@ export function Hero({
               <circle cx="9" cy="-17" r="1.4" fill="#e27d42" />
             </g>
 
-            {/* Lead arm + realistic trekking pole planting into slope */}
-            <g transform="translate(23.5 22.5)" fill="none" strokeLinecap="round" strokeLinejoin="round">
-              <g>
-                <animateTransform attributeName="transform" type="rotate" values="18;38;18" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                <path d="M0 0 L10.8 9" stroke={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#1f3522"} strokeWidth="3.6" />
-                <g transform="translate(10.8 9)">
-                  <g>
-                    <animateTransform attributeName="transform" type="rotate" values="2;24;2" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
-                    {/* Trekking pole shaft + ergonomic grip + snow basket */}
-                    <path d="M-0.4 -6.5 L12 43" stroke="#121f14" strokeWidth="2.1" />
-                    <path d="M-0.6 -6.5 L0.6 -1.5" stroke="#0b130c" strokeWidth="3.2" />
-                    <ellipse cx="10.7" cy="38" rx="3.4" ry="1" fill="#121f14" stroke="none" />
-                    {/* Gripping hand */}
-                    <circle cx="0" cy="0" r="1.9" fill="#1f3522" stroke="none" />
+            {/* Lead arm + trekking pole while climbing (tucked aside when cheering at summit) */}
+            {!summitReached && (
+              <g transform="translate(23.5 22.5)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                <g>
+                  <animateTransform attributeName="transform" type="rotate" values="18;38;18" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                  <path d="M0 0 L10.8 9" stroke={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#1f3522"} strokeWidth="3.6" />
+                  <g transform="translate(10.8 9)">
+                    <g>
+                      <animateTransform attributeName="transform" type="rotate" values="2;24;2" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
+                      {/* Trekking pole shaft + ergonomic grip + snow basket */}
+                      <path d="M-0.4 -6.5 L12 43" stroke="#121f14" strokeWidth="2.1" />
+                      <path d="M-0.6 -6.5 L0.6 -1.5" stroke="#0b130c" strokeWidth="3.2" />
+                      <ellipse cx="10.7" cy="38" rx="3.4" ry="1" fill="#121f14" stroke="none" />
+                      {/* Gripping hand */}
+                      <circle cx="0" cy="0" r="1.9" fill="#1f3522" stroke="none" />
+                    </g>
                   </g>
                 </g>
               </g>
-            </g>
+            )}
           </svg>
         </div>
       </div>
