@@ -303,6 +303,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const googleButtonRef = useRef<HTMLDivElement>(null);
 
   const signupStrength = useMemo(() => evaluatePassword(password), [password]);
@@ -597,26 +598,129 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         className="animate-auth-card relative flex max-h-[92vh] w-full max-w-[54rem] flex-col overflow-hidden rounded-[2rem] border border-white/80 bg-white shadow-[0_36px_90px_rgb(18_31_20/0.3),0_4px_16px_rgb(18_31_20/0.08)] md:flex-row"
       >
         {/* Left Living Art Panel (Desktop) */}
-        <div className="relative hidden overflow-hidden bg-[#162718] md:flex md:w-[46%] md:flex-col md:justify-between">
-          <img
-            src="/images/auth-ridge.jpg"
-            alt="Reflect SSB aspirant overlooking misty Himalayan peaks at dawn"
-            className="animate-ken-burns absolute inset-0 h-full w-full object-cover object-center"
+        <div
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const nx = (e.clientX - rect.left) / rect.width - 0.5;
+            const ny = (e.clientY - rect.top) / rect.height - 0.5;
+            setParallax({ x: nx, y: ny });
+          }}
+          onMouseLeave={() => setParallax({ x: 0, y: 0 })}
+          className="relative hidden overflow-hidden bg-[#162718] md:flex md:w-[46%] md:flex-col md:justify-between"
+        >
+          {/* Breathing base illustration with subtle cursor parallax */}
+          <div
+            className="absolute -inset-4 transition-transform duration-300 ease-out"
+            style={{
+              transform: `translate3d(${parallax.x * -14}px, ${parallax.y * -10}px, 0)`,
+            }}
+          >
+            <img
+              src="/images/auth-ridge.jpg"
+              alt="Reflect SSB aspirant overlooking misty Himalayan peaks at dawn"
+              className="animate-ken-burns h-full w-full object-cover object-center"
+            />
+          </div>
+
+          {/* Warm golden sunrise god-rays sweeping from upper right */}
+          <div
+            aria-hidden="true"
+            className="auth-sunbeam pointer-events-none absolute -top-16 -right-12 h-[130%] w-[95%]"
+            style={{
+              background:
+                "conic-gradient(from 205deg at 88% 12%, transparent 0deg, rgb(255 232 163 / 0.34) 16deg, transparent 34deg, rgb(255 224 140 / 0.24) 48deg, transparent 68deg)",
+              filter: "blur(10px)",
+            }}
+          />
+
+          {/* Rolling Himalayan valley mist layers */}
+          <div
+            aria-hidden="true"
+            className="auth-mist-a pointer-events-none absolute inset-x-[-20%] top-[36%] h-[34%]"
+            style={{
+              background:
+                "radial-gradient(50% 50% at 50% 50%, rgb(255 251 238 / 0.42) 0%, rgb(232 242 235 / 0.18) 52%, transparent 78%)",
+              filter: "blur(18px)",
+            }}
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#121f14]/88 via-[#121f14]/15 to-[#121f14]/25"
+            className="auth-mist-b pointer-events-none absolute inset-x-[-25%] top-[50%] h-[30%]"
+            style={{
+              background:
+                "radial-gradient(52% 48% at 50% 50%, rgb(255 248 228 / 0.36) 0%, rgb(214 230 220 / 0.16) 56%, transparent 80%)",
+              filter: "blur(22px)",
+            }}
+          />
+
+          {/* Distant soaring birds silhouette */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[21%] h-16 overflow-hidden">
+            <svg viewBox="0 0 24 12" className="auth-bird absolute top-2 left-0 h-3 w-6 text-[#223526]/70">
+              <path
+                className="auth-bird-wings"
+                d="M1 8 Q6 1 12 6 Q18 1 23 8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+            <svg
+              viewBox="0 0 24 12"
+              className="auth-bird absolute top-7 left-0 h-2.5 w-5 text-[#223526]/55"
+              style={{ animationDelay: "-9s", animationDuration: "29s" }}
+            >
+              <path
+                className="auth-bird-wings"
+                d="M1 8 Q6 1 12 6 Q18 1 23 8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                style={{ animationDelay: "-0.45s" }}
+              />
+            </svg>
+          </div>
+
+          {/* Floating sunlit dust motes */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            {[
+              { left: "18%", top: "68%", delay: "0s", size: "h-1.5 w-1.5" },
+              { left: "34%", top: "54%", delay: "-2.1s", size: "h-1 w-1" },
+              { left: "58%", top: "46%", delay: "-4.3s", size: "h-1.5 w-1.5" },
+              { left: "74%", top: "38%", delay: "-1.4s", size: "h-1 w-1" },
+              { left: "46%", top: "76%", delay: "-5.2s", size: "h-1 w-1" },
+              { left: "82%", top: "62%", delay: "-3.1s", size: "h-1.5 w-1.5" },
+            ].map((mote, i) => (
+              <span
+                key={i}
+                className={`auth-mote absolute rounded-full bg-[#fff6cf] shadow-[0_0_8px_rgb(255_224_140/0.9)] ${mote.size}`}
+                style={{ left: mote.left, top: mote.top, animationDelay: mote.delay }}
+              />
+            ))}
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#121f14]/88 via-[#121f14]/15 to-[#121f14]/22"
           />
           <div className="relative z-10 p-7">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-white backdrop-blur-md ring-1 ring-white/25">
-              <Logo className="h-4 w-4 text-white" inverted />
-              <span className="wordmark text-sm text-white">Reflect</span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/92 px-3 py-1.5 text-ink shadow-xs backdrop-blur-md ring-1 ring-white/80">
+              <Logo className="h-4 w-4 text-ink" />
+              <span className="wordmark text-sm text-ink">Reflect</span>
             </span>
           </div>
-          <div className="relative z-10 p-7 pb-8">
+          <div
+            key={panelLines.join("-")}
+            className="relative z-10 p-7 pb-8"
+          >
             <p className="font-sans text-[1.95rem] leading-[1.03] font-bold tracking-[-0.03em] text-white drop-shadow-sm lg:text-[2.2rem]">
-              {panelLines.map((line) => (
-                <span key={line} className="block">
+              {panelLines.map((line, i) => (
+                <span
+                  key={line}
+                  className="auth-line-in block"
+                  style={{ animationDelay: `${i * 95}ms` }}
+                >
                   {line}
                 </span>
               ))}
