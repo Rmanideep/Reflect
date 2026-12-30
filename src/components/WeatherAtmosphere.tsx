@@ -59,11 +59,11 @@ const WEATHER_META: Record<
     cloudColorB: "rgb(112 132 124 / 0.42)",
   },
   night: {
-    baseBg: "#122030",
-    imgFilter: "opacity-85 brightness-[0.48] contrast-[1.18] saturate-[0.75] hue-rotate-[12deg]",
-    wash: "linear-gradient(180deg, rgb(12 22 36 / 0.44) 0%, rgb(18 32 48 / 0.28) 54%, rgb(16 28 40 / 0.48) 100%)",
-    cloudColorA: "rgb(42 66 94 / 0.36)",
-    cloudColorB: "rgb(28 46 70 / 0.3)",
+    baseBg: "#0b1422",
+    imgFilter: "hidden",
+    wash: "linear-gradient(180deg, #08101d 0%, #0f1e31 46%, #182b42 78%, #101d2e 100%)",
+    cloudColorA: "rgb(20 36 58 / 0.25)",
+    cloudColorB: "rgb(14 26 44 / 0.22)",
   },
 };
 
@@ -142,12 +142,14 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden transition-colors duration-1000"
       style={{ backgroundColor: meta.baseBg }}
     >
-      {/* Painted Himalayan atmosphere tinted smoothly per weather */}
-      <img
-        src="/images/hero-atmosphere.jpg"
-        alt=""
-        className={`animate-ken-burns h-full w-full object-cover object-bottom transition-[filter,opacity] duration-1000 ${meta.imgFilter}`}
-      />
+      {/* Painted Himalayan atmosphere tinted smoothly per weather (hidden at night to eliminate grey glare) */}
+      {mode !== "night" && (
+        <img
+          src="/images/hero-atmosphere.jpg"
+          alt=""
+          className={`animate-ken-burns h-full w-full object-cover object-bottom transition-[filter,opacity] duration-1000 ${meta.imgFilter}`}
+        />
+      )}
 
       {/* Sculpted drifting cloud bands */}
       <div
@@ -256,34 +258,25 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
         </div>
       )}
 
-      {/* Starry Himalayan night sky + shooting star */}
+      {/* Crisp starry Himalayan night sky (matte, zero glare) */}
       {mode === "night" && (
         <div className="absolute inset-0 overflow-hidden">
           {stars.map((star) => (
             <span
               key={star.id}
-              className="weather-star absolute rounded-full bg-[#f5f9ff] shadow-[0_0_6px_rgb(220_236_255/0.85)]"
+              className="weather-star absolute rounded-full bg-[#e6eef8]"
               style={{
                 left: star.left,
                 top: star.top,
                 width: star.size,
                 height: star.size,
+                opacity: 0.72,
                 animationDelay: star.delay,
                 animationDuration: star.duration,
               }}
             />
           ))}
-          <span
-            className="weather-shooting-star absolute top-[14%] left-[22%] h-[1.5px] w-28 rounded-full bg-gradient-to-r from-transparent via-white to-[#fff9e2]"
-            style={{ filter: "drop-shadow(0 0 6px rgb(255 248 214 / 0.85))" }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(48% 42% at 46% 12%, rgb(176 204 242 / 0.16) 0%, transparent 70%)",
-            }}
-          />
+          <span className="weather-shooting-star absolute top-[14%] left-[18%] h-[1.2px] w-24 rounded-full bg-gradient-to-r from-transparent via-[#dbe8f8] to-white" />
         </div>
       )}
 

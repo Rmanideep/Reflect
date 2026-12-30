@@ -45,24 +45,18 @@ export function Hero({
 
   return (
     <section className="relative overflow-x-clip">
-      {/* Subtle moon positioned cleanly in open sky between headline and card */}
+      {/* Clean matte crescent moon with zero glare */}
       {isNight && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          <div
-            className="absolute -top-8 left-[40%] h-52 w-52 rounded-full sm:left-[44%]"
-            style={{
-              background:
-                "radial-gradient(circle, rgb(210 226 248 / 0.22) 0%, rgb(156 184 224 / 0.08) 48%, transparent 74%)",
-            }}
-          />
-          <div
-            className="absolute top-6 left-[44%] h-12 w-12 rounded-full sm:top-8 sm:left-[47%] sm:h-16 sm:w-16"
-            style={{
-              background:
-                "radial-gradient(circle at 38% 36%, #f8fbff 0%, #dce8f6 58%, #aac0db 100%)",
-              boxShadow: "0 0 22px rgb(206 226 250 / 0.45)",
-            }}
-          />
+          <svg
+            viewBox="0 0 64 64"
+            className="absolute top-6 left-[43%] h-12 w-12 sm:top-8 sm:left-[46%] sm:h-14 sm:w-14"
+          >
+            <path
+              d="M38 10 A22 22 0 1 0 54 42 A18 18 0 1 1 38 10 Z"
+              fill="#e4edf7"
+            />
+          </svg>
         </div>
       )}
       {showSun && (
@@ -96,42 +90,22 @@ export function Hero({
         <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="h-full w-full">
           <defs>
             <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#5a7696" : "#1f3522"} stopOpacity={isNight ? "0.42" : "0.13"} />
-              <stop offset="78%" stopColor={isNight ? "#324964" : "#1f3522"} stopOpacity={isNight ? "0.3" : "0.08"} />
-              <stop offset="96%" stopColor={isNight ? "#1c2d40" : "#1f3522"} stopOpacity={isNight ? "0.12" : "0.02"} />
-              <stop offset="100%" stopColor={isNight ? "#122030" : "#1f3522"} stopOpacity="0" />
+              <stop offset="0%" stopColor={isNight ? "#122133" : "#1f3522"} stopOpacity={isNight ? "1" : "0.13"} />
+              <stop offset="100%" stopColor={isNight ? "#0d1826" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
             </linearGradient>
             <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#364f6a" : "#1f3522"} stopOpacity={isNight ? "0.72" : "0.2"} />
-              <stop offset="76%" stopColor={isNight ? "#1f3347" : "#1f3522"} stopOpacity={isNight ? "0.52" : "0.11"} />
-              <stop offset="96%" stopColor={isNight ? "#152434" : "#1f3522"} stopOpacity={isNight ? "0.22" : "0.03"} />
-              <stop offset="100%" stopColor={isNight ? "#122030" : "#1f3522"} stopOpacity="0" />
+              <stop offset="0%" stopColor={isNight ? "#08101a" : "#1f3522"} stopOpacity={isNight ? "1" : "0.2"} />
+              <stop offset="100%" stopColor={isNight ? "#060c14" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
             </linearGradient>
           </defs>
           <path
             d="M0,176 L140,148 L240,162 L420,124 L530,140 L720,92 L830,110 L1040,54 L1150,72 L1360,22 L1440,8 L1440,200 L0,200 Z"
             fill="url(#ridge-far)"
           />
-          {isNight && (
-            <path
-              d="M0,176 L140,148 L240,162 L420,124 L530,140 L720,92 L830,110 L1040,54 L1150,72 L1360,22 L1440,8"
-              fill="none"
-              stroke="rgb(206 226 250 / 0.35)"
-              strokeWidth="1.2"
-            />
-          )}
           <path
             d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26 L1440,200 L0,200 Z"
             fill="url(#ridge-near)"
           />
-          {isNight && (
-            <path
-              d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26"
-              fill="none"
-              stroke="rgb(214 232 252 / 0.42)"
-              strokeWidth="1.35"
-            />
-          )}
         </svg>
         <div className={`ridge-climber climber-${weather} absolute h-12 w-7 -translate-x-1/2`}>
           <svg viewBox="0 0 40 78" className="climber-figure h-full w-full overflow-visible">
