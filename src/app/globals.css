@@ -832,15 +832,15 @@ section[id] {
 
 @keyframes blizzard-whiteout {
   0%, 100% {
-    opacity: 0.22;
+    opacity: 0.08;
     transform: translate3d(6%, 0, 0) scale(1.04);
   }
   38% {
-    opacity: 0.68;
+    opacity: 0.26;
     transform: translate3d(-8%, 2%, 0) scale(1.1);
   }
   68% {
-    opacity: 0.4;
+    opacity: 0.14;
     transform: translate3d(2%, -1%, 0) scale(1.06);
   }
 }
@@ -851,10 +851,10 @@ section[id] {
     opacity: 0;
   }
   16% {
-    opacity: 0.58;
+    opacity: 0.28;
   }
   80% {
-    opacity: 0.42;
+    opacity: 0.18;
   }
   100% {
     transform: translate3d(130vw, 68px, 0) rotate(6deg);
