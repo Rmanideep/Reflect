@@ -45,23 +45,22 @@ export function Hero({
 
   return (
     <section className="relative overflow-x-clip">
-      {/* Visible top-right sun (Clear / Dusk) or glowing full moon (Night) */}
+      {/* Subtle moon positioned cleanly in open sky between headline and card */}
       {isNight && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <div
-            className="absolute -top-24 -right-20 h-[28rem] w-[28rem] rounded-full"
+            className="absolute -top-8 left-[40%] h-52 w-52 rounded-full sm:left-[44%]"
             style={{
               background:
-                "radial-gradient(circle, rgb(206 226 255 / 0.34) 0%, rgb(148 180 228 / 0.12) 46%, transparent 74%)",
+                "radial-gradient(circle, rgb(210 226 248 / 0.22) 0%, rgb(156 184 224 / 0.08) 48%, transparent 74%)",
             }}
           />
           <div
-            className="absolute top-6 right-[6%] h-18 w-18 rounded-full sm:top-8 sm:right-[7%] sm:h-24 sm:w-24"
+            className="absolute top-6 left-[44%] h-12 w-12 rounded-full sm:top-8 sm:left-[47%] sm:h-16 sm:w-16"
             style={{
               background:
-                "radial-gradient(circle at 38% 36%, #ffffff 0%, #eaf2ff 54%, #bfd2ee 100%)",
-              boxShadow:
-                "0 0 38px rgb(214 232 255 / 0.72), 0 0 110px rgb(164 196 244 / 0.4)",
+                "radial-gradient(circle at 38% 36%, #f8fbff 0%, #dce8f6 58%, #aac0db 100%)",
+              boxShadow: "0 0 22px rgb(206 226 250 / 0.45)",
             }}
           />
         </div>
@@ -97,26 +96,42 @@ export function Hero({
         <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="h-full w-full">
           <defs>
             <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor="#1f3522" stopOpacity="0.13" />
-              <stop offset="78%" stopColor="#1f3522" stopOpacity="0.08" />
-              <stop offset="94%" stopColor="#1f3522" stopOpacity="0.02" />
-              <stop offset="100%" stopColor="#1f3522" stopOpacity="0" />
+              <stop offset="0%" stopColor={isNight ? "#5a7696" : "#1f3522"} stopOpacity={isNight ? "0.42" : "0.13"} />
+              <stop offset="78%" stopColor={isNight ? "#324964" : "#1f3522"} stopOpacity={isNight ? "0.3" : "0.08"} />
+              <stop offset="96%" stopColor={isNight ? "#1c2d40" : "#1f3522"} stopOpacity={isNight ? "0.12" : "0.02"} />
+              <stop offset="100%" stopColor={isNight ? "#122030" : "#1f3522"} stopOpacity="0" />
             </linearGradient>
             <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor="#1f3522" stopOpacity="0.2" />
-              <stop offset="76%" stopColor="#1f3522" stopOpacity="0.11" />
-              <stop offset="94%" stopColor="#1f3522" stopOpacity="0.03" />
-              <stop offset="100%" stopColor="#1f3522" stopOpacity="0" />
+              <stop offset="0%" stopColor={isNight ? "#364f6a" : "#1f3522"} stopOpacity={isNight ? "0.72" : "0.2"} />
+              <stop offset="76%" stopColor={isNight ? "#1f3347" : "#1f3522"} stopOpacity={isNight ? "0.52" : "0.11"} />
+              <stop offset="96%" stopColor={isNight ? "#152434" : "#1f3522"} stopOpacity={isNight ? "0.22" : "0.03"} />
+              <stop offset="100%" stopColor={isNight ? "#122030" : "#1f3522"} stopOpacity="0" />
             </linearGradient>
           </defs>
           <path
             d="M0,176 L140,148 L240,162 L420,124 L530,140 L720,92 L830,110 L1040,54 L1150,72 L1360,22 L1440,8 L1440,200 L0,200 Z"
             fill="url(#ridge-far)"
           />
+          {isNight && (
+            <path
+              d="M0,176 L140,148 L240,162 L420,124 L530,140 L720,92 L830,110 L1040,54 L1150,72 L1360,22 L1440,8"
+              fill="none"
+              stroke="rgb(206 226 250 / 0.35)"
+              strokeWidth="1.2"
+            />
+          )}
           <path
             d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26 L1440,200 L0,200 Z"
             fill="url(#ridge-near)"
           />
+          {isNight && (
+            <path
+              d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26"
+              fill="none"
+              stroke="rgb(214 232 252 / 0.42)"
+              strokeWidth="1.35"
+            />
+          )}
         </svg>
         <div className={`ridge-climber climber-${weather} absolute h-12 w-7 -translate-x-1/2`}>
           <svg viewBox="0 0 40 78" className="climber-figure h-full w-full overflow-visible">
@@ -256,11 +271,11 @@ export function Hero({
       <div className="section-shell relative z-10 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="animate-fade-up lg:col-span-6">
-            <h1 className={`type-display ${isNight ? "text-[#f4f7fb]" : "text-ink"}`}>
+            <h1 className={`type-display ${isNight ? "!text-[#f4f7fb]" : "text-ink"}`}>
               You are what you think you are.
             </h1>
 
-            <p className={`type-lede max-w-xl ${isNight ? "text-[#c8d4e3]" : ""}`}>
+            <p className={`type-lede max-w-xl ${isNight ? "!text-[#d4e0ee]" : ""}`}>
               Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
               so feedback reflects your real pattern rather than one lucky story.
               Practise all tests, GTO, and Personal Interview in one focused
@@ -291,7 +306,9 @@ export function Hero({
 
               <a
                 href="#product-tour"
-                className="btn-secondary min-h-12 px-6 text-sm"
+                className={`btn-secondary min-h-12 px-6 text-sm ${
+                  isNight ? "!border-white/35 !bg-white/14 !text-white hover:!bg-white/22" : ""
+                }`}
               >
                 See how it works
               </a>

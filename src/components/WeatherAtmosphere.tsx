@@ -59,11 +59,11 @@ const WEATHER_META: Record<
     cloudColorB: "rgb(112 132 124 / 0.42)",
   },
   night: {
-    baseBg: "#0c1622",
-    imgFilter: "opacity-70 brightness-[0.34] contrast-[1.35] saturate-[0.6] hue-rotate-[15deg]",
-    wash: "linear-gradient(180deg, rgb(8 16 28 / 0.52) 0%, rgb(15 27 42 / 0.44) 55%, rgb(14 24 34 / 0.72) 100%)",
-    cloudColorA: "rgb(30 48 72 / 0.52)",
-    cloudColorB: "rgb(20 34 54 / 0.46)",
+    baseBg: "#122030",
+    imgFilter: "opacity-85 brightness-[0.48] contrast-[1.18] saturate-[0.75] hue-rotate-[12deg]",
+    wash: "linear-gradient(180deg, rgb(12 22 36 / 0.44) 0%, rgb(18 32 48 / 0.28) 54%, rgb(16 28 40 / 0.48) 100%)",
+    cloudColorA: "rgb(42 66 94 / 0.36)",
+    cloudColorB: "rgb(28 46 70 / 0.3)",
   },
 };
 
@@ -281,7 +281,7 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
             className="absolute inset-0"
             style={{
               background:
-                "radial-gradient(56% 48% at 88% 12%, rgb(186 210 245 / 0.26) 0%, rgb(118 152 204 / 0.12) 42%, transparent 74%)",
+                "radial-gradient(48% 42% at 46% 12%, rgb(176 204 242 / 0.16) 0%, transparent 70%)",
             }}
           />
         </div>

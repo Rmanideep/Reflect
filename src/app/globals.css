@@ -674,6 +674,10 @@ section[id] {
   animation-duration: 76s;
 }
 
+.climber-night .climber-figure {
+  filter: drop-shadow(0 0 1.5px rgb(220 235 255 / 0.65));
+}
+
 @keyframes star-twinkle {
   0%, 100% {
     opacity: 0.35;
