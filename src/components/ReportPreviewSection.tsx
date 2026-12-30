@@ -6,12 +6,11 @@ import { Reveal } from "@/components/Reveal";
 import { OFFICIAL_15_OLQS, OLQ_SHORT } from "@/lib/evaluation";
 
 type FocusQuality = "green" | "yellow" | "red";
-type DeckId = "tat" | "piq" | "flags" | "olq" | "wat" | "srt" | "sdt" | "pi" | "lec";
+type DeckId = "tat" | "flags" | "olq" | "wat" | "srt" | "sdt" | "pi" | "lec";
 
-const DECK_IDS: DeckId[] = ["tat", "piq", "olq", "wat", "srt", "sdt", "pi", "lec", "flags"];
+const DECK_IDS: DeckId[] = ["tat", "olq", "wat", "srt", "sdt", "pi", "lec", "flags"];
 const DECK_LABEL: Record<DeckId, string> = {
   tat: "TAT",
-  piq: "PIQ check",
   flags: "Flags",
   olq: "OLQ profile",
   wat: "WAT",
@@ -406,44 +405,6 @@ export function ReportPreviewSection({
               She hoped the officers would appreciate her effort.
             </button>
           </p>
-        </ReportChrome>
-      ),
-    },
-    {
-      id: "piq",
-      node: (
-        <ReportChrome
-          title="PIQ vs the booklet"
-          subtitle="Same sitting · two sources, one reading"
-          footer={
-            <FooterNote
-              quality="Cooperation"
-              label="Ordinary"
-              note="The form says she works alone. This story gives Nisha a job. The board will ask which one is you."
-              tone="yellow"
-              linked="One sitting. Two versions of the same person."
-            />
-          }
-        >
-          <div className="space-y-4 text-sm">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted">
-                What you wrote on the PIQ
-              </p>
-              <p className="mt-1 font-serif text-[1.05rem] leading-relaxed text-ink">
-                I prefer to finish work myself. I do not like handing tasks to
-                others.
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted">
-                What this TAT actually did
-              </p>
-              <p className="mt-1 font-serif text-[1.05rem] leading-relaxed text-ink">
-                She asked Nisha to check the second tube against the chart.
-              </p>
-            </div>
-          </div>
         </ReportChrome>
       ),
     },
