@@ -27,10 +27,21 @@ export function LandingShell({
   const [weather, setWeather] = useState<WeatherMode>("sunny");
 
   useEffect(() => {
-    const key = "reflect_last_weather";
+    const sessionKey = "reflect_session_weather";
+    const lastKey = "reflect_last_weather";
+    try {
+      const existing = window.sessionStorage.getItem(sessionKey) as WeatherMode | null;
+      if (existing && WEATHER_MODES.includes(existing)) {
+        setWeather(existing);
+        return;
+      }
+    } catch {
+      // Ignore storage restrictions.
+    }
+
     let last: string | null = null;
     try {
-      last = window.localStorage.getItem(key);
+      last = window.localStorage.getItem(lastKey);
     } catch {
       last = null;
     }
@@ -38,7 +49,8 @@ export function LandingShell({
     const chosen = pool[Math.floor(Math.random() * pool.length)] ?? WEATHER_MODES[0];
     setWeather(chosen);
     try {
-      window.localStorage.setItem(key, chosen);
+      window.sessionStorage.setItem(sessionKey, chosen);
+      window.localStorage.setItem(lastKey, chosen);
     } catch {
       // Ignore storage restrictions.
     }
