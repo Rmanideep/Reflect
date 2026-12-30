@@ -6,15 +6,18 @@ import { Reveal } from "@/components/Reveal";
 import { OFFICIAL_15_OLQS, OLQ_SHORT } from "@/lib/evaluation";
 
 type FocusQuality = "green" | "yellow" | "red";
-type DeckId = "tat" | "flags" | "olq" | "wat" | "srt" | "lec";
+type DeckId = "tat" | "piq" | "flags" | "olq" | "wat" | "srt" | "sdt" | "pi" | "lec";
 
-const DECK_IDS: DeckId[] = ["tat", "flags", "olq", "wat", "srt", "lec"];
+const DECK_IDS: DeckId[] = ["tat", "piq", "flags", "olq", "wat", "srt", "sdt", "pi", "lec"];
 const DECK_LABEL: Record<DeckId, string> = {
   tat: "TAT",
+  piq: "PIQ check",
   flags: "Flags",
   olq: "OLQ profile",
   wat: "WAT",
   srt: "SRT",
+  sdt: "SDT",
+  pi: "Interview",
   lec: "Lecturette",
 };
 
@@ -407,6 +410,44 @@ export function ReportPreviewSection({
       ),
     },
     {
+      id: "piq",
+      node: (
+        <ReportChrome
+          title="PIQ vs the booklet"
+          subtitle="Same sitting · two sources, one reading"
+          footer={
+            <FooterNote
+              quality="Sense of Responsibility"
+              label="Needs work"
+              note="The PIQ claims command. The TAT never puts anyone under her. Assessors notice that gap."
+              tone="red"
+              linked="This is the cross-check you cannot get from a sample story"
+            />
+          }
+        >
+          <div className="space-y-4 text-sm">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">
+                What you wrote on the PIQ
+              </p>
+              <p className="mt-1 font-serif text-[1.05rem] leading-relaxed text-ink">
+                NCC Senior Under Officer · led a 40-cadet troop.
+              </p>
+            </div>
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">
+                What showed up in TAT 1
+              </p>
+              <p className="mt-1 font-serif text-[1.05rem] leading-relaxed text-ink">
+                Meera works the pipette herself. Nisha watches. Nobody is given
+                a troop, a roster, or a deadline.
+              </p>
+            </div>
+          </div>
+        </ReportChrome>
+      ),
+    },
+    {
       id: "flags",
       node: (
         <ReportChrome
@@ -514,6 +555,62 @@ export function ReportPreviewSection({
       ),
     },
     {
+      id: "sdt",
+      node: (
+        <ReportChrome
+          title="Sample SDT Review"
+          subtitle="What your teachers would say"
+          footer={
+            <FooterNote
+              quality="Self-view vs booklet"
+              label="Ordinary"
+              note="You describe yourself as decisive. The SRT waited. Align the two before the hall."
+              tone="yellow"
+            />
+          }
+        >
+          <p className="font-serif text-[1.05rem] leading-[1.7] text-ink">
+            <Mark tone="yellow">
+              My teachers would say I take charge when things stall.
+            </Mark>
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            Checked against SRT 7: you named the problem and stopped. Charge
+            has to show up as a next step, not as a reputation.
+          </p>
+        </ReportChrome>
+      ),
+    },
+    {
+      id: "pi",
+      node: (
+        <ReportChrome
+          title="Sample Interview Review"
+          subtitle="Built from your PIQ · gap year"
+          footer={
+            <FooterNote
+              quality="Power of Expression"
+              label="Practical"
+              note="You owned the year. Drop the apology. The board asked what you did, not why you paused."
+            />
+          }
+        >
+          <p className="text-xs font-medium uppercase tracking-wide text-muted">
+            Question from the PIQ
+          </p>
+          <p className="mt-1 font-serif text-[1.05rem] leading-relaxed text-ink">
+            You took a year after graduation. Walk us through a week of it.
+          </p>
+          <p className="mt-4 font-serif text-[1.05rem] leading-[1.7] text-ink">
+            <Mark tone="green">
+              Three mornings a week I coached the school NCC troop. Afternoons
+              were the written SSB sets.
+            </Mark>
+          </p>
+        </ReportChrome>
+      ),
+    },
+    {
       id: "lec",
       node: (
         <ReportChrome
@@ -570,8 +667,8 @@ export function ReportPreviewSection({
           {cards.map(({ id, node }) => {
             const amount = focus[id] ?? (id === "tat" ? 1 : 0);
             const isActive = active === id;
-            const faded = 0.16 + amount * 0.84;
-            const scale = 0.84 + amount * 0.16;
+            const faded = 0.48 + amount * 0.52;
+            const scale = 0.92 + amount * 0.08;
             return (
               <div
                 key={id}
@@ -594,7 +691,7 @@ export function ReportPreviewSection({
                   style={{
                     opacity: faded,
                     transform: `scale(${scale})`,
-                    filter: amount > 0.92 ? "none" : `blur(${((1 - amount) * 2.5).toFixed(2)}px)`,
+                    filter: amount > 0.92 ? "none" : `blur(${((1 - amount) * 1.1).toFixed(2)}px)`,
                     transformOrigin: "center center",
                   }}
                 >
