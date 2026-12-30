@@ -689,14 +689,20 @@ export function Hero({
         y2: number,
         curveX: number,
         hookAngleDeg = 0,
+        sWave = 0,
       ) => {
         if (!ropeGroupRef.current || !ropePathRef.current || !ropeHookRef.current) return;
         ropeGroupRef.current.style.opacity = "1";
-        const mx = (x1 + x2) / 2 + curveX;
-        const my = (y1 + y2) / 2;
+        // Two-control-point cubic Bézier gives real flexible braided-rope sag & S-curves
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const c1x = x1 + dx * 0.32 + curveX * 1.05 + sWave;
+        const c1y = y1 + dy * 0.34;
+        const c2x = x1 + dx * 0.68 + curveX * 0.7 - sWave * 0.85;
+        const c2y = y1 + dy * 0.66;
         ropePathRef.current.setAttribute(
           "d",
-          `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+          `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`,
         );
         ropeHookRef.current.setAttribute(
           "transform",
@@ -737,24 +743,11 @@ export function Hero({
         const b2R = hBtn.right - secRect.left;
         const b2Top = hBtn.top - secRect.top;
 
-        const anchorX = b1L + 18;
+        const anchorX = b1L + 16;
         const anchorY = b1Bot - 1;
-        // Pick the nearest high ridge point directly beside/under "Start free evaluation"
-        // (short steep rope throw — never stop far left or drop down into a lower valley)
-        let launchX = anchorX;
-        let ridgeAtLaunch = sampleRidge(anchorX, ridgeRect, secRect).y;
-        let bestScore = Math.hypot(0, ridgeAtLaunch - anchorY);
-        const searchMin = Math.max(24, b1L - 44);
-        const searchMax = Math.min(ridgeRect.width - 60, b1L + 56);
-        for (let sx = searchMin; sx <= searchMax; sx += 3) {
-          const sy = sampleRidge(sx, ridgeRect, secRect).y;
-          const score = Math.hypot(sx - anchorX, sy - anchorY);
-          if (score < bestScore) {
-            bestScore = score;
-            ridgeAtLaunch = sy;
-            launchX = sx;
-          }
-        }
+        // Stop strictly at the starting left edge of "Start free evaluation" (never walk underneath it)
+        const launchX = Math.max(24, b1L - 10);
+        const ridgeAtLaunch = sampleRidge(launchX, ridgeRect, secRect).y;
         const landX = b2R - 4;
         const ridgeAtLand = sampleRidge(landX, ridgeRect, secRect).y;
 
@@ -847,7 +840,7 @@ export function Hero({
                 : Math.sin((p - 0.88) * 62) * 6 * (1 - (p - 0.88) / 0.12);
             const hookSpin =
               rpRaw < 1 ? (1 - rp) * -220 : Math.sin((p - 0.88) * 48) * 7 * (1 - (p - 0.88) / 0.12);
-            showRope(handStartX, handStartY, tipX, tipY, whip, hookSpin);
+            showRope(handStartX, handStartY, tipX, tipY, whip, hookSpin, (1 - rp) * 10);
 
             if (p > 0.88 && !bumpedStart) {
               bumpedStart = true;
@@ -867,8 +860,9 @@ export function Hero({
 
           // Rope swings gently under his weight on each pull while he hangs beside (not on top of) it
           const swing =
-            Math.sin(rawP * Math.PI * 3.5) * 4.5 * (1 - rawP * 0.3) +
-            Math.sin(stepFrac * Math.PI) * 2.8 * (stepIdx % 2 === 0 ? -1 : 1);
+            Math.sin(rawP * Math.PI * 3.5) * 5.2 * (1 - rawP * 0.25) +
+            Math.sin(stepFrac * Math.PI) * 3.2 * (stepIdx % 2 === 0 ? -1 : 1);
+          const sWave = Math.sin(rawP * Math.PI * 6) * 4.5;
           const ropeBaseX = lerp(launchX, anchorX, climbP);
           const footY = ridgeAtLaunch + (b1Top - ridgeAtLaunch) * climbP;
           const climberX = ropeBaseX - 6.8 + swing * 0.65;
@@ -876,16 +870,16 @@ export function Hero({
           blendSpeed = 18;
           place(climberX, footY, swing * 0.55 - 1.5 + pushFrac * 1.5, 1);
 
-          // Rope visibly bows/swings along with his grip as he climbs up from the peak
-          showRope(launchX + swing * 0.25, ridgeAtLaunch + 2, anchorX, anchorY, swing * 1.15, 0);
+          // Flexible cubic rope visibly bows & S-waves with his grip as he climbs
+          showRope(launchX + swing * 0.35, ridgeAtLaunch + 2, anchorX, anchorY, swing * 1.25, 0, sWave);
         } else if (elapsed < t3b) {
           const p = clamp01((elapsed - t3) / (t3b - t3));
           targetRig = evalLandRig(p * 0.85 + 0.15);
           blendSpeed = 16;
           place(anchorX, b1Top + 1, 2 * (1 - p), 1);
           if (p < 0.12 && dustStart < 0) spawnDust(anchorX, b1Top + 1, now);
-          // Complete rope still hanging down to the mountain peak while he steps onto the button
-          showRope(launchX, ridgeAtLaunch + 2, anchorX, anchorY, 0, 0);
+          // Flexible rope hanging in a natural gentle curve while he steps onto the button
+          showRope(launchX, ridgeAtLaunch + 2, anchorX, anchorY, 4.5 * Math.sin(p * Math.PI), 0, 2.5);
         } else if (elapsed < t3c) {
           const p = clamp01((elapsed - t3b) / (t3c - t3b));
           targetRig = evalPullRopeRig(p);
@@ -899,8 +893,9 @@ export function Hero({
             const ropeBotX = lerp(launchX, anchorX, pullP);
             const ropeBotY = ridgeAtLaunch + 2 - (ridgeAtLaunch + 2 - (b1Top + 12)) * pullP;
             const ropeTopY = p < 0.72 ? anchorY : lerp(anchorY, b1Top + 2, (p - 0.72) / 0.1);
-            const wiggle = p >= 0.2 && p <= 0.76 ? Math.sin(pullP * Math.PI * 5) * 2.2 * (1 - pullP * 0.5) : 0;
-            showRope(ropeBotX, ropeBotY, anchorX, ropeTopY, wiggle, p > 0.7 ? -24 * ((p - 0.7) / 0.12) : 0);
+            const wiggle = p >= 0.2 && p <= 0.76 ? Math.sin(pullP * Math.PI * 5) * 4.5 * (1 - pullP * 0.35) : 3;
+            const sWave = p >= 0.2 && p <= 0.76 ? Math.cos(pullP * Math.PI * 7) * 4 : 2;
+            showRope(ropeBotX, ropeBotY, anchorX, ropeTopY, wiggle, p > 0.7 ? -24 * ((p - 0.7) / 0.12) : 0, sWave);
           } else {
             hideRope();
           }
@@ -979,7 +974,8 @@ export function Hero({
           blendSpeed = 16;
           place(landX + 6.8 + swing * 0.6, footY, swing * 0.5 + 1.5 - lowerFrac * 1.5, 1, -1, 1);
 
-          showRope(landX + swing * 0.25, ridgeAtLand + 2, landX, b2Top + 3, swing * 1.05, 0);
+          const sWave = Math.sin(rawP * Math.PI * 5.5) * 3.8;
+          showRope(landX + swing * 0.3, ridgeAtLand + 2, landX, b2Top + 3, swing * 1.2, 0, sWave);
         } else if (elapsed < t7b) {
           // Land gently on ridge, tug & retrieve the rope back down into hands
           const p = clamp01((elapsed - t7) / (t7b - t7));
