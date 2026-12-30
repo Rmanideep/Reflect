@@ -147,8 +147,11 @@ export function Hero({
               </g>
             )}
 
-            {/* Backpack + torso (bulky insulated puffer jacket + hood in snow) */}
-            <path d="M10 18 h8 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-8 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z" fill={weather === "snowy" ? "#1c2d3b" : "#1f3522"} />
+            {/* Backpack + torso (winter puffer in snow, waterproof hooded raincoat in rain) */}
+            <path
+              d="M10 18 h8 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-8 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z"
+              fill={weather === "snowy" ? "#1c2d3b" : weather === "rainy" ? "#162a24" : "#1f3522"}
+            />
             {weather === "snowy" ? (
               <>
                 {/* Heavy winter puffer jacket with quilted seams */}
@@ -160,6 +163,15 @@ export function Hero({
                 <circle cx="17.8" cy="11" r="5.6" fill="#22384a" stroke="#152430" strokeWidth="0.9" />
                 <circle cx="18.6" cy="11" r="4" fill="#d8e0e6" opacity="0.22" />
                 <path d="M14.5 7.2 Q19 4.5 22.8 8.2" fill="none" stroke="#e5edf2" strokeWidth="1.7" strokeLinecap="round" />
+              </>
+            ) : weather === "rainy" ? (
+              <>
+                {/* Waterproof hooded rain jacket / slicker */}
+                <path d="M12.5 15 C9 16.5 8.5 25 9 37.5 C11 40.5 23.5 40.5 25.5 37.5 C26 25 24 16.5 19.5 15 Z" fill="#1e3a32" stroke="#12241f" strokeWidth="1" />
+                <line x1="17.5" y1="16" x2="17.5" y2="38.5" stroke="#12241f" strokeWidth="0.85" opacity="0.7" />
+                {/* Rain hood with brim */}
+                <path d="M12.5 14 Q12.2 5.8 18 5.6 Q23.2 5.8 23.8 11.4 L25.2 12.2 L22 14 Z" fill="#1e3a32" stroke="#12241f" strokeWidth="0.95" />
+                <circle cx="19" cy="11" r="3.4" fill="#162a24" opacity="0.55" />
               </>
             ) : (
               <>
