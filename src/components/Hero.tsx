@@ -128,25 +128,6 @@ export function Hero({
               />
             )}
 
-            {/* Rain umbrella pulled out and tilted into the wind */}
-            {weather === "rainy" && (
-              <g className="climber-umbrella">
-                <line x1="0" y1="0" x2="0" y2="24" stroke="#162718" strokeWidth="1.8" strokeLinecap="round" />
-                <path
-                  d="M-19 2 Q0 -14 19 2 Z"
-                  fill="#1f3522"
-                  stroke="#121f14"
-                  strokeWidth="1.2"
-                />
-                <path
-                  d="M-19 2 Q-12 -1 -6 2 Q0 -1 6 2 Q12 -1 19 2"
-                  fill="none"
-                  stroke="#121f14"
-                  strokeWidth="1"
-                />
-              </g>
-            )}
-
             {/* Backpack + torso (winter puffer in snow, waterproof hooded raincoat in rain) */}
             <path
               d="M10 18 h8 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-8 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z"
