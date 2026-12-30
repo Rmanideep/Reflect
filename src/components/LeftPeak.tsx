@@ -12,17 +12,13 @@ const PEAKS: Record<
     cracks?: string[];
   }
 > = {
-  // One-sided hanging cliff: small left peak, hoist pad, broken hard climbing face
+  // One-sided hanging cliff: small left peak, hoist pad, slanted ridge landscape
   a: {
-    body: "M0 520 L0 164 L24 146 L52 130 L88 128 L118 130 L120 162 L146 174 L130 198 L136 246 L158 258 L146 304 L174 322 L162 372 L198 404 L214 420 L204 438 L250 462 L238 480 L296 498 L400 520 Z",
+    body: "M0 520 L0 164 L24 146 L52 130 L88 128 L118 130 L156 176 L214 228 L248 252 L312 322 L348 348 L400 520 Z",
     face: "M0 164 L24 146 L52 130 L88 128 L118 130 L112 520 L0 520 Z",
-    shade: "M118 130 L120 162 L146 174 L130 198 L136 246 L158 258 L146 304 L174 322 L162 372 L198 404 L214 420 L204 438 L250 462 L238 480 L296 498 L400 520 L112 520 Z",
+    shade: "M118 130 L156 176 L214 228 L248 252 L312 322 L348 348 L400 520 L112 520 Z",
     ridge: "M52 130 L88 128 L118 130 L112 138 L86 136 L54 138 Z",
     spur: "M0 520 L0 500 L400 520 Z",
-    cracks: [
-      "M108 142 L118 188 L112 236 L128 292 L146 348 L168 410",
-      "M96 210 L108 268 L124 330 L148 396",
-    ],
   },
   // Matterhorn horn: sharp point, steep ridges, flared base
   b: {
@@ -68,9 +64,9 @@ export function LeftPeak({
   const face = isCliff ? body : isNight ? "#12241c" : "#1d3220";
   const shade = isCliff ? body : isNight ? "#07110d" : "#101c12";
   const ridge = isCliff ? body : isNight ? "#1a3328" : "#243828";
-  const topOpacity = isCliff ? (isNight ? "0.98" : "0.42") : isNight ? "0.98" : "0.88";
-  const midOpacity = isCliff ? (isNight ? "0.86" : "0.2") : isNight ? "0.9" : "0.64";
-  const fadeOpacity = isCliff ? (isNight ? "0.42" : "0.1") : isNight ? "0.38" : "0.18";
+  const topOpacity = isCliff ? (isNight ? "0.98" : "0.54") : isNight ? "0.98" : "0.88";
+  const midOpacity = isCliff ? (isNight ? "0.9" : "0.32") : isNight ? "0.9" : "0.64";
+  const fadeOpacity = isCliff ? (isNight ? "0.48" : "0.16") : isNight ? "0.38" : "0.18";
   const baseOpacity = isCliff ? "0" : isNight ? "0.38" : "0.18";
 
   return (
