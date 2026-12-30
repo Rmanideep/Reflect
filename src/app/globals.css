@@ -367,8 +367,7 @@ section[id] {
   93.5% { left: 95.2%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(0deg) translateY(0px); }
   95.0% { left: 95.2%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(0deg) translateY(-6px); }
   96.8% { left: 95.2%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(0deg) translateY(0px); }
-  98.5% { left: 95.2%;  bottom: 75.8%;  opacity: 0.9; transform: translateX(-50%) rotate(0deg) translateY(0px); }
-  100%  { left: 95.2%;  bottom: 75.8%;  opacity: 0; transform: translateX(-50%) rotate(0deg) translateY(0px); }
+  100%  { left: 95.2%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(0deg) translateY(0px); }
 }
 
 @keyframes summit-burst {
@@ -384,7 +383,7 @@ section[id] {
     opacity: 0.75;
     transform: scale(1.45);
   }
-  99%, 100% {
+  100% {
     opacity: 0;
     transform: scale(1.7);
   }
@@ -392,7 +391,7 @@ section[id] {
 
 .summit-burst {
   transform-origin: center;
-  animation: summit-burst 58s linear infinite;
+  animation: summit-burst 58s linear 1 forwards;
 }
 
 .climber-sunny .summit-burst  { animation-duration: 58s; }
@@ -411,12 +410,8 @@ section[id] {
     opacity: 1;
     transform: translateY(0) scaleY(1.06);
   }
-  91.2%, 98.2% {
+  91.2%, 100% {
     opacity: 1;
-    transform: translateY(0) scaleY(1);
-  }
-  100% {
-    opacity: 0;
     transform: translateY(0) scaleY(1);
   }
 }
@@ -424,7 +419,7 @@ section[id] {
 .summit-flag-hoist {
   transform-box: fill-box;
   transform-origin: bottom center;
-  animation: summit-flag-hoist 58s linear infinite;
+  animation: summit-flag-hoist 58s linear 1 forwards;
 }
 
 .summit-flag-sunny  { animation-duration: 58s; }
@@ -702,7 +697,7 @@ section[id] {
 }
 
 .ridge-climber {
-  animation: ridge-walk 64s linear infinite;
+  animation: ridge-walk 64s linear 1 forwards;
   transform-origin: 50% 96%;
   will-change: left, bottom, transform;
 }
