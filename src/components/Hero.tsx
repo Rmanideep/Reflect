@@ -20,6 +20,30 @@ const RIDGE_PTS: ReadonlyArray<readonly [number, number]> = [
   [1440, 70],
 ];
 
+function ridgeJoinAt(
+  from: readonly [number, number],
+  to: readonly [number, number],
+  t: number,
+): readonly [number, number] {
+  return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+}
+
+function backRangePath(
+  startX: number,
+  startY: number,
+  join: readonly [number, number],
+  peaks: ReadonlyArray<readonly [number, number]>,
+) {
+  const n = (v: number) => v.toFixed(1);
+  const parts = [`M${n(startX)},${n(startY)}`];
+  for (const [x, y] of peaks) parts.push(`L${n(x)},${n(y)}`);
+  parts.push(`L${n(join[0])},${n(join[1])}`);
+  parts.push(`L${n(join[0])},240`);
+  parts.push(`L${n(startX)},240`);
+  parts.push("Z");
+  return parts.join(" ");
+}
+
 function sampleRidge(
   xPx: number,
   ridgeRect: DOMRect,
@@ -78,12 +102,13 @@ interface PaceProfile {
 }
 
 const WEATHER_PACE: Record<WeatherMode, PaceProfile> = {
-  sunny: { tempo: 0.9, uphillCost: 0.95, downhillCost: 0.78, ridgeStepFreq: 4.5, btnStepFreq: 6.3, strideAmp: 0.98 },
-  sunset: { tempo: 1.02, uphillCost: 1.1, downhillCost: 0.84, ridgeStepFreq: 4.15, btnStepFreq: 5.85, strideAmp: 0.94 },
-  misty: { tempo: 1.18, uphillCost: 1.25, downhillCost: 0.94, ridgeStepFreq: 3.7, btnStepFreq: 5.2, strideAmp: 0.88 },
-  night: { tempo: 1.26, uphillCost: 1.32, downhillCost: 0.98, ridgeStepFreq: 3.5, btnStepFreq: 4.9, strideAmp: 0.84 },
-  rainy: { tempo: 1.36, uphillCost: 1.55, downhillCost: 1.06, ridgeStepFreq: 3.3, btnStepFreq: 4.65, strideAmp: 0.82 },
-  snowy: { tempo: 1.62, uphillCost: 1.95, downhillCost: 1.18, ridgeStepFreq: 2.75, btnStepFreq: 4.1, strideAmp: 0.76 },
+  // Steady walk in every weather. Sunny is the baseline; harsher weather slows from there.
+  sunny: { tempo: 1, uphillCost: 1.05, downhillCost: 1.02, ridgeStepFreq: 3.9, btnStepFreq: 5.1, strideAmp: 0.94 },
+  sunset: { tempo: 1.08, uphillCost: 1.16, downhillCost: 1.06, ridgeStepFreq: 3.65, btnStepFreq: 4.8, strideAmp: 0.9 },
+  misty: { tempo: 1.16, uphillCost: 1.28, downhillCost: 1.1, ridgeStepFreq: 3.4, btnStepFreq: 4.5, strideAmp: 0.86 },
+  night: { tempo: 1.24, uphillCost: 1.36, downhillCost: 1.14, ridgeStepFreq: 3.2, btnStepFreq: 4.25, strideAmp: 0.84 },
+  rainy: { tempo: 1.34, uphillCost: 1.52, downhillCost: 1.2, ridgeStepFreq: 3.0, btnStepFreq: 4.0, strideAmp: 0.8 },
+  snowy: { tempo: 1.52, uphillCost: 1.82, downhillCost: 1.28, ridgeStepFreq: 2.6, btnStepFreq: 3.5, strideAmp: 0.74 },
 };
 
 function buildSlopeProgressTable(
@@ -100,11 +125,16 @@ function buildSlopeProgressTable(
   for (let i = 1; i <= steps; i++) {
     const x = startX + ((endX - startX) * i) / steps;
     const cur = sampleRidge(x, ridgeRect, secRect);
-    const dx = (endX - startX) / steps;
+    const dx = Math.abs((endX - startX) / steps);
     const dy = cur.y - prev.y;
-    // Different effort cost per mountain slope segment & weather condition
+    // Screen y grows downward, so a negative dy is uphill in either walk direction.
+    const grade = dx < 0.5 ? 0 : -dy / dx;
     const slopePenalty =
-      dy < 0 ? 1 + Math.min(1.15, (-dy / Math.max(1, dx)) * uphillCost) : downhillCost;
+      grade > 0.03
+        ? 1 + Math.min(1.45, grade * uphillCost)
+        : grade < -0.03
+          ? downhillCost
+          : 1;
     const dist = Math.hypot(dx, dy) * slopePenalty;
     cum.push(cum[i - 1] + dist);
     prev = cur;
@@ -466,6 +496,70 @@ function evalPullRopeRig(p: number): RigState {
   };
 }
 
+function evalSteepRig(phase: number, strideAmp: number): RigState {
+  const s = Math.sin(phase);
+  const c = Math.cos(phase);
+  const s2 = Math.sin(phase + Math.PI);
+  const effort = 0.62 + Math.max(0, s) * 0.38;
+  return {
+    hipL: s * 16 * strideAmp - 14,
+    kneeL: 28 + Math.max(0, c) * 26 * strideAmp,
+    footL: -s * 6,
+    hipR: s2 * 16 * strideAmp - 10,
+    kneeR: 24 + Math.max(0, -c) * 24 * strideAmp,
+    footR: -s2 * 6,
+    shL: -18 + s2 * 10,
+    elL: -48,
+    shR: -36 + s * 8,
+    elR: -58,
+    torsoY: Math.cos(phase * 2) * 1.1 + 1.4,
+    torsoRot: 16 + effort * 4,
+    packY: 1.6,
+    packRot: 6,
+    headRot: -16,
+    poleOp: 1,
+    shadowOp: 1,
+  };
+}
+
+function evalHoistRig(p: number): RigState {
+  const lift = easeOutCubic(clamp01(p));
+  return {
+    hipL: -4,
+    kneeL: 8,
+    footL: 0,
+    hipR: 6,
+    kneeR: 6,
+    footR: 0,
+    shL: lerp(-10, -150, lift),
+    elL: lerp(-20, -12, lift),
+    shR: lerp(-16, -158, lift),
+    elR: lerp(-22, -8, lift),
+    torsoY: lerp(0, -1.4, lift),
+    torsoRot: lerp(4, -2, lift),
+    packY: 0.4,
+    packRot: 1,
+    headRot: lerp(-6, -22, lift),
+    poleOp: 0,
+    shadowOp: 1,
+  };
+}
+
+function leftPeakPoint(
+  svgX: number,
+  svgY: number,
+  secRect: DOMRect,
+): { x: number; y: number } | null {
+  const svg = document.getElementById("left-peak-cliff-a")?.closest("svg");
+  const ctm = svg?.getScreenCTM();
+  if (!svg || !ctm) return null;
+  const pt = svg.createSVGPoint();
+  pt.x = svgX;
+  pt.y = svgY;
+  const screen = pt.matrixTransform(ctm);
+  return { x: screen.x - secRect.left, y: screen.y - secRect.top };
+}
+
 function evalLandRig(p: number): RigState {
   // Impact compression past neutral (0..0.4), then smooth recovery (0.4..1)
   const k = p < 0.4 ? easeOutCubic(p / 0.4) : 1 - easeInOut((p - 0.4) / 0.6);
@@ -499,16 +593,24 @@ export function Hero({
 }) {
   const [summitReached, setSummitReached] = useState(false);
   const [leftPeak, setLeftPeak] = useState<LeftPeakId | null>(null);
+  const [peakReady, setPeakReady] = useState(false);
+  const [leftFlagUp, setLeftFlagUp] = useState(false);
+  const [leftSummit, setLeftSummit] = useState<{ x: number; y: number } | null>(null);
   const showSun = weather === "sunny" || weather === "sunset";
   const isNight = weather === "night";
 
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get("peak");
-    setLeftPeak(isLeftPeakId(value) ? value : null);
+    setLeftPeak(isLeftPeakId(value) ? value : "a");
+    setPeakReady(true);
   }, []);
 
   const sectionRef = useRef<HTMLElement>(null);
   const ridgeRef = useRef<HTMLDivElement>(null);
+  const backFarPathRef = useRef<SVGPathElement>(null);
+  const backNearPathRef = useRef<SVGPathElement>(null);
+  const backFarFadeRef = useRef<SVGLinearGradientElement>(null);
+  const backNearFadeRef = useRef<SVGLinearGradientElement>(null);
   const startBtnRef = useRef<HTMLDivElement>(null);
   const howBtnRef = useRef<HTMLAnchorElement>(null);
   const climberRef = useRef<HTMLDivElement>(null);
@@ -529,7 +631,7 @@ export function Hero({
     let tries = 0;
     let raf = 0;
     const applyClip = () => {
-      const svg = document.getElementById("left-peak-body-a")?.closest("svg");
+      const svg = document.getElementById("left-peak-cliff-a")?.closest("svg");
       const ctm = svg?.getScreenCTM();
       if (!svg || !ctm) {
         if (tries++ < 30) raf = requestAnimationFrame(applyClip);
@@ -545,7 +647,7 @@ export function Hero({
         pt.y = y;
         const screen = pt.matrixTransform(ctm);
         return {
-          x: ((screen.x - 4 - ridgeRect.left) / ridgeRect.width) * 100,
+          x: ((screen.x - ridgeRect.left) / ridgeRect.width) * 100,
           y: ((screen.y - ridgeRect.top) / ridgeRect.height) * 100,
         };
       });
@@ -572,6 +674,47 @@ export function Hero({
         ...mid.map((p) => `${p.x}% ${p.y}%`),
       ].join(", ");
       ridgeEl.style.clipPath = `polygon(${poly})`;
+
+      const throwPt = svg.createSVGPoint();
+      throwPt.x = 252;
+      throwPt.y = 328;
+      const throwScreen = throwPt.matrixTransform(ctm);
+      const startX = ((throwScreen.x - ridgeRect.left) / ridgeRect.width) * 1440;
+      const startY = ((throwScreen.y - ridgeRect.top) / ridgeRect.height) * 240;
+      // Meet the lower ridges on the mid-slope, below the crest and short of the peak.
+      const farJoin = ridgeJoinAt([520, 166], [695, 112], 0.42);
+      const nearJoin = ridgeJoinAt([570, 180], [760, 126], 0.42);
+      const farPeakY = Math.max(18, startY - 14);
+      const nearPeakY = Math.max(28, startY + 2);
+      const farStartY = Math.max(farPeakY + 10, startY + 2);
+      const nearStartY = Math.max(nearPeakY + 10, startY + 16);
+      const farPeakX = startX + 56;
+      const nearPeakX = startX + 74;
+
+      backFarPathRef.current?.setAttribute(
+        "d",
+        backRangePath(startX + 1, farStartY, farJoin, [
+          [farPeakX, farPeakY],
+          [farPeakX + 58, farPeakY + 18],
+          [farPeakX + 108, farPeakY + 8],
+        ]),
+      );
+      backNearPathRef.current?.setAttribute(
+        "d",
+        backRangePath(startX + 8, nearStartY, nearJoin, [
+          [nearPeakX, nearPeakY],
+          [nearPeakX + 64, nearPeakY + 16],
+          [nearPeakX + 118, nearPeakY + 6],
+        ]),
+      );
+
+      const setFade = (el: SVGLinearGradientElement | null, joinX: number) => {
+        if (!el) return;
+        el.setAttribute("x1", (joinX - 120).toFixed(1));
+        el.setAttribute("x2", joinX.toFixed(1));
+      };
+      setFade(backFarFadeRef.current, farJoin[0]);
+      setFade(backNearFadeRef.current, nearJoin[0]);
     };
 
     applyClip();
@@ -601,20 +744,26 @@ export function Hero({
   const poleRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
+    if (!peakReady) return;
     setSummitReached(false);
+    setLeftFlagUp(false);
+    setLeftSummit(null);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       setSummitReached(true);
+      if (leftPeak === "a") {
+        setLeftFlagUp(true);
+      }
       return;
     }
 
     const durations: Record<WeatherMode, number> = {
-      sunny: 38_000,
-      rainy: 48_000,
-      snowy: 56_000,
-      sunset: 42_000,
-      misty: 45_000,
-      night: 46_000,
+      sunny: 40_000,
+      sunset: 43_000,
+      misty: 46_000,
+      night: 48_000,
+      rainy: 52_000,
+      snowy: 58_000,
     };
     const baseTotal = durations[weather];
     const startTs = performance.now();
@@ -623,6 +772,7 @@ export function Hero({
     let reached = false;
     let bumpedStart = false;
     let bumpedHow = false;
+    let cheered = false;
     let lastRot = 0;
     let dustStart = -1;
     let dustX = 0;
@@ -792,17 +942,427 @@ export function Hero({
       let targetRig: RigState = BASE_RIG;
       let blendSpeed = 14;
 
-      if (canParkour && sBtn && hBtn) {
+      if (leftPeak === "a") {
+        const pad = leftPeakPoint(80, 129, secRect);
+        const lip = leftPeakPoint(116, 131, secRect);
+        const crest = leftPeakPoint(136, 188, secRect);
+        const shoulder = leftPeakPoint(170, 234, secRect);
+        const midLedge = leftPeakPoint(206, 276, secRect);
+        const lowLedge = leftPeakPoint(252, 328, secRect);
+        const base = leftPeakPoint(294, 366, secRect);
+        if (!pad || !lip || !crest || !shoulder || !midLedge || !lowLedge || !base) {
+          place(ridgeRect.width - 40, sampleRidge(ridgeRect.width - 40, ridgeRect, secRect).y, 0, 0, -1);
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+
+        const pace = WEATHER_PACE[weather];
+        const tp = pace.tempo;
+        const ridgeStartX = Math.max(40, ridgeRect.width - 36);
+        const parkour = canParkour && sBtn && hBtn;
+        const b1L = sBtn ? sBtn.left - secRect.left : 0;
+        const b1R = sBtn ? sBtn.right - secRect.left : 0;
+        const b1Top = sBtn ? sBtn.top - secRect.top : 0;
+        const b2L = hBtn ? hBtn.left - secRect.left : 0;
+        const b2R = hBtn ? hBtn.right - secRect.left : 0;
+        const b2Top = hBtn ? hBtn.top - secRect.top : 0;
+        const howAnchorX = b2R - 16;
+        const howAnchorY = b2Top + 2;
+        const approachX = Math.min(ridgeRect.width - 28, b2R + 14);
+        const dropX = Math.max(28, b1L + 12);
+        const ridgeEdge = LEFT_CLIFF_EDGE.map(([x, y]) => leftPeakPoint(x, y, secRect)).filter(
+          (p): p is { x: number; y: number } => !!p,
+        );
+        const ridgeXAtY = (y: number) => {
+          if (ridgeEdge.length === 0) return pad.x;
+          if (y <= ridgeEdge[0].y) return ridgeEdge[0].x;
+          for (let i = 1; i < ridgeEdge.length; i++) {
+            const a = ridgeEdge[i - 1];
+            const b = ridgeEdge[i];
+            if (y <= b.y) {
+              const t = (y - a.y) / (b.y - a.y || 1);
+              return a.x + (b.x - a.x) * t;
+            }
+          }
+          return ridgeEdge[ridgeEdge.length - 1].x;
+        };
+        let vJunctionX = Math.max(42, base.x + 26);
+        for (let x = Math.min(ridgeRect.width * 0.55, 560); x >= 42; x -= 1) {
+          const y = sampleRidge(x, ridgeRect, secRect).y;
+          if (x <= ridgeXAtY(y)) {
+            vJunctionX = x + 1;
+            break;
+          }
+        }
+        // Stand on the ridge just outside the V, so the body stays off the cliff.
+        const cliffStanceX = Math.min(ridgeRect.width - 28, vJunctionX + 22);
+
+        const key = `${weather}:${Math.round(ridgeRect.width)}:${Math.round(approachX)}:${Math.round(cliffStanceX)}:left`;
+        if (key !== lastAnchorKey) {
+          lastAnchorKey = key;
+          leg1Table = buildSlopeProgressTable(ridgeStartX, parkour ? approachX : cliffStanceX, ridgeRect, secRect, pace.uphillCost, pace.downhillCost);
+          leg2Table = buildSlopeProgressTable(dropX, cliffStanceX, ridgeRect, secRect, pace.uphillCost, pace.downhillCost);
+        }
+
+        const tHike = baseTotal * 0.15;
+        const tThrow = tHike + (parkour ? 1360 * tp : 0);
+        const tClimb = tThrow + (parkour ? 1680 * tp : 0);
+        const tSettle = tClimb + (parkour ? 280 * tp : 0);
+        const tPull = tSettle + (parkour ? 1200 * tp : 0);
+        const tWalkHow = tPull + (parkour ? 1240 * tp : 0);
+        const tCrouch = tWalkHow + (parkour ? 240 * tp : 0);
+        const tJump = tCrouch + (parkour ? 720 * Math.sqrt(tp) : 0);
+        const tLand = tJump + (parkour ? 280 * tp : 0);
+        const tWalkStart = tLand + (parkour ? 1160 * tp : 0);
+        const tDrop = tWalkStart + (parkour ? 720 * tp : 0);
+        const tRappel = tDrop + (parkour ? 1860 * tp : 0);
+        const tUnhook = tRappel + (parkour ? 600 * tp : 0);
+        const tToCliff = tUnhook + (parkour ? baseTotal * 0.11 : 0);
+        const tNear = tToCliff + 980 * tp;
+        const tThrow1 = tNear + 1760 * tp;
+        const tClimb1 = tThrow1 + 2860 * tp;
+        const tStand1 = tClimb1 + 1240 * tp;
+        const tThrow2 = tStand1 + 1760 * tp;
+        const tClimb2 = tThrow2 + 3480 * tp;
+        const tMantle = tClimb2 + 980 * tp;
+        const tSteep = tMantle + 1960 * tp;
+        const tHoist = tSteep + 1320 * tp;
+        const tTurn = tHoist + 580 * tp;
+        const tCheer = tTurn + 3800;
+
+        const ridgeAtApproach = sampleRidge(parkour ? approachX : cliffStanceX, ridgeRect, secRect).y;
+        const ridgeAtDrop = sampleRidge(dropX, ridgeRect, secRect).y;
+        const ridgeAtCliff = sampleRidge(cliffStanceX, ridgeRect, secRect).y;
+        const pitch1Base = { x: cliffStanceX, y: ridgeAtCliff };
+        const onRidge = (y: number, out = 7) => ridgeXAtY(y) + out;
+        const steepPath = [
+          { x: lip.x - 2, y: lip.y + 1 },
+          { x: pad.x + 2, y: pad.y + 1 },
+        ];
+        const ropeStep = (rawP: number, steps: number) => {
+          const stepPos = rawP * steps;
+          const stepIdx = Math.min(steps - 1, Math.floor(stepPos));
+          const stepFrac = stepPos - stepIdx;
+          const pull = stepFrac < 0.44 ? 0 : stepFrac < 0.82 ? easeOutCubic((stepFrac - 0.44) / 0.38) : 1;
+          return { stepIdx, stepFrac, climbP: (stepIdx + pull) / steps };
+        };
+
+        const walkLeft = (x: number, y: number, angleDeg: number, opacity: number) => {
+          // angleDeg is signed for a rightward walk; reverse it when travelling left.
+          const uphill = clamp01(-angleDeg / 12);
+          const downhill = clamp01(angleDeg / 12);
+          const cadence = pace.ridgeStepFreq * (1 - uphill * 0.32 - downhill * 0.14);
+          walkPhase += dt * cadence;
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * (1 - uphill * 0.12), uphill, true);
+          place(x, y, -angleDeg * 0.55, opacity, -1);
+        };
+
+        if (elapsed < tHike) {
+          hideRope();
+          const p = elapsed / tHike;
+          const endX = parkour ? approachX : cliffStanceX;
+          const x = evalSlopeX(p, ridgeStartX, endX, leg1Table);
+          const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
+          walkLeft(x, y, angleDeg, Math.min(1, p * 8));
+        } else if (parkour && elapsed < tThrow) {
+          const p = clamp01((elapsed - tHike) / (tThrow - tHike));
+          const handStartX = approachX - 6;
+          const handStartY = ridgeAtApproach - 42;
+          place(approachX, ridgeAtApproach, 0, 1, -1);
+          if (p < 0.58) {
+            const sp = p / 0.58;
+            const spinAngle = (sp * sp * 0.55 + sp * 0.45) * Math.PI * 5;
+            const radius = 14 + easeOutCubic(sp) * 14;
+            const hookX = handStartX - Math.cos(spinAngle) * radius;
+            const hookY = handStartY - 8 + Math.sin(spinAngle) * (radius * 0.68);
+            targetRig = evalThrowRig(0.2 + sp * 0.2);
+            blendSpeed = 20;
+            showRope(handStartX, handStartY, hookX, hookY, Math.sin(spinAngle) * 10, (spinAngle * 180) / Math.PI);
+          } else {
+            const rp = easeOutCubic(clamp01((p - 0.58) / 0.3));
+            targetRig = evalThrowRig(0.32 + ((p - 0.58) / 0.42) * 0.68);
+            blendSpeed = 20;
+            const tipX = lerp(handStartX - 16, howAnchorX, rp);
+            const tipY = lerp(handStartY - 12, howAnchorY, rp);
+            showRope(handStartX, handStartY, tipX, tipY, (1 - rp) * Math.sin(rp * Math.PI * 2.4) * 18, (1 - rp) * 180);
+            if (p > 0.88 && !bumpedHow) {
+              bumpedHow = true;
+              triggerBump(howBtnRef.current);
+            }
+          }
+        } else if (parkour && elapsed < tClimb) {
+          const rawP = clamp01((elapsed - tThrow) / (tClimb - tThrow));
+          const totalSteps = 5;
+          const stepPos = rawP * totalSteps;
+          const stepIdx = Math.min(totalSteps - 1, Math.floor(stepPos));
+          const stepFrac = stepPos - stepIdx;
+          const pushFrac = stepFrac < 0.38 ? 0 : stepFrac < 0.78 ? easeOutCubic((stepFrac - 0.38) / 0.4) : 1;
+          const climbP = (stepIdx + pushFrac) / totalSteps;
+          const swing = Math.sin(rawP * Math.PI * 3.5) * 3.6 * (1 - rawP * 0.3);
+          const sWave = Math.sin(rawP * Math.PI * 6) * 3.2;
+          const freeTailX = howAnchorX + 4 + swing;
+          const freeTailY = ridgeAtApproach - 8;
+          showRope(freeTailX, freeTailY, howAnchorX, howAnchorY, swing, 0, sWave);
+          const footY = ridgeAtApproach + (b2Top + 1 - ridgeAtApproach) * climbP;
+          const handY = footY - 34;
+          const ropeT = clamp01((freeTailY - handY) / Math.max(1, freeTailY - howAnchorY));
+          const ropeXAtHand = evalRopeXAtT(freeTailX, howAnchorX, swing, sWave, ropeT);
+          targetRig = evalRopeRig(stepFrac, stepIdx % 2 === 0);
+          blendSpeed = 16;
+          place(ropeXAtHand + 4.2, footY, swing * 0.28, 1, -1);
+        } else if (parkour && elapsed < tSettle) {
+          const p = clamp01((elapsed - tClimb) / (tSettle - tClimb));
+          targetRig = p < 0.55 ? evalRopeRig(0.7 + p * 0.3, true) : evalLandRig((p - 0.55) / 0.45);
+          place(howAnchorX, b2Top + 1, -2 * (1 - p), 1, -1);
+          if (p > 0.55 && dustStart < 0) spawnDust(howAnchorX, b2Top + 1, now);
+          showRope(howAnchorX + 4, ridgeAtApproach - 8, howAnchorX, howAnchorY, 2.4, 0);
+        } else if (parkour && elapsed < tPull) {
+          const p = clamp01((elapsed - tSettle) / (tPull - tSettle));
+          targetRig = evalPullRopeRig(p);
+          const facing = p < 0.9 ? 1 : -1;
+          place(howAnchorX, b2Top + 1, 0, 1, facing);
+          if (p < 0.82) {
+            const pullP = easeInOut(clamp01((p - 0.2) / 0.56));
+            const ropeBotY = ridgeAtApproach - 10 - (ridgeAtApproach - 10 - (b2Top + 12)) * pullP;
+            showRope(howAnchorX + 4, ropeBotY, howAnchorX, howAnchorY, 3, 0);
+          } else hideRope();
+        } else if (parkour && elapsed < tWalkHow) {
+          hideRope();
+          const p = clamp01((elapsed - tPull) / (tWalkHow - tPull));
+          const x = b2R - 12 + (b2L + 12 - (b2R - 12)) * p;
+          walkPhase += dt * pace.btnStepFreq;
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.82, 0, false);
+          place(x, b2Top + 1, -2, 1, -1);
+        } else if (parkour && elapsed < tCrouch) {
+          hideRope();
+          const p = clamp01((elapsed - tWalkHow) / (tCrouch - tWalkHow));
+          targetRig = evalCrouchRig(easeInOut(p));
+          place(b2L + 12, b2Top + 1, -2, 1, -1);
+        } else if (parkour && elapsed < tJump) {
+          hideRope();
+          const p = clamp01((elapsed - tCrouch) / (tJump - tCrouch));
+          const sx = b2L + 12;
+          const ex = b1R - 12;
+          const x = sx + (ex - sx) * p;
+          const baseY = b2Top + 1 + (b1Top - b2Top) * p;
+          const clearance = Math.max(30, Math.min(44, Math.abs(ex - sx) * 0.72));
+          const arc = 4 * p * (1 - p) * clearance;
+          targetRig = evalJumpRig(p);
+          place(x, baseY - arc, 8 - p * 16, 1, -1);
+        } else if (parkour && elapsed < tLand) {
+          hideRope();
+          const p = clamp01((elapsed - tJump) / (tLand - tJump));
+          if (!bumpedStart) {
+            bumpedStart = true;
+            triggerBump(startBtnRef.current);
+            spawnDust(b1R - 12, b1Top + 1, now);
+          }
+          targetRig = evalLandRig(p);
+          place(b1R - 12, b1Top + 1, 0, 1, -1);
+        } else if (parkour && elapsed < tWalkStart) {
+          hideRope();
+          const p = clamp01((elapsed - tLand) / (tWalkStart - tLand));
+          const x = b1R - 12 + (dropX - (b1R - 12)) * p;
+          walkPhase += dt * pace.btnStepFreq;
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.82, 0, false);
+          place(x, b1Top + 1, -2, 1, -1);
+        } else if (parkour && elapsed < tDrop) {
+          const p = clamp01((elapsed - tWalkStart) / (tDrop - tWalkStart));
+          targetRig = evalThrowRig(p * 0.72 + 0.15);
+          place(dropX, b1Top + 1, -2, 1, -1);
+          const dropP = easeOutCubic(clamp01((p - 0.15) / 0.85));
+          const ropeTopY = b1Top + 3;
+          const ropeBotY = ropeTopY + (ridgeAtDrop + 2 - ropeTopY) * dropP;
+          showRope(dropX, ropeBotY, dropX, ropeTopY, (1 - dropP) * 10, 0);
+        } else if (parkour && elapsed < tRappel) {
+          const rawP = clamp01((elapsed - tDrop) / (tRappel - tDrop));
+          const totalSteps = 4;
+          const stepPos = rawP * totalSteps;
+          const stepIdx = Math.min(totalSteps - 1, Math.floor(stepPos));
+          const stepFrac = stepPos - stepIdx;
+          const lowerFrac = stepFrac < 0.35 ? 0 : stepFrac < 0.8 ? easeInOut((stepFrac - 0.35) / 0.45) : 1;
+          const descendP = (stepIdx + lowerFrac) / totalSteps;
+          showRope(dropX, ridgeAtDrop - 8, dropX, b1Top + 3, Math.sin(rawP * Math.PI * 3) * 3, 0);
+          const footY = b1Top + 2 + (ridgeAtDrop - (b1Top + 2)) * descendP;
+          targetRig = evalRopeRig(1 - stepFrac, stepIdx % 2 === 1);
+          place(dropX, footY, 0, 1, -1);
+        } else if (parkour && elapsed < tUnhook) {
+          const p = clamp01((elapsed - tRappel) / (tUnhook - tRappel));
+          if (p < 0.12 && dustStart < 0) spawnDust(dropX, ridgeAtDrop, now);
+          const { y, angleDeg } = sampleRidge(dropX, ridgeRect, secRect);
+          targetRig = p < 0.38 ? evalLandRig(p / 0.38) : evalPullRopeRig((p - 0.38) / 0.62);
+          place(dropX, y, -angleDeg * 0.4, 1, -1);
+          if (p < 0.86) {
+            const retP = easeInOut(clamp01((p - 0.18) / 0.68));
+            showRope(dropX, y - 28, dropX, lerp(b1Top + 3, y - 34, retP), 2, 0);
+          } else hideRope();
+        } else if (parkour && elapsed < tToCliff) {
+          hideRope();
+          const p = clamp01((elapsed - tUnhook) / (tToCliff - tUnhook));
+          const x = evalSlopeX(p, dropX, cliffStanceX, leg2Table);
+          const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
+          walkLeft(x, y, angleDeg, 1);
+        } else if (elapsed < tNear) {
+          hideRope();
+          const { y, angleDeg } = sampleRidge(pitch1Base.x, ridgeRect, secRect);
+          targetRig = evalWalkRig(0.15, 0.04, 0, true);
+          blendSpeed = 12;
+          place(pitch1Base.x, y, -angleDeg * 0.35, 1, -1);
+        } else if (elapsed < tThrow1) {
+          const p = clamp01((elapsed - tNear) / (tThrow1 - tNear));
+          const handX = pitch1Base.x - 6;
+          const handY = ridgeAtCliff - 42;
+          place(pitch1Base.x, ridgeAtCliff, -4, 1, -1);
+          blendSpeed = 20;
+          if (p < 0.56) {
+            const sp = p / 0.56;
+            const spinAngle = (sp * sp * 0.55 + sp * 0.45) * Math.PI * 5;
+            const radius = 14 + easeOutCubic(sp) * 14;
+            targetRig = evalThrowRig(0.18 + sp * 0.22);
+            showRope(
+              handX,
+              handY,
+              handX - Math.cos(spinAngle) * radius,
+              handY - 8 + Math.sin(spinAngle) * radius * 0.68,
+              Math.sin(spinAngle) * 10,
+              (spinAngle * 180) / Math.PI,
+            );
+          } else {
+            const rp = easeOutCubic(clamp01((p - 0.56) / 0.32));
+            targetRig = evalThrowRig(0.34 + ((p - 0.56) / 0.44) * 0.66);
+            const tipX = lerp(handX - 16, lowLedge.x, rp);
+            const tipY = lerp(handY - 12, lowLedge.y - 4, rp);
+            const whip = rp < 1 ? (1 - rp) * Math.sin(rp * Math.PI * 2.4) * 16 : Math.sin((p - 0.88) * 50) * 4 * (1 - clamp01((p - 0.88) / 0.12));
+            showRope(handX, handY, tipX, tipY, whip, (1 - rp) * -180);
+          }
+        } else if (elapsed < tClimb1) {
+          const rawP = clamp01((elapsed - tThrow1) / (tClimb1 - tThrow1));
+          const { stepIdx, stepFrac, climbP } = ropeStep(rawP, 5);
+          const footY = lerp(ridgeAtCliff, lowLedge.y, climbP);
+          const footX = climbP < 0.16 ? lerp(pitch1Base.x, onRidge(footY), climbP / 0.16) : onRidge(footY);
+          showRope(footX + 1, footY - 8, lowLedge.x, lowLedge.y - 4, Math.sin(stepFrac * Math.PI) * 1.4, 0);
+          targetRig = evalRopeRig(stepFrac, stepIdx % 2 === 0);
+          blendSpeed = 16;
+          place(footX, footY, -8, 1, -1);
+        } else if (elapsed < tStand1) {
+          const p = clamp01((elapsed - tClimb1) / (tStand1 - tClimb1));
+          targetRig = p < 0.28 ? evalLandRig(p / 0.28) : evalPullRopeRig((p - 0.28) / 0.72);
+          blendSpeed = 16;
+          const facing = p < 0.88 ? 1 : -1;
+          place(onRidge(lowLedge.y), lowLedge.y, -4, 1, facing);
+          if (p < 0.84) {
+            const pullP = easeInOut(clamp01((p - 0.22) / 0.56));
+            showRope(lowLedge.x + 2, lerp(lowLedge.y + 18, lowLedge.y - 26, pullP), lowLedge.x, lowLedge.y - 4, 2, 0);
+          } else hideRope();
+        } else if (elapsed < tThrow2) {
+          const p = clamp01((elapsed - tStand1) / (tThrow2 - tStand1));
+          const handX = onRidge(lowLedge.y) - 6;
+          const handY = lowLedge.y - 42;
+          place(onRidge(lowLedge.y), lowLedge.y, -4, 1, -1);
+          blendSpeed = 20;
+          if (p < 0.56) {
+            const sp = p / 0.56;
+            const spinAngle = (sp * sp * 0.55 + sp * 0.45) * Math.PI * 5;
+            const radius = 14 + easeOutCubic(sp) * 13;
+            targetRig = evalThrowRig(0.18 + sp * 0.22);
+            showRope(
+              handX,
+              handY,
+              handX - Math.cos(spinAngle) * radius,
+              handY - 8 + Math.sin(spinAngle) * radius * 0.68,
+              Math.sin(spinAngle) * 9,
+              (spinAngle * 180) / Math.PI,
+            );
+          } else {
+            const rp = easeOutCubic(clamp01((p - 0.56) / 0.32));
+            targetRig = evalThrowRig(0.34 + ((p - 0.56) / 0.44) * 0.66);
+            const tipX = lerp(handX - 14, lip.x, rp);
+            const tipY = lerp(handY - 14, lip.y, rp);
+            const whip = rp < 1 ? (1 - rp) * Math.sin(rp * Math.PI * 2.2) * 14 : Math.sin((p - 0.88) * 48) * 3.5 * (1 - clamp01((p - 0.88) / 0.12));
+            showRope(handX, handY, tipX, tipY, whip, (1 - rp) * -160);
+          }
+        } else if (elapsed < tClimb2) {
+          const rawP = clamp01((elapsed - tThrow2) / (tClimb2 - tThrow2));
+          const { stepIdx, stepFrac, climbP } = ropeStep(rawP, 7);
+          const footY = lerp(lowLedge.y, crest.y, climbP);
+          const footX = onRidge(footY);
+          showRope(footX + 1, footY - 8, lip.x, lip.y, Math.sin(stepFrac * Math.PI) * 1.2, 0);
+          targetRig = evalRopeRig(stepFrac, stepIdx % 2 === 0);
+          blendSpeed = 15;
+          place(footX, footY, -10, 1, -1);
+        } else if (elapsed < tMantle) {
+          const p = clamp01((elapsed - tClimb2) / (tMantle - tClimb2));
+          targetRig = p < 0.55 ? evalRopeRig(0.72 + p * 0.28, true) : evalLandRig((p - 0.55) / 0.45);
+          blendSpeed = 14;
+          place(onRidge(lerp(crest.y, lip.y + 1, easeOutCubic(p)), 4), lerp(crest.y, lip.y + 1, easeOutCubic(p)), -8, 1, -1);
+          if (p < 0.7) showRope(lip.x - 2, lip.y + 8, lip.x, lip.y, 1.5, 0);
+          else hideRope();
+        } else if (elapsed < tSteep) {
+          hideRope();
+          const rawP = clamp01((elapsed - tMantle) / (tSteep - tMantle));
+          const pause = Math.sin(rawP * Math.PI * 4) > 0.74 ? 0.12 : 1;
+          const p = easeInOut(rawP);
+          const scaled = p * (steepPath.length - 1);
+          const idx = Math.min(steepPath.length - 2, Math.floor(scaled));
+          const local = scaled - idx;
+          const a = steepPath[idx];
+          const b = steepPath[idx + 1];
+          walkPhase += dt * pace.ridgeStepFreq * 0.38 * pause;
+          targetRig = evalSteepRig(walkPhase, pace.strideAmp * 0.46);
+          blendSpeed = 11;
+          place(lerp(a.x, b.x, local), lerp(a.y, b.y, local), -12, 1, -1);
+        } else if (elapsed < tHoist) {
+          hideRope();
+          const p = clamp01((elapsed - tSteep) / (tHoist - tSteep));
+          targetRig = evalHoistRig(p);
+          blendSpeed = 14;
+          place(pad.x, pad.y + 1, -2, 1, -1);
+          if (p > 0.72 && !reached) {
+            reached = true;
+            setLeftSummit({ x: pad.x - 22, y: pad.y + 2 });
+            setLeftFlagUp(true);
+          }
+        } else if (elapsed < tTurn) {
+          if (!reached) {
+            reached = true;
+            setLeftSummit({ x: pad.x - 22, y: pad.y + 2 });
+            setLeftFlagUp(true);
+          }
+          hideRope();
+          const p = clamp01((elapsed - tHoist) / (tTurn - tHoist));
+          targetRig = evalWalkRig(0.4, 0.2, 0, false);
+          place(pad.x, pad.y + 1, 0, 1, p < 0.45 ? -1 : 1);
+        } else {
+          hideRope();
+          if (!reached) {
+            reached = true;
+            setLeftSummit({ x: pad.x - 22, y: pad.y + 2 });
+            setLeftFlagUp(true);
+          }
+          if (!cheered) {
+            cheered = true;
+            setSummitReached(true);
+          }
+          const cheerElapsed = elapsed - tTurn;
+          const hop =
+            cheerElapsed < 1800
+              ? Math.abs(Math.sin((cheerElapsed / 1800) * Math.PI * 2)) * 7
+              : 0;
+          place(pad.x + 18, pad.y + 1 - hop, 0, 1, 1, 1, true);
+          if (elapsed > tCheer) {
+            return;
+          }
+        }
+      } else if (canParkour && sBtn && hBtn) {
         const b1L = sBtn.left - secRect.left;
         const b1R = sBtn.right - secRect.left;
         const b1Top = sBtn.top - secRect.top;
-        const b1Bot = sBtn.bottom - secRect.top;
         const b2L = hBtn.left - secRect.left;
         const b2R = hBtn.right - secRect.left;
         const b2Top = hBtn.top - secRect.top;
 
         const anchorX = b1L + 16;
-        const anchorY = b1Bot - 1;
+        const anchorY = b1Top + 2;
         // Stop strictly at the starting left edge of "Start free evaluation" (never walk underneath it)
         const launchX = Math.max(24, b1L - 10);
         const ridgeAtLaunch = sampleRidge(launchX, ridgeRect, secRect).y;
@@ -820,18 +1380,18 @@ export function Hero({
         const tp = pace.tempo;
         const t1 = baseTotal * 0.24;          // slope-aware hike -> beneath button 1
         const t2 = t1 + 1680 * tp;            // twirl/spin rope overhead -> whip throw -> latch
-        const t3 = t2 + 1780 * tp;            // fixed taut rope foot-lock climb UP
-        const t3b = t3 + 280 * tp;            // step up & settle onto button 1
-        const t3c = t3b + 1580 * tp;          // TURN left -> bend down -> pull rope -> stand up -> turn right
-        const t4 = t3c + 1650 * tp;           // continue walking across button 1
-        const t4b = t4 + 240 * tp;            // anticipation crouch before leap
-        const t5 = t4b + 780 * Math.sqrt(tp); // jump arc to button 2
-        const t5b = t5 + 280 * tp;            // landing absorption on button 2
-        const t6 = t5b + 1480 * tp;           // walk across button 2
-        const t6b = t6 + 820 * tp;            // hook & drop solid rope off right edge of button 2
-        const t7 = t6b + 2250 * tp;           // TURN around (face left) & rappel slowly down rope
-        const t7b = t7 + 680 * tp;            // land softly on ridge & pull/unhook rope
-        const t8 = t7b + baseTotal * 0.4;     // turn right & hike to summit peak
+        const t3 = t2 + 1960 * tp;            // fixed taut rope foot-lock climb UP
+        const t3b = t3 + 320 * tp;            // step up & settle onto button 1
+        const t3c = t3b + 1640 * tp;          // TURN left -> bend down -> pull rope -> stand up -> turn right
+        const t4 = t3c + 1680 * tp;           // continue walking across button 1
+        const t4b = t4 + 280 * tp;            // anticipation crouch before leap
+        const t5 = t4b + 820 * Math.sqrt(tp); // jump arc to button 2
+        const t5b = t5 + 320 * tp;            // landing absorption on button 2
+        const t6 = t5b + 1560 * tp;           // walk across button 2
+        const t6b = t6 + 880 * tp;            // hook & drop solid rope off right edge of button 2
+        const t7 = t6b + 2360 * tp;           // TURN around (face left) & rappel slowly down rope
+        const t7b = t7 + 740 * tp;            // land softly on ridge & pull/unhook rope
+        const t8 = t7b + baseTotal * 0.42;    // turn right & hike to summit peak
 
         if (elapsed < t1) {
           hideRope();
@@ -839,8 +1399,9 @@ export function Hero({
           const x = evalSlopeX(p, 8, launchX, leg1Table);
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
           const uphill = clamp01(angleDeg / 12);
-          walkPhase += dt * (pace.ridgeStepFreq - uphill * 0.7);
-          targetRig = evalWalkRig(walkPhase, pace.strideAmp, uphill, true);
+          const downhill = clamp01(-angleDeg / 12);
+          walkPhase += dt * pace.ridgeStepFreq * (1 - uphill * 0.32 - downhill * 0.14);
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * (1 - uphill * 0.12), uphill, true);
           place(x, y, angleDeg * 0.6, Math.min(1, p * 8));
         } else if (elapsed < t2) {
           const p = clamp01((elapsed - t1) / (t2 - t1));
@@ -968,7 +1529,7 @@ export function Hero({
           const p = clamp01((elapsed - t3c) / (t4 - t3c));
           const x = anchorX + (b1R - 10 - anchorX) * p;
           walkPhase += dt * pace.btnStepFreq;
-          targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.95, 0, false);
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.82, 0, false);
           place(x, b1Top + 1, 2, 1);
         } else if (elapsed < t4b) {
           hideRope();
@@ -1006,7 +1567,7 @@ export function Hero({
           const p = clamp01((elapsed - t5b) / (t6 - t5b));
           const x = b2L + 12 + (b2R - 12 - (b2L + 12)) * p;
           walkPhase += dt * pace.btnStepFreq;
-          targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.95, 0, false);
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.82, 0, false);
           place(x, b2Top + 1, 2, 1);
         } else if (elapsed < t6b) {
           // Throw/drop the solid rope straight off the right edge of "See how it works" to the ridge
@@ -1072,8 +1633,9 @@ export function Hero({
           const x = evalSlopeX(p, landX, summitX, leg2Table);
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
           const uphill = clamp01(angleDeg / 12);
-          walkPhase += dt * (pace.ridgeStepFreq - uphill * 0.7);
-          targetRig = evalWalkRig(walkPhase, pace.strideAmp, uphill, true);
+          const downhill = clamp01(-angleDeg / 12);
+          walkPhase += dt * pace.ridgeStepFreq * (1 - uphill * 0.32 - downhill * 0.14);
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * (1 - uphill * 0.12), uphill, true);
           place(x, y, angleDeg * 0.6, 1);
         } else {
           hideRope();
@@ -1095,13 +1657,19 @@ export function Hero({
       } else {
         hideRope();
         const pace = WEATHER_PACE[weather];
+        const key = `${weather}:${Math.round(ridgeRect.width)}:simple`;
+        if (key !== lastAnchorKey) {
+          lastAnchorKey = key;
+          leg1Table = buildSlopeProgressTable(8, summitX, ridgeRect, secRect, pace.uphillCost, pace.downhillCost);
+        }
         const p = clamp01(elapsed / baseTotal);
         if (p < 1) {
-          const x = 8 + (summitX - 8) * p;
+          const x = evalSlopeX(p, 8, summitX, leg1Table);
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
           const uphill = clamp01(angleDeg / 12);
-          walkPhase += dt * (pace.ridgeStepFreq - uphill * 0.7);
-          targetRig = evalWalkRig(walkPhase, pace.strideAmp, uphill, true);
+          const downhill = clamp01(-angleDeg / 12);
+          walkPhase += dt * pace.ridgeStepFreq * (1 - uphill * 0.32 - downhill * 0.14);
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * (1 - uphill * 0.12), uphill, true);
           place(x, y, angleDeg * 0.6, Math.min(1, p * 8));
         } else {
           if (!reached) {
@@ -1125,7 +1693,15 @@ export function Hero({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [weather]);
+  }, [weather, leftPeak, peakReady]);
+
+  useEffect(() => {
+    if (!leftFlagUp || leftPeak !== "a") return;
+    const secEl = sectionRef.current;
+    if (!secEl) return;
+    const pad = leftPeakPoint(86, 129, secEl.getBoundingClientRect());
+    if (pad) setLeftSummit({ x: pad.x - 22, y: pad.y + 2 });
+  }, [leftFlagUp, leftPeak]);
 
   return (
       <section ref={sectionRef} className="relative">
@@ -1170,22 +1746,62 @@ export function Hero({
           </div>
         )}
 
-        {leftPeak && <LeftPeak peak={leftPeak} isNight={isNight} />}
-
         <div ref={ridgeRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-10 z-0 h-56 sm:bottom-12 sm:h-72">
           <svg viewBox="0 0 1440 240" preserveAspectRatio="none" className="h-full w-full">
             <defs>
               <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
-                <stop offset="0%" stopColor={isNight ? "#162d24" : "#1f3522"} stopOpacity={isNight ? "0.95" : "0.26"} />
-                <stop offset="68%" stopColor={isNight ? "#0e1d17" : "#1f3522"} stopOpacity={isNight ? "0.7" : "0.13"} />
-                <stop offset="100%" stopColor={isNight ? "#0a1612" : "#1f3522"} stopOpacity="0" />
+                <stop offset="0%" stopColor={leftPeak === "a" ? (isNight ? "#091511" : "#162718") : isNight ? "#162d24" : "#1f3522"} stopOpacity={leftPeak === "a" ? (isNight ? "0.74" : "0.4") : isNight ? "0.95" : "0.26"} />
+                <stop offset="68%" stopColor={leftPeak === "a" ? (isNight ? "#091511" : "#162718") : isNight ? "#0e1d17" : "#1f3522"} stopOpacity={leftPeak === "a" ? (isNight ? "0.48" : "0.2") : isNight ? "0.7" : "0.13"} />
+                <stop offset="100%" stopColor={leftPeak === "a" ? (isNight ? "#091511" : "#162718") : isNight ? "#0a1612" : "#1f3522"} stopOpacity="0" />
               </linearGradient>
               <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
-                <stop offset="0%" stopColor={isNight ? "#091511" : "#162718"} stopOpacity={isNight ? "0.98" : "0.42"} />
-                <stop offset="66%" stopColor={isNight ? "#07100d" : "#162718"} stopOpacity={isNight ? "0.86" : "0.2"} />
+                <stop offset="0%" stopColor={isNight ? "#091511" : "#162718"} stopOpacity={leftPeak === "a" ? (isNight ? "0.9" : "0.5") : isNight ? "0.98" : "0.42"} />
+                <stop offset="66%" stopColor={isNight ? "#07100d" : "#162718"} stopOpacity={leftPeak === "a" ? (isNight ? "0.7" : "0.24") : isNight ? "0.86" : "0.2"} />
                 <stop offset="100%" stopColor={isNight ? "#07100d" : "#162718"} stopOpacity="0" />
               </linearGradient>
+              <linearGradient id="ridge-back-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
+                <stop offset="0%" stopColor={isNight ? "#091511" : "#162718"} stopOpacity={isNight ? "0.4" : "0.22"} />
+                <stop offset="70%" stopColor={isNight ? "#091511" : "#162718"} stopOpacity={isNight ? "0.22" : "0.11"} />
+                <stop offset="100%" stopColor={isNight ? "#091511" : "#162718"} stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="ridge-back-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
+                <stop offset="0%" stopColor={isNight ? "#091511" : "#162718"} stopOpacity={isNight ? "0.56" : "0.3"} />
+                <stop offset="68%" stopColor={isNight ? "#091511" : "#162718"} stopOpacity={isNight ? "0.32" : "0.15"} />
+                <stop offset="100%" stopColor={isNight ? "#091511" : "#162718"} stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="ridge-back-far-fade" ref={backFarFadeRef} gradientUnits="userSpaceOnUse" x1="474" y1="0" x2="594" y2="0">
+                <stop offset="0%" stopColor="#fff" />
+                <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="ridge-back-near-fade" ref={backNearFadeRef} gradientUnits="userSpaceOnUse" x1="530" y1="0" x2="650" y2="0">
+                <stop offset="0%" stopColor="#fff" />
+                <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+              </linearGradient>
+              <mask id="ridge-back-far-mask" maskUnits="userSpaceOnUse">
+                <rect x="0" y="0" width="1440" height="240" fill="url(#ridge-back-far-fade)" />
+              </mask>
+              <mask id="ridge-back-near-mask" maskUnits="userSpaceOnUse">
+                <rect x="0" y="0" width="1440" height="240" fill="url(#ridge-back-near-fade)" />
+              </mask>
             </defs>
+            {leftPeak === "a" && (
+              <>
+                {/* Lightest range, starting at the first throw ledge and meeting the far ridge */}
+                <path
+                  ref={backFarPathRef}
+                  d="M309,83 L365,69 L423,87 L473,77 L594,143 L594,240 L309,240 Z"
+                  fill="url(#ridge-back-far)"
+                  mask="url(#ridge-back-far-mask)"
+                />
+                {/* Mid range, a step stronger, meeting the near ridge */}
+                <path
+                  ref={backNearPathRef}
+                  d="M317,99 L383,85 L447,101 L501,91 L650,157 L650,240 L317,240 Z"
+                  fill="url(#ridge-back-near)"
+                  mask="url(#ridge-back-near-mask)"
+                />
+              </>
+            )}
             {/* Sweeping distant mountain range blended into the horizon */}
             <path
               d="M0,214 L155,180 L250,196 L410,146 L520,166 L695,112 L815,134 L1005,78 L1125,100 L1320,46 L1440,58 L1440,240 L0,240 Z"
@@ -1197,7 +1813,7 @@ export function Hero({
               fill="url(#ridge-near)"
             />
             {/* Indian Tricolour hoisted from backpack ONLY when the climber reaches the peak (1380, 58) */}
-            {summitReached && (
+            {summitReached && leftPeak !== "a" && (
               <g transform="translate(1378, 33)">
                 {/* Expanding celebratory halo ring right behind the peak */}
                 <circle
@@ -1265,6 +1881,26 @@ export function Hero({
             )}
           </svg>
         </div>
+
+        {leftPeak && <LeftPeak peak={leftPeak} isNight={isNight} />}
+
+      {leftFlagUp && leftSummit && (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute z-20 overflow-visible"
+          style={{ left: leftSummit.x, top: leftSummit.y - 36, width: 34, height: 38 }}
+          viewBox="0 0 28 32"
+        >
+          <g className="summit-flag-pop">
+            <line x1="2" y1="2" x2="2" y2="30" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" />
+            <circle cx="2" cy="2" r="1.4" fill="#d4a024" />
+            <path d="M2,3.5 Q11,2.2 20,4 L20,7.8 Q11,6.2 2,7.5 Z" fill="#FF9933" />
+            <path d="M2,7.5 Q11,6.2 20,7.8 L20,11.6 Q11,10.2 2,11.5 Z" fill="#FFFFFF" />
+            <path d="M2,11.5 Q11,10.2 20,11.8 L20,15.6 Q11,14.2 2,15.5 Z" fill="#138808" />
+            <circle cx="11" cy="9.2" r="1.2" fill="none" stroke="#000080" strokeWidth="0.5" />
+          </g>
+        </svg>
+      )}
 
       {/* Live grappling rope overlay connecting climber to "Start free evaluation" + landing dust */}
       <svg
