@@ -126,13 +126,14 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
 
   const stars = useMemo(() => {
     const rand = seededRandom(123);
-    return Array.from({ length: 58 }, (_, i) => ({
+    return Array.from({ length: 86 }, (_, i) => ({
       id: i,
       left: `${rand() * 100}%`,
-      top: `${rand() * 64}%`,
-      size: i % 6 === 0 ? "2.6px" : i % 3 === 0 ? "1.9px" : "1.3px",
-      delay: `${-rand() * 5}s`,
-      duration: `${2.4 + rand() * 3.4}s`,
+      top: `${rand() * 68}%`,
+      size: i % 14 === 0 ? "3.2px" : i % 5 === 0 ? "2.2px" : i % 2 === 0 ? "1.6px" : "1.1px",
+      delay: `${-rand() * 6}s`,
+      duration: i % 4 === 0 ? `${1.4 + rand() * 1.4}s` : `${2.6 + rand() * 3.2}s`,
+      bright: i % 7 === 0,
     }));
   }, []);
 
@@ -256,25 +257,59 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
         </div>
       )}
 
-      {/* Crisp starry Himalayan night sky (matte, zero glare) */}
+      {/* Crisp blinking starfield, twin shooting stars, and soft diagonal moonlight */}
       {mode === "night" && (
         <div className="absolute inset-0 overflow-hidden">
+          {/* Soft diagonal moonlight wash from top-right moon */}
+          <div
+            className="absolute -top-24 -right-24 h-[44rem] w-[44rem] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle at 72% 28%, rgb(224 238 226 / 0.2) 0%, rgb(164 196 176 / 0.08) 40%, transparent 72%)",
+            }}
+          />
           {stars.map((star) => (
             <span
               key={star.id}
-              className="weather-star absolute rounded-full bg-[#e6eef8]"
+              className={`weather-star absolute rounded-full ${
+                star.bright
+                  ? "bg-white shadow-[0_0_8px_rgb(232_244_236/0.95)]"
+                  : "bg-[#e6efe8]"
+              }`}
               style={{
                 left: star.left,
                 top: star.top,
                 width: star.size,
                 height: star.size,
-                opacity: 0.72,
                 animationDelay: star.delay,
                 animationDuration: star.duration,
               }}
             />
           ))}
-          <span className="weather-shooting-star absolute top-[14%] left-[18%] h-[1.2px] w-24 rounded-full bg-gradient-to-r from-transparent via-[#dbe8f8] to-white" />
+          {/* Subtle 4-point twinkling hero stars */}
+          {[
+            { left: "16%", top: "18%", delay: "-0.8s" },
+            { left: "34%", top: "12%", delay: "-2.2s" },
+            { left: "62%", top: "22%", delay: "-1.5s" },
+            { left: "78%", top: "31%", delay: "-3.1s" },
+          ].map((spark, i) => (
+            <svg
+              key={i}
+              viewBox="0 0 16 16"
+              className="weather-star-spark absolute h-3.5 w-3.5 text-[#f3faf4]"
+              style={{ left: spark.left, top: spark.top, animationDelay: spark.delay }}
+            >
+              <path
+                d="M8 0 L9.4 6.6 L16 8 L9.4 9.4 L8 16 L6.6 9.4 L0 8 L6.6 6.6 Z"
+                fill="currentColor"
+              />
+            </svg>
+          ))}
+          <span className="weather-shooting-star absolute top-[14%] left-[18%] h-[1.3px] w-28 rounded-full bg-gradient-to-r from-transparent via-[#e8f5ec] to-white" />
+          <span
+            className="weather-shooting-star absolute top-[26%] left-[38%] h-[1.1px] w-22 rounded-full bg-gradient-to-r from-transparent via-[#d8ebe0] to-white"
+            style={{ animationDelay: "-6.5s", animationDuration: "18s" }}
+          />
         </div>
       )}
 

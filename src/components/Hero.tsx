@@ -61,15 +61,23 @@ export function Hero({
   return (
     <>
     <section className="relative overflow-x-clip">
-      {/* Clean matte full moon aligned symmetrically in top-right open sky */}
+      {/* Full moon + subtle directional moonlight beam onto the peaks */}
       {isNight && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+          <div
+            className="absolute -top-12 right-[2%] h-[28rem] w-[30rem] -rotate-12"
+            style={{
+              background:
+                "conic-gradient(from 195deg at 78% 18%, transparent 0deg, rgb(224 238 226 / 0.14) 16deg, transparent 34deg, rgb(210 228 214 / 0.08) 46deg, transparent 62deg)",
+              filter: "blur(10px)",
+            }}
+          />
           <div
             className="absolute top-8 right-[7%] h-14 w-14 rounded-full sm:top-12 sm:right-[9%] sm:h-18 sm:w-18"
             style={{
               background:
-                "radial-gradient(circle at 38% 36%, #f7f9f2 0%, #dde6da 60%, #b5c4b4 100%)",
-              boxShadow: "0 0 22px rgb(220 232 216 / 0.3)",
+                "radial-gradient(circle at 38% 36%, #f8faf3 0%, #dee7db 60%, #b5c5b4 100%)",
+              boxShadow: "0 0 26px rgb(224 236 220 / 0.34)",
             }}
           />
         </div>
@@ -121,6 +129,16 @@ export function Hero({
             d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26 L1440,200 L0,200 Z"
             fill="url(#ridge-near)"
           />
+          {/* Subtle moonlight sheen along the ridge crest at night */}
+          {isNight && (
+            <path
+              d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26"
+              fill="none"
+              stroke="rgba(214,232,218,0.22)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+          )}
           {/* Subtle snow-dusted crest only in snowstorm */}
           {weather === "snowy" && (
             <path

@@ -682,12 +682,23 @@ section[id] {
 
 @keyframes star-twinkle {
   0%, 100% {
-    opacity: 0.35;
-    transform: scale(0.85);
+    opacity: 0.16;
+    transform: scale(0.75);
   }
   50% {
     opacity: 1;
-    transform: scale(1.2);
+    transform: scale(1.28);
+  }
+}
+
+@keyframes star-spark-blink {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.65) rotate(0deg);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.1) rotate(12deg);
   }
 }
 
@@ -706,7 +717,12 @@ section[id] {
 }
 
 .weather-star {
-  animation: star-twinkle 3.2s ease-in-out infinite;
+  animation: star-twinkle 2.6s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.weather-star-spark {
+  animation: star-spark-blink 3.8s ease-in-out infinite;
   will-change: opacity, transform;
 }
 
@@ -1041,6 +1057,7 @@ section[id] {
   .weather-wind-gust,
   .weather-lightning,
   .weather-star,
+  .weather-star-spark,
   .weather-shooting-star,
   .climber-scarf,
   .climber-breath,
