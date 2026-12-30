@@ -52,18 +52,26 @@ function sampleRidge(
 ): { y: number; angleDeg: number } {
   const relX = Math.max(0, Math.min(1, xPx / Math.max(1, ridgeRect.width)));
   const svgX = relX * 1440;
-  let i = 0;
-  while (i < RIDGE_PTS.length - 2 && RIDGE_PTS[i + 1][0] < svgX) i++;
-  const [x1, y1] = RIDGE_PTS[i];
-  const [x2, y2] = RIDGE_PTS[i + 1];
-  const t = x2 === x1 ? 0 : (svgX - x1) / (x2 - x1);
-  const svgY = y1 + (y2 - y1) * t;
-  const pxY = ridgeRect.top - secRect.top + (svgY / 240) * ridgeRect.height;
-  const dy = ((y2 - y1) / 240) * ridgeRect.height;
-  const dx = ((x2 - x1) / 1440) * ridgeRect.width;
-  const slopeDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-  // Going uphill (slopeDeg < 0) leans forward (+angle)
-  const angleDeg = Math.max(-5, Math.min(14, -slopeDeg * 0.65));
+  const slopeAt = (svgX: number) => {
+    const cx = Math.max(0, Math.min(1440, svgX));
+    let i = 0;
+    while (i < RIDGE_PTS.length - 2 && RIDGE_PTS[i + 1][0] < cx) i++;
+    const [x1, y1] = RIDGE_PTS[i];
+    const [x2, y2] = RIDGE_PTS[i + 1];
+    const t = x2 === x1 ? 0 : (cx - x1) / (x2 - x1);
+    const svgY = y1 + (y2 - y1) * t;
+    const dy = ((y2 - y1) / 240) * ridgeRect.height;
+    const dx = ((x2 - x1) / 1440) * ridgeRect.width;
+    return { svgY, slopeDeg: (Math.atan2(dy, dx) * 180) / Math.PI };
+  };
+
+  const center = slopeAt(svgX);
+  const leftS = slopeAt(svgX - 18);
+  const rightS = slopeAt(svgX + 18);
+  const avgSlope = leftS.slopeDeg * 0.25 + center.slopeDeg * 0.5 + rightS.slopeDeg * 0.25;
+  const pxY = ridgeRect.top - secRect.top + (center.svgY / 240) * ridgeRect.height;
+  // Going uphill (avgSlope < 0) leans forward (+angle) smoothly over crests and saddles
+  const angleDeg = Math.max(-5, Math.min(14, -avgSlope * 0.65));
   return { y: pxY, angleDeg };
 }
 
@@ -693,10 +701,13 @@ export function Hero({
         sy = 1,
         instantRot = false,
       ) => {
-        lastRot = instantRot ? targetRotDeg : lastRot + (targetRotDeg - lastRot) * Math.min(1, dt * 10);
+        lastRot = instantRot ? targetRotDeg : lastRot + (targetRotDeg - lastRot) * Math.min(1, dt * 12);
+        // Compensate for body center (x=20.5) vs SVG midpoint (x=23) so turns stay pinned in place
+        const flipOffset = sx < 0 ? -1.96 : 1.96;
+        // Exact boot-sole Y offset inside 36x56 scaled viewBox (71.2/82 * 56 = 48.62px)
         climberEl.style.opacity = `${opacity}`;
-        climberEl.style.left = `${footX - climberW / 2}px`;
-        climberEl.style.top = `${footY - climberH + 7}px`;
+        climberEl.style.left = `${(footX - climberW / 2 + flipOffset).toFixed(1)}px`;
+        climberEl.style.top = `${(footY - 48.6).toFixed(1)}px`;
         climberEl.style.transform = `rotate(${lastRot.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
       };
 
@@ -793,12 +804,12 @@ export function Hero({
           const climbP = (stepIdx + pushFrac) / totalSteps;
 
           const footY = ridgeAtAnchor + (b1Top - ridgeAtAnchor) * climbP;
-          // Hug tight against the fixed vertical rope (tiny tension jitter, never pulling rope sideways)
-          const microSway = Math.sin(stepFrac * Math.PI) * 1.1 * (stepIdx % 2 === 0 ? 1 : -1);
-          const climberX = anchorX - 6 + microSway;
+          // Pin outstretched climbing hands directly onto the vertical rope at anchorX
+          const microSway = Math.sin(stepFrac * Math.PI) * 0.9 * (stepIdx % 2 === 0 ? 1 : -1);
+          const climberX = anchorX - 4.8 + microSway;
           targetRig = evalRopeRig(stepFrac, stepIdx % 2 === 0);
           blendSpeed = 18;
-          place(climberX, footY, -2 + pushFrac * 2, 1);
+          place(climberX, footY, -1.5 + pushFrac * 1.5, 1);
 
           // Fixed taut rope anchored straight from button lip down to the ground
           const tensionBow = Math.sin(stepFrac * Math.PI) * 1.2;
@@ -826,7 +837,7 @@ export function Hero({
         } else if (elapsed < t4) {
           hideRope();
           const p = clamp01((elapsed - t3c) / (t4 - t3c));
-          const x = anchorX + (b1R - 14 - anchorX) * p;
+          const x = anchorX + (b1R - 10 - anchorX) * p;
           walkPhase += dt * pace.btnStepFreq;
           targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.95, 0, false);
           place(x, b1Top + 1, 2, 1);
@@ -834,19 +845,21 @@ export function Hero({
           hideRope();
           const p = clamp01((elapsed - t4) / (t4b - t4));
           targetRig = evalCrouchRig(easeInOut(p));
-          blendSpeed = 20;
-          place(b1R - 14, b1Top + 1, 2, 1);
+          blendSpeed = 22;
+          place(b1R - 10, b1Top + 1, 2, 1);
         } else if (elapsed < t5) {
           hideRope();
           const p = clamp01((elapsed - t4b) / (t5 - t4b));
-          const sx = b1R - 14;
-          const ex = b2L + 16;
+          const sx = b1R - 10;
+          const ex = b2L + 12;
           const x = sx + (ex - sx) * p;
-          const baseY = b1Top + (b2Top - b1Top) * p;
-          const arc = 4 * p * (1 - p) * 40;
-          const pitch = -10 + p * 20;
+          const baseY = b1Top + 1 + (b2Top - b1Top) * p;
+          // Clean symmetric gravity parabola clearing both buttons cleanly
+          const clearance = Math.max(30, Math.min(44, (ex - sx) * 0.72));
+          const arc = 4 * p * (1 - p) * clearance;
+          const pitch = -9 + p * 18;
           targetRig = evalJumpRig(p);
-          blendSpeed = 20;
+          blendSpeed = 22;
           place(x, baseY - arc, pitch, 1);
         } else if (elapsed < t5b) {
           hideRope();
@@ -854,15 +867,15 @@ export function Hero({
           if (!bumpedHow) {
             bumpedHow = true;
             triggerBump(howBtnRef.current);
-            spawnDust(b2L + 16, b2Top + 1, now);
+            spawnDust(b2L + 12, b2Top + 1, now);
           }
           targetRig = evalLandRig(p);
           blendSpeed = 22;
-          place(b2L + 16, b2Top + 1, 0, 1);
+          place(b2L + 12, b2Top + 1, 0, 1);
         } else if (elapsed < t6) {
           hideRope();
           const p = clamp01((elapsed - t5b) / (t6 - t5b));
-          const x = b2L + 16 + (b2R - 14 - (b2L + 16)) * p;
+          const x = b2L + 12 + (b2R - 12 - (b2L + 12)) * p;
           walkPhase += dt * pace.btnStepFreq;
           targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.95, 0, false);
           place(x, b2Top + 1, 2, 1);
@@ -889,10 +902,10 @@ export function Hero({
           const descendP = (stepIdx + lowerFrac) / totalSteps;
 
           const footY = b2Top + 2 + (ridgeAtLand - (b2Top + 2)) * descendP;
-          const microSway = Math.sin(stepFrac * Math.PI) * 1.1 * (stepIdx % 2 === 0 ? -1 : 1);
+          const microSway = Math.sin(stepFrac * Math.PI) * 0.9 * (stepIdx % 2 === 0 ? -1 : 1);
           targetRig = evalRopeRig(1 - stepFrac, stepIdx % 2 === 1);
           blendSpeed = 16;
-          place(landX + 6 + microSway, footY, 2 - lowerFrac * 2, 1, -1, 1);
+          place(landX + 4.8 + microSway, footY, 1.5 - lowerFrac * 1.5, 1, -1, 1);
 
           const tensionBow = Math.sin(stepFrac * Math.PI) * -1.2;
           showRope(landX, ridgeAtLand + 2, landX, b2Top + 3, tensionBow, 0);
@@ -1168,7 +1181,7 @@ export function Hero({
           ref={climberRef}
           aria-hidden="true"
           className="pointer-events-none absolute z-20 h-14 w-9 will-change-transform"
-          style={{ opacity: 0, left: 0, top: 0, transformOrigin: "50% 90%" }}
+          style={{ opacity: 0, left: 0, top: 0, transformOrigin: "50% 87%" }}
         >
           <svg
             viewBox="0 0 46 82"
