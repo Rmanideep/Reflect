@@ -61,16 +61,9 @@ export function Hero({
   return (
     <>
     <section className="relative overflow-x-clip">
-      {/* Bright, radiant full moon with natural concentric moonlight aura (no spotlight beam) */}
+      {/* Bright, radiant full moon (aura renders seamlessly in WeatherAtmosphere behind navbar) */}
       {isNight && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          <div
-            className="absolute -top-24 -right-12 h-[34rem] w-[34rem] rounded-full"
-            style={{
-              background:
-                "radial-gradient(circle, rgb(232 242 234 / 0.34) 0%, rgb(186 210 194 / 0.16) 32%, rgb(120 152 134 / 0.06) 56%, transparent 74%)",
-            }}
-          />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
           <div
             className="absolute top-8 right-[7%] h-16 w-16 rounded-full sm:top-12 sm:right-[9%] sm:h-20 sm:w-20"
             style={{
@@ -83,7 +76,7 @@ export function Hero({
         </div>
       )}
       {showSun && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
           <div
             className="dawn-rays absolute -top-28 -right-24 h-[30rem] w-[30rem] rounded-full"
             style={{

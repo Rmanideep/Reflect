@@ -260,12 +260,12 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
       {/* Crisp blinking starfield, twin shooting stars, and soft diagonal moonlight */}
       {mode === "night" && (
         <div className="absolute inset-0 overflow-hidden">
-          {/* Soft diagonal moonlight wash from top-right moon */}
+          {/* Seamless radial moonlight aura bleeding softly behind the navbar with zero seam */}
           <div
-            className="absolute -top-24 -right-24 h-[44rem] w-[44rem] rounded-full"
+            className="absolute -top-20 -right-16 h-[46rem] w-[46rem] rounded-full"
             style={{
               background:
-                "radial-gradient(circle at 72% 28%, rgb(224 238 226 / 0.2) 0%, rgb(164 196 176 / 0.08) 40%, transparent 72%)",
+                "radial-gradient(circle at 68% 30%, rgb(232 242 234 / 0.34) 0%, rgb(186 210 194 / 0.16) 32%, rgb(120 152 134 / 0.06) 56%, transparent 74%)",
             }}
           />
           {stars.map((star) => (
