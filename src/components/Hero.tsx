@@ -739,13 +739,18 @@ export function Hero({
 
         const anchorX = b1L + 18;
         const anchorY = b1Bot - 1;
-        // Stop right ON TOP of the highest nearby mountain peak (never drop into the valley below)
+        // Pick the nearest high ridge point directly beside/under "Start free evaluation"
+        // (short steep rope throw — never stop far left or drop down into a lower valley)
         let launchX = anchorX;
         let ridgeAtLaunch = sampleRidge(anchorX, ridgeRect, secRect).y;
-        const searchMin = Math.max(24, b1L - 140);
-        for (let sx = searchMin; sx <= anchorX; sx += 4) {
+        let bestScore = Math.hypot(0, ridgeAtLaunch - anchorY);
+        const searchMin = Math.max(24, b1L - 44);
+        const searchMax = Math.min(ridgeRect.width - 60, b1L + 56);
+        for (let sx = searchMin; sx <= searchMax; sx += 3) {
           const sy = sampleRidge(sx, ridgeRect, secRect).y;
-          if (sy < ridgeAtLaunch) {
+          const score = Math.hypot(sx - anchorX, sy - anchorY);
+          if (score < bestScore) {
+            bestScore = score;
             ridgeAtLaunch = sy;
             launchX = sx;
           }
