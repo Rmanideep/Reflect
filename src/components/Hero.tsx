@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AuthModalMode } from "@/components/AuthModal";
 import { WeatherMode } from "@/components/WeatherAtmosphere";
@@ -31,6 +31,46 @@ const HERO_DEMO: Record<
   },
 };
 
+const RIDGE_PTS: ReadonlyArray<readonly [number, number]> = [
+  [0, 226],
+  [175, 198],
+  [280, 212],
+  [465, 164],
+  [570, 180],
+  [760, 126],
+  [865, 146],
+  [1065, 92],
+  [1175, 114],
+  [1380, 58],
+  [1440, 70],
+];
+
+function sampleRidge(
+  xPx: number,
+  ridgeRect: DOMRect,
+  secRect: DOMRect,
+): { y: number; angleDeg: number } {
+  const relX = Math.max(0, Math.min(1, xPx / Math.max(1, ridgeRect.width)));
+  const svgX = relX * 1440;
+  let i = 0;
+  while (i < RIDGE_PTS.length - 2 && RIDGE_PTS[i + 1][0] < svgX) i++;
+  const [x1, y1] = RIDGE_PTS[i];
+  const [x2, y2] = RIDGE_PTS[i + 1];
+  const t = x2 === x1 ? 0 : (svgX - x1) / (x2 - x1);
+  const svgY = y1 + (y2 - y1) * t;
+  const pxY = ridgeRect.top - secRect.top + (svgY / 240) * ridgeRect.height;
+  const dy = ((y2 - y1) / 240) * ridgeRect.height;
+  const dx = ((x2 - x1) / 1440) * ridgeRect.width;
+  const slopeDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  // Going uphill (slopeDeg < 0) leans forward (+angle)
+  const angleDeg = Math.max(-5, Math.min(14, -slopeDeg * 0.65));
+  return { y: pxY, angleDeg };
+}
+
+function easeInOut(t: number): number {
+  return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
 export function Hero({
   onOpenAuth,
   weather = "sunny",
@@ -45,19 +85,214 @@ export function Hero({
   const showSun = weather === "sunny" || weather === "sunset";
   const isNight = weather === "night";
 
+  const sectionRef = useRef<HTMLElement>(null);
+  const ridgeRef = useRef<HTMLDivElement>(null);
+  const startBtnRef = useRef<HTMLDivElement>(null);
+  const howBtnRef = useRef<HTMLAnchorElement>(null);
+  const climberRef = useRef<HTMLDivElement>(null);
+  const ropeGroupRef = useRef<SVGGElement>(null);
+  const ropeLineRef = useRef<SVGLineElement>(null);
+  const ropeHookRef = useRef<SVGCircleElement>(null);
+
   useEffect(() => {
     setSummitReached(false);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setSummitReached(true);
+      return;
+    }
+
     const durations: Record<WeatherMode, number> = {
-      sunny: 58_000,
-      rainy: 80_000,
-      snowy: 96_000,
-      sunset: 68_000,
-      misty: 74_000,
-      night: 76_000,
+      sunny: 38_000,
+      rainy: 48_000,
+      snowy: 56_000,
+      sunset: 42_000,
+      misty: 45_000,
+      night: 46_000,
     };
-    const ms = Math.round(durations[weather] * 0.9);
-    const timer = window.setTimeout(() => setSummitReached(true), ms);
-    return () => window.clearTimeout(timer);
+    const baseTotal = durations[weather];
+    const startTs = performance.now();
+    let rafId = 0;
+    let reached = false;
+    let bumpedStart = false;
+    let bumpedHow = false;
+
+    const triggerBump = (el: HTMLElement | null) => {
+      if (!el) return;
+      el.classList.remove("btn-parkour-bump");
+      void el.offsetWidth;
+      el.classList.add("btn-parkour-bump");
+    };
+
+    const tick = (now: number) => {
+      const secEl = sectionRef.current;
+      const ridgeEl = ridgeRef.current;
+      const climberEl = climberRef.current;
+      if (!secEl || !ridgeEl || !climberEl) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+
+      const secRect = secEl.getBoundingClientRect();
+      const ridgeRect = ridgeEl.getBoundingClientRect();
+      const sBtn = startBtnRef.current?.getBoundingClientRect() ?? null;
+      const hBtn = howBtnRef.current?.getBoundingClientRect() ?? null;
+      const canParkour =
+        Boolean(sBtn && hBtn) &&
+        secRect.width >= 640 &&
+        sBtn!.bottom - secRect.top < ridgeRect.bottom - secRect.top - 40;
+
+      const elapsed = now - startTs;
+      const climberW = 36;
+      const climberH = 56;
+      const summitX = (1380 / 1440) * ridgeRect.width - 28;
+
+      const hideRope = () => {
+        if (ropeGroupRef.current) ropeGroupRef.current.style.opacity = "0";
+      };
+
+      const showRope = (x1: number, y1: number, x2: number, y2: number) => {
+        if (!ropeGroupRef.current || !ropeLineRef.current || !ropeHookRef.current) return;
+        ropeGroupRef.current.style.opacity = "1";
+        ropeLineRef.current.setAttribute("x1", `${x1}`);
+        ropeLineRef.current.setAttribute("y1", `${y1}`);
+        ropeLineRef.current.setAttribute("x2", `${x2}`);
+        ropeLineRef.current.setAttribute("y2", `${y2}`);
+        ropeHookRef.current.setAttribute("cx", `${x2}`);
+        ropeHookRef.current.setAttribute("cy", `${y2}`);
+      };
+
+      const place = (footX: number, footY: number, rotDeg: number, opacity = 1) => {
+        climberEl.style.opacity = `${opacity}`;
+        climberEl.style.left = `${footX - climberW / 2}px`;
+        climberEl.style.top = `${footY - climberH + 7}px`;
+        climberEl.style.transform = `rotate(${rotDeg.toFixed(1)}deg)`;
+      };
+
+      if (canParkour && sBtn && hBtn) {
+        const b1L = sBtn.left - secRect.left;
+        const b1R = sBtn.right - secRect.left;
+        const b1Top = sBtn.top - secRect.top;
+        const b1Bot = sBtn.bottom - secRect.top;
+        const b2L = hBtn.left - secRect.left;
+        const b2R = hBtn.right - secRect.left;
+        const b2Top = hBtn.top - secRect.top;
+
+        // X anchor directly beneath left side of "Start free evaluation"
+        const anchorX = b1L + 16;
+        const anchorY = b1Bot - 2;
+        const ridgeAtAnchor = sampleRidge(anchorX, ridgeRect, secRect).y;
+        const landX = b2R + 48;
+        const ridgeAtLand = sampleRidge(landX, ridgeRect, secRect).y;
+
+        // Segment timings (ms)
+        const t1 = baseTotal * 0.24; // climb ridge -> below button 1
+        const t2 = t1 + 950;          // throw rope up to button 1
+        const t3 = t2 + 1750;         // climb up rope to top of button 1
+        const t4 = t3 + 2100;         // walk across button 1
+        const t5 = t4 + 850;          // jump arc to button 2
+        const t6 = t5 + 1950;         // walk across button 2
+        const t7 = t6 + 1150;         // big leap back down onto mountain ridge
+        const t8 = t7 + baseTotal * 0.42; // continue hike to summit flag
+
+        if (elapsed < t1) {
+          hideRope();
+          const p = elapsed / t1;
+          const x = 8 + (anchorX - 8) * p;
+          const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
+          place(x, y, angleDeg, Math.min(1, p * 8));
+        } else if (elapsed < t2) {
+          const p = (elapsed - t1) / (t2 - t1);
+          place(anchorX, ridgeAtAnchor, -2, 1);
+          const tipY = ridgeAtAnchor - 36 - (ridgeAtAnchor - 36 - anchorY) * easeInOut(p);
+          showRope(anchorX + 6, ridgeAtAnchor - 36, anchorX, tipY);
+          if (p > 0.92 && !bumpedStart) {
+            bumpedStart = true;
+            triggerBump(startBtnRef.current);
+          }
+        } else if (elapsed < t3) {
+          const p = easeInOut((elapsed - t2) / (t3 - t2));
+          const footY = ridgeAtAnchor + (b1Top - ridgeAtAnchor) * p;
+          place(anchorX, footY, Math.sin(p * Math.PI * 6) * 4, 1);
+          showRope(anchorX + 6, Math.max(anchorY, footY - 36), anchorX, anchorY);
+        } else if (elapsed < t4) {
+          hideRope();
+          const p = (elapsed - t3) / (t4 - t3);
+          const x = anchorX + (b1R - 14 - anchorX) * p;
+          place(x, b1Top + 1, 2, 1);
+        } else if (elapsed < t5) {
+          hideRope();
+          const p = (elapsed - t4) / (t5 - t4);
+          const sx = b1R - 14;
+          const ex = b2L + 16;
+          const x = sx + (ex - sx) * p;
+          const baseY = b1Top + (b2Top - b1Top) * p;
+          const arc = Math.sin(p * Math.PI) * 34;
+          place(x, baseY - arc, -10 + p * 22, 1);
+          if (p > 0.9 && !bumpedHow) {
+            bumpedHow = true;
+            triggerBump(howBtnRef.current);
+          }
+        } else if (elapsed < t6) {
+          hideRope();
+          const p = (elapsed - t5) / (t6 - t5);
+          const x = b2L + 16 + (b2R - 14 - (b2L + 16)) * p;
+          place(x, b2Top + 1, 2, 1);
+        } else if (elapsed < t7) {
+          hideRope();
+          const p = (elapsed - t6) / (t7 - t6);
+          const sx = b2R - 14;
+          const x = sx + (landX - sx) * p;
+          const baseY = b2Top + (ridgeAtLand - b2Top) * p;
+          const arc = Math.sin(p * Math.PI) * 48;
+          place(x, baseY - arc, -14 + p * 28, 1);
+        } else if (elapsed < t8) {
+          hideRope();
+          const p = (elapsed - t7) / (t8 - t7);
+          const x = landX + (summitX - landX) * p;
+          const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
+          place(x, y, angleDeg, 1);
+        } else {
+          hideRope();
+          if (!reached) {
+            reached = true;
+            setSummitReached(true);
+          }
+          const cheerElapsed = elapsed - t8;
+          const hop =
+            cheerElapsed < 2200
+              ? Math.abs(Math.sin((cheerElapsed / 2200) * Math.PI * 2)) * 9
+              : 0;
+          const { y } = sampleRidge(summitX, ridgeRect, secRect);
+          place(summitX, y - hop, 0, 1);
+          if (cheerElapsed > 4000) {
+            return; // Park peacefully celebrating at the summit for the rest of the session
+          }
+        }
+      } else {
+        // Mobile / compact fallback: smooth direct ridge climb -> hoist -> celebrate
+        hideRope();
+        const p = Math.min(1, elapsed / baseTotal);
+        if (p < 1) {
+          const x = 8 + (summitX - 8) * p;
+          const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
+          place(x, y, angleDeg, Math.min(1, p * 8));
+        } else {
+          if (!reached) {
+            reached = true;
+            setSummitReached(true);
+          }
+          const { y } = sampleRidge(summitX, ridgeRect, secRect);
+          place(summitX, y, 0, 1);
+          return;
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
   }, [weather]);
 
   useEffect(() => {
@@ -76,7 +311,7 @@ export function Hero({
 
   return (
     <>
-    <section className="relative">
+    <section ref={sectionRef} className="relative">
       {/* Bright, radiant full moon (aura renders seamlessly in WeatherAtmosphere behind navbar) */}
       {isNight && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
@@ -118,7 +353,7 @@ export function Hero({
         </div>
       )}
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-10 z-0 h-56 sm:bottom-12 sm:h-72">
+      <div ref={ridgeRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-10 z-0 h-56 sm:bottom-12 sm:h-72">
         <svg viewBox="0 0 1440 240" preserveAspectRatio="none" className="h-full w-full">
           <defs>
             <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
@@ -210,8 +445,43 @@ export function Hero({
             </g>
           )}
         </svg>
-        <div className={`ridge-climber climber-${weather} absolute h-14 w-9`}>
-          <svg viewBox="0 0 46 82" className={`${summitReached ? "climber-figure-summit" : "climber-figure"} h-full w-full overflow-visible`}>
+      </div>
+
+      {/* Live grappling rope overlay connecting climber to "Start free evaluation" */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-20 h-full w-full overflow-visible"
+      >
+        <g ref={ropeGroupRef} style={{ opacity: 0, transition: "opacity 160ms ease" }}>
+          <line
+            ref={ropeLineRef}
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="0"
+            stroke={isNight ? "#dbe6da" : "#2f2419"}
+            strokeWidth="1.6"
+            strokeDasharray="3 2"
+            strokeLinecap="round"
+          />
+          <circle
+            ref={ropeHookRef}
+            cx="0"
+            cy="0"
+            r="2.6"
+            fill={isNight ? "#ffd166" : "#162718"}
+          />
+        </g>
+      </svg>
+
+      {/* Mountaineer layer positioned at section level so he can climb & leap across buttons */}
+      <div
+        ref={climberRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute z-20 h-14 w-9 will-change-transform"
+        style={{ opacity: 0, left: 0, top: 0, transformOrigin: "50% 90%" }}
+      >
+        <svg viewBox="0 0 46 82" className={`${summitReached ? "climber-figure-summit" : "climber-figure"} h-full w-full overflow-visible`}>
             {/* Soft ground contact shadow anchoring boots to the ridge */}
             <ellipse cx="21" cy="71.5" rx="9" ry="2.1" fill="rgba(0,0,0,0.26)" />
 
@@ -413,7 +683,6 @@ export function Hero({
               </g>
             )}
           </svg>
-        </div>
       </div>
 
       <div className="section-shell relative z-10 flex min-h-[calc(100svh-4.25rem)] flex-col items-center justify-center pt-12 pb-44 text-center sm:min-h-[calc(100svh-4.5rem)] sm:pt-14 sm:pb-52">
@@ -441,28 +710,31 @@ export function Hero({
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-9">
-            {onOpenAuth ? (
-              <button
-                type="button"
-                onClick={() => onOpenAuth("signup")}
-                className={`btn-primary min-h-12 px-6 text-sm ${
-                  isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
-                }`}
-              >
-                Start free evaluation
-              </button>
-            ) : (
-              <Link
-                href="/signup"
-                className={`btn-primary min-h-12 px-6 text-sm ${
-                  isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
-                }`}
-              >
-                Start free evaluation
-              </Link>
-            )}
+            <div ref={startBtnRef} className="inline-flex">
+              {onOpenAuth ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth("signup")}
+                  className={`btn-primary min-h-12 px-6 text-sm ${
+                    isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
+                  }`}
+                >
+                  Start free evaluation
+                </button>
+              ) : (
+                <Link
+                  href="/signup"
+                  className={`btn-primary min-h-12 px-6 text-sm ${
+                    isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
+                  }`}
+                >
+                  Start free evaluation
+                </Link>
+              )}
+            </div>
 
             <a
+              ref={howBtnRef}
               href="#product-tour"
               className={`btn-secondary min-h-12 px-6 text-sm ${
                 isNight ? "!border-white/35 !bg-white/14 !text-white hover:!bg-white/22" : ""

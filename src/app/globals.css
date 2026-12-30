@@ -500,6 +500,17 @@ section[id] {
   animation: summit-ring-pulse 1.8s ease-out forwards;
 }
 
+@keyframes btn-parkour-bump {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(3px) scale(0.97); }
+  70% { transform: translateY(-1.5px) scale(1.015); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.btn-parkour-bump {
+  animation: btn-parkour-bump 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .summit-flag-hoist {
   transform-box: fill-box;
   transform-origin: bottom center;
