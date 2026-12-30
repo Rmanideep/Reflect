@@ -157,16 +157,16 @@ export function Navbar({
           {navLinks.map((link) => {
             const isActive = activeId === link.id;
             return (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
                 onClick={(event) => moveToSection(event)}
-                className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   isActive ? activePillClasses : textMuted
                 }`}
               >
                 {link.label}
-              </a>
+              </Link>
             );
           })}
           <Link
@@ -248,14 +248,14 @@ export function Navbar({
         <div className="mx-auto mt-3 max-w-7xl rounded-[1.5rem] border border-hairline bg-white/95 px-5 py-5 shadow-[0_14px_40px_rgb(18_31_20/0.16)] backdrop-blur-xl md:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-4">
             {navLinks.map((link) => (
-              <a
+              <Link
                 key={link.href}
                 href={link.href}
                 onClick={(event) => moveToSection(event, true)}
                 className="text-sm font-medium text-muted transition-colors hover:text-ink"
               >
                 {link.label}
-              </a>
+              </Link>
             ))}
             <Link
               href="/app"
