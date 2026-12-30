@@ -8,7 +8,7 @@ import { OFFICIAL_15_OLQS, OLQ_SHORT } from "@/lib/evaluation";
 type FocusQuality = "green" | "yellow" | "red";
 type DeckId = "tat" | "piq" | "flags" | "olq" | "wat" | "srt" | "sdt" | "pi" | "lec";
 
-const DECK_IDS: DeckId[] = ["tat", "piq", "flags", "olq", "wat", "srt", "sdt", "pi", "lec"];
+const DECK_IDS: DeckId[] = ["tat", "piq", "olq", "wat", "srt", "sdt", "pi", "lec", "flags"];
 const DECK_LABEL: Record<DeckId, string> = {
   tat: "TAT",
   piq: "PIQ check",
@@ -449,46 +449,6 @@ export function ReportPreviewSection({
       ),
     },
     {
-      id: "flags",
-      node: (
-        <ReportChrome
-          title="Flags in your booklet"
-          subtitle="The same lines, called out"
-          image="/images/landing/flags-booklet.jpg"
-          imageAlt="Handwritten booklet with colour marks in the margin"
-          footer={
-            <FooterNote
-              quality="What a flag means"
-              label="Needs work"
-              note="A flag is not a fail. It is a sentence you can rewrite before the hall."
-              tone="red"
-            />
-          }
-        >
-          <ul className="space-y-3 text-sm">
-            <li className="border-l-2 border-red-600 pl-3">
-              <p className="font-medium text-ink">Praise instead of a result</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                She hoped the officers would appreciate her effort.
-              </p>
-            </li>
-            <li className="border-l-2 border-amber-500 pl-3">
-              <p className="font-medium text-ink">Waited for someone to decide</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                The SRT names a problem, not the next step.
-              </p>
-            </li>
-            <li className="border-l-2 border-red-600 pl-3">
-              <p className="font-medium text-ink">WAT without a verb</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                Delay is bad.
-              </p>
-            </li>
-          </ul>
-        </ReportChrome>
-      ),
-    },
-    {
       id: "olq",
       node: (
         <ReportChrome
@@ -631,6 +591,46 @@ export function ReportPreviewSection({
             clustered near the close. The argument moved from problem to a
             clear last line.
           </p>
+        </ReportChrome>
+      ),
+    },
+    {
+      id: "flags",
+      node: (
+        <ReportChrome
+          title="Flags in your booklet"
+          subtitle="The same lines, called out"
+          image="/images/landing/flags-booklet.jpg"
+          imageAlt="Handwritten booklet with colour marks in the margin"
+          footer={
+            <FooterNote
+              quality="What a flag means"
+              label="Needs work"
+              note="A flag is not a fail. It is a sentence you can rewrite before the hall."
+              tone="red"
+            />
+          }
+        >
+          <ul className="space-y-3 text-sm">
+            <li className="border-l-2 border-red-600 pl-3">
+              <p className="font-medium text-ink">Praise instead of a result</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                She hoped the officers would appreciate her effort.
+              </p>
+            </li>
+            <li className="border-l-2 border-amber-500 pl-3">
+              <p className="font-medium text-ink">Waited for someone to decide</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                The SRT names a problem, not the next step.
+              </p>
+            </li>
+            <li className="border-l-2 border-red-600 pl-3">
+              <p className="font-medium text-ink">WAT without a verb</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                Delay is bad.
+              </p>
+            </li>
+          </ul>
         </ReportChrome>
       ),
     },
