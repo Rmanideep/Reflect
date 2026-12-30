@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AuthModalMode } from "@/components/AuthModal";
-import { WeatherMode, WeatherSwitcher } from "@/components/WeatherAtmosphere";
+import { WeatherMode } from "@/components/WeatherAtmosphere";
 
 type FocusQuality = "green" | "yellow" | "red";
 
@@ -34,11 +34,9 @@ const HERO_DEMO: Record<
 export function Hero({
   onOpenAuth,
   weather = "sunny",
-  onSelectWeather,
 }: {
   onOpenAuth?: (mode: AuthModalMode) => void;
   weather?: WeatherMode;
-  onSelectWeather?: (next: WeatherMode) => void;
 }) {
   const [selected, setSelected] = useState<FocusQuality>("green");
   const active = HERO_DEMO[selected];
@@ -264,12 +262,6 @@ export function Hero({
                 See how it works
               </a>
             </div>
-
-            {onSelectWeather && (
-              <div className="mt-6">
-                <WeatherSwitcher mode={weather} onSelect={onSelectWeather} />
-              </div>
-            )}
           </div>
 
           <div className="animate-fade-up relative lg:col-span-6">

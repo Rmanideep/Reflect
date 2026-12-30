@@ -27,8 +27,21 @@ export function LandingShell({
   const [weather, setWeather] = useState<WeatherMode>("sunny");
 
   useEffect(() => {
-    const idx = Math.floor(Math.random() * WEATHER_MODES.length);
-    setWeather(WEATHER_MODES[idx]);
+    const key = "reflect_last_weather";
+    let last: string | null = null;
+    try {
+      last = window.localStorage.getItem(key);
+    } catch {
+      last = null;
+    }
+    const pool = WEATHER_MODES.filter((m) => m !== last);
+    const chosen = pool[Math.floor(Math.random() * pool.length)] ?? WEATHER_MODES[0];
+    setWeather(chosen);
+    try {
+      window.localStorage.setItem(key, chosen);
+    } catch {
+      // Ignore storage restrictions.
+    }
   }, []);
 
   return (
@@ -37,11 +50,7 @@ export function LandingShell({
 
       <Navbar onOpenAuth={setAuthMode} />
       <main className="flex-1">
-        <Hero
-          onOpenAuth={setAuthMode}
-          weather={weather}
-          onSelectWeather={setWeather}
-        />
+        <Hero onOpenAuth={setAuthMode} weather={weather} />
         <ProductIntro onOpenAuth={setAuthMode} />
         <ComparisonSection />
         <TestsSection />

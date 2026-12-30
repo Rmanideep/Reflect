@@ -562,55 +562,74 @@ section[id] {
 
 @keyframes weather-rain {
   0% {
-    transform: translate3d(0, -10vh, 0) rotate(13deg);
+    transform: translate3d(0, -14vh, 0) rotate(18deg);
   }
   100% {
-    transform: translate3d(-14vh, 118vh, 0) rotate(13deg);
+    transform: translate3d(-26vh, 122vh, 0) rotate(18deg);
   }
 }
 
-@keyframes weather-snow {
+@keyframes weather-snow-storm {
   0% {
-    transform: translate3d(0, -8vh, 0);
-  }
-  25% {
-    transform: translate3d(18px, 24vh, 0);
+    transform: translate3d(0, -10vh, 0);
   }
   50% {
-    transform: translate3d(-12px, 52vh, 0);
-  }
-  75% {
-    transform: translate3d(20px, 82vh, 0);
+    transform: translate3d(-18vw, 52vh, 0);
   }
   100% {
-    transform: translate3d(-8px, 112vh, 0);
+    transform: translate3d(-34vw, 118vh, 0);
+  }
+}
+
+@keyframes weather-wind-gust {
+  0% {
+    transform: translate3d(130vw, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.45;
+  }
+  80% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(-40vw, 18px, 0);
+    opacity: 0;
   }
 }
 
 @keyframes weather-lightning-flash {
-  0%, 84%, 87%, 91%, 100% {
+  0%, 72%, 75%, 78%, 92%, 95%, 100% {
     opacity: 0;
   }
-  85% {
-    opacity: 0.24;
+  73% {
+    opacity: 0.38;
   }
-  89% {
-    opacity: 0.14;
+  76% {
+    opacity: 0.22;
+  }
+  93% {
+    opacity: 0.3;
   }
 }
 
 .weather-raindrop {
-  animation: weather-rain 0.9s linear infinite;
+  animation: weather-rain 0.65s linear infinite;
   will-change: transform;
 }
 
-.weather-snowflake {
-  animation: weather-snow 12s linear infinite;
+.weather-snowflake-storm {
+  animation: weather-snow-storm 4.8s linear infinite;
   will-change: transform;
+}
+
+.weather-wind-gust {
+  animation: weather-wind-gust 2.6s linear infinite;
+  will-change: transform, opacity;
 }
 
 .weather-lightning {
-  animation: weather-lightning-flash 9s ease-in-out infinite;
+  animation: weather-lightning-flash 7.5s ease-in-out infinite;
   will-change: opacity;
 }
 
@@ -942,7 +961,8 @@ section[id] {
   .auth-bird-wings,
   .auth-line-in,
   .weather-raindrop,
-  .weather-snowflake,
+  .weather-snowflake-storm,
+  .weather-wind-gust,
   .weather-lightning,
   .climber-scarf,
   .climber-breath,
