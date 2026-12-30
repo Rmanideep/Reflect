@@ -145,6 +145,45 @@ export function Hero({
           {/* Indian Tricolour hoisted from backpack ONLY when the climber reaches the peak (1380, 58) */}
           {summitReached && (
             <g transform="translate(1378, 33)">
+              {/* Expanding celebratory halo ring right behind the peak */}
+              <circle
+                cx="6"
+                cy="10"
+                r="16"
+                fill="none"
+                stroke="#FFD166"
+                strokeWidth="1.4"
+                className="summit-ring"
+              />
+              {/* Tricolour confetti ribbons bursting outward & gently drifting down */}
+              {[
+                { x: 0, y: 2, cx: "-26px", cy: "-28px", color: "#FF9933", delay: "0.05s" },
+                { x: 4, y: 0, cx: "-12px", cy: "-36px", color: "#FFFFFF", delay: "0.1s" },
+                { x: 10, y: 2, cx: "14px", cy: "-34px", color: "#138808", delay: "0.08s" },
+                { x: 14, y: 4, cx: "28px", cy: "-22px", color: "#FFD166", delay: "0.14s" },
+                { x: -2, y: 6, cx: "-34px", cy: "-14px", color: "#138808", delay: "0.18s" },
+                { x: 8, y: 1, cx: "4px", cy: "-40px", color: "#FF9933", delay: "0.12s" },
+                { x: 12, y: 3, cx: "22px", cy: "-30px", color: "#FFFFFF", delay: "0.22s" },
+                { x: 2, y: 4, cx: "-20px", cy: "-24px", color: "#FFD166", delay: "0.2s" },
+              ].map((c, idx) => (
+                <rect
+                  key={idx}
+                  x={c.x}
+                  y={c.y}
+                  width="3.6"
+                  height="1.9"
+                  rx="0.5"
+                  fill={c.color}
+                  className="summit-confetti"
+                  style={
+                    {
+                      "--cx": c.cx,
+                      "--cy": c.cy,
+                      animationDelay: c.delay,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
               <g className="summit-flag-pop">
                 <line x1="0" y1="0" x2="0" y2="26" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.95" />
                 {/* Tiny golden finial atop the pole */}

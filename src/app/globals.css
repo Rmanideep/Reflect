@@ -462,6 +462,44 @@ section[id] {
   animation: cheer-arm-right 1.1s ease-in-out infinite;
 }
 
+@keyframes summit-confetti-float {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(var(--cx, 0px), var(--cy, -18px), 0) rotate(120deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--cx, 0px) * 1.45), 24px, 0) rotate(320deg) scale(0.8);
+  }
+}
+
+@keyframes summit-ring-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+.summit-confetti {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: summit-confetti-float 3.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.summit-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: summit-ring-pulse 1.8s ease-out forwards;
+}
+
 .summit-flag-hoist {
   transform-box: fill-box;
   transform-origin: bottom center;
@@ -1172,6 +1210,8 @@ section[id] {
   .climber-breath,
   .climber-lantern-glow,
   .summit-flag-hoist,
+  .summit-confetti,
+  .summit-ring,
   .summit-burst,
   .dawn-sun,
   .dawn-warmth,
