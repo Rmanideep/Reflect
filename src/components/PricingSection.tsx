@@ -70,7 +70,7 @@ export function PricingSection({
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="mt-10 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
             <div className="glass flex flex-col justify-between rounded-[1.75rem] p-8">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
@@ -142,31 +142,31 @@ export function PricingSection({
 
               <div className="mt-8">{getPro}</div>
             </div>
+          </div>
 
-            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-8">
-              <div>
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="type-card text-ink">1 evaluation</h3>
-                  <span className="type-price text-ink">₹{DEFAULT_PRICES.evaluation}</span>
-                </div>
-                <p className="mt-2 text-sm leading-relaxed text-muted">
-                  One full psych evaluation, with your booklet, PIQ, and report.
-                </p>
-
-                <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
-                  {EVALUATION_FEATURES.map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <Check
-                        className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                        strokeWidth={2}
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-8">{getEvaluation}</div>
+          <div className="mt-6 flex flex-col gap-5 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+            <div className="max-w-xl">
+              <h3 className="font-serif text-xl font-normal text-ink">
+                Need another evaluation?
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                Your first evaluation is free. After that, 1 evaluation is ₹{DEFAULT_PRICES.evaluation}.
+                With Pro, extra evaluations are ₹{DEFAULT_PRICES.proExtraEvaluation} each.
+              </p>
+              <ul className="mt-3 space-y-1.5 text-sm text-muted">
+                {EVALUATION_FEATURES.map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="w-full shrink-0 space-y-2.5 sm:w-56">
+              <p className="text-center text-2xl font-semibold text-ink sm:text-right">
+                ₹{DEFAULT_PRICES.evaluation}
+              </p>
+              {getEvaluation}
             </div>
           </div>
         </Reveal>

@@ -180,7 +180,7 @@ export default function PricingPage() {
           </div>
         )}
 
-        <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
           <div className="flex flex-col justify-between glass rounded-[1.75rem] p-7">
             <div>
               <div className="flex items-start justify-between gap-4">
@@ -299,74 +299,63 @@ export default function PricingPage() {
               )}
             </div>
           </div>
+        </div>
 
-          <div className="flex flex-col justify-between glass rounded-[1.75rem] p-7">
-            <div>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="font-serif text-2xl font-normal text-ink">
-                    1 evaluation
-                  </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                    {entitlement?.pro_active
-                      ? `₹${entitlement.pro_extra_price_inr ?? DEFAULT_PRICES.proExtraEvaluation} each while Pro is active.`
-                      : "One full psych evaluation, with your booklet, PIQ, and report."}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <span className="text-2xl font-semibold text-ink">
-                    ₹{entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}
-                  </span>
-                </div>
-              </div>
-
-              <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
-                {EVALUATION_FEATURES.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <Check
-                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                      strokeWidth={2}
-                    />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="mt-8 space-y-2.5 pt-2">
-              {user ? (
-                <button
-                  type="button"
-                  disabled={payLoading}
-                  onClick={() => handleBuy("credit")}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
-                >
-                  {payLoading && checkoutProduct === "credit"
-                    ? "Opening Razorpay..."
-                    : `Get 1 evaluation · ₹${entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}`}
-                </button>
-              ) : (
-                <Link
-                  href="/login"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-                >
-                  Sign in to get 1 evaluation
-                </Link>
-              )}
-              {entitlement && (
-                <p className="text-center text-[11px] text-muted">
-                  {entitlement.pro_active
-                    ? `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available. Extra evaluations are ₹${entitlement.pro_extra_price_inr ?? 49} each with Pro.`
-                    : `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available.`}
-                </p>
-              )}
-              <Link
-                href="/evaluation"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-ink/15 px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+        <div className="mt-6 flex flex-col gap-5 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+          <div className="max-w-xl">
+            <h2 className="font-serif text-xl font-normal text-ink">
+              Need another evaluation?
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              Your first evaluation is free. After that, 1 evaluation is ₹
+              {entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}. With Pro, extra
+              evaluations are ₹{entitlement?.pro_extra_price_inr ?? DEFAULT_PRICES.proExtraEvaluation} each.
+            </p>
+            <ul className="mt-3 space-y-1.5 text-sm text-muted">
+              {EVALUATION_FEATURES.map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="w-full shrink-0 space-y-2.5 sm:w-56">
+            <p className="text-center text-2xl font-semibold text-ink sm:text-right">
+              ₹{entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}
+            </p>
+            {user ? (
+              <button
+                type="button"
+                disabled={payLoading}
+                onClick={() => handleBuy("credit")}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
               >
-                Go to Evaluation
+                {payLoading && checkoutProduct === "credit"
+                  ? "Opening Razorpay..."
+                  : `Get 1 evaluation · ₹${entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}`}
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+              >
+                Sign in to get 1 evaluation
               </Link>
-            </div>
+            )}
+            {entitlement && (
+              <p className="text-center text-[11px] text-muted">
+                {entitlement.pro_active
+                  ? `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available. Extra evaluations are ₹${entitlement.pro_extra_price_inr ?? 49} each with Pro.`
+                  : `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available.`}
+              </p>
+            )}
+            <Link
+              href="/evaluation"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-ink/15 px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+            >
+              Go to Evaluation
+            </Link>
           </div>
         </div>
       </div>
