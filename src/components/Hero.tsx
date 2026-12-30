@@ -61,23 +61,23 @@ export function Hero({
   return (
     <>
     <section className="relative overflow-x-clip">
-      {/* Full moon + subtle directional moonlight beam onto the peaks */}
+      {/* Bright, radiant full moon with natural concentric moonlight aura (no spotlight beam) */}
       {isNight && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <div
-            className="absolute -top-12 right-[2%] h-[28rem] w-[30rem] -rotate-12"
+            className="absolute -top-24 -right-12 h-[34rem] w-[34rem] rounded-full"
             style={{
               background:
-                "conic-gradient(from 195deg at 78% 18%, transparent 0deg, rgb(224 238 226 / 0.14) 16deg, transparent 34deg, rgb(210 228 214 / 0.08) 46deg, transparent 62deg)",
-              filter: "blur(10px)",
+                "radial-gradient(circle, rgb(232 242 234 / 0.34) 0%, rgb(186 210 194 / 0.16) 32%, rgb(120 152 134 / 0.06) 56%, transparent 74%)",
             }}
           />
           <div
-            className="absolute top-8 right-[7%] h-14 w-14 rounded-full sm:top-12 sm:right-[9%] sm:h-18 sm:w-18"
+            className="absolute top-8 right-[7%] h-16 w-16 rounded-full sm:top-12 sm:right-[9%] sm:h-20 sm:w-20"
             style={{
               background:
-                "radial-gradient(circle at 38% 36%, #f8faf3 0%, #dee7db 60%, #b5c5b4 100%)",
-              boxShadow: "0 0 26px rgb(224 236 220 / 0.34)",
+                "radial-gradient(circle at 40% 38%, #ffffff 0%, #f1f6f1 52%, #cedad0 100%)",
+              boxShadow:
+                "0 0 36px rgb(236 246 238 / 0.85), 0 0 90px rgb(206 226 212 / 0.55), 0 0 180px rgb(166 196 176 / 0.3)",
             }}
           />
         </div>
@@ -129,16 +129,6 @@ export function Hero({
             d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26 L1440,200 L0,200 Z"
             fill="url(#ridge-near)"
           />
-          {/* Subtle moonlight sheen along the ridge crest at night */}
-          {isNight && (
-            <path
-              d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26"
-              fill="none"
-              stroke="rgba(214,232,218,0.22)"
-              strokeWidth="1.2"
-              strokeLinecap="round"
-            />
-          )}
           {/* Subtle snow-dusted crest only in snowstorm */}
           {weather === "snowy" && (
             <path
