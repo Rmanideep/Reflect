@@ -682,6 +682,20 @@ export function Hero({
         if (ropeGroupRef.current) ropeGroupRef.current.style.opacity = "0";
       };
 
+      const evalRopeXAtT = (
+        x1: number,
+        x2: number,
+        curveX: number,
+        sWave: number,
+        t: number,
+      ): number => {
+        const dx = x2 - x1;
+        const c1x = x1 + dx * 0.32 + curveX * 1.05 + sWave;
+        const c2x = x1 + dx * 0.68 + curveX * 0.7 - sWave * 0.85;
+        const u = 1 - t;
+        return u * u * u * x1 + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * x2;
+      };
+
       const showRope = (
         x1: number,
         y1: number,
@@ -858,24 +872,25 @@ export function Hero({
             stepFrac < 0.38 ? 0 : stepFrac < 0.78 ? easeOutCubic((stepFrac - 0.38) / 0.4) : 1;
           const climbP = (stepIdx + pushFrac) / totalSteps;
 
-          // Rope swings gently under his weight on each pull while he hangs beside (not on top of) it
+          // Full-length elastic rope hanging straight down from button lip with gentle swing
           const swing =
-            Math.sin(rawP * Math.PI * 3.5) * 5.2 * (1 - rawP * 0.25) +
-            Math.sin(stepFrac * Math.PI) * 3.2 * (stepIdx % 2 === 0 ? -1 : 1);
-          const sWave = Math.sin(rawP * Math.PI * 6) * 4.5;
-          const ropeBaseX = lerp(launchX, anchorX, climbP);
-          const footY = ridgeAtLaunch + (b1Top - ridgeAtLaunch) * climbP;
-          const climberX = ropeBaseX - 6.8 + swing * 0.65;
-          targetRig = evalRopeRig(stepFrac, stepIdx % 2 === 0);
-          blendSpeed = 18;
-          place(climberX, footY, swing * 0.55 - 1.5 + pushFrac * 1.5, 1);
-
-          // Keep the full rope hanging down at CONSTANT length (never shortens as he climbs)
-          // Elastic cubic bow & gentle pendulum swing reacting to each pull
+            Math.sin(rawP * Math.PI * 3.5) * 4.6 * (1 - rawP * 0.25) +
+            Math.sin(stepFrac * Math.PI) * 2.8 * (stepIdx % 2 === 0 ? -1 : 1);
+          const sWave = Math.sin(rawP * Math.PI * 6) * 4.2 * 1.2;
           const elasticStretch = Math.sin(stepFrac * Math.PI) * 5.5;
-          const freeTailX = anchorX - 4 + swing * 2.2;
+          const freeTailX = anchorX - 4 + swing * 2.1;
           const freeTailY = ridgeAtLaunch - 8 + elasticStretch;
-          showRope(freeTailX, freeTailY, anchorX, anchorY, swing * 1.45, 0, sWave * 1.2);
+          const curveX = swing * 1.35;
+          showRope(freeTailX, freeTailY, anchorX, anchorY, curveX, 0, sWave);
+
+          // Lock climber's outstretched hands directly onto the EXACT point on the flexing rope!
+          const footY = ridgeAtLaunch + (b1Top - ridgeAtLaunch) * climbP;
+          const handY = footY - 34;
+          const ropeT = clamp01((freeTailY - handY) / Math.max(1, freeTailY - anchorY));
+          const ropeXAtHand = evalRopeXAtT(freeTailX, anchorX, curveX, sWave, ropeT);
+          targetRig = evalRopeRig(stepFrac, stepIdx % 2 === 0);
+          blendSpeed = 20;
+          place(ropeXAtHand - 4.2, footY, swing * 0.4, 1);
         } else if (elapsed < t3b) {
           const p = clamp01((elapsed - t3) / (t3b - t3));
           targetRig = evalLandRig(p * 0.85 + 0.15);
@@ -971,19 +986,24 @@ export function Hero({
             stepFrac < 0.35 ? 0 : stepFrac < 0.8 ? easeInOut((stepFrac - 0.35) / 0.45) : 1;
           const descendP = (stepIdx + lowerFrac) / totalSteps;
 
-          const footY = b2Top + 2 + (ridgeAtLand - (b2Top + 2)) * descendP;
           const swing =
             Math.sin(rawP * Math.PI * 3.2) * 3.8 * (1 - rawP * 0.35) +
             Math.sin(stepFrac * Math.PI) * 2.2 * (stepIdx % 2 === 0 ? 1 : -1);
-          targetRig = evalRopeRig(1 - stepFrac, stepIdx % 2 === 1);
-          blendSpeed = 16;
-          place(landX + 6.8 + swing * 0.6, footY, swing * 0.5 + 1.5 - lowerFrac * 1.5, 1, -1, 1);
-
           const sWave = Math.sin(rawP * Math.PI * 5.5) * 4.5;
-          // Keep full rope hanging at CONSTANT length while rappelling down with elastic swing
           const elasticStretch = Math.sin(stepFrac * Math.PI) * 5;
+          const freeTailX = landX + swing * 2.1;
           const freeTailY = ridgeAtLand - 8 + elasticStretch;
-          showRope(landX + swing * 2.1, freeTailY, landX, b2Top + 3, swing * 1.45, 0, sWave);
+          const curveX = swing * 1.35;
+          showRope(freeTailX, freeTailY, landX, b2Top + 3, curveX, 0, sWave);
+
+          // Lock climber's outstretched hands directly onto the EXACT point on the flexing rope!
+          const footY = b2Top + 2 + (ridgeAtLand - (b2Top + 2)) * descendP;
+          const handY = footY - 34;
+          const ropeT = clamp01((freeTailY - handY) / Math.max(1, freeTailY - (b2Top + 3)));
+          const ropeXAtHand = evalRopeXAtT(freeTailX, landX, curveX, sWave, ropeT);
+          targetRig = evalRopeRig(1 - stepFrac, stepIdx % 2 === 1);
+          blendSpeed = 18;
+          place(ropeXAtHand + 4.2, footY, swing * 0.4, 1, -1, 1);
         } else if (elapsed < t7b) {
           // Land gently on ridge, tug & retrieve the rope back down into hands
           const p = clamp01((elapsed - t7) / (t7b - t7));
