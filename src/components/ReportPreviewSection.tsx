@@ -1,31 +1,18 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Reveal } from "@/components/Reveal";
 
 type FocusQuality = "green" | "yellow" | "red";
 type DeckId = "tat" | "wat" | "srt" | "lec";
 
+const DECK_IDS: DeckId[] = ["tat", "wat", "srt", "lec"];
 const DECK_LABEL: Record<DeckId, string> = {
   tat: "TAT",
   wat: "WAT",
   srt: "SRT",
   lec: "Lecturette",
-};
-
-const FAN_POSE: Record<DeckId, string> = {
-  tat: "-rotate-[8deg] -translate-x-[18%] translate-y-8",
-  wat: "-rotate-[2.8deg] -translate-x-[6%] translate-y-3",
-  srt: "rotate-[2.8deg] translate-x-[6%] translate-y-3",
-  lec: "rotate-[8deg] translate-x-[18%] translate-y-8",
-};
-
-const FAN_Z: Record<DeckId, string> = {
-  tat: "z-[1]",
-  wat: "z-[2]",
-  srt: "z-[3]",
-  lec: "z-[4]",
 };
 
 const TAT_DEMO: Record<
@@ -55,36 +42,22 @@ const TAT_DEMO: Record<
 function ReportChrome({
   title,
   subtitle,
-  open,
   children,
   footer,
 }: {
   title: string;
   subtitle: string;
-  open: boolean;
   children: ReactNode;
   footer: ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/94 shadow-[0_24px_64px_rgb(31_53_34_/_0.14),0_2px_8px_rgb(28_28_30_/_0.05)] backdrop-blur-md">
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/80 bg-white/94 shadow-[0_24px_64px_rgb(31_53_34_/_0.16),0_2px_8px_rgb(28_28_30_/_0.05)] backdrop-blur-md">
       <div className="bg-[#162718] px-6 py-4 text-[#f4f6f2]">
         <p className="text-sm font-medium">{title}</p>
         <p className="text-xs text-[#d7e3d0]/80">{subtitle}</p>
-        {!open ? (
-          <p className="mt-2 text-[11px] text-[#d7e3d0]/70">Tap to reveal</p>
-        ) : null}
       </div>
-      <div
-        className="grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="px-6 py-6 sm:px-7">{children}</div>
-          <div className="border-t border-hairline bg-subtle/55 px-6 py-5 sm:px-7">
-            {footer}
-          </div>
-        </div>
-      </div>
+      <div className="flex-1 px-6 py-6 sm:px-7">{children}</div>
+      <div className="border-t border-hairline bg-subtle/55 px-6 py-5 sm:px-7">{footer}</div>
     </div>
   );
 }
@@ -147,9 +120,10 @@ export function ReportPreviewSection({
 }) {
   const [selected, setSelected] = useState<FocusQuality>("green");
   const [userInteracted, setUserInteracted] = useState(false);
-  const [front, setFront] = useState<DeckId | null>(null);
-  const [liftKey, setLiftKey] = useState(0);
-  const active = TAT_DEMO[selected];
+  const [active, setActive] = useState<DeckId>("tat");
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<Partial<Record<DeckId, HTMLDivElement | null>>>({});
+  const tat = TAT_DEMO[selected];
 
   useEffect(() => {
     if (userInteracted) return;
@@ -160,16 +134,39 @@ export function ReportPreviewSection({
     return () => window.clearInterval(id);
   }, [userInteracted]);
 
+  useEffect(() => {
+    const root = scrollerRef.current;
+    if (!root) return;
+    const nodes = DECK_IDS.map((id) => cardRefs.current[id]).filter(
+      (el): el is HTMLDivElement => Boolean(el),
+    );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        const id = visible?.target.getAttribute("data-deck") as DeckId | null;
+        if (id) setActive(id);
+      },
+      { root, threshold: [0.45, 0.7] },
+    );
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
   function pickQuality(next: FocusQuality) {
     setUserInteracted(true);
     setSelected(next);
   }
 
-  function reveal(id: DeckId) {
-    setFront((prev) => {
-      if (prev === id) return null;
-      setLiftKey((n) => n + 1);
-      return id;
+  function slideTo(id: DeckId) {
+    const node = cardRefs.current[id];
+    node?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      inline: "center",
+      block: "nearest",
     });
   }
 
@@ -180,13 +177,12 @@ export function ReportPreviewSection({
         <ReportChrome
           title="Sample TAT Review"
           subtitle="Two teammates facing a missed deadline"
-          open={front === "tat"}
           footer={
             <FooterNote
-              quality={active.quality}
-              label={active.label}
-              note={active.note}
-              linked={active.linked}
+              quality={tat.quality}
+              label={tat.label}
+              note={tat.note}
+              linked={tat.linked}
               tone={selected}
             />
           }
@@ -198,10 +194,7 @@ export function ReportPreviewSection({
               type="button"
               onMouseEnter={() => pickQuality("green")}
               onFocus={() => pickQuality("green")}
-              onClick={(event) => {
-                event.stopPropagation();
-                pickQuality("green");
-              }}
+              onClick={() => pickQuality("green")}
               className={`inline rounded px-1 py-0.5 text-left transition-colors ${
                 selected === "green"
                   ? "bg-[#c8efd4] text-ink ring-1 ring-emerald-600/50"
@@ -215,10 +208,7 @@ export function ReportPreviewSection({
               type="button"
               onMouseEnter={() => pickQuality("yellow")}
               onFocus={() => pickQuality("yellow")}
-              onClick={(event) => {
-                event.stopPropagation();
-                pickQuality("yellow");
-              }}
+              onClick={() => pickQuality("yellow")}
               className={`inline rounded px-1 py-0.5 text-left transition-colors ${
                 selected === "yellow"
                   ? "bg-[#f8e7a0] text-ink ring-1 ring-amber-500/60"
@@ -231,10 +221,7 @@ export function ReportPreviewSection({
               type="button"
               onMouseEnter={() => pickQuality("red")}
               onFocus={() => pickQuality("red")}
-              onClick={(event) => {
-                event.stopPropagation();
-                pickQuality("red");
-              }}
+              onClick={() => pickQuality("red")}
               className={`inline rounded px-1 py-0.5 text-left transition-colors ${
                 selected === "red"
                   ? "bg-[#f6cccc] text-ink ring-1 ring-red-500/50"
@@ -253,7 +240,6 @@ export function ReportPreviewSection({
         <ReportChrome
           title="Sample WAT Review"
           subtitle="DELAY · your sentence, marked"
-          open={front === "wat"}
           footer={
             <FooterNote
               quality="Power of Expression"
@@ -278,7 +264,6 @@ export function ReportPreviewSection({
         <ReportChrome
           title="Sample SRT Review"
           subtitle="Transport failed on the way to the board"
-          open={front === "srt"}
           footer={
             <FooterNote
               quality="Speed of Decision"
@@ -304,7 +289,6 @@ export function ReportPreviewSection({
         <ReportChrome
           title="Sample Lecturette Review"
           subtitle="Defence theme · the talk you gave"
-          open={front === "lec"}
           footer={
             <FooterNote
               quality="Structure held"
@@ -331,55 +315,46 @@ export function ReportPreviewSection({
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="type-section text-ink">This is the report you get on Pro.</h2>
             <p className="type-lede mx-auto">
-              Four pages of the same booklet. Tap a card — the marking lifts
-              open.
+              Slide the deck. Tap a peeking page to bring it forward.
             </p>
           </div>
         </Reveal>
+      </div>
 
-        <Reveal delay={80}>
-          <div
-            className={`relative mx-auto mt-6 w-full max-w-3xl overflow-visible transition-[min-height] duration-500 ${
-              front ? "min-h-[36rem] sm:min-h-[38rem]" : "min-h-[21rem] sm:min-h-[25rem]"
-            }`}
-          >
-            <div className="relative h-full w-full">
-              {cards.map(({ id, node }, index) => {
-                const isFront = front === id;
-                const tucked = Boolean(front) && !isFront;
-                return (
-                  <div
-                    key={id}
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={isFront}
-                    aria-label={`${DECK_LABEL[id]} review. ${isFront ? "Tap to close" : "Tap to reveal"}`}
-                    onClick={() => reveal(id)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        reveal(id);
-                      }
-                    }}
-                    style={{ transitionDelay: front ? "0ms" : `${index * 40}ms` }}
-                    className={`absolute inset-x-0 top-6 mx-auto w-[min(92%,26rem)] origin-bottom cursor-pointer text-left transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:rotate-0 motion-reduce:translate-x-0 motion-reduce:translate-y-0 ${
-                      isFront
-                        ? `z-30 -translate-y-2 rotate-0 ${liftKey ? "report-deck-lift" : ""}`
-                        : tucked
-                          ? `scale-[0.92] opacity-70 ${FAN_POSE[id]} ${FAN_Z[id]}`
-                          : `${FAN_POSE[id]} ${FAN_Z[id]}`
-                    }`}
-                  >
-                    {node}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </Reveal>
+      <Reveal delay={80}>
+        <div
+          ref={scrollerRef}
+          className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[12%] pb-4 no-scrollbar sm:gap-5 sm:px-[18%]"
+        >
+          {cards.map(({ id, node }) => {
+            const isActive = active === id;
+            return (
+              <div
+                key={id}
+                ref={(el) => {
+                  cardRefs.current[id] = el;
+                }}
+                data-deck={id}
+                onClick={() => {
+                  if (!isActive) slideTo(id);
+                }}
+                className={`w-[min(78vw,28rem)] shrink-0 snap-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                  isActive
+                    ? "z-10 scale-100 cursor-default"
+                    : "scale-[0.9] cursor-pointer opacity-70"
+                }`}
+              >
+                <div className={isActive ? "" : "pointer-events-none"}>{node}</div>
+                <span className="sr-only">{DECK_LABEL[id]} review</span>
+              </div>
+            );
+          })}
+        </div>
+      </Reveal>
 
+      <div className="section-shell">
         <Reveal delay={120}>
-          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             {onOpenAuth ? (
               <button
                 type="button"
