@@ -74,10 +74,10 @@ export function LeftPeak({
   const face = isCliff ? body : isNight ? "#12241c" : "#1d3220";
   const shade = isCliff ? body : isNight ? "#07110d" : "#101c12";
   const ridge = isCliff ? body : isNight ? "#1a3328" : "#243828";
-  const topOpacity = isCliff ? (isNight ? "0.98" : "0.42") : isNight ? "0.98" : "0.88";
-  const midOpacity = isCliff ? (isNight ? "0.86" : "0.2") : isNight ? "0.9" : "0.64";
-  const fadeOpacity = isCliff ? (isNight ? "0.42" : "0.1") : isNight ? "0.38" : "0.18";
-  const baseOpacity = isCliff ? "0" : isNight ? "0.38" : "0.18";
+  const topOpacity = isCliff ? (isNight ? "0.98" : "0.78") : isNight ? "0.98" : "0.88";
+  const midOpacity = isCliff ? (isNight ? "0.94" : "0.72") : isNight ? "0.9" : "0.64";
+  const fadeOpacity = isCliff ? (isNight ? "0.8" : "0.58") : isNight ? "0.38" : "0.18";
+  const baseOpacity = isCliff ? (isNight ? "0.35" : "0.22") : isNight ? "0.38" : "0.18";
 
   return (
     <div
@@ -96,9 +96,9 @@ export function LeftPeak({
         <defs>
           <linearGradient id={`left-peak-body-${peak}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={body} stopOpacity={topOpacity} />
-            <stop offset={isCliff ? "66%" : "62%"} stopColor={isCliff && isNight ? "#07100d" : body} stopOpacity={midOpacity} />
+            <stop offset={isCliff ? "62%" : "62%"} stopColor={isCliff && isNight ? "#07100d" : body} stopOpacity={midOpacity} />
             {isCliff && (
-              <stop offset="84%" stopColor={isNight ? "#07100d" : body} stopOpacity={fadeOpacity} />
+              <stop offset="82%" stopColor={isNight ? "#07100d" : body} stopOpacity={fadeOpacity} />
             )}
             <stop offset="100%" stopColor={isCliff && isNight ? "#07100d" : body} stopOpacity={baseOpacity} />
           </linearGradient>
