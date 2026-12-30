@@ -67,16 +67,6 @@ function sampleRidge(
   return { y: pxY, angleDeg };
 }
 
-type ClimberPose =
-  | "hike"
-  | "throw"
-  | "rope"
-  | "walk_btn"
-  | "crouch"
-  | "jump"
-  | "land"
-  | "summit";
-
 function easeInOut(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 }
@@ -128,6 +118,316 @@ function evalSlopeX(
   return startX + ((endX - startX) * (i + local)) / steps;
 }
 
+interface RigState {
+  hipL: number;
+  kneeL: number;
+  footL: number;
+  hipR: number;
+  kneeR: number;
+  footR: number;
+  shL: number;
+  elL: number;
+  shR: number;
+  elR: number;
+  torsoY: number;
+  torsoRot: number;
+  packY: number;
+  packRot: number;
+  headRot: number;
+  poleOp: number;
+  shadowOp: number;
+}
+
+const BASE_RIG: RigState = {
+  hipL: 0,
+  kneeL: 0,
+  footL: 0,
+  hipR: 0,
+  kneeR: 0,
+  footR: 0,
+  shL: 0,
+  elL: -18,
+  shR: 0,
+  elR: -22,
+  torsoY: 0,
+  torsoRot: 0,
+  packY: 0,
+  packRot: 0,
+  headRot: 0,
+  poleOp: 1,
+  shadowOp: 1,
+};
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function blendRig(cur: RigState, target: RigState, alpha: number): void {
+  const keys = Object.keys(cur) as Array<keyof RigState>;
+  for (const k of keys) {
+    cur[k] = lerp(cur[k], target[k], alpha);
+  }
+}
+
+/**
+ * Biomechanical 2-bone walk / hike cycle:
+ * - Hip swing with phase shift π
+ * - Double knee bend (contact absorption + passing clearance fold)
+ * - Heel-to-toe ankle roll
+ * - Contrapposto arm swing with elbow lag
+ * - Vertical Center-of-Gravity wave (2× step frequency) + lagging backpack inertia
+ */
+function evalWalkRig(phase: number, strideAmp: number, uphill: number, withPole: boolean): RigState {
+  const s = Math.sin(phase);
+  const c = Math.cos(phase);
+  const s2 = Math.sin(phase + Math.PI);
+  const c2 = Math.cos(phase + Math.PI);
+
+  // Double knee bend: bend sharply while swinging forward (c > 0) and cushion on contact (s < -0.5)
+  const kneeL = Math.max(2, (c * 0.5 + 0.5) * 34 * strideAmp + Math.max(0, -s - 0.3) * 16 * strideAmp + uphill * 8);
+  const kneeR = Math.max(2, (c2 * 0.5 + 0.5) * 34 * strideAmp + Math.max(0, -s2 - 0.3) * 16 * strideAmp + uphill * 8);
+
+  // Ankle pitch: heel strike tilts toes up (-), push-off points toes down (+)
+  const footL = -s * 9 * strideAmp + Math.max(0, s) * 7 * strideAmp;
+  const footR = -s2 * 9 * strideAmp + Math.max(0, s2) * 7 * strideAmp;
+
+  // Center of gravity wave (lowest on contact/down, highest on passing/up)
+  const cogY = Math.cos(phase * 2) * 1.45 * strideAmp;
+  // Backpack lags behind the torso by ~0.65 rad for natural carried weight
+  const packY = Math.cos(phase * 2 - 0.65) * 1.8 * strideAmp;
+  const packRot = Math.sin(phase * 2 - 0.65) * 2.2 * strideAmp;
+
+  return {
+    hipL: s * 25 * strideAmp - uphill * 6,
+    kneeL,
+    footL,
+    hipR: s2 * 25 * strideAmp - uphill * 6,
+    kneeR,
+    footR,
+    // Contrapposto arm swing (opposite leg forward) with delayed elbow bend
+    shL: s2 * 26 * strideAmp,
+    elL: -24 - (s2 * 0.5 + 0.5) * 28 * strideAmp,
+    shR: withPole ? -24 + s * 10 * strideAmp : s * 26 * strideAmp,
+    elR: withPole ? -36 + c * 10 * strideAmp : -24 - (s * 0.5 + 0.5) * 28 * strideAmp,
+    torsoY: cogY,
+    torsoRot: uphill * 6 + Math.sin(phase * 2) * 1.2 * strideAmp,
+    packY,
+    packRot,
+    headRot: -uphill * 4 + Math.cos(phase * 2 - 0.4) * 1.1,
+    poleOp: withPole ? 1 : 0,
+    shadowOp: 1,
+  };
+}
+
+function evalThrowRig(p: number): RigState {
+  // Phase 1: coil wind-up (0..0.32), Phase 2: explosive whip (0.32..0.62), Phase 3: follow-through (0.62..1)
+  if (p < 0.32) {
+    const k = easeInOut(p / 0.32);
+    return {
+      hipL: lerp(0, -14, k),
+      kneeL: lerp(4, 24, k),
+      footL: lerp(0, -6, k),
+      hipR: lerp(0, 14, k),
+      kneeR: lerp(4, 16, k),
+      footR: lerp(0, 6, k),
+      shL: lerp(0, 32, k),
+      elL: lerp(-20, -48, k),
+      shR: lerp(-18, 68, k),
+      elR: lerp(-24, -64, k),
+      torsoY: lerp(0, 2.2, k),
+      torsoRot: lerp(0, -8, k),
+      packY: lerp(0, 1.4, k),
+      packRot: lerp(0, -5, k),
+      headRot: lerp(0, -15, k),
+      poleOp: 0,
+      shadowOp: 1,
+    };
+  }
+  if (p < 0.62) {
+    const k = easeOutCubic((p - 0.32) / 0.3);
+    return {
+      hipL: lerp(-14, -8, k),
+      kneeL: lerp(24, 12, k),
+      footL: lerp(-6, -2, k),
+      hipR: lerp(14, 10, k),
+      kneeR: lerp(16, 10, k),
+      footR: lerp(6, 4, k),
+      shL: lerp(32, 48, k),
+      elL: lerp(-48, -28, k),
+      shR: lerp(68, -138, k),
+      elR: lerp(-64, -14, k),
+      torsoY: lerp(2.2, -1.2, k),
+      torsoRot: lerp(-8, 7, k),
+      packY: lerp(1.4, -0.6, k),
+      packRot: lerp(-5, 4, k),
+      headRot: lerp(-15, -20, k),
+      poleOp: 0,
+      shadowOp: 1,
+    };
+  }
+  const k = easeInOut((p - 0.62) / 0.38);
+  return {
+    hipL: lerp(-8, -4, k),
+    kneeL: lerp(12, 8, k),
+    footL: 0,
+    hipR: lerp(10, 6, k),
+    kneeR: lerp(10, 6, k),
+    footR: 0,
+    shL: lerp(48, 12, k),
+    elL: lerp(-28, -42, k),
+    shR: lerp(-138, -118, k),
+    elR: lerp(-14, -26, k),
+    torsoY: lerp(-1.2, 0.2, k),
+    torsoRot: lerp(7, 3, k),
+    packY: lerp(-0.6, 0.4, k),
+    packRot: lerp(4, 1, k),
+    headRot: lerp(-20, -18, k),
+    poleOp: 0,
+    shadowOp: 1,
+  };
+}
+
+function evalRopeRig(cyclePhase: number): RigState {
+  // Hand-over-hand with bent pulling elbow, arcing reach arm, and scrambling knee tucks
+  const a = Math.sin(cyclePhase);
+  const b = Math.sin(cyclePhase + Math.PI);
+  return {
+    hipL: -26 + b * 20,
+    kneeL: 44 + b * 24,
+    footL: 12,
+    hipR: -26 + a * 20,
+    kneeR: 44 + a * 24,
+    footR: 12,
+    shL: -118 + a * 34,
+    elL: -36 + (-a * 0.5 + 0.5) * -48,
+    shR: -118 + b * 34,
+    elR: -36 + (-b * 0.5 + 0.5) * -48,
+    // Body surges upward on each arm pull with slight dip in between
+    torsoY: Math.sin(cyclePhase * 2) * 1.4,
+    torsoRot: a * 3.2,
+    packY: Math.sin(cyclePhase * 2 - 0.5) * 2.1,
+    packRot: -a * 3.5,
+    headRot: -18 + Math.sin(cyclePhase * 2) * 2,
+    poleOp: 0,
+    shadowOp: 0.06,
+  };
+}
+
+function evalCrouchRig(k: number): RigState {
+  // Coiled parkour anticipation before leaping
+  return {
+    hipL: lerp(0, -34, k),
+    kneeL: lerp(6, 58, k),
+    footL: lerp(0, -12, k),
+    hipR: lerp(0, -24, k),
+    kneeR: lerp(6, 48, k),
+    footR: lerp(0, -8, k),
+    shL: lerp(0, 56, k),
+    elL: lerp(-22, -48, k),
+    shR: lerp(0, 42, k),
+    elR: lerp(-22, -52, k),
+    torsoY: lerp(0, 4.6, k),
+    torsoRot: lerp(0, 14, k),
+    packY: lerp(0, 2.2, k),
+    packRot: lerp(0, 8, k),
+    headRot: lerp(0, -12, k),
+    poleOp: 0,
+    shadowOp: 1,
+  };
+}
+
+function evalJumpRig(p: number): RigState {
+  // 0..0.25 explosive takeoff -> 0.25..0.62 apex tuck -> 0.62..1.0 descent reach
+  if (p < 0.25) {
+    const k = easeOutCubic(p / 0.25);
+    return {
+      hipL: lerp(-34, 38, k),
+      kneeL: lerp(58, 16, k),
+      footL: lerp(-12, 24, k),
+      hipR: lerp(-24, -36, k),
+      kneeR: lerp(48, 34, k),
+      footR: lerp(-8, 12, k),
+      shL: lerp(56, -42, k),
+      elL: lerp(-48, -26, k),
+      shR: lerp(42, -92, k),
+      elR: lerp(-52, -22, k),
+      torsoY: lerp(4.6, -1.6, k),
+      torsoRot: lerp(14, 4, k),
+      packY: lerp(2.2, 2.8, k),
+      packRot: lerp(8, -6, k),
+      headRot: lerp(-12, -8, k),
+      poleOp: 0,
+      shadowOp: lerp(0.85, 0.14, k),
+    };
+  }
+  if (p < 0.62) {
+    const k = easeInOut((p - 0.25) / 0.37);
+    return {
+      hipL: lerp(38, -26, k),
+      kneeL: lerp(16, 62, k),
+      footL: lerp(24, 10, k),
+      hipR: lerp(-36, -52, k),
+      kneeR: lerp(34, 72, k),
+      footR: lerp(12, 6, k),
+      shL: lerp(-42, 28, k),
+      elL: lerp(-26, -58, k),
+      shR: lerp(-92, -38, k),
+      elR: lerp(-22, -52, k),
+      torsoY: lerp(-1.6, 0.6, k),
+      torsoRot: lerp(4, 10, k),
+      packY: lerp(2.8, -2.2, k),
+      packRot: lerp(-6, -10, k),
+      headRot: lerp(-8, 6, k),
+      poleOp: 0,
+      shadowOp: 0.08,
+    };
+  }
+  const k = easeInOut((p - 0.62) / 0.38);
+  return {
+    hipL: lerp(-26, -16, k),
+    kneeL: lerp(62, 22, k),
+    footL: lerp(10, -10, k),
+    hipR: lerp(-52, -28, k),
+    kneeR: lerp(72, 26, k),
+    footR: lerp(6, -12, k),
+    shL: lerp(28, -28, k),
+    elL: lerp(-58, -32, k),
+    shR: lerp(-38, -16, k),
+    elR: lerp(-52, -26, k),
+    torsoY: lerp(0.6, -1.2, k),
+    torsoRot: lerp(10, 6, k),
+    packY: lerp(-2.2, -3.4, k),
+    packRot: lerp(-10, -12, k),
+    headRot: lerp(6, 12, k),
+    poleOp: 0,
+    shadowOp: lerp(0.1, 0.65, k),
+  };
+}
+
+function evalLandRig(p: number): RigState {
+  // Impact compression past neutral (0..0.4), then smooth recovery (0.4..1)
+  const k = p < 0.4 ? easeOutCubic(p / 0.4) : 1 - easeInOut((p - 0.4) / 0.6);
+  return {
+    hipL: lerp(0, -34, k),
+    kneeL: lerp(4, 62, k),
+    footL: lerp(0, -14, k),
+    hipR: lerp(0, -28, k),
+    kneeR: lerp(4, 54, k),
+    footR: lerp(0, -10, k),
+    shL: lerp(0, -32, k),
+    elL: lerp(-20, -48, k),
+    shR: lerp(0, -22, k),
+    elR: lerp(-22, -46, k),
+    torsoY: lerp(0, 5.2, k),
+    torsoRot: lerp(0, 13, k),
+    packY: lerp(0, 4.1, k),
+    packRot: lerp(0, 11, k),
+    headRot: lerp(0, -6, k),
+    poleOp: 0,
+    shadowOp: 1,
+  };
+}
+
 export function Hero({
   onOpenAuth,
   weather = "sunny",
@@ -138,7 +438,6 @@ export function Hero({
   const [selected, setSelected] = useState<FocusQuality>("green");
   const [userInteracted, setUserInteracted] = useState(false);
   const [summitReached, setSummitReached] = useState(false);
-  const [pose, setPose] = useState<ClimberPose>("hike");
   const active = HERO_DEMO[selected];
   const showSun = weather === "sunny" || weather === "sunset";
   const isNight = weather === "night";
@@ -153,13 +452,28 @@ export function Hero({
   const ropeHookRef = useRef<SVGGElement>(null);
   const dustRef = useRef<SVGGElement>(null);
 
+  // Articulated bone refs driven directly at 60fps with zero React re-renders
+  const shadowRef = useRef<SVGEllipseElement>(null);
+  const torsoRef = useRef<SVGGElement>(null);
+  const packRef = useRef<SVGGElement>(null);
+  const headRef = useRef<SVGGElement>(null);
+  const hipLRef = useRef<SVGGElement>(null);
+  const kneeLRef = useRef<SVGGElement>(null);
+  const footLRef = useRef<SVGGElement>(null);
+  const hipRRef = useRef<SVGGElement>(null);
+  const kneeRRef = useRef<SVGGElement>(null);
+  const footRRef = useRef<SVGGElement>(null);
+  const shLRef = useRef<SVGGElement>(null);
+  const elLRef = useRef<SVGGElement>(null);
+  const shRRef = useRef<SVGGElement>(null);
+  const elRRef = useRef<SVGGElement>(null);
+  const poleRef = useRef<SVGGElement>(null);
+
   useEffect(() => {
     setSummitReached(false);
-    setPose("hike");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       setSummitReached(true);
-      setPose("summit");
       return;
     }
 
@@ -173,9 +487,9 @@ export function Hero({
     };
     const baseTotal = durations[weather];
     const startTs = performance.now();
+    let prevTs = startTs;
     let rafId = 0;
     let reached = false;
-    let currentPose: ClimberPose = "hike";
     let bumpedStart = false;
     let bumpedHow = false;
     let lastRot = 0;
@@ -185,13 +499,8 @@ export function Hero({
     let lastAnchorKey = "";
     let leg1Table: number[] = [];
     let leg2Table: number[] = [];
-
-    const setClimberPose = (next: ClimberPose) => {
-      if (currentPose !== next) {
-        currentPose = next;
-        setPose(next);
-      }
-    };
+    let walkPhase = 0;
+    const curRig: RigState = { ...BASE_RIG };
 
     const triggerBump = (el: HTMLElement | null) => {
       if (!el) return;
@@ -213,7 +522,7 @@ export function Hero({
         el.style.opacity = "0";
         return;
       }
-      const dp = (now - dustStart) / 420;
+      const dp = (now - dustStart) / 460;
       if (dp >= 1) {
         el.style.opacity = "0";
         dustStart = -1;
@@ -222,11 +531,44 @@ export function Hero({
       el.style.opacity = `${(1 - dp) * 0.65}`;
       el.setAttribute(
         "transform",
-        `translate(${dustX.toFixed(1)}, ${dustY.toFixed(1)}) scale(${(0.55 + dp * 1.15).toFixed(2)}, ${(0.65 - dp * 0.25).toFixed(2)})`,
+        `translate(${dustX.toFixed(1)}, ${dustY.toFixed(1)}) scale(${(0.55 + dp * 1.25).toFixed(2)}, ${(0.65 - dp * 0.28).toFixed(2)})`,
       );
     };
 
+    const applyRig = (r: RigState) => {
+      if (shadowRef.current) shadowRef.current.style.opacity = `${r.shadowOp.toFixed(2)}`;
+      if (torsoRef.current) {
+        torsoRef.current.setAttribute(
+          "transform",
+          `translate(0 ${r.torsoY.toFixed(2)}) rotate(${r.torsoRot.toFixed(1)} 21 39)`,
+        );
+      }
+      if (packRef.current) {
+        packRef.current.setAttribute(
+          "transform",
+          `translate(0 ${r.packY.toFixed(2)}) rotate(${r.packRot.toFixed(1)} 14 28)`,
+        );
+      }
+      if (headRef.current) {
+        headRef.current.setAttribute("transform", `rotate(${r.headRot.toFixed(1)} 22.8 14.5)`);
+      }
+      if (hipLRef.current) hipLRef.current.setAttribute("transform", `rotate(${r.hipL.toFixed(1)})`);
+      if (kneeLRef.current) kneeLRef.current.setAttribute("transform", `rotate(${r.kneeL.toFixed(1)})`);
+      if (footLRef.current) footLRef.current.setAttribute("transform", `rotate(${r.footL.toFixed(1)})`);
+      if (hipRRef.current) hipRRef.current.setAttribute("transform", `rotate(${r.hipR.toFixed(1)})`);
+      if (kneeRRef.current) kneeRRef.current.setAttribute("transform", `rotate(${r.kneeR.toFixed(1)})`);
+      if (footRRef.current) footRRef.current.setAttribute("transform", `rotate(${r.footR.toFixed(1)})`);
+      if (shLRef.current) shLRef.current.setAttribute("transform", `rotate(${r.shL.toFixed(1)})`);
+      if (elLRef.current) elLRef.current.setAttribute("transform", `rotate(${r.elL.toFixed(1)})`);
+      if (shRRef.current) shRRef.current.setAttribute("transform", `rotate(${r.shR.toFixed(1)})`);
+      if (elRRef.current) elRRef.current.setAttribute("transform", `rotate(${r.elR.toFixed(1)})`);
+      if (poleRef.current) poleRef.current.style.opacity = `${r.poleOp.toFixed(2)}`;
+    };
+
     const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - prevTs) / 1000));
+      prevTs = now;
+
       const secEl = sectionRef.current;
       const ridgeEl = ridgeRef.current;
       const climberEl = climberRef.current;
@@ -284,7 +626,7 @@ export function Hero({
         sy = 1,
         instantRot = false,
       ) => {
-        lastRot = instantRot ? targetRotDeg : lastRot + (targetRotDeg - lastRot) * 0.2;
+        lastRot = instantRot ? targetRotDeg : lastRot + (targetRotDeg - lastRot) * Math.min(1, dt * 10);
         climberEl.style.opacity = `${opacity}`;
         climberEl.style.left = `${footX - climberW / 2}px`;
         climberEl.style.top = `${footY - climberH + 7}px`;
@@ -292,6 +634,9 @@ export function Hero({
       };
 
       updateDust(now);
+
+      let targetRig: RigState = BASE_RIG;
+      let blendSpeed = 14;
 
       if (canParkour && sBtn && hBtn) {
         const b1L = sBtn.left - secRect.left;
@@ -302,7 +647,6 @@ export function Hero({
         const b2R = hBtn.right - secRect.left;
         const b2Top = hBtn.top - secRect.top;
 
-        // X anchor directly beneath left side of "Start free evaluation"
         const anchorX = b1L + 18;
         const anchorY = b1Bot - 1;
         const ridgeAtAnchor = sampleRidge(anchorX, ridgeRect, secRect).y;
@@ -316,155 +660,160 @@ export function Hero({
           leg2Table = buildSlopeProgressTable(landX, summitX, ridgeRect, secRect);
         }
 
-        // Segment timings (ms) tuned for natural athletic rhythm
-        const t1 = baseTotal * 0.24;     // hike ridge -> below button 1
-        const t2 = t1 + 780;             // plant feet, wind-up & whip grappling rope
-        const t3 = t2 + 1680;            // hand-over-hand rope climb with sway
-        const t3b = t3 + 220;            // quick mantle/step-up settle on button 1
-        const t4 = t3b + 1680;           // brisk walk across button 1
-        const t4b = t4 + 210;            // anticipation crouch before leap
-        const t5 = t4b + 740;            // parabolic jump arc to button 2
-        const t5b = t5 + 230;            // landing squash recovery on button 2
-        const t6 = t5b + 1500;           // brisk walk across button 2
-        const t6b = t6 + 240;            // deeper crouch before ridge leap
-        const t7 = t6b + 1020;           // athletic downhill leap to mountain ridge
-        const t7b = t7 + 280;            // landing absorption on ridge
+        const t1 = baseTotal * 0.24;     // slope-aware hike -> beneath button 1
+        const t2 = t1 + 920;             // coil -> throw whip -> latch + vibration
+        const t3 = t2 + 1780;            // hand-over-hand climb with surges & sway
+        const t3b = t3 + 280;            // mantle/step-up settle onto button 1
+        const t4 = t3b + 1650;           // brisk biomechanical walk across button 1
+        const t4b = t4 + 240;            // anticipation crouch before leap
+        const t5 = t4b + 780;            // takeoff -> apex tuck -> descent reach to button 2
+        const t5b = t5 + 280;            // deep landing absorption & recovery on button 2
+        const t6 = t5b + 1480;           // brisk biomechanical walk across button 2
+        const t6b = t6 + 260;            // deeper crouch before ridge leap
+        const t7 = t6b + 1060;           // ballistic downhill leap onto mountain ridge
+        const t7b = t7 + 340;            // deep shock absorption & recovery on ridge
         const t8 = t7b + baseTotal * 0.4; // slope-aware hike to summit peak
 
         if (elapsed < t1) {
           hideRope();
-          setClimberPose("hike");
           const p = elapsed / t1;
           const x = evalSlopeX(p, 8, anchorX, leg1Table);
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
-          place(x, y, angleDeg, Math.min(1, p * 8));
+          const uphill = clamp01(angleDeg / 12);
+          walkPhase += dt * (4.1 - uphill * 0.65);
+          targetRig = evalWalkRig(walkPhase, 0.92, uphill, true);
+          place(x, y, angleDeg * 0.6, Math.min(1, p * 8));
         } else if (elapsed < t2) {
-          setClimberPose("throw");
           const p = clamp01((elapsed - t1) / (t2 - t1));
-          // Slight wind-up lean back, then follow-through forward tilt
-          const lean = p < 0.35 ? -4 * (p / 0.35) : -4 + 8 * easeOutCubic((p - 0.35) / 0.65);
-          place(anchorX, ridgeAtAnchor, lean, 1);
+          targetRig = evalThrowRig(p);
+          blendSpeed = 18;
+          place(anchorX, ridgeAtAnchor, 0, 1);
 
-          // Whip the rope smoothly upward after a short 180ms wind-up
-          const ropeP = clamp01((p - 0.16) / 0.8);
+          // Rope launches right after coil (p >= 0.30)
+          const ropeP = clamp01((p - 0.3) / 0.52);
           if (ropeP > 0) {
             const rp = easeOutCubic(ropeP);
-            const tipY = ridgeAtAnchor - 38 - (ridgeAtAnchor - 38 - anchorY) * rp;
-            // S-whip curve that snaps straight & taut right at latch
-            const whip = (1 - rp) * Math.sin(rp * Math.PI * 2.2) * 18;
-            const hookSpin = (1 - rp) * -140 + (rp > 0.9 ? Math.sin((p - 0.9) * 35) * 6 : 0);
-            showRope(anchorX + 7, ridgeAtAnchor - 38, anchorX, tipY, whip, hookSpin);
+            const handStartX = anchorX + 6;
+            const handStartY = ridgeAtAnchor - 42;
+            const tipY = handStartY + (anchorY - handStartY) * rp;
+            // Traveling S-whip curve that turns into a decaying plucked-string vibration on latch
+            const whip =
+              ropeP < 1
+                ? (1 - rp) * Math.sin(rp * Math.PI * 2.5) * 20
+                : Math.sin((p - 0.82) * 58) * 6.5 * (1 - (p - 0.82) / 0.18);
+            const hookSpin = ropeP < 1 ? (1 - rp) * -175 : Math.sin((p - 0.82) * 48) * 7 * (1 - (p - 0.82) / 0.18);
+            showRope(handStartX, handStartY, anchorX, tipY, whip, hookSpin);
           } else {
             hideRope();
           }
 
-          if (p > 0.9 && !bumpedStart) {
+          if (p > 0.82 && !bumpedStart) {
             bumpedStart = true;
             triggerBump(startBtnRef.current);
           }
         } else if (elapsed < t3) {
-          setClimberPose("rope");
           const rawP = clamp01((elapsed - t2) / (t3 - t2));
-          // Rhythmic hand-over-hand climb surges instead of flat constant speed
-          const surge = Math.sin(rawP * Math.PI * 6) * 0.022 * (1 - rawP * 0.4);
+          // Rhythmic exertion bursts synced to each hand pull
+          const pullPhase = rawP * Math.PI * 7;
+          const surge = Math.sin(pullPhase * 2) * 0.018 * (1 - rawP * 0.3);
           const climbP = clamp01(easeInOut(rawP) + surge);
           const footY = ridgeAtAnchor + (b1Top - ridgeAtAnchor) * climbP;
-          // Damped natural pendulum sway while ascending the rope
-          const sway = Math.sin(rawP * Math.PI * 3.5) * 4.2 * (1 - rawP * 0.55);
-          place(anchorX + sway, footY, sway * 1.15, 1);
-          const handY = Math.max(anchorY, footY - 37);
-          const ropeBow = -sway * 0.7;
-          showRope(anchorX + sway * 0.9 + 5, handY, anchorX, anchorY, ropeBow, 0);
+          const sway = Math.sin(rawP * Math.PI * 3.5) * 4.5 * (1 - rawP * 0.5);
+          targetRig = evalRopeRig(pullPhase);
+          blendSpeed = 16;
+          place(anchorX + sway, footY, sway * 1.1, 1);
+          const handY = Math.max(anchorY, footY - 38);
+          showRope(anchorX + sway * 0.85 + 3, handY, anchorX, anchorY, -sway * 0.72, 0);
         } else if (elapsed < t3b) {
           hideRope();
-          setClimberPose("land");
           const p = clamp01((elapsed - t3) / (t3b - t3));
-          const squash = Math.sin(p * Math.PI);
-          place(anchorX, b1Top + 1, 2 * (1 - p), 1, 1 + squash * 0.09, 1 - squash * 0.13);
+          targetRig = evalLandRig(p * 0.85 + 0.15);
+          blendSpeed = 16;
+          place(anchorX, b1Top + 1, 2 * (1 - p), 1);
           if (p < 0.12 && dustStart < 0) spawnDust(anchorX, b1Top + 1, now);
         } else if (elapsed < t4) {
           hideRope();
-          setClimberPose("walk_btn");
           const p = clamp01((elapsed - t3b) / (t4 - t3b));
           const x = anchorX + (b1R - 14 - anchorX) * p;
-          place(x, b1Top + 1, 2.5, 1);
+          walkPhase += dt * 5.8;
+          targetRig = evalWalkRig(walkPhase, 0.88, 0, false);
+          place(x, b1Top + 1, 2, 1);
         } else if (elapsed < t4b) {
           hideRope();
-          setClimberPose("crouch");
           const p = clamp01((elapsed - t4) / (t4b - t4));
-          const k = Math.sin(p * Math.PI * 0.85);
-          place(b1R - 14, b1Top + 1, 7 * k, 1, 1 + k * 0.11, 1 - k * 0.17);
+          targetRig = evalCrouchRig(easeInOut(p));
+          blendSpeed = 20;
+          place(b1R - 14, b1Top + 1, 2, 1);
         } else if (elapsed < t5) {
           hideRope();
-          setClimberPose("jump");
           const p = clamp01((elapsed - t4b) / (t5 - t4b));
           const sx = b1R - 14;
           const ex = b2L + 16;
           const x = sx + (ex - sx) * p;
           const baseY = b1Top + (b2Top - b1Top) * p;
-          // Parabolic gravity arc (4p(1-p))
-          const arc = 4 * p * (1 - p) * 38;
-          // Slight stretch on launch & drop, level at apex
-          const stretch = p < 0.25 ? 0.08 * (1 - p / 0.25) : p > 0.8 ? 0.06 * ((p - 0.8) / 0.2) : 0;
-          const pitch = -14 + p * 28;
-          place(x, baseY - arc, pitch, 1, 1 - stretch * 0.45, 1 + stretch);
+          const arc = 4 * p * (1 - p) * 40;
+          const pitch = -10 + p * 20;
+          targetRig = evalJumpRig(p);
+          blendSpeed = 20;
+          place(x, baseY - arc, pitch, 1);
         } else if (elapsed < t5b) {
           hideRope();
-          setClimberPose("land");
           const p = clamp01((elapsed - t5) / (t5b - t5));
           if (!bumpedHow) {
             bumpedHow = true;
             triggerBump(howBtnRef.current);
             spawnDust(b2L + 16, b2Top + 1, now);
           }
-          const squash = Math.sin(p * Math.PI);
-          place(b2L + 16, b2Top + 1, 4 * (1 - p), 1, 1 + squash * 0.13, 1 - squash * 0.18);
+          targetRig = evalLandRig(p);
+          blendSpeed = 22;
+          place(b2L + 16, b2Top + 1, 0, 1);
         } else if (elapsed < t6) {
           hideRope();
-          setClimberPose("walk_btn");
           const p = clamp01((elapsed - t5b) / (t6 - t5b));
           const x = b2L + 16 + (b2R - 14 - (b2L + 16)) * p;
-          place(x, b2Top + 1, 2.5, 1);
+          walkPhase += dt * 5.8;
+          targetRig = evalWalkRig(walkPhase, 0.88, 0, false);
+          place(x, b2Top + 1, 2, 1);
         } else if (elapsed < t6b) {
           hideRope();
-          setClimberPose("crouch");
           const p = clamp01((elapsed - t6) / (t6b - t6));
-          const k = Math.sin(p * Math.PI * 0.85);
-          place(b2R - 14, b2Top + 1, 9 * k, 1, 1 + k * 0.12, 1 - k * 0.19);
+          targetRig = evalCrouchRig(easeInOut(p));
+          blendSpeed = 20;
+          place(b2R - 14, b2Top + 1, 3, 1);
         } else if (elapsed < t7) {
           hideRope();
-          setClimberPose("jump");
           const p = clamp01((elapsed - t6b) / (t7 - t6b));
           const sx = b2R - 14;
           const x = sx + (landX - sx) * p;
-          // Natural ballistic drop: gravity accelerates downward
           const drop = p * p * (ridgeAtLand - b2Top);
           const lift = Math.sin(p * Math.PI) * 34 * (1 - p * 0.35);
           const y = b2Top + drop - lift;
-          const pitch = -15 + p * 34;
-          const stretch = p > 0.65 ? 0.09 * ((p - 0.65) / 0.35) : p < 0.2 ? 0.07 * (1 - p / 0.2) : 0;
-          place(x, y, pitch, 1, 1 - stretch * 0.45, 1 + stretch);
+          const pitch = -12 + p * 26;
+          targetRig = evalJumpRig(p);
+          blendSpeed = 20;
+          place(x, y, pitch, 1);
         } else if (elapsed < t7b) {
           hideRope();
-          setClimberPose("land");
           const p = clamp01((elapsed - t7) / (t7b - t7));
           if (p < 0.1 && dustStart < 0) spawnDust(landX, ridgeAtLand, now);
-          const squash = Math.sin(p * Math.PI);
           const { y, angleDeg } = sampleRidge(landX, ridgeRect, secRect);
-          place(landX, y, angleDeg + 5 * (1 - p), 1, 1 + squash * 0.15, 1 - squash * 0.21);
+          targetRig = evalLandRig(p);
+          blendSpeed = 22;
+          place(landX, y, angleDeg * 0.55, 1);
         } else if (elapsed < t8) {
           hideRope();
-          setClimberPose("hike");
           const p = clamp01((elapsed - t7b) / (t8 - t7b));
           const x = evalSlopeX(p, landX, summitX, leg2Table);
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
-          place(x, y, angleDeg, 1);
+          const uphill = clamp01(angleDeg / 12);
+          walkPhase += dt * (4.1 - uphill * 0.65);
+          targetRig = evalWalkRig(walkPhase, 0.92, uphill, true);
+          place(x, y, angleDeg * 0.6, 1);
         } else {
           hideRope();
           if (!reached) {
             reached = true;
             setSummitReached(true);
-            setClimberPose("summit");
           }
           const cheerElapsed = elapsed - t8;
           const hop =
@@ -478,24 +827,30 @@ export function Hero({
           }
         }
       } else {
-        // Mobile / compact fallback: smooth direct ridge climb -> hoist -> celebrate
         hideRope();
         const p = clamp01(elapsed / baseTotal);
         if (p < 1) {
-          setClimberPose("hike");
           const x = 8 + (summitX - 8) * p;
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
-          place(x, y, angleDeg, Math.min(1, p * 8));
+          const uphill = clamp01(angleDeg / 12);
+          walkPhase += dt * (4.0 - uphill * 0.6);
+          targetRig = evalWalkRig(walkPhase, 0.92, uphill, true);
+          place(x, y, angleDeg * 0.6, Math.min(1, p * 8));
         } else {
           if (!reached) {
             reached = true;
             setSummitReached(true);
-            setClimberPose("summit");
           }
           const { y } = sampleRidge(summitX, ridgeRect, secRect);
           place(summitX, y, 0, 1, 1, 1, true);
           return;
         }
+      }
+
+      if (!reached) {
+        const alpha = 1 - Math.exp(-dt * blendSpeed);
+        blendRig(curRig, targetRig, alpha);
+        applyRig(curRig);
       }
 
       rafId = requestAnimationFrame(tick);
@@ -703,166 +1058,85 @@ export function Hero({
       >
         <svg
           viewBox="0 0 46 82"
-          className={`${pose === "hike" ? "climber-figure" : pose === "summit" ? "climber-figure-summit" : "climber-figure-active"} h-full w-full overflow-visible`}
+          className={`${summitReached ? "climber-figure-summit" : "climber-figure-active"} h-full w-full overflow-visible`}
         >
-            {/* Soft ground contact shadow anchoring boots (fades subtly while airborne/on rope) */}
-            <ellipse
-              cx="21"
-              cy="71.5"
-              rx="9"
-              ry="2.1"
-              fill="rgba(0,0,0,0.26)"
-              opacity={pose === "jump" || pose === "rope" ? 0.08 : 1}
+          {/* Soft ground contact shadow anchoring boots (fades subtly while airborne/on rope) */}
+          <ellipse
+            ref={shadowRef}
+            cx="21"
+            cy="71.5"
+            rx="9"
+            ry="2.1"
+            fill="rgba(0,0,0,0.26)"
+          />
+
+          {/* Cold alpine breath puff in snow */}
+          {weather === "snowy" && (
+            <circle cx="28" cy="13.5" r="2.6" fill="#ffffff" className="climber-breath" />
+          )}
+
+          {/* Fluttering warm scarf in snow */}
+          {weather === "snowy" && (
+            <path
+              d="M19 18 Q9 19 1 13.5 Q4 23 19 21 Z"
+              fill="#c24838"
+              className="climber-scarf"
             />
+          )}
 
-            {/* Headlamp beam cutting ahead in mist or night */}
-            {(weather === "misty" || weather === "night") && (
-              <path
-                d={weather === "night" ? "M26 11.5 L86 -2 L86 28 Z" : "M26 11.5 L74 2 L74 26 Z"}
-                fill={weather === "night" ? "rgb(255 244 188 / 0.4)" : "rgb(255 246 204 / 0.3)"}
-                style={{ filter: "blur(2.2px)" }}
-              />
-            )}
-
-            {/* Cold alpine breath puff in snow */}
-            {weather === "snowy" && (
-              <circle cx="28" cy="13.5" r="2.6" fill="#ffffff" className="climber-breath" />
-            )}
-
-            {/* Fluttering warm scarf in snow */}
-            {weather === "snowy" && (
-              <path
-                d="M19 18 Q9 19 1 13.5 Q4 23 19 21 Z"
-                fill="#c24838"
-                className="climber-scarf"
-              />
-            )}
-
-            {/* Legs driven by real pose: grounded, throw, hand-over-hand rope scramble, brisk button walk, crouch, split-stride jump, landing absorption, or trekking */}
-            {summitReached || pose === "throw" ? (
-              <>
-                <path d="M16.5,39 L14,68 L18.2,68 L20.2,39 Z" fill="#232a30" />
-                <path d="M13.4,66.8 L18.5,66.8 L22.2,69 C22.8,69.4 22.7,70.8 21.5,71 L13.2,70.8 Z" fill="#5c3d28" />
-                <path d="M13.2,69.6 L22.3,69.8 L22,71.2 L13.2,71 Z" fill="#1a1d1f" />
-                <path d="M22.2,39 L25.5,68 L21.4,68 L19.8,39 Z" fill="#313940" />
-                <path d="M20.9,66.8 L26.1,66.8 L30.2,69 C30.8,69.4 30.7,70.8 29.5,71 L20.8,70.8 Z" fill="#6a472f" />
-                <path d="M20.8,69.6 L30.3,69.8 L30,71.2 L20.8,71 Z" fill="#1a1d1f" />
-              </>
-            ) : pose === "rope" ? (
-              <>
-                <g transform="translate(20 39)">
-                  <g className="climber-rope-leg-l">
-                    <path d="M-2.7,0 L-1.8,14.5 L2.2,14.5 L2.5,0 Z" fill="#232a30" />
-                    <g transform="translate(0.4 13.8) rotate(36)">
-                      <path d="M-2,0 L-1.8,13.5 L2,13.5 L2.2,0 Z" fill="#232a30" />
-                      <path d="M-2.3,12.2 L1.8,12.2 L7.2,14 C8,14.4 7.9,16 6.8,16.2 L-2.5,16 Z" fill="#5c3d28" />
-                    </g>
-                  </g>
-                </g>
-                <g transform="translate(21 39)">
-                  <g className="climber-rope-leg-r">
-                    <path d="M-2.8,0 L-1.9,14.5 L2.4,14.5 L2.7,0 Z" fill="#313940" />
-                    <g transform="translate(0.4 13.8) rotate(38)">
-                      <path d="M-2.1,0 L-1.9,13.5 L2.1,13.5 L2.3,0 Z" fill="#313940" />
-                      <path d="M-2.4,12.2 L1.9,12.2 L7.4,14 C8.2,14.4 8.1,16 7,16.2 L-2.6,16 Z" fill="#6a472f" />
-                    </g>
-                  </g>
-                </g>
-              </>
-            ) : pose === "crouch" || pose === "land" ? (
-              <>
-                <g transform="translate(19.5 39) rotate(-32)">
-                  <path d="M-2.8,0 L-2,14 L2.4,14 L2.6,0 Z" fill="#232a30" />
-                  <g transform="translate(0.2 13.2) rotate(56)">
-                    <path d="M-2.1,0 L-1.9,13.8 L2,13.8 L2.3,0 Z" fill="#232a30" />
-                    <path d="M-2.4,12.6 L1.8,12.6 L7.3,14.4 C8.1,14.8 8,16.4 6.8,16.6 L-2.5,16.4 Z" fill="#5c3d28" />
-                  </g>
-                </g>
-                <g transform="translate(21.5 39) rotate(-22)">
-                  <path d="M-2.9,0 L-2,14 L2.5,14 L2.8,0 Z" fill="#313940" />
-                  <g transform="translate(0.2 13.2) rotate(44)">
-                    <path d="M-2.2,0 L-2,13.8 L2.1,13.8 L2.4,0 Z" fill="#313940" />
-                    <path d="M-2.5,12.6 L1.9,12.6 L7.6,14.4 C8.4,14.8 8.3,16.4 7,16.6 L-2.6,16.4 Z" fill="#6a472f" />
-                  </g>
-                </g>
-              </>
-            ) : pose === "jump" ? (
-              <>
-                {/* Trailing rear leg extended back */}
-                <g transform="translate(19.5 39) rotate(36)">
-                  <path d="M-2.7,0 L-1.8,14.5 L2.2,14.5 L2.5,0 Z" fill="#232a30" />
-                  <g transform="translate(0.3 13.8) rotate(22)">
-                    <path d="M-2,0 L-1.8,13.8 L2,13.8 L2.2,0 Z" fill="#232a30" />
-                    <path d="M-2.3,12.5 L1.8,12.5 L7.2,14.3 C8,14.7 7.9,16.3 6.8,16.5 L-2.5,16.3 Z" fill="#5c3d28" />
-                  </g>
-                </g>
-                {/* Lead leg driven dynamically forward & tucked */}
-                <g transform="translate(21.5 39) rotate(-46)">
-                  <path d="M-2.9,0 L-2,14.5 L2.4,14.5 L2.7,0 Z" fill="#313940" />
-                  <g transform="translate(0.3 13.8) rotate(58)">
-                    <path d="M-2.1,0 L-1.9,13.8 L2.1,13.8 L2.3,0 Z" fill="#313940" />
-                    <path d="M-2.4,12.5 L1.9,12.5 L7.5,14.3 C8.3,14.7 8.2,16.3 7,16.5 L-2.6,16.3 Z" fill="#6a472f" />
-                  </g>
-                </g>
-              </>
-            ) : pose === "walk_btn" ? (
-              <>
-                <g transform="translate(20 39)">
-                  <g className="climber-walk-leg-a">
-                    <path d="M-2.7,0 L-1.9,15 L2.3,15 L2.6,0 Z" fill="#232a30" />
-                    <g transform="translate(0.3 14) rotate(10)">
-                      <path d="M-2.1,0 L-1.9,14.2 L2,14.2 L2.3,0 Z" fill="#232a30" />
-                      <path d="M-2.4,13 L1.8,13 L7.4,14.8 C8.2,15.2 8.2,16.8 7,17 L-2.6,16.8 Z" fill="#5c3d28" />
-                    </g>
-                  </g>
-                </g>
-                <g transform="translate(21 39)">
-                  <g className="climber-walk-leg-b">
-                    <path d="M-2.8,0 L-2,15 L2.4,15 L2.8,0 Z" fill="#313940" />
-                    <g transform="translate(0.3 14) rotate(10)">
-                      <path d="M-2.2,0 L-2,14.2 L2.1,14.2 L2.4,0 Z" fill="#313940" />
-                      <path d="M-2.5,13 L2,13 L7.6,14.8 C8.4,15.2 8.4,16.8 7.1,17 L-2.7,16.8 Z" fill="#6a472f" />
-                    </g>
-                  </g>
-                </g>
-              </>
-            ) : (
-              <>
-                {/* Back leg (charcoal trekking trousers -> brown leather hiking boot) */}
-                <g transform="translate(20 39)">
-                  <g>
-                    <animateTransform attributeName="transform" type="rotate" values="-24;28;-24" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                    <path d="M-2.8,0 C-3.2,6 -2.4,11 -1.8,15.5 L2.4,15.5 C2.8,11 3.2,6 2.8,0 Z" fill="#232a30" />
-                    <g transform="translate(0.3 14.5)">
-                      <g>
-                        <animateTransform attributeName="transform" type="rotate" values="30;4;30" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                        <path d="M-2.1,0 L-1.9,14.5 L2,14.5 L2.4,0 Z" fill="#232a30" />
-                        <path d="M-2.4,13.2 L1.8,13.2 L7.4,15 C8.2,15.4 8.2,17 7,17.2 L-2.6,17 Z" fill="#5c3d28" />
-                        <path d="M-2.6,15.8 L7.6,16 L7.3,17.3 L-2.6,17.2 Z" fill="#1a1d1f" />
+          {/* 2-bone articulated legs (hip -> knee -> ankle) or grounded summit stance */}
+          {summitReached ? (
+            <>
+              <path d="M16.5,39 L14,68 L18.2,68 L20.2,39 Z" fill="#232a30" />
+              <path d="M13.4,66.8 L18.5,66.8 L22.2,69 C22.8,69.4 22.7,70.8 21.5,71 L13.2,70.8 Z" fill="#5c3d28" />
+              <path d="M13.2,69.6 L22.3,69.8 L22,71.2 L13.2,71 Z" fill="#1a1d1f" />
+              <path d="M22.2,39 L25.5,68 L21.4,68 L19.8,39 Z" fill="#313940" />
+              <path d="M20.9,66.8 L26.1,66.8 L30.2,69 C30.8,69.4 30.7,70.8 29.5,71 L20.8,70.8 Z" fill="#6a472f" />
+              <path d="M20.8,69.6 L30.3,69.8 L30,71.2 L20.8,71 Z" fill="#1a1d1f" />
+            </>
+          ) : (
+            <>
+              {/* Back leg: hip -> thigh -> knee -> calf -> ankle -> leather boot */}
+              <g transform="translate(20 39)">
+                <g ref={hipLRef}>
+                  <path d="M-2.8,0 C-3.2,6 -2.4,11 -1.8,15.5 L2.4,15.5 C2.8,11 3.2,6 2.8,0 Z" fill="#232a30" />
+                  <g transform="translate(0.3 14.5)">
+                    <g ref={kneeLRef}>
+                      <path d="M-2.1,0 L-1.9,14.5 L2,14.5 L2.4,0 Z" fill="#232a30" />
+                      <g transform="translate(0 13.8)">
+                        <g ref={footLRef}>
+                          <path d="M-2.4,-0.6 L1.8,-0.6 L7.4,1.2 C8.2,1.6 8.2,3.2 7,3.4 L-2.6,3.2 Z" fill="#5c3d28" />
+                          <path d="M-2.6,2 L7.6,2.2 L7.3,3.5 L-2.6,3.4 Z" fill="#1a1d1f" />
+                        </g>
                       </g>
                     </g>
                   </g>
                 </g>
+              </g>
 
-                {/* Front leg (strong uphill knee drive & brown leather boot) */}
-                <g transform="translate(21 39)">
-                  <g>
-                    <animateTransform attributeName="transform" type="rotate" values="28;-24;28" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                    <path d="M-3,0 C-3.4,6 -2.6,11 -2,15.5 L2.6,15.5 C3,11 3.4,6 3,0 Z" fill="#313940" />
-                    <g transform="translate(0.3 14.5)">
-                      <g>
-                        <animateTransform attributeName="transform" type="rotate" values="4;32;4" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                        <path d="M-2.2,0 L-2,14.5 L2.2,14.5 L2.5,0 Z" fill="#313940" />
-                        <path d="M-2.5,13.2 L2,13.2 L7.8,15 C8.6,15.4 8.6,17 7.2,17.2 L-2.7,17 Z" fill="#6a472f" />
-                        <path d="M-2.7,15.8 L8,16 L7.6,17.3 L-2.7,17.2 Z" fill="#1a1d1f" />
+              {/* Front leg: hip -> thigh -> knee -> calf -> ankle -> leather boot */}
+              <g transform="translate(21 39)">
+                <g ref={hipRRef}>
+                  <path d="M-3,0 C-3.4,6 -2.6,11 -2,15.5 L2.6,15.5 C3,11 3.4,6 3,0 Z" fill="#313940" />
+                  <g transform="translate(0.3 14.5)">
+                    <g ref={kneeRRef}>
+                      <path d="M-2.2,0 L-2,14.5 L2.2,14.5 L2.5,0 Z" fill="#313940" />
+                      <g transform="translate(0 13.8)">
+                        <g ref={footRRef}>
+                          <path d="M-2.5,-0.6 L2,-0.6 L7.8,1.2 C8.6,1.6 8.6,3.2 7.2,3.4 L-2.7,3.2 Z" fill="#6a472f" />
+                          <path d="M-2.7,2 L8,2.2 L7.6,3.5 L-2.7,3.4 Z" fill="#1a1d1f" />
+                        </g>
                       </g>
                     </g>
                   </g>
                 </g>
-              </>
-            )}
+              </g>
+            </>
+          )}
 
-            {/* Back arm driven by real pose */}
+          {/* Upper body group (vertical COG wave + lean + secondary pack inertia) */}
+          <g ref={torsoRef}>
+            {/* Back arm: shoulder -> upper arm -> elbow -> forearm -> hand (or V-cheer at summit) */}
             {summitReached ? (
               <>
                 <g transform="translate(17 21)">
@@ -878,53 +1152,23 @@ export function Hero({
                   </g>
                 </g>
               </>
-            ) : pose === "rope" ? (
-              <g transform="translate(18.5 21)">
-                <g className="climber-rope-arm-l">
-                  <path d="M-2,0 L-1.6,13.5 L1.6,13.5 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
-                  <circle cx="0" cy="14" r="1.75" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-                </g>
-              </g>
-            ) : pose === "crouch" || pose === "land" ? (
-              <g transform="translate(18 22) rotate(48)">
-                <path d="M-2,0 L-2.2,11.8 L1.4,11.8 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
-                <circle cx="-0.4" cy="12.4" r="1.7" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-              </g>
-            ) : pose === "jump" ? (
-              <g transform="translate(18 22) rotate(62)">
-                <path d="M-2,0 L-2.2,12 L1.4,12 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
-                <circle cx="-0.4" cy="12.6" r="1.7" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-              </g>
-            ) : pose === "throw" ? (
-              <g transform="translate(18 22) rotate(26)">
-                <path d="M-2,0 L-2.2,11.5 L1.4,11.5 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
-                <circle cx="-0.4" cy="12.2" r="1.7" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-              </g>
-            ) : pose === "walk_btn" ? (
-              <g transform="translate(18 22)">
-                <g className="climber-walk-arm-a">
-                  <path d="M-2,0 L-2.4,11.5 C-2.4,13.2 -0.2,13.4 0.6,12 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
-                  <circle cx="-0.8" cy="12.6" r="1.7" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-                </g>
-              </g>
             ) : (
-              <g transform="translate(18 22)">
-                <g>
-                  <animateTransform attributeName="transform" type="rotate" values="28;-24;28" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                  <path d="M-2,0 L-2.6,11.5 C-2.6,13.2 -0.2,13.4 0.6,12 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
-                  <circle cx="-0.8" cy="12.6" r="1.7" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+              <g transform="translate(18.5 22)">
+                <g ref={shLRef}>
+                  <path d="M-2,0 L-1.8,7.2 L1.6,7.2 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
+                  <g transform="translate(-0.1 6.8)">
+                    <g ref={elLRef}>
+                      <path d="M-1.6,0 L-1.4,6.4 L1.4,6.4 L1.6,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
+                      <circle cx="0" cy="7.1" r="1.65" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+                    </g>
+                  </g>
                 </g>
               </g>
             )}
 
-            {/* Realistic khaki-tan canvas expedition backpack + rolled sleeping mat */}
-            <g>
-              {!summitReached && (
-                <animateTransform attributeName="transform" type="translate" values="0,0; 0,-1.1; 0,0" dur="0.9s" repeatCount="indefinite" />
-              )}
-              {/* Rolled sleeping mat strapped on top */}
+            {/* Realistic khaki-tan canvas expedition backpack with lagging secondary inertia */}
+            <g ref={packRef}>
               <rect x="6.5" y="15.5" width="9.5" height="4.2" rx="2.1" fill={weather === "snowy" ? "#5c7080" : "#4b6a50"} stroke="#263628" strokeWidth="0.6" />
-              {/* Folded Tricolour stays tucked in pack ONLY until hoisted at the summit */}
               {!summitReached && (
                 <>
                   <line x1="9" y1="10.5" x2="10.2" y2="21" stroke={isNight ? "#dbe6da" : "#2b2118"} strokeWidth="1" strokeLinecap="round" />
@@ -933,17 +1177,14 @@ export function Hero({
                   <rect x="8.7" y="14" width="1.8" height="1.8" rx="0.4" fill="#138808" />
                 </>
               )}
-              {/* Main canvas pack body */}
               <path
                 d="M7.5 19.5 h9 a2.5 2.5 0 0 1 2.5 2.5 v13 a2.5 2.5 0 0 1 -2.5 2.5 h-8.5 a2.5 2.5 0 0 1 -2.5 -2.5 v-13 a2 2 0 0 1 2 -2.5 z"
                 fill="#7d6b4d"
                 stroke="#433827"
                 strokeWidth="0.7"
               />
-              {/* Leather lid flap + buckle strap */}
               <path d="M6.2 24.2 Q12.5 25.8 18.2 23.6" fill="none" stroke="#3c2e1f" strokeWidth="1.2" />
               <rect x="11" y="24" width="2.2" height="2.4" rx="0.4" fill="#d4a024" />
-              {/* Hip belt wrapping waist */}
               <path d="M12 35.5 L20.5 36.2" stroke="#3c2e1f" strokeWidth="2.1" strokeLinecap="round" />
             </g>
 
@@ -955,48 +1196,51 @@ export function Hero({
                 <path d="M12.2 29.2 Q20.5 30.8 28.8 29.2" fill="none" stroke="#182e40" strokeWidth="0.85" />
                 <path d="M12.6 35 Q20.5 36.5 28.5 35" fill="none" stroke="#182e40" strokeWidth="0.85" />
                 <line x1="23.5" y1="18" x2="23.5" y2="40" stroke="#e0a938" strokeWidth="0.9" />
-                {/* Fur-trimmed hood with warm visible face */}
-                <circle cx="22.4" cy="12" r="5.6" fill="#2a4d69" stroke="#182e40" strokeWidth="0.9" />
-                <circle cx="24" cy="12.1" r="3.4" fill="#c68d66" />
-                <circle cx="25.2" cy="11.5" r="0.55" fill="#1e1a18" />
-                <path d="M24.2 13.4 Q25.3 14.1 26.2 13.4" fill="none" stroke="#6b3e26" strokeWidth="0.55" strokeLinecap="round" />
-                <path d="M18.8 8.2 Q23.6 5.2 27.4 9" fill="none" stroke="#eef3f7" strokeWidth="1.9" strokeLinecap="round" />
+                <g ref={headRef}>
+                  <circle cx="22.4" cy="12" r="5.6" fill="#2a4d69" stroke="#182e40" strokeWidth="0.9" />
+                  <circle cx="24" cy="12.1" r="3.4" fill="#c68d66" />
+                  <circle cx="25.2" cy="11.5" r="0.55" fill="#1e1a18" />
+                  <path d="M24.2 13.4 Q25.3 14.1 26.2 13.4" fill="none" stroke="#6b3e26" strokeWidth="0.55" strokeLinecap="round" />
+                  <path d="M18.8 8.2 Q23.6 5.2 27.4 9" fill="none" stroke="#eef3f7" strokeWidth="1.9" strokeLinecap="round" />
+                </g>
               </>
             ) : weather === "rainy" ? (
               <>
                 <path d="M15.5 17 C12 18.5 11.4 27 12 42 C14.5 44.6 27.5 44.6 29.5 42 C30 27 28 18.5 23 17 Z" fill="#1e5245" stroke="#102e27" strokeWidth="0.9" />
                 <line x1="23" y1="18" x2="23" y2="42.5" stroke="#f2c94c" strokeWidth="0.95" />
-                {/* Waterproof hood with visible face */}
-                <path d="M16.5 15.8 Q16.2 6.8 22.5 6.4 Q27.8 6.8 28.4 12.2 L30.2 13 L26.5 15.6 Z" fill="#1e5245" stroke="#102e27" strokeWidth="0.9" />
-                <circle cx="24.2" cy="12.2" r="3.2" fill="#c68d66" />
-                <circle cx="25.4" cy="11.6" r="0.55" fill="#1e1a18" />
-                <path d="M24.5 13.5 Q25.5 14 26.3 13.4" fill="none" stroke="#6b3e26" strokeWidth="0.55" strokeLinecap="round" />
+                <g ref={headRef}>
+                  <path d="M16.5 15.8 Q16.2 6.8 22.5 6.4 Q27.8 6.8 28.4 12.2 L30.2 13 L26.5 15.6 Z" fill="#1e5245" stroke="#102e27" strokeWidth="0.9" />
+                  <circle cx="24.2" cy="12.2" r="3.2" fill="#c68d66" />
+                  <circle cx="25.4" cy="11.6" r="0.55" fill="#1e1a18" />
+                  <path d="M24.5 13.5 Q25.5 14 26.3 13.4" fill="none" stroke="#6b3e26" strokeWidth="0.55" strokeLinecap="round" />
+                </g>
               </>
             ) : (
               <>
-                {/* Rich olive-field climbing jacket with warm ochre yoke & zip */}
                 <path d="M16.5 17.5 C13.5 19 13 27 14 39.5 C16.5 41.5 25.5 41.5 27.5 39 C28.6 27 27 19 22.8 17.5 Z" fill="#32593a" stroke="#1b3320" strokeWidth="0.7" />
                 <path d="M15.8 18.5 Q21.5 22 27.2 19.5 L26.8 23.2 Q21.2 25.2 14.8 22.5 Z" fill="#c9952a" opacity="0.88" />
                 <line x1="22.8" y1="18.2" x2="22.8" y2="39.8" stroke="#16291a" strokeWidth="0.8" />
-                {/* Backpack shoulder strap crossing chest */}
                 <path d="M17.5 18.5 Q18.5 26 17.2 33" fill="none" stroke="#3c2e1f" strokeWidth="1.6" strokeLinecap="round" />
-                {/* Warm neck + realistic face with hair, eye & slight smile */}
-                <rect x="20.4" y="14.5" width="3.8" height="3.8" rx="1.2" fill="#b77f59" />
-                <circle cx="22.8" cy="11.5" r="4.6" fill="#c68d66" />
-                {/* Crisp dark hair beneath cap */}
-                <path d="M18.2 11.4 Q18.4 7 23 6.8 Q26 6.8 27 9.4 L21 9.8 L19.8 12.6 Z" fill="#1e1a18" />
-                {/* Eye + nose + warm determined smile */}
-                <circle cx="25.2" cy="11.2" r="0.6" fill="#1e1a18" />
-                <path d="M26.6 11.8 L27.3 12.5 L26.4 12.7" fill="none" stroke="#9e6a48" strokeWidth="0.55" strokeLinecap="round" />
-                <path d="M24.2 13.5 Q25.3 14.2 26.2 13.5" fill="none" stroke="#6b3e26" strokeWidth="0.55" strokeLinecap="round" />
-                {/* Classic trekking cap pointing uphill */}
-                <path d="M18 9.8 Q22.8 6 27.6 9.5 L30.8 10.6 L27 11.4 Z" fill="#2b4a31" stroke="#162718" strokeWidth="0.6" />
+                <g ref={headRef}>
+                  <rect x="20.4" y="14.5" width="3.8" height="3.8" rx="1.2" fill="#b77f59" />
+                  <circle cx="22.8" cy="11.5" r="4.6" fill="#c68d66" />
+                  <path d="M18.2 11.4 Q18.4 7 23 6.8 Q26 6.8 27 9.4 L21 9.8 L19.8 12.6 Z" fill="#1e1a18" />
+                  <circle cx="25.2" cy="11.2" r="0.6" fill="#1e1a18" />
+                  <path d="M26.6 11.8 L27.3 12.5 L26.4 12.7" fill="none" stroke="#9e6a48" strokeWidth="0.55" strokeLinecap="round" />
+                  <path d="M24.2 13.5 Q25.3 14.2 26.2 13.5" fill="none" stroke="#6b3e26" strokeWidth="0.55" strokeLinecap="round" />
+                  <path d="M18 9.8 Q22.8 6 27.6 9.5 L30.8 10.6 L27 11.4 Z" fill="#2b4a31" stroke="#162718" strokeWidth="0.6" />
+                  {(weather === "misty" || weather === "night") && (
+                    <>
+                      <path
+                        d={weather === "night" ? "M26 11.5 L86 -2 L86 28 Z" : "M26 11.5 L74 2 L74 26 Z"}
+                        fill={weather === "night" ? "rgb(255 244 188 / 0.4)" : "rgb(255 246 204 / 0.3)"}
+                        style={{ filter: "blur(2.2px)" }}
+                      />
+                      <circle cx="27" cy="11.2" r="1.7" fill="#fff8d6" />
+                    </>
+                  )}
+                </g>
               </>
-            )}
-
-            {/* Headlamp bulb in mist or night */}
-            {(weather === "misty" || weather === "night") && (
-              <circle cx="27" cy="11.2" r="1.7" fill="#fff8d6" />
             )}
 
             {/* Warm lantern carried while climbing at dusk or night (set down while cheering) */}
@@ -1026,58 +1270,27 @@ export function Hero({
               <circle cx="9" cy="-17" r="1.4" fill="#e27d42" />
             </g>
 
-            {/* Lead arm + gear driven by real pose */}
-            {!summitReached && pose === "rope" ? (
-              <g transform="translate(24 21)">
-                <g className="climber-rope-arm-r">
-                  <path d="M-2,0 L-1.6,13.5 L1.6,13.5 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
-                  <circle cx="0" cy="14" r="1.8" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-                </g>
-              </g>
-            ) : !summitReached && pose === "throw" ? (
-              <g transform="translate(24 21)">
-                <g className="climber-throw-arm">
-                  <path d="M-2,0 L-1.6,13.5 L1.6,13.5 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
-                  <circle cx="0" cy="14" r="1.85" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-                </g>
-              </g>
-            ) : !summitReached && pose === "jump" ? (
-              <g transform="translate(23.5 22) rotate(-66)">
-                <path d="M-2,0 L-1.7,12.5 L1.7,12.5 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
-                <circle cx="0" cy="13" r="1.8" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-              </g>
-            ) : !summitReached && (pose === "crouch" || pose === "land") ? (
-              <g transform="translate(23.5 22) rotate(-28)">
-                <path d="M-2,0 L-1.7,12 L1.7,12 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
-                <circle cx="0" cy="12.6" r="1.8" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-              </g>
-            ) : !summitReached && pose === "walk_btn" ? (
+            {/* Front arm: shoulder -> upper arm -> elbow -> forearm -> hand + trekking pole on ridge */}
+            {!summitReached && (
               <g transform="translate(23.5 22)">
-                <g className="climber-walk-leg-a">
-                  <path d="M-2,0 L-1.7,11.8 L1.7,11.8 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
-                  <circle cx="0" cy="12.4" r="1.8" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
-                </g>
-              </g>
-            ) : !summitReached ? (
-              <g transform="translate(23.5 22.5)" fill="none" strokeLinecap="round" strokeLinejoin="round">
-                <g>
-                  <animateTransform attributeName="transform" type="rotate" values="18;38;18" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
-                  <path d="M0 0 L10.8 9" stroke={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} strokeWidth="3.8" />
-                  <g transform="translate(10.8 9)">
-                    <g>
-                      <animateTransform attributeName="transform" type="rotate" values="2;24;2" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
-                      {/* Trekking pole shaft + ergonomic grip + snow basket */}
-                      <path d="M-0.4 -6.5 L12 43" stroke="#2a241e" strokeWidth="2.1" />
-                      <path d="M-0.6 -6.5 L0.6 -1.5" stroke="#161412" strokeWidth="3.2" />
-                      <ellipse cx="10.7" cy="38" rx="3.4" ry="1" fill="#161412" stroke="none" />
-                      {/* Gripping hand / glove */}
-                      <circle cx="0" cy="0" r="2" fill={weather === "snowy" ? "#23282d" : "#c68d66"} stroke="none" />
+                <g ref={shRRef}>
+                  <path d="M-2,0 L-1.8,7.4 L1.7,7.4 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
+                  <g transform="translate(0 7)">
+                    <g ref={elRRef}>
+                      <path d="M-1.7,0 L-1.5,6.6 L1.5,6.6 L1.7,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
+                      <g ref={poleRef} transform="translate(0 7.2) rotate(32)">
+                        <path d="M0 -5 L1.5 34" stroke="#2a241e" strokeWidth="1.9" strokeLinecap="round" />
+                        <path d="M-0.2 -5 L0.4 -0.5" stroke="#161412" strokeWidth="2.9" strokeLinecap="round" />
+                        <ellipse cx="1.2" cy="30.5" rx="3" ry="0.9" fill="#161412" />
+                      </g>
+                      <circle cx="0" cy="7.2" r="1.75" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
                     </g>
                   </g>
                 </g>
               </g>
-            ) : null}
-          </svg>
+            )}
+          </g>
+        </svg>
       </div>
 
       <div className="section-shell relative z-10 flex min-h-[calc(100svh-4.25rem)] flex-col items-center justify-center pt-12 pb-44 text-center sm:min-h-[calc(100svh-4.5rem)] sm:pt-14 sm:pb-52">
