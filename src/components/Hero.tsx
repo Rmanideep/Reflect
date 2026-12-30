@@ -416,7 +416,7 @@ export function Hero({
         </div>
       </div>
 
-      <div className="section-shell relative z-10 flex min-h-[calc(100svh-4.25rem)] flex-col items-center justify-center pt-20 pb-32 text-center sm:min-h-[calc(100svh-4.5rem)] sm:pt-24 sm:pb-36">
+      <div className="section-shell relative z-10 flex min-h-[calc(100svh-4.25rem)] flex-col items-center justify-center pt-12 pb-44 text-center sm:min-h-[calc(100svh-4.5rem)] sm:pt-14 sm:pb-52">
         <div className="animate-fade-up mx-auto max-w-2xl">
           <h1
             className={`font-serif text-[clamp(2.65rem,5.4vw,4.35rem)] font-normal leading-[1.06] tracking-[-0.028em] ${
