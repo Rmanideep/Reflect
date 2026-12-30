@@ -241,16 +241,20 @@ export function Hero({
               </>
             )}
 
-            {/* Arms raised high in joyful V-victory cheer once summit is reached */}
+            {/* Arms raised high in joyful V-victory cheer, anchored strictly to shoulders */}
             {summitReached ? (
               <>
-                <g className="climber-cheer-left" transform="translate(17 20)">
-                  <path d="M0,0 L-8,-12 L-5.2,-14 L2.6,-1.6 Z" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#162718"} />
-                  <circle cx="-6.8" cy="-13.6" r="2" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#162718"} />
+                <g transform="translate(17 21)">
+                  <g className="climber-cheer-left">
+                    <path d="M-1.5,1 L-7.5,-12.5 L-4.5,-14 L2,-0.5 Z" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#162718"} />
+                    <circle cx="-6" cy="-13.6" r="1.9" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#162718"} />
+                  </g>
                 </g>
-                <g className="climber-cheer-right" transform="translate(25 20)">
-                  <path d="M0,0 L8.5,-13 L11.2,-11 L2.6,1.6 Z" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#1f3522"} />
-                  <circle cx="10" cy="-12.6" r="2" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#1f3522"} />
+                <g transform="translate(24.5 21)">
+                  <g className="climber-cheer-right">
+                    <path d="M-1.8,-0.5 L5.5,-14 L8.5,-12.5 L1.4,1 Z" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#1f3522"} />
+                    <circle cx="7.2" cy="-13.6" r="1.9" fill={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#1f3522"} />
+                  </g>
                 </g>
               </>
             ) : (
@@ -322,8 +326,8 @@ export function Hero({
               <circle cx="27" cy="11.2" r="1.7" fill="#fff8d6" />
             )}
 
-            {/* Warm lantern casting golden light ahead at dusk or night */}
-            {(weather === "sunset" || weather === "night") && (
+            {/* Warm lantern carried while climbing at dusk or night (set down while cheering) */}
+            {!summitReached && (weather === "sunset" || weather === "night") && (
               <g>
                 <circle
                   cx="35"
