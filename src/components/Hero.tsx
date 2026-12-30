@@ -40,22 +40,22 @@ export function Hero({
 
   return (
     <section className="relative overflow-x-clip">
-      {/* Rising sun + soft rays synced to the 64s hiker ascent from left to right */}
+      {/* Rising sun + soft rays clearly visible on top right, synced to the 64s hiker ascent */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <div
-          className="dawn-rays absolute -top-24 right-[-10%] h-[34rem] w-[34rem] rounded-full"
+          className="dawn-rays absolute -top-28 -right-24 h-[30rem] w-[30rem] rounded-full"
           style={{
             background:
-              "radial-gradient(circle, rgb(255 224 140 / 0.42) 0%, rgb(255 236 184 / 0.16) 44%, transparent 72%)",
+              "radial-gradient(circle, rgb(255 214 102 / 0.58) 0%, rgb(255 232 163 / 0.26) 44%, transparent 72%)",
           }}
         />
         <div
-          className="dawn-sun absolute top-[22%] right-[12%] h-20 w-20 rounded-full sm:h-28 sm:w-28"
+          className="dawn-sun absolute top-6 right-[6%] h-20 w-20 rounded-full sm:top-8 sm:right-[7%] sm:h-28 sm:w-28"
           style={{
             background:
-              "radial-gradient(circle at 42% 40%, #fffdf2 0%, #ffe699 38%, rgb(245 186 76 / 0.72) 72%, rgb(245 186 76 / 0) 100%)",
+              "radial-gradient(circle at 40% 38%, #fffef4 0%, #ffe07d 42%, #f5a623 78%, rgb(245 166 35 / 0.25) 100%)",
             boxShadow:
-              "0 0 60px rgb(255 208 98 / 0.65), 0 0 140px rgb(255 216 122 / 0.35)",
+              "0 0 42px rgb(255 196 64 / 0.85), 0 0 110px rgb(255 208 98 / 0.52)",
           }}
         />
       </div>

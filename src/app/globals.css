@@ -368,68 +368,50 @@ section[id] {
 
 @keyframes sunrise-orb {
   0% {
-    opacity: 0;
-    transform: translate3d(-12%, 44%, 0) scale(0.72);
+    opacity: 0.72;
+    transform: translate3d(0, 18px, 0) scale(0.92);
   }
-  18% {
-    opacity: 0.42;
-    transform: translate3d(-4%, 26%, 0) scale(0.84);
+  35% {
+    opacity: 0.92;
+    transform: translate3d(-4px, 6px, 0) scale(1);
   }
-  48% {
-    opacity: 0.85;
-    transform: translate3d(6%, 8%, 0) scale(1);
-  }
-  78% {
+  70% {
     opacity: 1;
-    transform: translate3d(14%, -4%, 0) scale(1.1);
-  }
-  92% {
-    opacity: 0.82;
-    transform: translate3d(16%, -7%, 0) scale(1.12);
+    transform: translate3d(-8px, -4px, 0) scale(1.08);
   }
   100% {
-    opacity: 0;
-    transform: translate3d(18%, -10%, 0) scale(1.06);
+    opacity: 0.72;
+    transform: translate3d(0, 18px, 0) scale(0.92);
   }
 }
 
 @keyframes sunrise-warmth {
   0% {
-    opacity: 0.04;
+    opacity: 0.28;
   }
-  25% {
-    opacity: 0.24;
+  45% {
+    opacity: 0.62;
   }
-  58% {
-    opacity: 0.56;
-  }
-  84% {
-    opacity: 0.78;
-  }
-  94% {
-    opacity: 0.42;
+  78% {
+    opacity: 0.85;
   }
   100% {
-    opacity: 0.04;
+    opacity: 0.28;
   }
 }
 
 @keyframes sunrise-rays {
   0% {
-    opacity: 0;
-    transform: rotate(-8deg) scale(0.92);
-  }
-  45% {
     opacity: 0.35;
-    transform: rotate(0deg) scale(1);
+    transform: rotate(-6deg) scale(0.96);
   }
-  80% {
-    opacity: 0.62;
-    transform: rotate(6deg) scale(1.06);
+  50% {
+    opacity: 0.75;
+    transform: rotate(4deg) scale(1.06);
   }
   100% {
-    opacity: 0;
-    transform: rotate(10deg) scale(1.04);
+    opacity: 0.35;
+    transform: rotate(-6deg) scale(0.96);
   }
 }
 
