@@ -386,12 +386,14 @@ export function Hero({
           </h1>
 
           <p
-            className={`mx-auto mt-5 max-w-md text-[15px] leading-[1.65] sm:mt-6 sm:text-[16px] ${
+            className={`mx-auto mt-5 max-w-xl text-[15px] leading-[1.68] sm:mt-6 sm:text-[16px] ${
               isNight ? "!text-[#c7d5cd]" : "text-muted"
             }`}
           >
-            Cross-test TAT, WAT, SRT, and SDT feedback anchored to your PIQ —
-            plus GTO and Personal Interview in one focused workspace.
+            Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
+            so feedback reflects your real pattern rather than one lucky story.
+            Practise all tests, GTO, and Personal Interview in one focused
+            workspace.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-9">
