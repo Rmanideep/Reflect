@@ -1,5 +1,15 @@
 export type LeftPeakId = "a" | "b" | "c" | "d";
 
+export const LEFT_CLIFF_EDGE: ReadonlyArray<readonly [number, number]> = [
+  [118, 130],
+  [156, 176],
+  [214, 228],
+  [248, 252],
+  [312, 322],
+  [348, 348],
+  [400, 520],
+];
+
 const PEAKS: Record<
   LeftPeakId,
   {
@@ -64,9 +74,9 @@ export function LeftPeak({
   const face = isCliff ? body : isNight ? "#12241c" : "#1d3220";
   const shade = isCliff ? body : isNight ? "#07110d" : "#101c12";
   const ridge = isCliff ? body : isNight ? "#1a3328" : "#243828";
-  const topOpacity = isCliff ? (isNight ? "0.98" : "0.54") : isNight ? "0.98" : "0.88";
-  const midOpacity = isCliff ? (isNight ? "0.9" : "0.32") : isNight ? "0.9" : "0.64";
-  const fadeOpacity = isCliff ? (isNight ? "0.48" : "0.16") : isNight ? "0.38" : "0.18";
+  const topOpacity = isCliff ? (isNight ? "0.98" : "0.42") : isNight ? "0.98" : "0.88";
+  const midOpacity = isCliff ? (isNight ? "0.86" : "0.2") : isNight ? "0.9" : "0.64";
+  const fadeOpacity = isCliff ? (isNight ? "0.42" : "0.1") : isNight ? "0.38" : "0.18";
   const baseOpacity = isCliff ? "0" : isNight ? "0.38" : "0.18";
 
   return (

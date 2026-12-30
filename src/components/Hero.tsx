@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AuthModalMode } from "@/components/AuthModal";
-import { isLeftPeakId, LeftPeak, LeftPeakId } from "@/components/LeftPeak";
+import { isLeftPeakId, LEFT_CLIFF_EDGE, LeftPeak, LeftPeakId } from "@/components/LeftPeak";
 import { WeatherMode } from "@/components/WeatherAtmosphere";
 
 const RIDGE_PTS: ReadonlyArray<readonly [number, number]> = [
@@ -516,6 +516,72 @@ export function Hero({
   const ropePathRef = useRef<SVGPathElement>(null);
   const ropeHookRef = useRef<SVGGElement>(null);
   const dustRef = useRef<SVGGElement>(null);
+
+  useEffect(() => {
+    const ridgeEl = ridgeRef.current;
+    if (!ridgeEl) return;
+
+    if (leftPeak !== "a") {
+      ridgeEl.style.clipPath = "";
+      return;
+    }
+
+    let tries = 0;
+    let raf = 0;
+    const applyClip = () => {
+      const svg = document.getElementById("left-peak-body-a")?.closest("svg");
+      const ctm = svg?.getScreenCTM();
+      if (!svg || !ctm) {
+        if (tries++ < 30) raf = requestAnimationFrame(applyClip);
+        return;
+      }
+
+      const ridgeRect = ridgeEl.getBoundingClientRect();
+      if (ridgeRect.width === 0 || ridgeRect.height === 0) return;
+
+      const pts = LEFT_CLIFF_EDGE.map(([x, y]) => {
+        const pt = svg.createSVGPoint();
+        pt.x = x;
+        pt.y = y;
+        const screen = pt.matrixTransform(ctm);
+        return {
+          x: ((screen.x - 4 - ridgeRect.left) / ridgeRect.width) * 100,
+          y: ((screen.y - ridgeRect.top) / ridgeRect.height) * 100,
+        };
+      });
+
+      const xAtY = (y: number) => {
+        if (y <= pts[0].y) return pts[0].x;
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i - 1];
+          const b = pts[i];
+          if (y <= b.y) {
+            const t = (y - a.y) / (b.y - a.y || 1);
+            return a.x + (b.x - a.x) * t;
+          }
+        }
+        return pts[pts.length - 1].x;
+      };
+
+      const mid = pts.filter((p) => p.y > 0 && p.y < 100).reverse();
+      const poly = [
+        `${xAtY(0)}% 0%`,
+        "100% 0%",
+        "100% 100%",
+        `${xAtY(100)}% 100%`,
+        ...mid.map((p) => `${p.x}% ${p.y}%`),
+      ].join(", ");
+      ridgeEl.style.clipPath = `polygon(${poly})`;
+    };
+
+    applyClip();
+    window.addEventListener("resize", applyClip);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", applyClip);
+      ridgeEl.style.clipPath = "";
+    };
+  }, [leftPeak]);
 
   // Articulated bone refs driven directly at 60fps with zero React re-renders
   const shadowRef = useRef<SVGEllipseElement>(null);
