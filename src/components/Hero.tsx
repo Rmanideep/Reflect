@@ -101,77 +101,51 @@ export function Hero({
         </div>
       )}
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-52 sm:h-64">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 sm:h-56">
         <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="h-full w-full">
           <defs>
             <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#1b362b" : weather === "rainy" ? "#3b4c54" : weather === "snowy" ? "#6c86a1" : weather === "sunset" ? "#8c695c" : "#1f3522"} stopOpacity={isNight ? "0.95" : "0.22"} />
+              <stop offset="0%" stopColor={isNight ? "#152a22" : "#1f3522"} stopOpacity={isNight ? "1" : "0.13"} />
               <stop offset="100%" stopColor={isNight ? "#0d1b16" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
             </linearGradient>
-            <linearGradient id="ridge-mid-lit" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#244337" : weather === "snowy" ? "#dbe7f2" : weather === "sunset" ? "#cfa284" : "#3a5640"} stopOpacity={isNight ? "0.85" : "0.3"} />
-              <stop offset="100%" stopColor={isNight ? "#0d1b16" : "#1f3522"} stopOpacity={isNight ? "0.95" : "0.02"} />
-            </linearGradient>
             <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#0c1b16" : weather === "rainy" ? "#26363d" : weather === "snowy" ? "#3b5268" : "#1f3522"} stopOpacity={isNight ? "1" : "0.34"} />
-              <stop offset="82%" stopColor={isNight ? "#08120e" : "#1f3522"} stopOpacity={isNight ? "1" : "0.18"} />
-              <stop offset="100%" stopColor={isNight ? "#060e0b" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
-            </linearGradient>
-            <linearGradient id="ridge-facet-lit" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#2a4e40" : weather === "snowy" ? "#ffffff" : weather === "sunset" ? "#ffcb96" : "#6c8b6f"} stopOpacity={isNight ? "0.52" : weather === "snowy" ? "0.62" : "0.28"} />
-              <stop offset="100%" stopColor={isNight ? "#0d1c16" : "#1f3522"} stopOpacity="0" />
+              <stop offset="0%" stopColor={isNight ? "#0a1612" : "#1f3522"} stopOpacity={isNight ? "1" : "0.2"} />
+              <stop offset="100%" stopColor={isNight ? "#07100d" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
             </linearGradient>
           </defs>
-
-          {/* Layer 1: Distant alpine massif */}
           <path
             d="M0,176 L140,148 L240,162 L420,124 L530,140 L720,92 L830,110 L1040,54 L1150,72 L1360,22 L1440,8 L1440,200 L0,200 Z"
             fill="url(#ridge-far)"
           />
-          {/* Sunlit/moonlit eastern peak facets for 3D sculptural depth */}
-          <path d="M140,148 L240,162 L212,200 L140,200 Z" fill="url(#ridge-facet-lit)" />
-          <path d="M420,124 L530,140 L488,200 L420,200 Z" fill="url(#ridge-facet-lit)" />
-          <path d="M720,92 L830,110 L785,200 L720,200 Z" fill="url(#ridge-facet-lit)" />
-          <path d="M1040,54 L1150,72 L1102,200 L1040,200 Z" fill="url(#ridge-facet-lit)" />
-          <path d="M1360,22 L1440,8 L1440,200 L1360,200 Z" fill="url(#ridge-facet-lit)" />
-
-          {/* Layer 2: Soft alpine mist band separating far and near ridges */}
-          <rect
-            x="0"
-            y="108"
-            width="1440"
-            height="92"
-            fill={isNight ? "rgba(18, 36, 30, 0.28)" : "rgba(245, 248, 246, 0.26)"}
-          />
-
-          {/* Layer 3: Foreground climbing ridge (exact slope matching @keyframes ridge-walk) */}
           <path
             d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26 L1440,200 L0,200 Z"
             fill="url(#ridge-near)"
           />
-          {/* Sun/moonlit right-facing rock facets on foreground ridge */}
-          <path d="M180,166 L290,178 L255,200 L180,200 Z" fill="url(#ridge-mid-lit)" />
-          <path d="M470,144 L570,158 L535,200 L470,200 Z" fill="url(#ridge-mid-lit)" />
-          <path d="M770,112 L870,128 L830,200 L770,200 Z" fill="url(#ridge-mid-lit)" />
-          <path d="M1090,74 L1190,90 L1145,200 L1090,200 Z" fill="url(#ridge-mid-lit)" />
-
-          {/* Subtle snow-dusted ridge crest when snowing */}
+          {/* Subtle snow-dusted crest only in snowstorm */}
           {weather === "snowy" && (
             <path
               d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26"
               fill="none"
-              stroke="rgba(255,255,255,0.78)"
-              strokeWidth="2.4"
+              stroke="rgba(255,255,255,0.72)"
+              strokeWidth="2.2"
               strokeLinecap="round"
             />
           )}
-
-          {/* Sparse pine silhouettes tucked into ridge saddles for authentic Himalayan scale */}
-          <g fill={isNight ? "#07100d" : weather === "snowy" ? "#263848" : "#162718"} opacity={isNight ? "0.9" : "0.52"}>
-            <path d="M276,177 l4,-10 l4,10 z M284,178 l3,-8 l3,8 z" />
-            <path d="M558,157 l4,-11 l4,11 z M566,158 l3,-8 l3,8 z" />
-            <path d="M858,127 l4,-11 l4,11 z M867,128 l3,-8 l3,8 z" />
-            <path d="M1178,89 l4,-11 l4,11 z M1187,90 l3,-8 l3,8 z" />
+          {/* Small summit marker fluttering at the peak — the hiker's destination */}
+          <g transform="translate(1394, 16)">
+            <line x1="0" y1="0" x2="0" y2="25" stroke={isNight ? "#dbe6da" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
+            <path
+              d="M0,1 Q8,-1 15,3 Q8,7 0,9 Z"
+              fill={weather === "sunset" ? "#e27d42" : isNight ? "#d4a024" : "#1f3522"}
+              opacity="0.9"
+            >
+              <animate
+                attributeName="d"
+                values="M0,1 Q8,-1 15,3 Q8,7 0,9 Z; M0,1 Q7,4 15,1 Q8,9 0,9 Z; M0,1 Q8,-1 15,3 Q8,7 0,9 Z"
+                dur="2.4s"
+                repeatCount="indefinite"
+              />
+            </path>
           </g>
         </svg>
         <div className={`ridge-climber climber-${weather} absolute h-12 w-7`}>
