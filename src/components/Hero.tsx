@@ -79,11 +79,37 @@ function clamp01(t: number): number {
   return Math.max(0, Math.min(1, t));
 }
 
+interface PaceProfile {
+  /** Multiplier on rope, button-walk, and transition durations (>1 = slower, more cautious) */
+  tempo: number;
+  /** Extra resistance per unit uphill steepness on mountain ridges */
+  uphillCost: number;
+  /** Speed factor on downhill saddles (lower = faster) */
+  downhillCost: number;
+  /** Walking step cadence on mountain slopes (rad/s) */
+  ridgeStepFreq: number;
+  /** Walking step cadence on flat button edges (rad/s) */
+  btnStepFreq: number;
+  /** Stride amplitude (smaller careful steps in harsh weather) */
+  strideAmp: number;
+}
+
+const WEATHER_PACE: Record<WeatherMode, PaceProfile> = {
+  sunny: { tempo: 0.9, uphillCost: 0.95, downhillCost: 0.78, ridgeStepFreq: 4.5, btnStepFreq: 6.3, strideAmp: 0.98 },
+  sunset: { tempo: 1.02, uphillCost: 1.1, downhillCost: 0.84, ridgeStepFreq: 4.15, btnStepFreq: 5.85, strideAmp: 0.94 },
+  misty: { tempo: 1.18, uphillCost: 1.25, downhillCost: 0.94, ridgeStepFreq: 3.7, btnStepFreq: 5.2, strideAmp: 0.88 },
+  night: { tempo: 1.26, uphillCost: 1.32, downhillCost: 0.98, ridgeStepFreq: 3.5, btnStepFreq: 4.9, strideAmp: 0.84 },
+  rainy: { tempo: 1.36, uphillCost: 1.55, downhillCost: 1.06, ridgeStepFreq: 3.3, btnStepFreq: 4.65, strideAmp: 0.82 },
+  snowy: { tempo: 1.62, uphillCost: 1.95, downhillCost: 1.18, ridgeStepFreq: 2.75, btnStepFreq: 4.1, strideAmp: 0.76 },
+};
+
 function buildSlopeProgressTable(
   startX: number,
   endX: number,
   ridgeRect: DOMRect,
   secRect: DOMRect,
+  uphillCost: number,
+  downhillCost: number,
   steps = 48,
 ): number[] {
   const cum: number[] = [0];
@@ -93,9 +119,10 @@ function buildSlopeProgressTable(
     const cur = sampleRidge(x, ridgeRect, secRect);
     const dx = (endX - startX) / steps;
     const dy = cur.y - prev.y;
-    // Going uphill (dy < 0) adds effort cost so the climber naturally slows on steep grades
-    const uphillPenalty = dy < 0 ? 1 + Math.min(0.65, (-dy / Math.max(1, dx)) * 1.15) : 0.88;
-    const dist = Math.hypot(dx, dy) * uphillPenalty;
+    // Different effort cost per mountain slope segment & weather condition
+    const slopePenalty =
+      dy < 0 ? 1 + Math.min(1.15, (-dy / Math.max(1, dx)) * uphillCost) : downhillCost;
+    const dist = Math.hypot(dx, dy) * slopePenalty;
     cum.push(cum[i - 1] + dist);
     prev = cur;
   }
@@ -693,27 +720,29 @@ export function Hero({
         const landX = b2R - 4;
         const ridgeAtLand = sampleRidge(landX, ridgeRect, secRect).y;
 
-        const key = `${Math.round(ridgeRect.width)}:${Math.round(anchorX)}:${Math.round(landX)}`;
+        const pace = WEATHER_PACE[weather];
+        const key = `${weather}:${Math.round(ridgeRect.width)}:${Math.round(anchorX)}:${Math.round(landX)}`;
         if (key !== lastAnchorKey) {
           lastAnchorKey = key;
-          leg1Table = buildSlopeProgressTable(8, anchorX, ridgeRect, secRect);
-          leg2Table = buildSlopeProgressTable(landX, summitX, ridgeRect, secRect);
+          leg1Table = buildSlopeProgressTable(8, anchorX, ridgeRect, secRect, pace.uphillCost, pace.downhillCost);
+          leg2Table = buildSlopeProgressTable(landX, summitX, ridgeRect, secRect, pace.uphillCost, pace.downhillCost);
         }
 
-        const t1 = baseTotal * 0.24;     // slope-aware hike -> beneath button 1
-        const t2 = t1 + 920;             // coil -> throw whip -> latch + vibration
-        const t3 = t2 + 1780;            // fixed taut rope foot-lock climb UP
-        const t3b = t3 + 280;            // step up & settle onto button 1
-        const t3c = t3b + 1150;          // TURN around (face left) & pull rope up
-        const t4 = t3c + 1650;           // turn right & walk across button 1
-        const t4b = t4 + 240;            // anticipation crouch before leap
-        const t5 = t4b + 780;            // jump arc to button 2
-        const t5b = t5 + 280;            // landing absorption on button 2
-        const t6 = t5b + 1480;           // walk across button 2
-        const t6b = t6 + 820;            // hook & drop solid rope off right edge of button 2
-        const t7 = t6b + 2250;           // TURN around (face left) & rappel slowly down rope
-        const t7b = t7 + 680;            // land softly on ridge & pull/unhook rope
-        const t8 = t7b + baseTotal * 0.4; // turn right & hike to summit peak
+        const tp = pace.tempo;
+        const t1 = baseTotal * 0.24;          // slope-aware hike -> beneath button 1
+        const t2 = t1 + 920 * tp;             // coil -> throw whip -> latch + vibration
+        const t3 = t2 + 1780 * tp;            // fixed taut rope foot-lock climb UP
+        const t3b = t3 + 280 * tp;            // step up & settle onto button 1
+        const t3c = t3b + 1150 * tp;          // TURN around (face left) & pull rope up
+        const t4 = t3c + 1650 * tp;           // turn right & walk across button 1
+        const t4b = t4 + 240 * tp;            // anticipation crouch before leap
+        const t5 = t4b + 780 * Math.sqrt(tp); // jump arc to button 2
+        const t5b = t5 + 280 * tp;            // landing absorption on button 2
+        const t6 = t5b + 1480 * tp;           // walk across button 2
+        const t6b = t6 + 820 * tp;            // hook & drop solid rope off right edge of button 2
+        const t7 = t6b + 2250 * tp;           // TURN around (face left) & rappel slowly down rope
+        const t7b = t7 + 680 * tp;            // land softly on ridge & pull/unhook rope
+        const t8 = t7b + baseTotal * 0.4;     // turn right & hike to summit peak
 
         if (elapsed < t1) {
           hideRope();
@@ -721,8 +750,8 @@ export function Hero({
           const x = evalSlopeX(p, 8, anchorX, leg1Table);
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
           const uphill = clamp01(angleDeg / 12);
-          walkPhase += dt * (4.1 - uphill * 0.65);
-          targetRig = evalWalkRig(walkPhase, 0.92, uphill, true);
+          walkPhase += dt * (pace.ridgeStepFreq - uphill * 0.7);
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp, uphill, true);
           place(x, y, angleDeg * 0.6, Math.min(1, p * 8));
         } else if (elapsed < t2) {
           const p = clamp01((elapsed - t1) / (t2 - t1));
@@ -798,8 +827,8 @@ export function Hero({
           hideRope();
           const p = clamp01((elapsed - t3c) / (t4 - t3c));
           const x = anchorX + (b1R - 14 - anchorX) * p;
-          walkPhase += dt * 5.8;
-          targetRig = evalWalkRig(walkPhase, 0.88, 0, false);
+          walkPhase += dt * pace.btnStepFreq;
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.95, 0, false);
           place(x, b1Top + 1, 2, 1);
         } else if (elapsed < t4b) {
           hideRope();
@@ -834,8 +863,8 @@ export function Hero({
           hideRope();
           const p = clamp01((elapsed - t5b) / (t6 - t5b));
           const x = b2L + 16 + (b2R - 14 - (b2L + 16)) * p;
-          walkPhase += dt * 5.8;
-          targetRig = evalWalkRig(walkPhase, 0.88, 0, false);
+          walkPhase += dt * pace.btnStepFreq;
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp * 0.95, 0, false);
           place(x, b2Top + 1, 2, 1);
         } else if (elapsed < t6b) {
           // Throw/drop the solid rope straight off the right edge of "See how it works" to the ridge
@@ -891,8 +920,8 @@ export function Hero({
           const x = evalSlopeX(p, landX, summitX, leg2Table);
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
           const uphill = clamp01(angleDeg / 12);
-          walkPhase += dt * (4.1 - uphill * 0.65);
-          targetRig = evalWalkRig(walkPhase, 0.92, uphill, true);
+          walkPhase += dt * (pace.ridgeStepFreq - uphill * 0.7);
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp, uphill, true);
           place(x, y, angleDeg * 0.6, 1);
         } else {
           hideRope();
@@ -913,13 +942,14 @@ export function Hero({
         }
       } else {
         hideRope();
+        const pace = WEATHER_PACE[weather];
         const p = clamp01(elapsed / baseTotal);
         if (p < 1) {
           const x = 8 + (summitX - 8) * p;
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
           const uphill = clamp01(angleDeg / 12);
-          walkPhase += dt * (4.0 - uphill * 0.6);
-          targetRig = evalWalkRig(walkPhase, 0.92, uphill, true);
+          walkPhase += dt * (pace.ridgeStepFreq - uphill * 0.7);
+          targetRig = evalWalkRig(walkPhase, pace.strideAmp, uphill, true);
           place(x, y, angleDeg * 0.6, Math.min(1, p * 8));
         } else {
           if (!reached) {
