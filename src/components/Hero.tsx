@@ -101,29 +101,83 @@ export function Hero({
         </div>
       )}
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 sm:h-56">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-52 sm:h-64">
         <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="h-full w-full">
           <defs>
             <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#152a22" : "#1f3522"} stopOpacity={isNight ? "1" : "0.13"} />
+              <stop offset="0%" stopColor={isNight ? "#1b362b" : weather === "rainy" ? "#3b4c54" : weather === "snowy" ? "#6c86a1" : weather === "sunset" ? "#8c695c" : "#1f3522"} stopOpacity={isNight ? "0.95" : "0.22"} />
               <stop offset="100%" stopColor={isNight ? "#0d1b16" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
             </linearGradient>
+            <linearGradient id="ridge-mid-lit" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
+              <stop offset="0%" stopColor={isNight ? "#244337" : weather === "snowy" ? "#dbe7f2" : weather === "sunset" ? "#cfa284" : "#3a5640"} stopOpacity={isNight ? "0.85" : "0.3"} />
+              <stop offset="100%" stopColor={isNight ? "#0d1b16" : "#1f3522"} stopOpacity={isNight ? "0.95" : "0.02"} />
+            </linearGradient>
             <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#0a1612" : "#1f3522"} stopOpacity={isNight ? "1" : "0.2"} />
-              <stop offset="100%" stopColor={isNight ? "#07100d" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
+              <stop offset="0%" stopColor={isNight ? "#0c1b16" : weather === "rainy" ? "#26363d" : weather === "snowy" ? "#3b5268" : "#1f3522"} stopOpacity={isNight ? "1" : "0.34"} />
+              <stop offset="82%" stopColor={isNight ? "#08120e" : "#1f3522"} stopOpacity={isNight ? "1" : "0.18"} />
+              <stop offset="100%" stopColor={isNight ? "#060e0b" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
+            </linearGradient>
+            <linearGradient id="ridge-facet-lit" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
+              <stop offset="0%" stopColor={isNight ? "#2a4e40" : weather === "snowy" ? "#ffffff" : weather === "sunset" ? "#ffcb96" : "#6c8b6f"} stopOpacity={isNight ? "0.52" : weather === "snowy" ? "0.62" : "0.28"} />
+              <stop offset="100%" stopColor={isNight ? "#0d1c16" : "#1f3522"} stopOpacity="0" />
             </linearGradient>
           </defs>
+
+          {/* Layer 1: Distant alpine massif */}
           <path
             d="M0,176 L140,148 L240,162 L420,124 L530,140 L720,92 L830,110 L1040,54 L1150,72 L1360,22 L1440,8 L1440,200 L0,200 Z"
             fill="url(#ridge-far)"
           />
+          {/* Sunlit/moonlit eastern peak facets for 3D sculptural depth */}
+          <path d="M140,148 L240,162 L212,200 L140,200 Z" fill="url(#ridge-facet-lit)" />
+          <path d="M420,124 L530,140 L488,200 L420,200 Z" fill="url(#ridge-facet-lit)" />
+          <path d="M720,92 L830,110 L785,200 L720,200 Z" fill="url(#ridge-facet-lit)" />
+          <path d="M1040,54 L1150,72 L1102,200 L1040,200 Z" fill="url(#ridge-facet-lit)" />
+          <path d="M1360,22 L1440,8 L1440,200 L1360,200 Z" fill="url(#ridge-facet-lit)" />
+
+          {/* Layer 2: Soft alpine mist band separating far and near ridges */}
+          <rect
+            x="0"
+            y="108"
+            width="1440"
+            height="92"
+            fill={isNight ? "rgba(18, 36, 30, 0.28)" : "rgba(245, 248, 246, 0.26)"}
+          />
+
+          {/* Layer 3: Foreground climbing ridge (exact slope matching @keyframes ridge-walk) */}
           <path
             d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26 L1440,200 L0,200 Z"
             fill="url(#ridge-near)"
           />
+          {/* Sun/moonlit right-facing rock facets on foreground ridge */}
+          <path d="M180,166 L290,178 L255,200 L180,200 Z" fill="url(#ridge-mid-lit)" />
+          <path d="M470,144 L570,158 L535,200 L470,200 Z" fill="url(#ridge-mid-lit)" />
+          <path d="M770,112 L870,128 L830,200 L770,200 Z" fill="url(#ridge-mid-lit)" />
+          <path d="M1090,74 L1190,90 L1145,200 L1090,200 Z" fill="url(#ridge-mid-lit)" />
+
+          {/* Subtle snow-dusted ridge crest when snowing */}
+          {weather === "snowy" && (
+            <path
+              d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26"
+              fill="none"
+              stroke="rgba(255,255,255,0.78)"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+          )}
+
+          {/* Sparse pine silhouettes tucked into ridge saddles for authentic Himalayan scale */}
+          <g fill={isNight ? "#07100d" : weather === "snowy" ? "#263848" : "#162718"} opacity={isNight ? "0.9" : "0.52"}>
+            <path d="M276,177 l4,-10 l4,10 z M284,178 l3,-8 l3,8 z" />
+            <path d="M558,157 l4,-11 l4,11 z M566,158 l3,-8 l3,8 z" />
+            <path d="M858,127 l4,-11 l4,11 z M867,128 l3,-8 l3,8 z" />
+            <path d="M1178,89 l4,-11 l4,11 z M1187,90 l3,-8 l3,8 z" />
+          </g>
         </svg>
-        <div className={`ridge-climber climber-${weather} absolute h-12 w-7 -translate-x-1/2`}>
+        <div className={`ridge-climber climber-${weather} absolute h-12 w-7`}>
           <svg viewBox="0 0 40 78" className="climber-figure h-full w-full overflow-visible">
+            {/* Subtle ground contact shadow anchoring boots to the ridge */}
+            <ellipse cx="18.5" cy="67.5" rx="7.5" ry="1.8" fill="rgba(0,0,0,0.22)" />
             {/* Headlamp beam cutting ahead in mist or night */}
             {(weather === "misty" || weather === "night") && (
               <path
@@ -209,46 +263,49 @@ export function Hero({
             )}
             <g transform="translate(20 21)" fill="none" stroke="#1f3522" strokeLinecap="round" strokeLinejoin="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="24;34;24" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
-                <path d="M0 0 L10 10" strokeWidth="3.2" />
-                <g transform="translate(10 10)">
+                <animateTransform attributeName="transform" type="rotate" values="18;38;18" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+                <path d="M0 0 L10.5 9.5" strokeWidth="3.2" />
+                <g transform="translate(10.5 9.5)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="4;22;4" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
-                    <path d="M0 -6 L11 44" stroke="#121f14" strokeWidth="2.6" />
+                    <animateTransform attributeName="transform" type="rotate" values="2;24;2" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
+                    <path d="M0 -6 L11.5 42" stroke="#121f14" strokeWidth="2.4" />
                     <circle cx="0" cy="-6" r="1.8" fill="#121f14" stroke="none" />
                     <circle cx="0" cy="0" r="1.7" fill="#1f3522" stroke="none" />
+                    {/* Trekking pole basket near tip */}
+                    <ellipse cx="10.2" cy="37" rx="3.4" ry="1.1" fill="#121f14" stroke="none" />
                   </g>
                 </g>
               </g>
             </g>
             <g transform="translate(15 22)" fill="none" stroke="#1f3522" strokeWidth="3.1" strokeLinecap="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="26;-22;26" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-                <path d="M0 0 L-8 10" />
+                <animateTransform attributeName="transform" type="rotate" values="30;-26;30" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+                <path d="M0 0 L-8 11" />
               </g>
             </g>
+            {/* Articulated uphill legs with high knee lift & boot plant */}
             <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.5" strokeLinecap="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="22;-16;22" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
-                <path d="M0 0 L0 13" />
-                <g transform="translate(0 13)">
+                <animateTransform attributeName="transform" type="rotate" values="28;-22;28" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+                <path d="M0 0 L0 13.5" />
+                <g transform="translate(0 13.5)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="6;16;6" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                    <animateTransform attributeName="transform" type="rotate" values="4;28;4" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
                     <path d="M0 0 L0 15" />
-                    <path d="M0 15 L6 16.2" strokeWidth="3.2" />
+                    <path d="M0 15 L6.5 16.4" strokeWidth="3.3" />
                   </g>
                 </g>
               </g>
             </g>
             <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.5" strokeLinecap="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="-16;22;-16" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
-                <path d="M0 0 L0 13" />
-                <g transform="translate(0 13)">
+                <animateTransform attributeName="transform" type="rotate" values="-22;28;-22" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
+                <path d="M0 0 L0 13.5" />
+                <g transform="translate(0 13.5)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="14;6;14" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />
+                    <animateTransform attributeName="transform" type="rotate" values="28;4;28" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
                     <path d="M0 0 L0 15" />
-                    <path d="M0 15 L6 16.2" strokeWidth="3.2" />
+                    <path d="M0 15 L6.5 16.4" strokeWidth="3.3" />
                   </g>
                 </g>
               </g>
