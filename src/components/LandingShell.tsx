@@ -51,7 +51,7 @@ export function LandingShell({
     >
       <WeatherAtmosphere mode={weather} />
 
-      <Navbar onOpenAuth={setAuthMode} />
+      <Navbar onOpenAuth={setAuthMode} weather={weather} />
       <main className="flex-1">
         <Hero onOpenAuth={setAuthMode} weather={weather} />
         <ProductIntro onOpenAuth={setAuthMode} />
