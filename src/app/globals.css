@@ -1051,6 +1051,28 @@ section[id] {
   50% { transform: rotate(-10deg) scaleX(1.12); }
 }
 
+@keyframes hachimaki-wave-a {
+  0%, 100% { transform: rotate(-6deg) scaleX(1); }
+  35% { transform: rotate(8deg) scaleX(1.14); }
+  70% { transform: rotate(-14deg) scaleX(0.96); }
+}
+
+@keyframes hachimaki-wave-b {
+  0%, 100% { transform: rotate(6deg) scaleX(1.06); }
+  40% { transform: rotate(-12deg) scaleX(0.95); }
+  75% { transform: rotate(11deg) scaleX(1.16); }
+}
+
+.hachimaki-tail-a {
+  transform-origin: 0px 0px;
+  animation: hachimaki-wave-a 1.15s ease-in-out infinite;
+}
+
+.hachimaki-tail-b {
+  transform-origin: 0px 0px;
+  animation: hachimaki-wave-b 1.38s ease-in-out infinite;
+}
+
 @keyframes breath-puff {
   0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
   25% { opacity: 0.65; transform: translate(5px, -3px) scale(1); }
@@ -1330,6 +1352,8 @@ section[id] {
   .weather-star-spark,
   .weather-shooting-star,
   .climber-scarf,
+  .hachimaki-tail-a,
+  .hachimaki-tail-b,
   .climber-breath,
   .climber-lantern-glow,
   .climber-rope-arm-l,
