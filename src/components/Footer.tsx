@@ -10,6 +10,7 @@ const footerLinks = [
   { label: "Tests", href: "/#about" },
   { label: "How it works", href: "/#how-it-works" },
   { label: "Pricing", href: "/#pricing" },
+  { label: "FAQ", href: "/faq" },
   { label: "App", href: "/app" },
 ];
 

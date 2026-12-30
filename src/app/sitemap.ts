@@ -1,25 +1,12 @@
 import type { MetadataRoute } from "next";
+import { PUBLIC_SITEMAP_PATHS } from "@/lib/seo-content";
 import { SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    {
-      url: SITE_URL,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: `${SITE_URL}/login`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    {
-      url: `${SITE_URL}/signup`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-  ];
+  return PUBLIC_SITEMAP_PATHS.map((path) => ({
+    url: path === "/" ? SITE_URL : `${SITE_URL}${path}`,
+    lastModified: new Date(),
+    changeFrequency: path === "/" ? "weekly" : "monthly",
+    priority: path === "/" ? 1 : path === "/faq" ? 0.8 : 0.7,
+  }));
 }
