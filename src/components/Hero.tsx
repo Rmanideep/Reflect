@@ -160,138 +160,153 @@ export function Hero({
             </path>
           </g>
         </svg>
-        <div className={`ridge-climber climber-${weather} absolute h-12 w-7`}>
-          <svg viewBox="0 0 40 78" className="climber-figure h-full w-full overflow-visible">
-            {/* Subtle ground contact shadow anchoring boots to the ridge */}
-            <ellipse cx="18.5" cy="67.5" rx="7.5" ry="1.8" fill="rgba(0,0,0,0.22)" />
+        <div className={`ridge-climber climber-${weather} absolute h-14 w-9`}>
+          <svg viewBox="0 0 46 82" className="climber-figure h-full w-full overflow-visible">
+            {/* Soft ground contact shadow anchoring boots to the ridge */}
+            <ellipse cx="21" cy="71.5" rx="9" ry="2.1" fill="rgba(0,0,0,0.26)" />
+
             {/* Headlamp beam cutting ahead in mist or night */}
             {(weather === "misty" || weather === "night") && (
               <path
-                d={weather === "night" ? "M22 10 L76 -2 L76 26 Z" : "M22 10 L66 1 L66 24 Z"}
-                fill={weather === "night" ? "rgb(255 244 188 / 0.42)" : "rgb(255 246 204 / 0.32)"}
-                style={{ filter: "blur(2px)" }}
+                d={weather === "night" ? "M26 11.5 L86 -2 L86 28 Z" : "M26 11.5 L74 2 L74 26 Z"}
+                fill={weather === "night" ? "rgb(255 244 188 / 0.4)" : "rgb(255 246 204 / 0.3)"}
+                style={{ filter: "blur(2.2px)" }}
               />
             )}
 
             {/* Cold alpine breath puff in snow */}
             {weather === "snowy" && (
-              <circle
-                cx="24"
-                cy="12"
-                r="2.4"
-                fill="#ffffff"
-                className="climber-breath"
-              />
+              <circle cx="28" cy="13.5" r="2.6" fill="#ffffff" className="climber-breath" />
             )}
 
             {/* Fluttering warm scarf in snow */}
             {weather === "snowy" && (
               <path
-                d="M15 16 Q7 17 1 13 Q4 21 15 19 Z"
-                fill="#b84a39"
+                d="M19 18 Q9 19 1 13.5 Q4 23 19 21 Z"
+                fill="#c24838"
                 className="climber-scarf"
               />
             )}
 
-            {/* Backpack + torso (winter puffer in snow, waterproof hooded raincoat in rain) */}
-            <path
-              d="M10 18 h8 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-8 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z"
-              fill={weather === "snowy" ? "#1c2d3b" : weather === "rainy" ? "#162a24" : "#1f3522"}
-            />
+            {/* Back leg (tapered thigh -> calf -> heavy alpine boot) */}
+            <g transform="translate(20 39)">
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="-24;28;-24" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                <path d="M-2.8,0 C-3.2,6 -2.4,11 -1.8,15.5 L2.4,15.5 C2.8,11 3.2,6 2.8,0 Z" fill="#162718" />
+                <g transform="translate(0.3 14.5)">
+                  <g>
+                    <animateTransform attributeName="transform" type="rotate" values="30;4;30" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                    <path d="M-2.1,0 L-1.9,14.5 L2,14.5 L2.4,0 Z" fill="#162718" />
+                    {/* Sculpted hiking boot */}
+                    <path d="M-2.4,13.5 L1.8,13.5 L7.4,15.2 C8.2,15.5 8.2,17.2 7,17.4 L-2.6,17.2 Z" fill="#0f1b11" />
+                  </g>
+                </g>
+              </g>
+            </g>
+
+            {/* Front leg (strong uphill knee drive & flat boot plant) */}
+            <g transform="translate(21 39)">
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="28;-24;28" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                <path d="M-3,0 C-3.4,6 -2.6,11 -2,15.5 L2.6,15.5 C3,11 3.4,6 3,0 Z" fill={weather === "snowy" ? "#1d3140" : weather === "rainy" ? "#1a332b" : "#1f3522"} />
+                <g transform="translate(0.3 14.5)">
+                  <g>
+                    <animateTransform attributeName="transform" type="rotate" values="4;32;4" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                    <path d="M-2.2,0 L-2,14.5 L2.2,14.5 L2.5,0 Z" fill={weather === "snowy" ? "#1d3140" : weather === "rainy" ? "#1a332b" : "#1f3522"} />
+                    {/* Sculpted hiking boot */}
+                    <path d="M-2.5,13.5 L2,13.5 L7.8,15.2 C8.6,15.5 8.6,17.2 7.2,17.4 L-2.7,17.2 Z" fill="#0d180f" />
+                  </g>
+                </g>
+              </g>
+            </g>
+
+            {/* Rear swinging arm */}
+            <g transform="translate(18 22)">
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="28;-24;28" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                <path d="M-2,0 L-2.6,11.5 C-2.6,13.2 -0.2,13.4 0.6,12 L2,0 Z" fill={weather === "snowy" ? "#1b2e3d" : "#162718"} />
+              </g>
+            </g>
+
+            {/* Realistic expedition backpack + top sleeping roll */}
+            <g>
+              <animateTransform attributeName="transform" type="translate" values="0,0; 0,-1.1; 0,0" dur="0.9s" repeatCount="indefinite" />
+              {/* Rolled sleeping mat strapped on top */}
+              <rect x="6.5" y="15.5" width="9.5" height="4.2" rx="2.1" fill={weather === "snowy" ? "#3c4f60" : "#2f4734"} />
+              {/* Main pack body with lid flap */}
+              <path
+                d="M7.5 19.5 h9 a2.5 2.5 0 0 1 2.5 2.5 v13 a2.5 2.5 0 0 1 -2.5 2.5 h-8.5 a2.5 2.5 0 0 1 -2.5 -2.5 v-13 a2 2 0 0 1 2 -2.5 z"
+                fill={weather === "snowy" ? "#1a2a38" : weather === "rainy" ? "#142620" : "#1a2d1c"}
+              />
+              {/* Pack lid strap */}
+              <path d="M6.5 24 Q12.5 25.5 18 23.5" fill="none" stroke="#0c150e" strokeWidth="1" opacity="0.7" />
+              {/* Hip belt wrapping waist */}
+              <path d="M12 35.5 L20.5 36.2" stroke="#0e1a10" strokeWidth="2.1" strokeLinecap="round" />
+            </g>
+
+            {/* Sculpted torso & weather-specific jacket/hood */}
             {weather === "snowy" ? (
               <>
-                {/* Heavy winter puffer jacket with quilted seams */}
-                <path d="M12.5 15 C8.5 16.5 8 24.5 9.5 35.5 C11 38.5 23.5 38.5 25 35.5 C26.5 24.5 24 16.5 19.5 15 Z" fill="#22384a" stroke="#152430" strokeWidth="1" />
-                <path d="M9.5 21.5 Q17 22.8 24.5 21.5" fill="none" stroke="#152430" strokeWidth="0.9" />
-                <path d="M9.2 26.8 Q17 28.2 25 26.8" fill="none" stroke="#152430" strokeWidth="0.9" />
-                <path d="M9.5 32 Q17 33.4 24.8 32" fill="none" stroke="#152430" strokeWidth="0.9" />
-                {/* Fur-trimmed hood around head */}
-                <circle cx="17.8" cy="11" r="5.6" fill="#22384a" stroke="#152430" strokeWidth="0.9" />
-                <circle cx="18.6" cy="11" r="4" fill="#d8e0e6" opacity="0.22" />
-                <path d="M14.5 7.2 Q19 4.5 22.8 8.2" fill="none" stroke="#e5edf2" strokeWidth="1.7" strokeLinecap="round" />
+                <path d="M15.5 17 C11.5 18.5 11.2 27 12.8 39.5 C14.5 42.2 27.2 42 28.8 39 C30.4 27 28 18.5 23 17 Z" fill="#22384a" stroke="#13212d" strokeWidth="0.9" />
+                <path d="M12.5 23.5 Q20.5 25 28.5 23.5" fill="none" stroke="#13212d" strokeWidth="0.85" />
+                <path d="M12.2 29.2 Q20.5 30.8 28.8 29.2" fill="none" stroke="#13212d" strokeWidth="0.85" />
+                <path d="M12.6 35 Q20.5 36.5 28.5 35" fill="none" stroke="#13212d" strokeWidth="0.85" />
+                <circle cx="22.5" cy="12" r="5.6" fill="#22384a" stroke="#13212d" strokeWidth="0.9" />
+                <path d="M19 8.2 Q23.8 5.2 27.4 9" fill="none" stroke="#e5edf2" strokeWidth="1.8" strokeLinecap="round" />
               </>
             ) : weather === "rainy" ? (
               <>
-                {/* Waterproof hooded rain jacket / slicker */}
-                <path d="M12.5 15 C9 16.5 8.5 25 9 37.5 C11 40.5 23.5 40.5 25.5 37.5 C26 25 24 16.5 19.5 15 Z" fill="#1e3a32" stroke="#12241f" strokeWidth="1" />
-                <line x1="17.5" y1="16" x2="17.5" y2="38.5" stroke="#12241f" strokeWidth="0.85" opacity="0.7" />
-                {/* Rain hood with brim */}
-                <path d="M12.5 14 Q12.2 5.8 18 5.6 Q23.2 5.8 23.8 11.4 L25.2 12.2 L22 14 Z" fill="#1e3a32" stroke="#12241f" strokeWidth="0.95" />
-                <circle cx="19" cy="11" r="3.4" fill="#162a24" opacity="0.55" />
+                <path d="M15.5 17 C12 18.5 11.4 27 12 42 C14.5 44.6 27.5 44.6 29.5 42 C30 27 28 18.5 23 17 Z" fill="#1d3a31" stroke="#11231d" strokeWidth="0.9" />
+                <line x1="21.5" y1="18" x2="21.5" y2="42.5" stroke="#11231d" strokeWidth="0.9" opacity="0.65" />
+                <path d="M16.5 15.8 Q16.2 6.8 22.5 6.4 Q27.8 6.8 28.4 12.2 L30.2 13 L26.5 15.6 Z" fill="#1d3a31" stroke="#11231d" strokeWidth="0.9" />
               </>
             ) : (
               <>
-                <path d="M14 16 C11 17 10 24 11 34 C12 37 22 37 23 34 C24 24 22 17 18 16 Z" fill="#1f3522" />
-                <circle cx="18" cy="11" r="4.4" fill="#1f3522" />
-                <path d="M14.2 9.2 a4 4 0 0 1 7.6 0" fill="none" stroke="#1f3522" strokeWidth="1.6" strokeLinecap="round" />
+                {/* Natural athletic hiking torso + cap */}
+                <path d="M16.5 17.5 C13.5 19 13 27 14 39.5 C16.5 41.5 25.5 41.5 27.5 39 C28.6 27 27 19 22.8 17.5 Z" fill="#1f3522" />
+                {/* Sculpted neck + head looking up toward the summit */}
+                <rect x="20.2" y="14.5" width="3.8" height="4" rx="1.2" fill="#1f3522" />
+                <circle cx="22.8" cy="11.5" r="4.6" fill="#1f3522" />
+                {/* Subtle baseball/trekking cap brim pointing uphill */}
+                <path d="M18.2 9.8 Q22.8 6.2 27.4 9.6 L30.6 10.6 L27 11.4 Z" fill="#142416" />
               </>
             )}
 
             {/* Headlamp bulb in mist or night */}
             {(weather === "misty" || weather === "night") && (
-              <circle cx="22.5" cy="10.2" r="1.6" fill="#fff8d6" />
+              <circle cx="27" cy="11.2" r="1.7" fill="#fff8d6" />
             )}
 
             {/* Warm lantern casting golden light ahead at dusk or night */}
             {(weather === "sunset" || weather === "night") && (
               <g>
                 <circle
-                  cx="31"
-                  cy="31"
-                  r="10"
+                  cx="35"
+                  cy="33"
+                  r="10.5"
                   fill="rgb(255 196 84 / 0.34)"
                   className="climber-lantern-glow"
                 />
-                <line x1="29" y1="26" x2="29" y2="29" stroke="#162718" strokeWidth="1.2" />
-                <rect x="27" y="28.5" width="4.4" height="5.5" rx="1.1" fill="#ffd166" stroke="#162718" strokeWidth="1" />
-                <circle cx="29.2" cy="31.2" r="1.4" fill="#fffbe6" />
+                <line x1="33.5" y1="27" x2="33.5" y2="30.5" stroke="#162718" strokeWidth="1.2" />
+                <rect x="31.2" y="30" width="4.6" height="5.8" rx="1.2" fill="#ffd166" stroke="#162718" strokeWidth="1" />
+                <circle cx="33.5" cy="33" r="1.4" fill="#fffbe6" />
               </g>
             )}
-            <g transform="translate(20 21)" fill="none" stroke="#1f3522" strokeLinecap="round" strokeLinejoin="round">
+
+            {/* Lead arm + realistic trekking pole planting into slope */}
+            <g transform="translate(23.5 22.5)" fill="none" strokeLinecap="round" strokeLinejoin="round">
               <g>
-                <animateTransform attributeName="transform" type="rotate" values="18;38;18" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-                <path d="M0 0 L10.5 9.5" strokeWidth="3.2" />
-                <g transform="translate(10.5 9.5)">
+                <animateTransform attributeName="transform" type="rotate" values="18;38;18" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
+                <path d="M0 0 L10.8 9" stroke={weather === "snowy" ? "#22384a" : weather === "rainy" ? "#1d3a31" : "#1f3522"} strokeWidth="3.6" />
+                <g transform="translate(10.8 9)">
                   <g>
-                    <animateTransform attributeName="transform" type="rotate" values="2;24;2" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
-                    <path d="M0 -6 L11.5 42" stroke="#121f14" strokeWidth="2.4" />
-                    <circle cx="0" cy="-6" r="1.8" fill="#121f14" stroke="none" />
-                    <circle cx="0" cy="0" r="1.7" fill="#1f3522" stroke="none" />
-                    {/* Trekking pole basket near tip */}
-                    <ellipse cx="10.2" cy="37" rx="3.4" ry="1.1" fill="#121f14" stroke="none" />
-                  </g>
-                </g>
-              </g>
-            </g>
-            <g transform="translate(15 22)" fill="none" stroke="#1f3522" strokeWidth="3.1" strokeLinecap="round">
-              <g>
-                <animateTransform attributeName="transform" type="rotate" values="30;-26;30" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-                <path d="M0 0 L-8 11" />
-              </g>
-            </g>
-            {/* Articulated uphill legs with high knee lift & boot plant */}
-            <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.5" strokeLinecap="round">
-              <g>
-                <animateTransform attributeName="transform" type="rotate" values="28;-22;28" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-                <path d="M0 0 L0 13.5" />
-                <g transform="translate(0 13.5)">
-                  <g>
-                    <animateTransform attributeName="transform" type="rotate" values="4;28;4" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-                    <path d="M0 0 L0 15" />
-                    <path d="M0 15 L6.5 16.4" strokeWidth="3.3" />
-                  </g>
-                </g>
-              </g>
-            </g>
-            <g transform="translate(18 36)" fill="none" stroke="#1f3522" strokeWidth="3.5" strokeLinecap="round">
-              <g>
-                <animateTransform attributeName="transform" type="rotate" values="-22;28;-22" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-                <path d="M0 0 L0 13.5" />
-                <g transform="translate(0 13.5)">
-                  <g>
-                    <animateTransform attributeName="transform" type="rotate" values="28;4;28" dur="2.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1; 0.42 0 0.58 1" />
-                    <path d="M0 0 L0 15" />
-                    <path d="M0 15 L6.5 16.4" strokeWidth="3.3" />
+                    <animateTransform attributeName="transform" type="rotate" values="2;24;2" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.35 0 0.2 1; 0.2 0 0.55 1" />
+                    {/* Trekking pole shaft + ergonomic grip + snow basket */}
+                    <path d="M-0.4 -6.5 L12 43" stroke="#121f14" strokeWidth="2.1" />
+                    <path d="M-0.6 -6.5 L0.6 -1.5" stroke="#0b130c" strokeWidth="3.2" />
+                    <ellipse cx="10.7" cy="38" rx="3.4" ry="1" fill="#121f14" stroke="none" />
+                    {/* Gripping hand */}
+                    <circle cx="0" cy="0" r="1.9" fill="#1f3522" stroke="none" />
                   </g>
                 </g>
               </g>
