@@ -255,13 +255,15 @@ export function ReportPreviewSection({
   }, [userInteracted]);
 
   useEffect(() => {
-    const root = scrollerRef.current;
-    if (!root) return;
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
     let frame = 0;
 
     function measure() {
+      const track = scrollerRef.current;
+      if (!track) return;
       const next: Partial<Record<DeckId, number>> = {};
-      const mid = root.scrollLeft + root.clientWidth / 2;
+      const mid = track.scrollLeft + track.clientWidth / 2;
       let best: DeckId = activeRef.current;
       let bestDist = Number.POSITIVE_INFINITY;
       for (const id of DECK_IDS) {
@@ -287,11 +289,11 @@ export function ReportPreviewSection({
     }
 
     measure();
-    root.addEventListener("scroll", onScroll, { passive: true });
+    scroller.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
       cancelAnimationFrame(frame);
-      root.removeEventListener("scroll", onScroll);
+      scroller.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
   }, []);
