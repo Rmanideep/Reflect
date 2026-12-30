@@ -160,7 +160,7 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden transition-colors duration-1000"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden transition-colors duration-1000 print:hidden"
       style={{ backgroundColor: meta.baseBg }}
     >
       {/* Painted Himalayan atmosphere tinted smoothly per weather */}
