@@ -291,7 +291,6 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [gender, setGender] = useState("");
   const [attemptStatus, setAttemptStatus] = useState("");
   const [targetEntry, setTargetEntry] = useState("");
-  const [consentAccepted, setConsentAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -533,10 +532,6 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         setError("Please select your attempt status and target entry.");
         return;
       }
-      if (!consentAccepted) {
-        setError("Please accept the consent notice to continue.");
-        return;
-      }
     }
 
     setSubmitting(true);
@@ -551,7 +546,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           gender: gender || undefined,
           attempt_status: attemptStatus || undefined,
           target_entry: targetEntry.trim() || undefined,
-          consent_accepted: consentAccepted,
+          consent_accepted: true,
         });
       }
       onClose();
@@ -1109,18 +1104,6 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                     <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted" />
                   </div>
                 </div>
-
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-hairline bg-white/70 px-3 py-2 text-[11px] leading-relaxed text-muted">
-                  <input
-                    type="checkbox"
-                    checked={consentAccepted}
-                    onChange={(e) => setConsentAccepted(e.target.checked)}
-                    className="mt-0.5 h-3.5 w-3.5 accent-accent"
-                  />
-                  <span>
-                    I consent to storing my responses for practice and reflection.
-                  </span>
-                </label>
               </>
             )}
 
