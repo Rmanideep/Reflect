@@ -9,7 +9,7 @@ export const FREE_INCLUDED = [
 ];
 
 export const FREE_EXCLUDED = [
-  "AI on daily practice",
+  "Feedback on daily practice",
   "Interview and Lecturette feedback",
   "More full evaluations after the first",
 ];
