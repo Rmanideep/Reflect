@@ -269,8 +269,9 @@ export function ReportPreviewSection({
         if (!el) continue;
         const cardMid = el.offsetLeft + el.offsetWidth / 2;
         const dist = Math.abs(cardMid - mid);
-        const span = Math.max(1, el.offsetWidth * 0.9);
-        next[id] = Math.max(0, 1 - Math.min(1, dist / span));
+        const span = Math.max(1, el.offsetWidth * 0.42);
+        const linear = Math.max(0, 1 - Math.min(1, dist / span));
+        next[id] = linear * linear;
         if (dist < bestDist) {
           bestDist = dist;
           best = id;
@@ -564,11 +565,11 @@ export function ReportPreviewSection({
           onPointerDown={() => setDeckPaused(true)}
           onWheel={() => setDeckPaused(true)}
         >
-          {cards.map(({ id, node }, index) => {
-            const amount = focus[id] ?? 0;
+          {cards.map(({ id, node }) => {
+            const amount = focus[id] ?? (id === "tat" ? 1 : 0);
             const isActive = active === id;
-            const faded = 0.22 + amount * 0.78;
-            const scale = 0.86 + amount * 0.14;
+            const faded = 0.16 + amount * 0.84;
+            const scale = 0.84 + amount * 0.16;
             return (
               <div
                 key={id}
@@ -580,9 +581,8 @@ export function ReportPreviewSection({
                   setDeckPaused(true);
                   if (!isActive) slideTo(id);
                 }}
-                className="report-deck-enter w-[min(28rem,72vw)] shrink-0 snap-center will-change-transform"
+                className="w-[min(28rem,72vw)] shrink-0 snap-center will-change-transform"
                 style={{
-                  animationDelay: `${index * 160}ms`,
                   zIndex: isActive ? 10 : 1,
                   cursor: isActive ? "default" : "pointer",
                 }}
@@ -592,7 +592,7 @@ export function ReportPreviewSection({
                   style={{
                     opacity: faded,
                     transform: `scale(${scale})`,
-                    filter: amount > 0.85 ? "none" : `blur(${((1 - amount) * 2.4).toFixed(2)}px)`,
+                    filter: amount > 0.92 ? "none" : `blur(${((1 - amount) * 5).toFixed(2)}px)`,
                     transformOrigin: "center center",
                   }}
                 >
