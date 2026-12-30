@@ -390,8 +390,8 @@ export function Hero({
           </h1>
 
           <p
-            style={{ fontFamily: '"Optima", "Gill Sans", var(--font-sans), sans-serif' }}
-            className={`mx-auto mt-5 max-w-xl text-[15.5px] leading-[1.72] tracking-[0.01em] sm:mt-6 sm:text-[16.5px] ${
+            style={{ fontFamily: '"Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif' }}
+            className={`mx-auto mt-5 max-w-xl text-[16px] leading-[1.7] tracking-[0.002em] sm:mt-6 sm:text-[17px] ${
               isNight ? "!text-[#c7d5cd]" : "text-muted"
             }`}
           >
