@@ -41,10 +41,31 @@ export function Hero({
   const [selected, setSelected] = useState<FocusQuality>("green");
   const active = HERO_DEMO[selected];
   const showSun = weather === "sunny" || weather === "sunset";
+  const isNight = weather === "night";
 
   return (
     <section className="relative overflow-x-clip">
-      {/* Visible top-right sun for Clear & Dusk weather, synced to the 64s hiker ascent */}
+      {/* Visible top-right sun (Clear / Dusk) or glowing full moon (Night) */}
+      {isNight && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+          <div
+            className="absolute -top-24 -right-20 h-[28rem] w-[28rem] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, rgb(206 226 255 / 0.34) 0%, rgb(148 180 228 / 0.12) 46%, transparent 74%)",
+            }}
+          />
+          <div
+            className="absolute top-6 right-[6%] h-18 w-18 rounded-full sm:top-8 sm:right-[7%] sm:h-24 sm:w-24"
+            style={{
+              background:
+                "radial-gradient(circle at 38% 36%, #ffffff 0%, #eaf2ff 54%, #bfd2ee 100%)",
+              boxShadow:
+                "0 0 38px rgb(214 232 255 / 0.72), 0 0 110px rgb(164 196 244 / 0.4)",
+            }}
+          />
+        </div>
+      )}
       {showSun && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <div
@@ -99,11 +120,11 @@ export function Hero({
         </svg>
         <div className={`ridge-climber climber-${weather} absolute h-12 w-7 -translate-x-1/2`}>
           <svg viewBox="0 0 40 78" className="climber-figure h-full w-full overflow-visible">
-            {/* Mist headlamp beam cutting ahead through the fog */}
-            {weather === "misty" && (
+            {/* Headlamp beam cutting ahead in mist or night */}
+            {(weather === "misty" || weather === "night") && (
               <path
-                d="M22 10 L66 1 L66 24 Z"
-                fill="rgb(255 246 204 / 0.32)"
+                d={weather === "night" ? "M22 10 L76 -2 L76 26 Z" : "M22 10 L66 1 L66 24 Z"}
+                fill={weather === "night" ? "rgb(255 244 188 / 0.42)" : "rgb(255 246 204 / 0.32)"}
                 style={{ filter: "blur(2px)" }}
               />
             )}
@@ -162,13 +183,13 @@ export function Hero({
               </>
             )}
 
-            {/* Headlamp bulb in mist */}
-            {weather === "misty" && (
-              <circle cx="22.5" cy="10.2" r="1.5" fill="#fff6cc" />
+            {/* Headlamp bulb in mist or night */}
+            {(weather === "misty" || weather === "night") && (
+              <circle cx="22.5" cy="10.2" r="1.6" fill="#fff8d6" />
             )}
 
-            {/* Warm dusk lantern casting golden light ahead */}
-            {weather === "sunset" && (
+            {/* Warm lantern casting golden light ahead at dusk or night */}
+            {(weather === "sunset" || weather === "night") && (
               <g>
                 <circle
                   cx="31"
@@ -235,11 +256,11 @@ export function Hero({
       <div className="section-shell relative z-10 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="animate-fade-up lg:col-span-6">
-            <h1 className="type-display text-ink">
+            <h1 className={`type-display ${isNight ? "text-[#f4f7fb]" : "text-ink"}`}>
               You are what you think you are.
             </h1>
 
-            <p className="type-lede max-w-xl">
+            <p className={`type-lede max-w-xl ${isNight ? "text-[#c8d4e3]" : ""}`}>
               Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
               so feedback reflects your real pattern rather than one lucky story.
               Practise all tests, GTO, and Personal Interview in one focused
@@ -251,14 +272,18 @@ export function Hero({
                 <button
                   type="button"
                   onClick={() => onOpenAuth("signup")}
-                  className="btn-primary min-h-12 px-6 text-sm"
+                  className={`btn-primary min-h-12 px-6 text-sm ${
+                    isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
+                  }`}
                 >
                   Start free evaluation
                 </button>
               ) : (
                 <Link
                   href="/signup"
-                  className="btn-primary min-h-12 px-6 text-sm"
+                  className={`btn-primary min-h-12 px-6 text-sm ${
+                    isNight ? "!bg-[#f4f7fb] !text-[#121f14] hover:!bg-white" : ""
+                  }`}
                 >
                   Start free evaluation
                 </Link>

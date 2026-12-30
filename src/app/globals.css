@@ -670,6 +670,73 @@ section[id] {
   animation-duration: 74s;
 }
 
+.climber-night {
+  animation-duration: 76s;
+}
+
+@keyframes star-twinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes shooting-star-streak {
+  0%, 76%, 100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(22deg) scaleX(0.4);
+  }
+  78% {
+    opacity: 0.95;
+  }
+  84% {
+    opacity: 0;
+    transform: translate3d(420px, 170px, 0) rotate(22deg) scaleX(1.1);
+  }
+}
+
+.weather-star {
+  animation: star-twinkle 3.2s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.weather-shooting-star {
+  animation: shooting-star-streak 14s ease-out infinite;
+  will-change: opacity, transform;
+}
+
+/* Keep section headings and muted copy legible against the starry night sky */
+[data-weather="night"] section h2.text-ink,
+[data-weather="night"] section > .section-shell > div > .type-section,
+[data-weather="night"] section > .section-shell > div > .type-lede {
+  color: #f1f5fa;
+}
+
+[data-weather="night"] section > .section-shell > div > .type-lede {
+  color: #c6d3e2;
+}
+
+[data-weather="night"] .glass h2.text-ink,
+[data-weather="night"] .glass h3.text-ink,
+[data-weather="night"] .glass .type-section,
+[data-weather="night"] .glass .type-lede {
+  color: #1c1c1e;
+}
+
+[data-weather="night"] .glass .type-lede {
+  color: #6e6e73;
+}
+
+[data-weather="night"] .glass-tint h2,
+[data-weather="night"] .glass-tint h3,
+[data-weather="night"] .glass-tint p {
+  color: #ffffff;
+}
+
 @keyframes climb-bob {
   0%, 100% { transform: rotate(-4deg) translateY(0.5px); }
   50% { transform: rotate(-3deg) translateY(-1.5px); }
@@ -964,6 +1031,8 @@ section[id] {
   .weather-snowflake-storm,
   .weather-wind-gust,
   .weather-lightning,
+  .weather-star,
+  .weather-shooting-star,
   .climber-scarf,
   .climber-breath,
   .climber-lantern-glow,

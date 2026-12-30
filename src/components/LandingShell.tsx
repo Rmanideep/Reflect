@@ -45,7 +45,10 @@ export function LandingShell({
   }, []);
 
   return (
-    <div className="relative flex min-h-screen flex-col text-ink">
+    <div
+      data-weather={weather}
+      className="relative flex min-h-screen flex-col text-ink"
+    >
       <WeatherAtmosphere mode={weather} />
 
       <Navbar onOpenAuth={setAuthMode} />

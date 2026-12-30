@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 
-export type WeatherMode = "sunny" | "rainy" | "snowy" | "sunset" | "misty";
+export type WeatherMode = "sunny" | "rainy" | "snowy" | "sunset" | "misty" | "night";
 
 export const WEATHER_MODES: WeatherMode[] = [
   "sunny",
@@ -10,6 +10,7 @@ export const WEATHER_MODES: WeatherMode[] = [
   "snowy",
   "sunset",
   "misty",
+  "night",
 ];
 
 const WEATHER_META: Record<
@@ -56,6 +57,13 @@ const WEATHER_META: Record<
     wash: "linear-gradient(180deg, rgb(156 176 168 / 0.28) 0%, rgb(210 220 216 / 0.3) 55%, rgb(236 240 236 / 0.66) 100%)",
     cloudColorA: "rgb(92 114 108 / 0.5)",
     cloudColorB: "rgb(112 132 124 / 0.42)",
+  },
+  night: {
+    baseBg: "#0c1622",
+    imgFilter: "opacity-70 brightness-[0.34] contrast-[1.35] saturate-[0.6] hue-rotate-[15deg]",
+    wash: "linear-gradient(180deg, rgb(8 16 28 / 0.52) 0%, rgb(15 27 42 / 0.44) 55%, rgb(14 24 34 / 0.72) 100%)",
+    cloudColorA: "rgb(30 48 72 / 0.52)",
+    cloudColorB: "rgb(20 34 54 / 0.46)",
   },
 };
 
@@ -113,6 +121,18 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
       duration: `${1.8 + rand() * 1.4}s`,
       width: `${180 + rand() * 260}px`,
       opacity: 0.28 + rand() * 0.28,
+    }));
+  }, []);
+
+  const stars = useMemo(() => {
+    const rand = seededRandom(123);
+    return Array.from({ length: 58 }, (_, i) => ({
+      id: i,
+      left: `${rand() * 100}%`,
+      top: `${rand() * 64}%`,
+      size: i % 6 === 0 ? "2.6px" : i % 3 === 0 ? "1.9px" : "1.3px",
+      delay: `${-rand() * 5}s`,
+      duration: `${2.4 + rand() * 3.4}s`,
     }));
   }, []);
 
@@ -233,6 +253,37 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
               }}
             />
           ))}
+        </div>
+      )}
+
+      {/* Starry Himalayan night sky + shooting star */}
+      {mode === "night" && (
+        <div className="absolute inset-0 overflow-hidden">
+          {stars.map((star) => (
+            <span
+              key={star.id}
+              className="weather-star absolute rounded-full bg-[#f5f9ff] shadow-[0_0_6px_rgb(220_236_255/0.85)]"
+              style={{
+                left: star.left,
+                top: star.top,
+                width: star.size,
+                height: star.size,
+                animationDelay: star.delay,
+                animationDuration: star.duration,
+              }}
+            />
+          ))}
+          <span
+            className="weather-shooting-star absolute top-[14%] left-[22%] h-[1.5px] w-28 rounded-full bg-gradient-to-r from-transparent via-white to-[#fff9e2]"
+            style={{ filter: "drop-shadow(0 0 6px rgb(255 248 214 / 0.85))" }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(56% 48% at 88% 12%, rgb(186 210 245 / 0.26) 0%, rgb(118 152 204 / 0.12) 42%, transparent 74%)",
+            }}
+          />
         </div>
       )}
 
