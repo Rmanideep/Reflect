@@ -38,11 +38,11 @@ const WEATHER_META: Record<
     cloudColorB: "rgb(62 78 86 / 0.54)",
   },
   snowy: {
-    baseBg: "#c4d1de",
-    imgFilter: "opacity-94 brightness-[0.88] contrast-[1.16] saturate-[0.42]",
-    wash: "linear-gradient(180deg, rgb(138 162 188 / 0.28) 0%, rgb(208 220 232 / 0.26) 54%, rgb(238 243 248 / 0.62) 100%)",
-    cloudColorA: "rgb(104 128 156 / 0.5)",
-    cloudColorB: "rgb(132 154 180 / 0.44)",
+    baseBg: "#aebecd",
+    imgFilter: "opacity-92 brightness-[0.76] contrast-[1.22] saturate-[0.3]",
+    wash: "linear-gradient(180deg, rgb(104 128 152 / 0.36) 0%, rgb(176 196 214 / 0.3) 52%, rgb(224 234 242 / 0.66) 100%)",
+    cloudColorA: "rgb(78 102 128 / 0.6)",
+    cloudColorB: "rgb(108 132 158 / 0.52)",
   },
   sunset: {
     baseBg: "#e0cfc2",
@@ -81,46 +81,66 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
 
   const rainDrops = useMemo(() => {
     const rand = seededRandom(42);
-    return Array.from({ length: 112 }, (_, i) => {
-      const heavy = i % 3 === 0;
+    return Array.from({ length: 185 }, (_, i) => {
+      const near = i % 3 === 0;
       return {
         id: i,
-        left: `${rand() * 118 - 4}%`,
-        delay: `${-rand() * 1.4}s`,
-        duration: heavy ? `${0.48 + rand() * 0.22}s` : `${0.68 + rand() * 0.3}s`,
-        height: heavy ? `${26 + rand() * 12}px` : `${15 + rand() * 11}px`,
-        width: heavy ? "1.35px" : "0.95px",
-        opacity: heavy ? 0.42 + rand() * 0.28 : 0.22 + rand() * 0.24,
+        // Extend beyond right edge so steep 32° wind slant never leaves a dry corner
+        left: `${rand() * 158 - 4}%`,
+        delay: `${-rand() * 1.2}s`,
+        duration: near ? `${0.36 + rand() * 0.16}s` : `${0.54 + rand() * 0.26}s`,
+        height: near ? `${13 + rand() * 8}px` : `${8 + rand() * 5}px`,
+        width: near ? `${0.8 + rand() * 0.22}px` : "0.6px",
+        opacity: near ? 0.36 + rand() * 0.24 : 0.18 + rand() * 0.18,
       };
     });
   }, []);
 
   const snowFlakes = useMemo(() => {
     const rand = seededRandom(99);
-    return Array.from({ length: 135 }, (_, i) => {
-      const close = i % 4 === 0;
-      const size = close ? 6.5 + rand() * 5 : 2.5 + rand() * 4;
+    return Array.from({ length: 225 }, (_, i) => {
+      const layer = i % 5 === 0 ? "near" : i % 2 === 0 ? "mid" : "far";
+      const size =
+        layer === "near"
+          ? 4.6 + rand() * 3.4
+          : layer === "mid"
+            ? 2.2 + rand() * 2.1
+            : 1.2 + rand() * 1.2;
       return {
         id: i,
-        left: `${rand() * 122 - 4}%`,
-        delay: `${-rand() * 7}s`,
-        duration: close ? `${2.9 + rand() * 1.8}s` : `${4.4 + rand() * 3.6}s`,
+        layer,
+        left: `${rand() * 165 - 4}%`,
+        delay: `${-rand() * 6}s`,
+        duration:
+          layer === "near"
+            ? `${1.45 + rand() * 0.85}s`
+            : layer === "mid"
+              ? `${2.3 + rand() * 1.3}s`
+              : `${3.3 + rand() * 1.9}s`,
         size: `${size}px`,
-        opacity: close ? 0.78 + rand() * 0.22 : 0.52 + rand() * 0.4,
-        blur: close ? "blur(1.5px)" : "none",
+        // Stretch near flakes slightly diagonally into fierce wind streaks
+        width: layer === "near" ? `${(size * 1.45).toFixed(1)}px` : `${size}px`,
+        opacity:
+          layer === "near"
+            ? 0.84 + rand() * 0.16
+            : layer === "mid"
+              ? 0.62 + rand() * 0.28
+              : 0.42 + rand() * 0.28,
+        blur: layer === "near" ? "blur(0.9px)" : "none",
       };
     });
   }, []);
 
   const windGusts = useMemo(() => {
     const rand = seededRandom(77);
-    return Array.from({ length: 14 }, (_, i) => ({
+    return Array.from({ length: 24 }, (_, i) => ({
       id: i,
-      top: `${5 + rand() * 86}%`,
-      delay: `${-rand() * 4}s`,
-      duration: `${1.8 + rand() * 1.4}s`,
-      width: `${180 + rand() * 260}px`,
-      opacity: 0.28 + rand() * 0.28,
+      top: `${2 + rand() * 94}%`,
+      delay: `${-rand() * 3}s`,
+      duration: `${1.05 + rand() * 1.05}s`,
+      width: `${190 + rand() * 320}px`,
+      height: i % 3 === 0 ? "2.4px" : "1.3px",
+      opacity: 0.34 + rand() * 0.34,
     }));
   }, []);
 
@@ -214,38 +234,39 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
         </>
       )}
 
-      {/* Fierce Himalayan snowstorm / blizzard with driving flakes + gale streaks */}
+      {/* Fierce Himalayan snowstorm / blizzard with driving flakes + whiteout gusts */}
       {mode === "snowy" && (
         <div className="absolute inset-0 overflow-hidden">
           <div
-            className="auth-mist-a absolute inset-x-[-20%] inset-y-0"
+            className="blizzard-whiteout absolute inset-x-[-20%] inset-y-0"
             style={{
               background:
-                "radial-gradient(60% 45% at 55% 42%, rgb(255 255 255 / 0.36) 0%, transparent 76%)",
-              filter: "blur(28px)",
+                "radial-gradient(65% 50% at 58% 44%, rgb(248 252 255 / 0.48) 0%, rgb(224 234 244 / 0.22) 52%, transparent 80%)",
+              filter: "blur(30px)",
             }}
           />
           {windGusts.map((gust) => (
             <span
               key={gust.id}
-              className="weather-wind-gust absolute -left-80 h-[2px] rounded-full bg-gradient-to-r from-transparent via-white/80 to-transparent"
+              className="weather-wind-gust absolute -left-80 rounded-full bg-gradient-to-r from-transparent via-white/85 to-transparent"
               style={{
                 top: gust.top,
                 width: gust.width,
+                height: gust.height,
                 opacity: gust.opacity,
                 animationDelay: gust.delay,
                 animationDuration: gust.duration,
-                filter: "blur(1px)",
+                filter: "blur(0.9px)",
               }}
             />
           ))}
           {snowFlakes.map((flake) => (
             <span
               key={flake.id}
-              className="weather-snowflake-storm absolute -top-8 rounded-full bg-white shadow-[0_0_8px_rgb(255_255_255/0.9)]"
+              className="weather-snowflake-storm absolute -top-8 rounded-full bg-white shadow-[0_0_5px_rgb(255_255_255/0.85)]"
               style={{
                 left: flake.left,
-                width: flake.size,
+                width: flake.width,
                 height: flake.size,
                 opacity: flake.opacity,
                 filter: flake.blur,
