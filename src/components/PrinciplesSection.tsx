@@ -10,24 +10,19 @@ interface Principle {
 
 const principles: Principle[] = [
   {
-    title: "Cross-test evidence, not single-test guesses",
+    title: "Reflection, not a script to fake",
     description:
-      "A single test separately can’t give enough insight to do well. Every pattern is checked across your battery and linked back to your exact words.",
+      "No model stories to memorise. The work is seeing how you actually write and speak.",
   },
   {
-    title: "Reflection, not coaching to fake",
+    title: "Quoted from you, not invented about you",
     description:
-      "No memorised answers or overpriced coaching scripts. Built for clarity, self-awareness, and honest self-review.",
+      "Feedback points at lines you wrote. If the evidence is thin, the report says so.",
   },
   {
-    title: "No false precision",
+    title: "No fake precision",
     description:
-      "No arbitrary OLQ scores, personality labels, or unsupported numerical ratings.",
-  },
-  {
-    title: "Uncertainty is acceptable",
-    description:
-      "Clear separation between observed content, cross-test patterns, and alternative explanations.",
+      "No personality labels and no made-up scores. Patterns, not a verdict.",
   },
 ];
 

@@ -257,7 +257,7 @@ export default function PricingPage() {
                     Practice Workspace
                   </h2>
                   <p className="mt-1.5 text-sm text-muted">
-                    Free practice across SSB tests, interview, and GTO.
+                    Hall practice, screening, interview, and lecturette.
                   </p>
                 </div>
                 <span className="font-mono text-2xl font-semibold text-ink">
@@ -308,7 +308,7 @@ export default function PricingPage() {
                 <div>
                   <h2 className="font-serif text-2xl font-normal text-ink">Pro</h2>
                   <p className="mt-1.5 text-sm text-muted">
-                    AI analysis on everything you practise.
+                    AI on practice, interview, and lecturette.
                   </p>
                 </div>
                 <div className="text-right">

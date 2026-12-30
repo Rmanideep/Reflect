@@ -1550,9 +1550,8 @@ export function Hero({
               className={`mx-auto mt-5 max-w-xl text-[16px] leading-[1.7] tracking-[0.002em] sm:mt-6 sm:text-[17px] ${isNight ? "!text-[#c7d5cd]" : "text-muted"
                 }`}
             >
-              Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
-              so feedback reflects your real pattern rather than one lucky story.
-              Practise all tests, GTO, and Personal Interview in one focused
+              Your psych tests are read with your PIQ — not as four isolated
+              quizzes. Practice, interview, and lecturette live in the same
               workspace.
             </p>
 

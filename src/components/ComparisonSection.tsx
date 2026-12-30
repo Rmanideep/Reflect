@@ -16,9 +16,9 @@ const columns: ComparisonColumn[] = [
     summary:
       "Treat TAT, WAT, SRT, and SDT as isolated quizzes with memorised sample answers.",
     points: [
-      "Evaluates one test separately and misses patterns across your battery",
-      "Generic model stories that encourage faking rather than clarity",
-      "Surface-level tips without linking back to your own sentences",
+      "One test at a time, so the pattern never shows up",
+      "Model stories that reward faking",
+      "Tips that never quote your own sentences",
     ],
   },
   {
@@ -27,9 +27,9 @@ const columns: ComparisonColumn[] = [
     summary:
       "Charge steep fees for a single psychological review with slow turnaround.",
     points: [
-      "Expensive per-evaluation pricing for one-off feedback",
-      "Subjective impressions that vary by instructor",
-      "Hard to revisit or compare across repeated practice sessions",
+      "One expensive sitting, then you wait",
+      "Impressions that change with the instructor",
+      "Hard to compare what you wrote last week with this week",
     ],
   },
   {
@@ -37,12 +37,11 @@ const columns: ComparisonColumn[] = [
     tag: "Cross-battery evidence",
     highlighted: true,
     summary:
-      "Analyses your handwritten or typed responses across all four tests and your PIQ together.",
+      "Your booklet and PIQ are read together. You keep every attempt.",
     points: [
-      "Handwritten booklet scanning + timed SSB projector battery",
-      "Gender-based TAT picture sets & gender-aware SRT situations",
-      "Cross-references TAT, WAT, SRT, SDT & PIQ into 15 OLQs",
-      "Downloadable PDF report with line-by-line colour-coded feedback",
+      "Hall timing, including handwritten sheets",
+      "Feedback tied to lines you actually wrote",
+      "Practice, interview, and lecturette without changing tools",
     ],
   },
 ];
