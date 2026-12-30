@@ -2176,13 +2176,13 @@ export default function TestRunnerPage() {
                 ) : mode === "evaluation" && evalLock !== null ? (
                   <div className="space-y-3 rounded-lg border border-hairline bg-subtle p-5">
                     <p className="text-xs font-medium text-ink">
-                      Your 1 free psychological evaluation has been used. Unlock another full evaluation for ₹{evalLock.price}. Practice remains free.
+                      Your first evaluation was free. Another evaluation is ₹{evalLock.price}. With Pro, extra evaluations are ₹49. Practice stays free.
                     </p>
                     <Link
                       href="/evaluation"
                       className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
                     >
-                      Unlock Evaluation · ₹{evalLock.price}
+                      Get 1 evaluation · ₹{evalLock.price}
                     </Link>
                   </div>
                 ) : (

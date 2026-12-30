@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Lock, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -15,72 +15,11 @@ import {
   startRazorpayCheckout,
   verifyPathFor,
 } from "@/lib/razorpay";
-import { PricingCompareTable } from "@/components/PricingCompareTable";
-import { EVALUATION_FEATURES, FREE_EXCLUDED, FREE_INCLUDED, PRO_GROUPS } from "@/lib/plans";
+import { DEFAULT_PRICES, EVALUATION_FEATURES, FREE_INCLUDED, PRO_GROUPS } from "@/lib/plans";
 
 function formatDate(iso: string | null): string {
   if (!iso) return "";
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-}
-
-function StackedGoldCoins({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      {/* Bottom coin */}
-      <path
-        d="M4 15.5V18C4 19.6569 7.58172 21 12 21C16.4183 21 20 19.6569 20 18V15.5"
-        fill="#d97706"
-        stroke="#92400e"
-        strokeWidth="1.25"
-      />
-      <ellipse
-        cx="12"
-        cy="15.5"
-        rx="8"
-        ry="2.5"
-        fill="#f59e0b"
-        stroke="#92400e"
-        strokeWidth="1.25"
-      />
-      {/* Middle coin */}
-      <path
-        d="M4 11V13.5C4 15.1569 7.58172 16.5 12 16.5C16.4183 16.5 20 15.1569 20 13.5V11"
-        fill="#eab308"
-        stroke="#92400e"
-        strokeWidth="1.25"
-      />
-      <ellipse
-        cx="12"
-        cy="11"
-        rx="8"
-        ry="2.5"
-        fill="#fbbf24"
-        stroke="#92400e"
-        strokeWidth="1.25"
-      />
-      {/* Top coin */}
-      <path
-        d="M4 6.5V9C4 10.6569 7.58172 12 12 12C16.4183 12 20 10.6569 20 9V6.5"
-        fill="#f59e0b"
-        stroke="#92400e"
-        strokeWidth="1.25"
-      />
-      <ellipse
-        cx="12"
-        cy="6.5"
-        rx="8"
-        ry="2.5"
-        fill="#fde047"
-        stroke="#92400e"
-        strokeWidth="1.25"
-      />
-    </svg>
-  );
 }
 
 export default function PricingPage() {
@@ -133,7 +72,7 @@ export default function PricingPage() {
     if (product === "pro") {
       return `Pro is active until ${formatDate(updated.pro_expires_at)}.`;
     }
-    return "1 evaluation credit added to your account.";
+    return "1 evaluation added to your account.";
   }
 
   async function handleBuy(product: CheckoutProduct) {
@@ -180,23 +119,20 @@ export default function PricingPage() {
   return (
     <WorkspaceShell>
       <div className="mx-auto max-w-5xl px-4 pt-4 pb-24 sm:px-6 sm:py-10 lg:px-8 lg:pb-10">
-        {/* Header + Credit Balance */}
         <div className="glass flex flex-col justify-between gap-5 rounded-[1.75rem] p-6 sm:flex-row sm:items-end">
           <div>
             <h1 className="type-page text-ink">
-              Practice is free. Coaching is Pro.
+              Pricing
             </h1>
-            <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-muted">
-              Sit every hall test without paying. Upgrade for line-by-line feedback
-              and three full evaluations in 30 days. Extra reports are an add-on,
-              not a third plan.
+            <p className="mt-2.5 text-sm text-muted">
+              Everything is free, including 1 evaluation. Take Pro only if you need feedback.
             </p>
           </div>
 
           <div className="min-w-[11rem] sm:text-right">
-            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">Credits</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">Evaluations left</p>
             {authLoading || (user && loading) ? (
-              <div className="mt-2 space-y-1.5 sm:ml-auto sm:w-fit" aria-label="Loading your credits">
+              <div className="mt-2 space-y-1.5 sm:ml-auto sm:w-fit" aria-label="Loading your evaluations">
                 <div className="h-7 w-12 animate-pulse rounded bg-ink/10 sm:ml-auto" />
                 <div className="h-3 w-24 animate-pulse rounded bg-ink/10" />
               </div>
@@ -244,38 +180,27 @@ export default function PricingPage() {
           </div>
         )}
 
-        {/* Two plans + add-on */}
-        <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
           <div className="flex flex-col justify-between glass rounded-[1.75rem] p-7">
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="font-serif text-2xl font-normal text-ink">
-                    Practice
+                    Free
                   </h2>
-                  <p className="mt-1.5 text-sm text-muted">
-                    Hall practice, screening, interview, and lecturette — always free.
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                    Everything is free, including 1 evaluation. Take Pro only if you need feedback.
                   </p>
                 </div>
-                <span className="font-mono text-2xl font-semibold text-ink">₹0</span>
+                <span className="text-2xl font-semibold text-ink">
+                  ₹0
+                </span>
               </div>
 
-              <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-muted">
+              <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
                 {FREE_INCLUDED.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
-                Not included
-              </p>
-              <ul className="mt-3 space-y-2.5 text-sm text-muted/70">
-                {FREE_EXCLUDED.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted/60" strokeWidth={2} />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -285,51 +210,40 @@ export default function PricingPage() {
             <div className="mt-8 pt-2">
               <Link
                 href="/practice"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30 hover:bg-subtle"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30 hover:bg-subtle"
               >
-                Open Practice
+                Start free
               </Link>
             </div>
           </div>
 
-          <div className="relative flex flex-col justify-between rounded-[1.75rem] border-2 border-[#d4a024]/70 bg-white/80 p-7 shadow-[0_24px_60px_rgb(31_53_34_/_0.16)] backdrop-blur-xl lg:-my-1 lg:py-9">
-            <span className="absolute -top-3.5 left-7 inline-flex items-center gap-1.5 rounded-full bg-[#d4a024] px-3 py-1 text-[11px] font-semibold text-[#121f14] shadow-sm">
-              <Sparkles className="h-3 w-3" strokeWidth={2.25} />
-              Recommended
-            </span>
+          <div className="relative flex flex-col justify-between glass rounded-[1.75rem] border border-accent/30 p-7">
             <div>
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="font-serif text-2xl font-normal text-ink">Pro</h2>
-                  <p className="mt-1.5 text-sm text-muted">
-                    Line-by-line feedback on psych, interview, and lecturette.
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                    Feedback on practice, interview, and lecturette.
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="font-mono text-2xl font-semibold text-ink">
-                    ₹{entitlement?.pro_price_inr ?? 299}
+                  <span className="text-2xl font-semibold text-ink">
+                    ₹{entitlement?.pro_price_inr ?? DEFAULT_PRICES.pro}
                   </span>
-                  <p className="font-mono text-[11px] text-muted">
-                    {entitlement?.pro_pass_days ?? 30} days · one-time
+                  <p className="text-[11px] text-muted">
+                    {entitlement?.pro_pass_days ?? DEFAULT_PRICES.proDays} days
                   </p>
                 </div>
               </div>
 
-              <div className="mt-6 rounded-2xl bg-[#d4a024]/12 px-4 py-3 text-sm text-ink">
-                <span className="font-semibold">
-                  {entitlement?.pro_full_evaluations_per_pass || 3} full evaluations
-                </span>{" "}
-                in {entitlement?.pro_pass_days ?? 30} days. Further reports:{" "}
-                <span className="font-semibold">
-                  ₹{entitlement?.pro_extra_price_inr ?? 49}
-                </span>{" "}
-                each, only while Pro is active.
-              </div>
-
-              <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
-                Everything in Practice, plus
+              <p className="mt-6 rounded-2xl bg-accent/10 px-4 py-3 text-sm leading-relaxed text-ink">
+                {entitlement?.pro_full_evaluations_per_pass || DEFAULT_PRICES.proEvaluations} full
+                evaluations included. Extra evaluations are ₹
+                {entitlement?.pro_extra_price_inr ?? DEFAULT_PRICES.proExtraEvaluation} each, only if
+                you have Pro.
               </p>
-              <div className="mt-3 space-y-5">
+
+              <div className="mt-6 space-y-5">
                 {PRO_GROUPS.map((group) => {
                   const Icon = group.icon;
                   return (
@@ -341,7 +255,7 @@ export default function PricingPage() {
                       <ul className="mt-2 space-y-2 text-sm text-muted">
                         {group.items.map((item) => (
                           <li key={item} className="flex items-start gap-2.5">
-                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#b8860b]" strokeWidth={2.25} />
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
                             <span>{item}</span>
                           </li>
                         ))}
@@ -385,70 +299,75 @@ export default function PricingPage() {
               )}
             </div>
           </div>
-        </div>
 
-        <div className="mt-6 flex flex-col gap-5 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-          <div className="max-w-xl">
-            <h2 className="inline-flex items-center gap-2 font-serif text-xl font-normal text-ink">
-              <StackedGoldCoins className="h-5 w-5" />
-              Need another full evaluation?
-            </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              One credit is one report (TAT, WAT, SRT, SDT + AI dossier). Your first
-              evaluation is already free. After that: ₹{entitlement?.price_inr ?? 149}{" "}
-              without Pro, or ₹{entitlement?.pro_extra_price_inr ?? 49} while Pro is
-              active.
-            </p>
-            <ul className="mt-3 space-y-1.5 text-sm text-muted">
-              {EVALUATION_FEATURES.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="w-full shrink-0 space-y-2.5 sm:w-56">
-            {user ? (
-              <button
-                type="button"
-                disabled={payLoading}
-                onClick={() => handleBuy("credit")}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30 hover:bg-subtle disabled:opacity-60"
-              >
-                {payLoading && checkoutProduct === "credit"
-                  ? "Opening Razorpay..."
-                  : `Buy 1 credit · ₹${entitlement?.price_inr ?? 149}`}
-              </button>
-            ) : (
+          <div className="flex flex-col justify-between glass rounded-[1.75rem] p-7">
+            <div>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="font-serif text-2xl font-normal text-ink">
+                    1 evaluation
+                  </h2>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                    {entitlement?.pro_active
+                      ? `₹${entitlement.pro_extra_price_inr ?? DEFAULT_PRICES.proExtraEvaluation} each while Pro is active.`
+                      : "One full psych evaluation, with your booklet, PIQ, and report."}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="text-2xl font-semibold text-ink">
+                    ₹{entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}
+                  </span>
+                </div>
+              </div>
+
+              <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
+                {EVALUATION_FEATURES.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <Check
+                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                      strokeWidth={2}
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-8 space-y-2.5 pt-2">
+              {user ? (
+                <button
+                  type="button"
+                  disabled={payLoading}
+                  onClick={() => handleBuy("credit")}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                >
+                  {payLoading && checkoutProduct === "credit"
+                    ? "Opening Razorpay..."
+                    : `Get 1 evaluation · ₹${entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}`}
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                >
+                  Sign in to get 1 evaluation
+                </Link>
+              )}
+              {entitlement && (
+                <p className="text-center text-[11px] text-muted">
+                  {entitlement.pro_active
+                    ? `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available. Extra evaluations are ₹${entitlement.pro_extra_price_inr ?? 49} each with Pro.`
+                    : `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available.`}
+                </p>
+              )}
               <Link
-                href="/login"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30 hover:bg-subtle"
+                href="/evaluation"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-ink/15 px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle"
               >
-                Sign in to buy a credit
+                Go to Evaluation
               </Link>
-            )}
-            {entitlement && (
-              <p className="text-center text-[11px] text-muted">
-                {evaluationsAvailableLabel(entitlement)} available.
-              </p>
-            )}
-            <Link
-              href="/evaluation"
-              className="inline-flex w-full items-center justify-center text-xs font-medium text-accent hover:underline"
-            >
-              Go to Evaluation
-            </Link>
+            </div>
           </div>
-        </div>
-
-        <div className="mt-10">
-          <h2 className="font-serif text-2xl font-normal text-ink">Compare in detail</h2>
-          <p className="mt-1.5 mb-5 text-sm text-muted">
-            Check means included. Dash means not in that option. Limits and add-on
-            prices are written in the cell.
-          </p>
-          <PricingCompareTable />
         </div>
       </div>
 
@@ -477,12 +396,11 @@ export default function PricingPage() {
               </>
             ) : (
               <>
-                <h3 className="mt-1 inline-flex items-center gap-2 font-serif text-2xl font-normal text-ink">
-                  <StackedGoldCoins className="h-5 w-5" />
-                  Buy 1 Credit · ₹{sandboxOrder.price_inr}
+                <h3 className="mt-1 font-serif text-2xl font-normal text-ink">
+                  Get 1 evaluation · ₹{sandboxOrder.price_inr}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
-                  1 Credit = 1 Full Psychological Evaluation (TAT, WAT, SRT, SDT + AI Dossier PDF).
+                  One full psych evaluation: TAT, WAT, SRT, SDT, and a PDF report.
                 </p>
               </>
             )}

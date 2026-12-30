@@ -220,7 +220,7 @@ export function PracticeReview({
         </div>
         <ProUpgradeCard
           priceInr={entitlement?.pro_price_inr ?? 299}
-          title="Get this set analysed"
+          title="Take Pro only if you need feedback"
           onActivated={setEntitlement}
         />
       </div>

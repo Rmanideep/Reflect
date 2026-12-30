@@ -393,11 +393,11 @@ export default function EvaluationPage() {
                       1 Free Evaluation Used
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                      Your first full psychological evaluation was free. Unlock another full evaluation (TAT, WAT, SRT, SDT + PDF dossier) for{" "}
-                      <span className="font-mono font-semibold text-ink">
+                      Your first evaluation was free. Another evaluation is{" "}
+                      <span className="font-semibold text-ink">
                         ₹{entitlement.price_inr}
                       </span>
-                      . Practice remains free.
+                      . With Pro, extra evaluations are ₹49. Practice stays free.
                     </p>
                   </div>
                   {payError && (
@@ -411,7 +411,7 @@ export default function EvaluationPage() {
                   >
                     {payLoading
                       ? "Opening Razorpay..."
-                      : `Unlock Evaluation · ₹${entitlement.price_inr}`}
+                      : `Get 1 evaluation · ₹${entitlement.price_inr}`}
                   </button>
                 </div>
               ) : (
@@ -425,7 +425,7 @@ export default function EvaluationPage() {
                   {entitlement && (
                     <div className="flex items-center justify-between border-b border-hairline pb-3">
                       <span className="text-xs font-medium text-muted">
-                        Available Credits
+                        Evaluations left
                       </span>
                       <span className="font-mono text-xs font-semibold text-accent">
                         {entitlement.pro_unlimited ? "Unlimited" : entitlement.total_available}{" "}
@@ -454,7 +454,7 @@ export default function EvaluationPage() {
                     >
                       {payLoading
                         ? "Opening Razorpay..."
-                        : `Buy Evaluation Credits · ₹${entitlement.price_inr}`}
+                        : `Get 1 evaluation · ₹${entitlement.price_inr}`}
                     </button>
                   )}
                 </div>
@@ -477,10 +477,10 @@ export default function EvaluationPage() {
               Razorpay Test Checkout
             </p>
             <h3 className="mt-1 font-serif text-2xl font-normal text-ink">
-              Unlock Evaluation · ₹{sandboxOrder.price_inr}
+              Get 1 evaluation · ₹{sandboxOrder.price_inr}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-muted">
-              Grants 1 full Psychological Evaluation credit (TAT, WAT, SRT, SDT + AI Dossier PDF). Add{" "}
+              Adds 1 full evaluation (TAT, WAT, SRT, SDT, and a PDF report). Add{" "}
               <code className="font-mono text-[11px] text-ink">RAZORPAY_KEY_ID</code> &amp;{" "}
               <code className="font-mono text-[11px] text-ink">RAZORPAY_KEY_SECRET</code> in{" "}
               <code className="font-mono text-[11px] text-ink">backend/.env</code> for live UPI/Card payments.

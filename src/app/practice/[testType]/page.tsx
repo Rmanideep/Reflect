@@ -73,7 +73,7 @@ export default function PracticeTestDashboardPage() {
 
             {needsPro ? (
               <ProUpgradeCard
-                title={`See every ${code} set you practise in one place`}
+                title="Take Pro only if you need feedback"
                 onActivated={() => setReloadKey((k) => k + 1)}
               />
             ) : error ? (

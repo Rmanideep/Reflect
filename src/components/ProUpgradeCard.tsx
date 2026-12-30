@@ -13,7 +13,7 @@ import {
 
 export function ProUpgradeCard({
   priceInr = 299,
-  title = "Get every practice set analysed",
+  title = "Take Pro only if you need feedback",
   onActivated,
 }: {
   priceInr?: number;
@@ -69,10 +69,10 @@ export function ProUpgradeCard({
           <h3 className="font-serif text-2xl font-normal text-ink">{title}</h3>
           <ul className="mt-3 space-y-1.5 text-sm text-muted">
             {[
-              "Each answer marked green, yellow or red, the same way as the full evaluation",
-              "Flags, how to improve, and which OLQs you showed",
-              "A dashboard for each test, and PDF export",
-              `3 full evaluations a month, ₹${priceInr} for 30 days`,
+              "Feedback on every practice set, interview, and lecturette",
+              "OLQ profile, a dashboard for each test, and PDF export",
+              "3 full evaluations included",
+              `Extra evaluations are ₹49 each, only if you have Pro · ₹${priceInr} for 30 days`,
             ].map((line) => (
               <li key={line} className="flex items-start gap-2">
                 <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
