@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AuthModalMode } from "@/components/AuthModal";
+import { isLeftPeakId, LeftPeak, LeftPeakId } from "@/components/LeftPeak";
 import { WeatherMode } from "@/components/WeatherAtmosphere";
 
 const RIDGE_PTS: ReadonlyArray<readonly [number, number]> = [
@@ -497,8 +498,14 @@ export function Hero({
   weather?: WeatherMode;
 }) {
   const [summitReached, setSummitReached] = useState(false);
+  const [leftPeak, setLeftPeak] = useState<LeftPeakId | null>(null);
   const showSun = weather === "sunny" || weather === "sunset";
   const isNight = weather === "night";
+
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("peak");
+    setLeftPeak(isLeftPeakId(value) ? value : null);
+  }, []);
 
   const sectionRef = useRef<HTMLElement>(null);
   const ridgeRef = useRef<HTMLDivElement>(null);
@@ -1096,6 +1103,8 @@ export function Hero({
             />
           </div>
         )}
+
+        {leftPeak && <LeftPeak peak={leftPeak} isNight={isNight} />}
 
         <div ref={ridgeRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-10 z-0 h-56 sm:bottom-12 sm:h-72">
           <svg viewBox="0 0 1440 240" preserveAspectRatio="none" className="h-full w-full">
