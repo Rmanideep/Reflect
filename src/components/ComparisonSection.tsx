@@ -3,7 +3,6 @@ import { Reveal } from "@/components/Reveal";
 
 interface ComparisonColumn {
   name: string;
-  tag: string;
   summary: string;
   highlighted?: boolean;
   points: string[];
@@ -11,8 +10,7 @@ interface ComparisonColumn {
 
 const columns: ComparisonColumn[] = [
   {
-    name: "Generic Prep Websites",
-    tag: "Single-test silos",
+    name: "Other prep sites",
     summary:
       "Treat TAT, WAT, SRT, and SDT as isolated quizzes with memorised sample answers.",
     points: [
@@ -22,8 +20,7 @@ const columns: ComparisonColumn[] = [
     ],
   },
   {
-    name: "Coaching Institutes",
-    tag: "High-cost evaluations",
+    name: "Paid reviews",
     summary:
       "Charge steep fees for a single psychological review with slow turnaround.",
     points: [
@@ -34,7 +31,6 @@ const columns: ComparisonColumn[] = [
   },
   {
     name: "Reflect",
-    tag: "Cross-battery evidence",
     highlighted: true,
     summary:
       "Your booklet and PIQ are read together. You keep every attempt.",
@@ -57,7 +53,7 @@ export function ComparisonSection() {
             </h2>
             <p className="type-lede">
               In SSB psychology, assessors never judge you from a single story or
-              word. Knowing your real pattern shouldn’t cost a fortune either.
+              word.
             </p>
           </div>
         </Reveal>
@@ -67,10 +63,10 @@ export function ComparisonSection() {
             {columns.map((col) => (
               <div
                 key={col.name}
-                className={`flex flex-col justify-between rounded-[1.75rem] p-7 transition-all duration-300 hover:-translate-y-1 ${
+                className={`flex flex-col justify-between rounded-[1.75rem] p-7 ${
                   col.highlighted
                     ? "glass-tint text-white"
-                    : "glass hover:shadow-md"
+                    : "glass"
                 }`}
               >
               <div>
