@@ -11,6 +11,7 @@ import { Navbar } from "@/components/Navbar";
 import { PricingSection } from "@/components/PricingSection";
 import { PrinciplesSection } from "@/components/PrinciplesSection";
 import { ProductIntro } from "@/components/ProductIntro";
+import { ReportPreviewSection } from "@/components/ReportPreviewSection";
 import { TestsSection } from "@/components/TestsSection";
 import { WeatherAtmosphere, WeatherMode } from "@/components/WeatherAtmosphere";
 import { getOrPickWeather } from "@/lib/weather";
@@ -37,6 +38,7 @@ export function LandingShell({
       <Navbar onOpenAuth={setAuthMode} weather={weather} />
       <main className="flex-1">
         <Hero onOpenAuth={setAuthMode} weather={weather} />
+        <ReportPreviewSection onOpenAuth={setAuthMode} />
         <ProductIntro onOpenAuth={setAuthMode} />
         <ComparisonSection />
         <TestsSection />
