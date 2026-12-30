@@ -390,7 +390,7 @@ export function Hero({
           </h1>
 
           <p
-            className={`mx-auto mt-5 max-w-xl text-[15px] leading-[1.68] sm:mt-6 sm:text-[16px] ${
+            className={`font-serif mx-auto mt-5 max-w-xl text-[16.5px] leading-[1.68] tracking-[-0.005em] sm:mt-6 sm:text-[17.5px] ${
               isNight ? "!text-[#c7d5cd]" : "text-muted"
             }`}
           >
