@@ -122,12 +122,17 @@ def _transmit(
         return False
 
 
+def _mail_configured(settings) -> bool:
+    """True when either Resend HTTPS API or SMTP credentials are configured."""
+    return bool(settings.resend_api_key or (settings.smtp_host and settings.smtp_from))
+
+
 def send_report_ready_email(recipient_email: str, report_id: str) -> bool:
-    """Send an email notification when an evaluation report is ready, if SMTP is configured."""
+    """Send an email notification when an evaluation report is ready, if mail is configured."""
     settings = get_settings()
-    if not settings.smtp_host or not settings.smtp_from:
+    if not _mail_configured(settings):
         logger.info(
-            "SMTP not configured; skipping email notification to %s for report %s.",
+            "Mail provider not configured; skipping email notification to %s for report %s.",
             recipient_email,
             report_id,
         )
@@ -186,10 +191,10 @@ def _reset_code_html(code: str) -> str:
 
 
 def send_password_reset_email(recipient_email: str, code: str) -> bool:
-    """Send a 6-digit password reset code, if SMTP is configured."""
+    """Send a 6-digit password reset code via Resend or SMTP."""
     settings = get_settings()
-    if not settings.smtp_host or not settings.smtp_from:
-        logger.info("SMTP not configured; skipping reset code email to %s.", recipient_email)
+    if not _mail_configured(settings):
+        logger.info("Mail provider not configured; skipping reset code email to %s.", recipient_email)
         return False
 
     sent = _transmit(
@@ -214,10 +219,10 @@ def send_feedback_email(
     category: str,
     message: str,
 ) -> bool:
-    """Send user feedback/suggestions to the admin email configured in SMTP_FROM/SMTP_USER."""
+    """Send user feedback/suggestions to the configured admin email."""
     settings = get_settings()
-    admin_email = settings.smtp_from or settings.smtp_user
-    if not settings.smtp_host or not admin_email:
+    admin_email = settings.smtp_from or settings.smtp_user or settings.resend_from
+    if not (admin_email and (settings.resend_api_key or settings.smtp_host)):
         logger.info(
             "Feedback from %s (%s) [%s]: %s",
             sender_name,

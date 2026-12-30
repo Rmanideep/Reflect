@@ -298,6 +298,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [forgotStep, setForgotStep] = useState<"none" | "request" | "reset">("none");
   const [resetCode, setResetCode] = useState("");
+  const [resetToken, setResetToken] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -311,6 +312,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   useEffect(() => {
     setError(null);
     setForgotStep("none");
+    setResetToken(null);
     setResetMessage(null);
     setResendCooldown(0);
   }, [mode]);
@@ -430,18 +432,21 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     setError(null);
     if (!isResend) setResetMessage(null);
     try {
+      const cleanEmail = email.trim().toLowerCase();
       const res = await apiFetch<{
         message: string;
         email_sent: boolean;
+        reset_token?: string;
         dev_code?: string;
       }>("/api/v1/auth/forgot-password", {
         method: "POST",
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: cleanEmail }),
       });
       if (!res.email_sent && !res.dev_code) {
         setError(res.message || "No account uses that email.");
         return;
       }
+      setResetToken(res.reset_token ?? null);
       setResetMessage(
         res.dev_code
           ? `Verification code ready for dev: ${res.dev_code}`
@@ -489,14 +494,16 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         {
           method: "POST",
           body: JSON.stringify({
-            email,
-            code: resetCode,
+            email: email.trim().toLowerCase(),
+            code: resetCode.trim(),
             new_password: newPassword,
+            reset_token: resetToken || undefined,
           }),
         },
       );
       setForgotStep("none");
       setResetCode("");
+      setResetToken(null);
       setNewPassword("");
       setPassword("");
       setResendCooldown(0);

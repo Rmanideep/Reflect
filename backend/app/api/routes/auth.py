@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import json
 import re
@@ -345,6 +346,48 @@ class ResetPasswordRequest(BaseModel):
     email: str = Field(..., min_length=5, max_length=320)
     code: str = Field(..., min_length=6, max_length=6)
     new_password: str = Field(..., min_length=8, max_length=128)
+    reset_token: str | None = Field(default=None, max_length=512)
+
+
+def _pw_fingerprint(hashed_password: str | None) -> str:
+    return hashlib.sha256((hashed_password or "oauth-only").encode("utf-8")).hexdigest()[:16]
+
+
+def _make_reset_token(email: str, code: str, expires_at: int, hashed_password: str | None) -> str:
+    """Stateless HMAC token so reset codes survive server restarts or multiple workers."""
+    secret = get_settings().secret_key.encode("utf-8")
+    code_hash = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()[:24]
+    pw_fp = _pw_fingerprint(hashed_password)
+    body = f"{expires_at}.{code_hash}.{pw_fp}"
+    sig = hmac.new(secret, f"{email}:{body}".encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{body}.{sig}"
+
+
+def _verify_reset_token(
+    token: str,
+    email: str,
+    code: str,
+    hashed_password: str | None,
+) -> bool:
+    parts = token.split(".")
+    if len(parts) != 4:
+        return False
+    exp_raw, code_hash, pw_fp, sig = parts
+    try:
+        expires_at = int(exp_raw)
+    except ValueError:
+        return False
+    if time.time() > expires_at:
+        return False
+    if not hmac.compare_digest(pw_fp, _pw_fingerprint(hashed_password)):
+        return False
+    expected_code_hash = hashlib.sha256(f"{email}:{code}".encode("utf-8")).hexdigest()[:24]
+    if not hmac.compare_digest(code_hash, expected_code_hash):
+        return False
+    secret = get_settings().secret_key.encode("utf-8")
+    body = f"{exp_raw}.{code_hash}.{pw_fp}"
+    expected_sig = hmac.new(secret, f"{email}:{body}".encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected_sig)
 
 
 @router.post("/forgot-password")
@@ -354,7 +397,7 @@ def forgot_password(
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     enforce_rate_limit(request, "forgot-password", max_requests=5, window_seconds=900)
-    """Generate a 15-minute 6-digit reset code and email it if SMTP is configured."""
+    """Generate a 15-minute 6-digit reset code and email it via Resend or SMTP."""
     normalized_email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == normalized_email))
     if user is None or not user.is_active:
@@ -364,7 +407,9 @@ def forgot_password(
         }
 
     code = str(secrets.randbelow(900000) + 100000)
-    _RESET_CODES[normalized_email] = (code, time.time() + 900.0)
+    expires_at = int(time.time() + 900)
+    _RESET_CODES[normalized_email] = (code, float(expires_at))
+    reset_token = _make_reset_token(normalized_email, code, expires_at, user.hashed_password)
     sent = send_password_reset_email(normalized_email, code)
     settings = get_settings()
     local, _, domain = normalized_email.partition("@")
@@ -377,6 +422,7 @@ def forgot_password(
             else "We could not email the reset code. Try again in a minute."
         ),
         "email_sent": sent,
+        "reset_token": reset_token,
     }
     if not sent and settings.environment == "development":
         resp["dev_code"] = code
@@ -392,24 +438,34 @@ def reset_password(
     enforce_rate_limit(request, "reset-password", max_requests=10, window_seconds=900)
     """Verify the 6-digit reset code and update the user's password."""
     normalized_email = payload.email.strip().lower()
-    entry = _RESET_CODES.get(normalized_email)
-    if entry is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired reset code.",
-        )
-    saved_code, expires_at = entry
-    if time.time() > expires_at or payload.code.strip() != saved_code:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired reset code.",
-        )
+    clean_code = payload.code.strip()
 
     user = db.scalar(select(User).where(User.email == normalized_email))
     if user is None or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Account not found.",
+        )
+
+    valid = False
+    if payload.reset_token:
+        valid = _verify_reset_token(
+            payload.reset_token,
+            normalized_email,
+            clean_code,
+            user.hashed_password,
+        )
+
+    if not valid:
+        entry = _RESET_CODES.get(normalized_email)
+        if entry is not None:
+            saved_code, expires_at = entry
+            valid = time.time() <= expires_at and hmac.compare_digest(clean_code, saved_code)
+
+    if not valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset code.",
         )
 
     _validate_strong_password(payload.new_password)
