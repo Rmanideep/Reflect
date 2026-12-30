@@ -106,13 +106,13 @@ export function Hero({
         <svg viewBox="0 0 1440 240" preserveAspectRatio="none" className="h-full w-full">
           <defs>
             <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
-              <stop offset="0%" stopColor={isNight ? "#162d24" : weather === "rainy" ? "#34444b" : weather === "snowy" ? "#566e85" : weather === "sunset" ? "#6d5248" : "#1f3522"} stopOpacity={isNight ? "0.95" : "0.28"} />
-              <stop offset="68%" stopColor={isNight ? "#0e1d17" : "#1f3522"} stopOpacity={isNight ? "0.7" : "0.14"} />
+              <stop offset="0%" stopColor={isNight ? "#162d24" : "#1f3522"} stopOpacity={isNight ? "0.95" : "0.26"} />
+              <stop offset="68%" stopColor={isNight ? "#0e1d17" : "#1f3522"} stopOpacity={isNight ? "0.7" : "0.13"} />
               <stop offset="100%" stopColor={isNight ? "#0a1612" : "#1f3522"} stopOpacity="0" />
             </linearGradient>
             <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
-              <stop offset="0%" stopColor={isNight ? "#091511" : weather === "rainy" ? "#213036" : weather === "snowy" ? "#314659" : weather === "sunset" ? "#3b2c26" : "#162718"} stopOpacity={isNight ? "0.98" : "0.46"} />
-              <stop offset="66%" stopColor={isNight ? "#07100d" : "#162718"} stopOpacity={isNight ? "0.86" : "0.22"} />
+              <stop offset="0%" stopColor={isNight ? "#091511" : "#162718"} stopOpacity={isNight ? "0.98" : "0.42"} />
+              <stop offset="66%" stopColor={isNight ? "#07100d" : "#162718"} stopOpacity={isNight ? "0.86" : "0.2"} />
               <stop offset="100%" stopColor={isNight ? "#07100d" : "#162718"} stopOpacity="0" />
             </linearGradient>
           </defs>
@@ -126,16 +126,6 @@ export function Hero({
             d="M0,226 L175,198 L280,212 L465,164 L570,180 L760,126 L865,146 L1065,92 L1175,114 L1380,58 L1440,70 L1440,240 L0,240 Z"
             fill="url(#ridge-near)"
           />
-          {/* Subtle snow-dusted crest only in snowstorm */}
-          {weather === "snowy" && (
-            <path
-              d="M0,226 L175,198 L280,212 L465,164 L570,180 L760,126 L865,146 L1065,92 L1175,114 L1380,58 L1440,70"
-              fill="none"
-              stroke="rgba(255,255,255,0.72)"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          )}
           {/* Indian Tricolour hoisted from backpack ONLY when the climber reaches the peak (1380, 58) */}
           <g transform="translate(1378, 33)">
             <g className={`summit-flag-hoist summit-flag-${weather}`}>
