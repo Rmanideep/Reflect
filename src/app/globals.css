@@ -352,20 +352,18 @@ section[id] {
 }
 
 @keyframes ridge-walk {
-  0%    { left: 0.5%;   bottom: 3.1%;   opacity: 0; transform: translateX(-50%) rotate(10deg); }
-  5%    { left: 5.5%;   bottom: 11.4%;  opacity: 1; transform: translateX(-50%) rotate(14deg); }
-  10.1% { left: 10.1%;  bottom: 19.2%;              transform: translateX(-50%) rotate(15deg); }
-  14.9% { left: 14.9%;  bottom: 8.5%;               transform: translateX(-50%) rotate(-5deg); }
-  24.7% { left: 24.7%;  bottom: 44.6%;              transform: translateX(-50%) rotate(20deg); }
-  29.5% { left: 29.5%;  bottom: 27.7%;              transform: translateX(-50%) rotate(-5deg); }
-  41.3% { left: 41.3%;  bottom: 66.2%;              transform: translateX(-50%) rotate(19deg); }
-  46.9% { left: 46.9%;  bottom: 47.7%;              transform: translateX(-50%) rotate(-4deg); }
-  59.4% { left: 59.4%;  bottom: 81.5%;              transform: translateX(-50%) rotate(18deg); }
-  64.9% { left: 64.9%;  bottom: 60.8%;              transform: translateX(-50%) rotate(-4deg); }
-  77.4% { left: 77.4%;  bottom: 89.2%;              transform: translateX(-50%) rotate(18deg); }
-  83.0% { left: 83.0%;  bottom: 70.0%;              transform: translateX(-50%) rotate(-4deg); }
-  95.8% { left: 95.8%;  bottom: 94.6%;  opacity: 1; transform: translateX(-50%) rotate(16deg); }
-  100%  { left: 98.6%;  bottom: 91%;    opacity: 0; transform: translateX(-50%) rotate(8deg); }
+  0%    { left: 0.5%;   bottom: 5.8%;   opacity: 0; transform: translateX(-50%) rotate(5deg); }
+  5%    { left: 6%;     bottom: 9.8%;   opacity: 1; transform: translateX(-50%) rotate(8deg); }
+  12.2% { left: 12.2%;  bottom: 17.5%;              transform: translateX(-50%) rotate(9deg); }
+  19.4% { left: 19.4%;  bottom: 11.7%;              transform: translateX(-50%) rotate(-3deg); }
+  32.3% { left: 32.3%;  bottom: 31.7%;              transform: translateX(-50%) rotate(11deg); }
+  39.6% { left: 39.6%;  bottom: 25.0%;              transform: translateX(-50%) rotate(-3deg); }
+  52.8% { left: 52.8%;  bottom: 47.5%;              transform: translateX(-50%) rotate(12deg); }
+  60.1% { left: 60.1%;  bottom: 39.2%;              transform: translateX(-50%) rotate(-3deg); }
+  74.0% { left: 74.0%;  bottom: 61.7%;              transform: translateX(-50%) rotate(11deg); }
+  81.6% { left: 81.6%;  bottom: 52.5%;              transform: translateX(-50%) rotate(-3deg); }
+  95.8% { left: 95.8%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(11deg); }
+  100%  { left: 98.8%;  bottom: 71.7%;  opacity: 0; transform: translateX(-50%) rotate(4deg); }
 }
 
 @keyframes sunrise-orb {

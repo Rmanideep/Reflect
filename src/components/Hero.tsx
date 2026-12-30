@@ -109,50 +109,52 @@ export function Hero({
         </div>
       )}
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-64 sm:h-80">
-        <svg viewBox="0 0 1440 260" preserveAspectRatio="none" className="h-full w-full">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-56 sm:h-72">
+        <svg viewBox="0 0 1440 240" preserveAspectRatio="none" className="h-full w-full">
           <defs>
-            <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="260">
-              <stop offset="0%" stopColor={isNight ? "#152a22" : "#1f3522"} stopOpacity={isNight ? "1" : "0.14"} />
-              <stop offset="100%" stopColor={isNight ? "#0d1b16" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
+            <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
+              <stop offset="0%" stopColor={isNight ? "#162d24" : weather === "rainy" ? "#34444b" : weather === "snowy" ? "#566e85" : weather === "sunset" ? "#6d5248" : "#1f3522"} stopOpacity={isNight ? "0.95" : "0.28"} />
+              <stop offset="68%" stopColor={isNight ? "#0e1d17" : "#1f3522"} stopOpacity={isNight ? "0.7" : "0.14"} />
+              <stop offset="100%" stopColor={isNight ? "#0a1612" : "#1f3522"} stopOpacity="0" />
             </linearGradient>
-            <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="260">
-              <stop offset="0%" stopColor={isNight ? "#0a1612" : "#1f3522"} stopOpacity={isNight ? "1" : "0.24"} />
-              <stop offset="100%" stopColor={isNight ? "#07100d" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
+            <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
+              <stop offset="0%" stopColor={isNight ? "#091511" : weather === "rainy" ? "#213036" : weather === "snowy" ? "#314659" : weather === "sunset" ? "#3b2c26" : "#162718"} stopOpacity={isNight ? "0.98" : "0.46"} />
+              <stop offset="66%" stopColor={isNight ? "#07100d" : "#162718"} stopOpacity={isNight ? "0.86" : "0.22"} />
+              <stop offset="100%" stopColor={isNight ? "#07100d" : "#162718"} stopOpacity="0" />
             </linearGradient>
           </defs>
-          {/* Towering distant alpine silhouettes */}
+          {/* Sweeping distant mountain range blended into the horizon */}
           <path
-            d="M0,236 L115,176 L200,208 L330,104 L415,156 L580,58 L675,112 L840,26 L945,82 L1115,12 L1205,62 L1390,2 L1440,18 L1440,260 L0,260 Z"
+            d="M0,214 L155,180 L250,196 L410,146 L520,166 L695,112 L815,134 L1005,78 L1125,100 L1320,46 L1440,58 L1440,240 L0,240 Z"
             fill="url(#ridge-far)"
           />
-          {/* Bigger, steeper foreground climbing ridge (synced to @keyframes ridge-walk) */}
+          {/* Rich darker foreground ridge with gentler, realistic Himalayan grade */}
           <path
-            d="M0,252 L145,210 L215,238 L355,144 L425,188 L595,88 L675,136 L855,48 L935,102 L1115,28 L1195,78 L1380,14 L1440,34 L1440,260 L0,260 Z"
+            d="M0,226 L175,198 L280,212 L465,164 L570,180 L760,126 L865,146 L1065,92 L1175,114 L1380,58 L1440,70 L1440,240 L0,240 Z"
             fill="url(#ridge-near)"
           />
           {/* Subtle snow-dusted crest only in snowstorm */}
           {weather === "snowy" && (
             <path
-              d="M0,252 L145,210 L215,238 L355,144 L425,188 L595,88 L675,136 L855,48 L935,102 L1115,28 L1195,78 L1380,14 L1440,34"
+              d="M0,226 L175,198 L280,212 L465,164 L570,180 L760,126 L865,146 L1065,92 L1175,114 L1380,58 L1440,70"
               fill="none"
-              stroke="rgba(255,255,255,0.78)"
-              strokeWidth="2.6"
+              stroke="rgba(255,255,255,0.72)"
+              strokeWidth="2.2"
               strokeLinecap="round"
             />
           )}
-          {/* Summit marker fluttering at the peak (1380, 14) */}
-          <g transform="translate(1380, -9)">
-            <line x1="0" y1="0" x2="0" y2="24" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.7" strokeLinecap="round" opacity="0.92" />
+          {/* Summit marker fluttering at the peak (1380, 58) */}
+          <g transform="translate(1380, 35)">
+            <line x1="0" y1="0" x2="0" y2="24" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.9" />
             <path
               d="M0,1 Q9,-1 17,3 Q9,7 0,9 Z"
               fill={weather === "sunset" ? "#e27d42" : isNight ? "#d4a024" : "#1f3522"}
-              opacity="0.94"
+              opacity="0.92"
             >
               <animate
                 attributeName="d"
                 values="M0,1 Q9,-1 17,3 Q9,7 0,9 Z; M0,1 Q8,4 17,1 Q9,9 0,9 Z; M0,1 Q9,-1 17,3 Q9,7 0,9 Z"
-                dur="2.1s"
+                dur="2.3s"
                 repeatCount="indefinite"
               />
             </path>
