@@ -61,15 +61,15 @@ export function Hero({
   return (
     <>
     <section className="relative overflow-x-clip">
-      {/* Clean full moon from 1st draft, matte with zero glare flare */}
+      {/* Clean matte full moon aligned symmetrically in top-right open sky */}
       {isNight && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <div
-            className="absolute top-6 left-[34%] h-12 w-12 rounded-full sm:top-8 sm:left-[38%] sm:h-14 sm:w-14"
+            className="absolute top-8 right-[7%] h-14 w-14 rounded-full sm:top-12 sm:right-[9%] sm:h-18 sm:w-18"
             style={{
               background:
-                "radial-gradient(circle at 38% 36%, #f4f8fc 0%, #dbe6f4 60%, #b4c8e0 100%)",
-              boxShadow: "0 0 18px rgb(206 226 248 / 0.28)",
+                "radial-gradient(circle at 38% 36%, #f7f9f2 0%, #dde6da 60%, #b5c4b4 100%)",
+              boxShadow: "0 0 22px rgb(220 232 216 / 0.3)",
             }}
           />
         </div>
@@ -105,12 +105,12 @@ export function Hero({
         <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="h-full w-full">
           <defs>
             <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#122133" : "#1f3522"} stopOpacity={isNight ? "1" : "0.13"} />
-              <stop offset="100%" stopColor={isNight ? "#0d1826" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
+              <stop offset="0%" stopColor={isNight ? "#152a22" : "#1f3522"} stopOpacity={isNight ? "1" : "0.13"} />
+              <stop offset="100%" stopColor={isNight ? "#0d1b16" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
             </linearGradient>
             <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#08101a" : "#1f3522"} stopOpacity={isNight ? "1" : "0.2"} />
-              <stop offset="100%" stopColor={isNight ? "#060c14" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
+              <stop offset="0%" stopColor={isNight ? "#0a1612" : "#1f3522"} stopOpacity={isNight ? "1" : "0.2"} />
+              <stop offset="100%" stopColor={isNight ? "#07100d" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
             </linearGradient>
           </defs>
           <path
@@ -257,7 +257,7 @@ export function Hero({
         </div>
       </div>
 
-      <div className="section-shell relative z-10 flex min-h-[calc(100svh-4.75rem)] flex-col items-center justify-center pt-10 pb-48 text-center sm:min-h-[calc(100svh-5.25rem)] sm:pt-12 sm:pb-56">
+      <div className="section-shell relative z-10 flex min-h-[calc(100svh-4.25rem)] flex-col items-center justify-center pt-10 pb-48 text-center sm:min-h-[calc(100svh-4.5rem)] sm:pt-12 sm:pb-56">
         <div className="animate-fade-up mx-auto max-w-3xl">
           <h1 className={`type-display ${isNight ? "!text-[#f4f7fb]" : "text-ink"}`}>
             You are what you think you are.
