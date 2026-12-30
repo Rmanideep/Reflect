@@ -60,7 +60,7 @@ export function Hero({
 
   return (
     <>
-    <section className="relative overflow-x-clip">
+    <section className="relative">
       {/* Bright, radiant full moon (aura renders seamlessly in WeatherAtmosphere behind navbar) */}
       {isNight && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
@@ -70,7 +70,7 @@ export function Hero({
               background:
                 "radial-gradient(circle at 40% 38%, #ffffff 0%, #f1f6f1 52%, #cedad0 100%)",
               boxShadow:
-                "0 0 36px rgb(236 246 238 / 0.85), 0 0 90px rgb(206 226 212 / 0.55), 0 0 180px rgb(166 196 176 / 0.3)",
+                "0 0 32px rgb(236 246 238 / 0.8), 0 0 80px rgb(206 226 212 / 0.45)",
             }}
           />
         </div>
