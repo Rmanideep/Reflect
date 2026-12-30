@@ -104,7 +104,7 @@ export default function ReportsPage() {
   const emptyCta = EMPTY_CTA[filter];
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 sm:py-8 lg:px-8 lg:pb-8">
       <div className="animate-fade-up space-y-6">
         <div className="glass rounded-[1.75rem] p-6">
           <h1 className="type-page text-ink">Reports</h1>
@@ -182,7 +182,7 @@ export default function ReportsPage() {
                   return (
                     <div
                       key={`${item.kind}-${item.id}`}
-                      className="flex flex-col gap-3 px-6 py-5 transition-colors duration-150 hover:bg-subtle/50 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-3 px-4 py-4 transition-colors duration-150 hover:bg-subtle/50 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-ink">{item.title}</p>

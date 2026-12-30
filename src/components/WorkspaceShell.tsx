@@ -15,6 +15,7 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Menu,
   MessageSquare,
   Mic,
   User,
@@ -40,6 +41,13 @@ const WORKSPACE_LINKS = [
   { label: "My Profile", href: "/profile", icon: User },
 ];
 
+const MOBILE_BOTTOM_LINKS = [
+  { label: "Home", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Full Test", href: "/evaluation", icon: ClipboardCheck },
+  { label: "Practice", href: "/practice", icon: BookOpen },
+  { label: "Reports", href: "/reports", icon: FileText },
+];
+
 export function WorkspaceShell({
   children,
   mainClassName,
@@ -61,6 +69,7 @@ export function WorkspaceShell({
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
   const sideMenuRef = useRef<HTMLDivElement>(null);
@@ -90,6 +99,7 @@ export function WorkspaceShell({
       if (e.key === "Escape") {
         setMenuOpen(false);
         setSideMenuOpen(false);
+        setMobileDrawerOpen(false);
       }
     }
     document.addEventListener("mousedown", handleOutside);
@@ -105,7 +115,21 @@ export function WorkspaceShell({
     return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : "Candidate";
   }, [user]);
 
+  useEffect(() => {
+    setMobileDrawerOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileDrawerOpen]);
+
   function openFeedback() {
+    setMobileDrawerOpen(false);
     setFeedbackError(null);
     setFeedbackOpen(true);
   }
@@ -113,6 +137,7 @@ export function WorkspaceShell({
   function handleSignOut() {
     setMenuOpen(false);
     setSideMenuOpen(false);
+    setMobileDrawerOpen(false);
     logout();
     router.push("/");
   }
@@ -324,36 +349,44 @@ export function WorkspaceShell({
 
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
+        {/* Mobile Top Bar */}
         <header
-          className="sticky top-0 z-30 px-3 pt-3 sm:px-4 lg:hidden print:hidden"
+          className="sticky top-0 z-30 px-3 pt-2.5 sm:px-4 lg:hidden print:hidden"
           style={{ viewTransitionName: "workspace-topbar" }}
         >
-          <div className="glass-nav flex h-14 items-center justify-between rounded-full px-4 sm:h-16 sm:px-5">
-          <div className="flex items-center gap-4">
+          <div className="glass-nav flex h-13 items-center justify-between rounded-full px-2.5 sm:h-15 sm:px-4">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-ink/5 active:bg-ink/10"
+            >
+              <Menu className="h-5 w-5" strokeWidth={1.85} />
+            </button>
             <Link
               href="/dashboard"
-              className="group inline-flex items-center gap-2.5 lg:hidden"
+              className="group inline-flex items-center gap-2 lg:hidden"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-2xl border border-white/70 bg-white/70">
+              <span className="flex h-7.5 w-7.5 items-center justify-center rounded-xl border border-hairline bg-subtle/80">
                 <Logo className="h-4 w-4 text-ink" />
               </span>
-              <span className="wordmark text-ink">
+              <span className="wordmark text-[1.1rem] text-ink">
                 Reflect
               </span>
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             {user && (
               <button
                 type="button"
                 onClick={openFeedback}
                 aria-label="Send feedback or suggestion"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/55 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent/40 hover:text-accent"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-subtle/60 text-ink transition-colors hover:border-accent/40 hover:text-accent sm:w-auto sm:gap-1.5 sm:px-3"
               >
-                <MessageSquare className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
-                <span className="hidden sm:inline">Feedback</span>
+                <MessageSquare className="h-4 w-4 text-accent" strokeWidth={1.75} />
+                <span className="hidden text-xs font-medium sm:inline">Feedback</span>
               </button>
             )}
             {user && (
@@ -363,7 +396,7 @@ export function WorkspaceShell({
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
                   onClick={() => setMenuOpen((v) => !v)}
-                  className={`inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-sm font-medium text-ink transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 text-sm font-medium text-ink transition-colors sm:py-1 sm:pl-1 sm:pr-2.5 ${
                     menuOpen ? "bg-subtle" : "hover:bg-subtle/80"
                   }`}
                 >
@@ -393,33 +426,167 @@ export function WorkspaceShell({
           </div>
         </header>
 
-        {/* Mobile Nav */}
-        <nav
-          aria-label="Mobile navigation"
-          className="glass mx-3 mt-2 flex items-center gap-4 overflow-x-auto rounded-full px-4 py-2.5 lg:hidden print:hidden"
-        >
-          {WORKSPACE_LINKS.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href === "/gto" && pathname.startsWith("/lecturette")) ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`shrink-0 text-xs transition-colors ${
-                  isActive ? "font-medium text-accent" : "text-muted hover:text-ink"
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        {/* Mobile Slide-Over Drawer (mirrors desktop sidebar) */}
+        {mobileDrawerOpen && (
+          <div
+            className="fixed inset-0 z-50 flex lg:hidden print:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+          >
+            <div
+              className="fixed inset-0 bg-[#0d140e]/55 backdrop-blur-[2px]"
+              onClick={() => setMobileDrawerOpen(false)}
+            />
+            <aside className="glass-sidebar relative z-10 flex h-full w-[82vw] max-w-72 flex-col justify-between text-white shadow-2xl">
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-4">
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileDrawerOpen(false)}
+                    className="inline-flex items-center gap-2.5"
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/25 bg-white/95">
+                      <Logo className="h-4.5 w-4.5 text-ink" />
+                    </span>
+                    <span className="flex flex-col leading-none">
+                      <span className="wordmark text-[1.15rem] text-white">Reflect</span>
+                      <span className="mt-0.5 text-[9px] font-semibold tracking-[0.16em] text-accent-mist uppercase">
+                        SSB Prep
+                      </span>
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDrawerOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-5 w-5" strokeWidth={1.75} />
+                  </button>
+                </div>
 
-        <main className={mainClassName ?? "mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8"}>
+                <nav aria-label="Mobile drawer navigation" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
+                  {WORKSPACE_LINKS.map((item) => {
+                    const Icon = item.icon;
+                    const isActive =
+                      pathname === item.href ||
+                      (item.href === "/gto" && pathname.startsWith("/lecturette")) ||
+                      (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileDrawerOpen(false)}
+                        className={`flex min-h-11 items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm transition-colors ${
+                          isActive
+                            ? "bg-accent font-medium text-white"
+                            : "text-white/75 hover:bg-white/8 hover:text-white"
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <Icon
+                            className={`h-4 w-4 shrink-0 ${
+                              isActive ? "text-[#d4a024]" : "text-white/60"
+                            }`}
+                            strokeWidth={1.75}
+                          />
+                          <span>{item.label}</span>
+                        </span>
+                        <ChevronRight
+                          className={`h-3.5 w-3.5 ${
+                            isActive ? "text-[#d4a024] opacity-100" : "opacity-0"
+                          }`}
+                          strokeWidth={1.75}
+                        />
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              {user && (
+                <div className="shrink-0 space-y-1.5 border-t border-white/10 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                  <button
+                    type="button"
+                    onClick={openFeedback}
+                    className="flex min-h-10 w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-sm text-white/75 transition-colors hover:bg-white/8 hover:text-white"
+                  >
+                    <MessageSquare className="h-4 w-4 shrink-0 text-white/60" strokeWidth={1.75} />
+                    <span>Feedback</span>
+                  </button>
+                  <div className="flex items-center gap-3 rounded-2xl bg-white/6 px-3 py-2.5">
+                    {avatar}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-sm font-medium text-white">
+                        <span className="truncate">{firstName}</span>
+                        {user.pro_active && <ProBadge tone="dark" />}
+                      </div>
+                      <p className="truncate text-[11px] text-white/55">{user.email}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex min-h-10 w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-sm text-white/75 transition-colors hover:bg-white/8 hover:text-white"
+                  >
+                    <LogOut className="h-4 w-4 shrink-0 text-white/60" strokeWidth={1.75} />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              )}
+            </aside>
+          </div>
+        )}
+
+        <main className={mainClassName ?? "mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 sm:py-8 lg:px-8 lg:pb-8"}>
           {children}
         </main>
+
+        {/* Fixed Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Quick mobile navigation"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgb(28_28_30/0.05)] backdrop-blur-md lg:hidden print:hidden"
+        >
+          <div className="grid h-16 grid-cols-5 items-center px-1">
+            {MOBILE_BOTTOM_LINKS.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex h-full flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
+                    isActive ? "text-accent" : "text-muted"
+                  }`}
+                >
+                  <span
+                    className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                      isActive ? "bg-accent/10" : ""
+                    }`}
+                  >
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.1 : 1.75} />
+                  </span>
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              className={`flex h-full flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${
+                mobileDrawerOpen ? "text-accent" : "text-muted"
+              }`}
+            >
+              <span className="flex h-7 w-11 items-center justify-center rounded-full">
+                <Menu className="h-[18px] w-[18px]" strokeWidth={1.75} />
+              </span>
+              <span>More</span>
+            </button>
+          </div>
+        </nav>
       </div>
 
       {feedbackOpen && user && (

@@ -49,6 +49,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
   background: var(--page-atmosphere);
   background-attachment: fixed;
   color: #1c1c1e;
@@ -69,6 +70,7 @@ html {
 
 body {
   min-height: 100vh;
+  overflow-x: clip;
   background: transparent;
   color: #1c1c1e;
   font-family: var(--font-sans);
@@ -78,6 +80,19 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 h1,

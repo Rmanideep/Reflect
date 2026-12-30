@@ -273,7 +273,7 @@ export default function PracticePage() {
   const primary = isSdt ? { href: baseHref, label: "Start SDT" } : null;
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-10 sm:px-8">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 sm:py-10 lg:px-8 lg:pb-10">
       <div className="animate-fade-up space-y-5">
         <div className="flex flex-col gap-5 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <h1 className="type-page text-ink">Independent Test Practice</h1>
@@ -325,7 +325,7 @@ export default function PracticePage() {
         <section
           key={activeTest.code}
           role="tabpanel"
-          className="animate-fade-up flex flex-col justify-between gap-8 glass rounded-[1.75rem] p-8 sm:flex-row sm:items-center sm:p-10"
+          className="animate-fade-up flex flex-col justify-between gap-6 glass rounded-2xl p-5 sm:flex-row sm:items-center sm:gap-8 sm:rounded-[1.75rem] sm:p-10"
         >
           <div className="max-w-2xl">
             <h2 className="font-serif text-3xl font-normal tracking-tight text-ink">

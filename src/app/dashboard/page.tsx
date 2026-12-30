@@ -225,7 +225,7 @@ const ReadinessCard = memo(function ReadinessCard({
   const ringOffset = ringCircumference - (readinessPct / 100) * ringCircumference;
 
   return (
-    <div className="glass flex flex-col justify-between rounded-[1.75rem] p-6 transition-all duration-150 hover:border-ink/25">
+    <div className="glass flex flex-col justify-between rounded-2xl p-5 transition-all duration-150 hover:border-ink/25 sm:rounded-[1.75rem] sm:p-6">
       <div>
         <p className="text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
           Readiness
@@ -333,7 +333,7 @@ const CountdownCard = memo(function CountdownCard({
     <button
       type="button"
       onClick={onOpen}
-      className="group flex flex-col justify-between rounded-xl bg-accent p-6 text-left text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="group flex flex-col justify-between rounded-2xl bg-accent p-5 text-left text-white transition-all duration-150 hover:bg-accent-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:rounded-[1.75rem] sm:p-6"
     >
       <div className="flex w-full items-center justify-between gap-3">
         <span className="text-xs font-medium tracking-[0.06em] text-[#d7e3d0]/85 uppercase">
@@ -859,9 +859,9 @@ export default function DashboardPage() {
   }, []);
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 space-y-6 px-6 py-8 sm:px-8">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 space-y-4 px-4 pt-4 pb-24 sm:space-y-6 sm:px-6 sm:py-8 lg:px-8 lg:pb-8">
       {/* Row 1: 3 Memoized Hero Cards */}
-      <section className="animate-fade-up grid grid-cols-1 gap-5 md:grid-cols-3">
+      <section className="animate-fade-up grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
         <GreetingCard
           greeting={greeting}
           firstName={firstName}
@@ -915,8 +915,8 @@ export default function DashboardPage() {
           </Link>
         </section>
       ) : (
-        <section className="glass rounded-[1.75rem] p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <section className="glass rounded-2xl p-4 sm:rounded-[1.75rem] sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4">
             <div>
               <h2 className="font-serif text-xl font-normal text-ink">Your evaluation</h2>
               <p className="mt-0.5 text-xs text-muted">
@@ -931,7 +931,7 @@ export default function DashboardPage() {
               />
               <Link
                 href={`/reports/${activeReport.report_id}/analysis`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
+                className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover sm:flex-initial"
               >
                 Analysis
                 <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -940,19 +940,19 @@ export default function DashboardPage() {
                 type="button"
                 disabled={downloadingPdf}
                 onClick={() => void handleDownloadPdf(activeReport.report_id)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-white disabled:opacity-60"
+                className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-accent px-4 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent hover:text-white disabled:opacity-60 sm:flex-initial"
               >
                 <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                {downloadingPdf ? "Downloading..." : "Download Report"}
+                {downloadingPdf ? "Downloading..." : "Download"}
               </button>
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div
               role="tablist"
               aria-label="Show results for one test"
-              className="inline-flex rounded-full border border-hairline bg-subtle p-1"
+              className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-full border border-hairline bg-subtle p-1"
             >
               {TEST_FILTER_OPTIONS.map((opt) => {
                 const active = selectedTestFilter === opt;
@@ -963,7 +963,7 @@ export default function DashboardPage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => handleSelectFilter(opt)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors sm:px-3.5 ${
                       active ? "bg-accent text-white" : "text-muted hover:text-ink"
                     }`}
                   >
@@ -972,7 +972,7 @@ export default function DashboardPage() {
                 );
               })}
             </div>
-            <div className="flex items-center gap-4 text-[11px] text-muted">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted">
               {ANSWER_MARKS.map((m) => (
                 <span key={m.key} className="inline-flex items-center gap-1.5">
                   <span className={`h-2.5 w-2.5 rounded-full ${m.dot}`} />

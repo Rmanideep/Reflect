@@ -247,7 +247,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-6 py-8 sm:px-8">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 sm:py-8 lg:px-8 lg:pb-8">
         <div className="animate-fade-up space-y-6">
           <div className="flex flex-col gap-4 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
             <h1 className="type-page inline-flex items-center gap-3 text-ink">
