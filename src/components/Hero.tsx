@@ -136,28 +136,30 @@ export function Hero({
               strokeLinecap="round"
             />
           )}
-          {/* Indian Tricolour fluttering proudly at the summit peak (1380, 58) */}
+          {/* Indian Tricolour hoisted from backpack ONLY when the climber reaches the peak (1380, 58) */}
           <g transform="translate(1378, 33)">
-            <line x1="0" y1="0" x2="0" y2="26" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.95" />
-            {/* Tiny golden finial atop the pole */}
-            <circle cx="0" cy="0" r="1.4" fill="#d4a024" />
-            <g>
-              <animateTransform
-                attributeName="transform"
-                type="skewY"
-                values="-3;3;-3"
-                dur="2.2s"
-                repeatCount="indefinite"
-              />
-              {/* Saffron band */}
-              <path d="M0,1.5 Q9,0.2 18,2 L18,5.8 Q9,4.2 0,5.5 Z" fill="#FF9933" />
-              {/* White band */}
-              <path d="M0,5.5 Q9,4.2 18,5.8 L18,9.6 Q9,8.2 0,9.5 Z" fill="#FFFFFF" />
-              {/* India Green band */}
-              <path d="M0,9.5 Q9,8.2 18,9.6 L18,13.4 Q9,12.2 0,13.5 Z" fill="#138808" />
-              {/* Navy Ashoka Chakra */}
-              <circle cx="9" cy="7.1" r="1.35" fill="none" stroke="#000080" strokeWidth="0.5" />
-              <circle cx="9" cy="7.1" r="0.35" fill="#000080" />
+            <g className={`summit-flag-hoist summit-flag-${weather}`}>
+              <line x1="0" y1="0" x2="0" y2="26" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.95" />
+              {/* Tiny golden finial atop the pole */}
+              <circle cx="0" cy="0" r="1.4" fill="#d4a024" />
+              <g>
+                <animateTransform
+                  attributeName="transform"
+                  type="skewY"
+                  values="-3;3;-3"
+                  dur="2.2s"
+                  repeatCount="indefinite"
+                />
+                {/* Saffron band */}
+                <path d="M0,1.5 Q9,0.2 18,2 L18,5.8 Q9,4.2 0,5.5 Z" fill="#FF9933" />
+                {/* White band */}
+                <path d="M0,5.5 Q9,4.2 18,5.8 L18,9.6 Q9,8.2 0,9.5 Z" fill="#FFFFFF" />
+                {/* India Green band */}
+                <path d="M0,9.5 Q9,8.2 18,9.6 L18,13.4 Q9,12.2 0,13.5 Z" fill="#138808" />
+                {/* Navy Ashoka Chakra */}
+                <circle cx="9" cy="7.1" r="1.35" fill="none" stroke="#000080" strokeWidth="0.5" />
+                <circle cx="9" cy="7.1" r="0.35" fill="#000080" />
+              </g>
             </g>
           </g>
         </svg>
@@ -234,6 +236,11 @@ export function Hero({
               <animateTransform attributeName="transform" type="translate" values="0,0; 0,-1.1; 0,0" dur="0.9s" repeatCount="indefinite" />
               {/* Rolled sleeping mat strapped on top */}
               <rect x="6.5" y="15.5" width="9.5" height="4.2" rx="2.1" fill={weather === "snowy" ? "#3c4f60" : "#2f4734"} />
+              {/* Folded Tricolour flag pole tucked into pack side pocket */}
+              <line x1="9" y1="10.5" x2="10.2" y2="21" stroke={isNight ? "#dbe6da" : "#121f14"} strokeWidth="1" strokeLinecap="round" />
+              <rect x="8.3" y="10.5" width="1.8" height="2" rx="0.4" fill="#FF9933" />
+              <rect x="8.5" y="12.5" width="1.8" height="1.5" rx="0.2" fill="#FFFFFF" />
+              <rect x="8.7" y="14" width="1.8" height="1.8" rx="0.4" fill="#138808" />
               {/* Main pack body with lid flap */}
               <path
                 d="M7.5 19.5 h9 a2.5 2.5 0 0 1 2.5 2.5 v13 a2.5 2.5 0 0 1 -2.5 2.5 h-8.5 a2.5 2.5 0 0 1 -2.5 -2.5 v-13 a2 2 0 0 1 2 -2.5 z"

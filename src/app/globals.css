@@ -402,6 +402,38 @@ section[id] {
 .climber-misty .summit-burst  { animation-duration: 74s; }
 .climber-night .summit-burst  { animation-duration: 76s; }
 
+@keyframes summit-flag-hoist {
+  0%, 88.5% {
+    opacity: 0;
+    transform: translateY(16px) scaleY(0.05);
+  }
+  90.2% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1.06);
+  }
+  91.2%, 98.2% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+.summit-flag-hoist {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: summit-flag-hoist 58s linear infinite;
+}
+
+.summit-flag-sunny  { animation-duration: 58s; }
+.summit-flag-rainy  { animation-duration: 80s; }
+.summit-flag-snowy  { animation-duration: 96s; }
+.summit-flag-sunset { animation-duration: 68s; }
+.summit-flag-misty  { animation-duration: 74s; }
+.summit-flag-night  { animation-duration: 76s; }
+
 @keyframes sunrise-orb {
   0% {
     opacity: 0.72;
@@ -1098,6 +1130,7 @@ section[id] {
   .climber-scarf,
   .climber-breath,
   .climber-lantern-glow,
+  .summit-flag-hoist,
   .summit-burst,
   .dawn-sun,
   .dawn-warmth,
