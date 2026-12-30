@@ -88,7 +88,7 @@ function ReportChrome({
         <img
           src={image}
           alt={imageAlt ?? ""}
-          className="h-36 w-full object-cover sm:h-40"
+          className="h-44 w-full bg-[#ece8e0] object-contain sm:h-52"
         />
       ) : null}
       <div className="flex-1 px-6 py-6 sm:px-7">{children}</div>
@@ -221,9 +221,12 @@ export function ReportPreviewSection({
   const [selected, setSelected] = useState<FocusQuality>("green");
   const [userInteracted, setUserInteracted] = useState(false);
   const [active, setActive] = useState<DeckId>("tat");
+  const [deckPaused, setDeckPaused] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Partial<Record<DeckId, HTMLDivElement | null>>>({});
+  const activeRef = useRef<DeckId>("tat");
   const tat = TAT_DEMO[selected];
+  activeRef.current = active;
 
   useEffect(() => {
     if (userInteracted) return;
@@ -254,6 +257,21 @@ export function ReportPreviewSection({
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (deckPaused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => {
+      const i = DECK_IDS.indexOf(activeRef.current);
+      const next = DECK_IDS[(i + 1) % DECK_IDS.length];
+      cardRefs.current[next]?.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }, 3400);
+    return () => window.clearInterval(id);
+  }, [deckPaused]);
+
   function pickQuality(next: FocusQuality) {
     setUserInteracted(true);
     setSelected(next);
@@ -276,9 +294,9 @@ export function ReportPreviewSection({
       node: (
         <ReportChrome
           title="Sample TAT Review"
-          subtitle="Two teammates facing a missed deadline"
-          image="/images/landing/tat-slide.jpg"
-          imageAlt="Two teammates at a table with a project report"
+          subtitle="Actual TAT picture · two colleagues at the bench"
+          image="/media/tat/tat_001.jpeg"
+          imageAlt="Official TAT sketch of two colleagues working at a laboratory bench"
           footer={
             <FooterNote
               quality={tat.quality}
@@ -490,8 +508,10 @@ export function ReportPreviewSection({
             paddingInline: CARD_PAD,
             scrollPaddingInline: CARD_PAD,
           }}
+          onPointerDown={() => setDeckPaused(true)}
+          onWheel={() => setDeckPaused(true)}
         >
-          {cards.map(({ id, node }) => {
+          {cards.map(({ id, node }, index) => {
             const isActive = active === id;
             return (
               <div
@@ -501,13 +521,15 @@ export function ReportPreviewSection({
                 }}
                 data-deck={id}
                 onClick={() => {
+                  setDeckPaused(true);
                   if (!isActive) slideTo(id);
                 }}
-                className={`w-[min(28rem,72vw)] shrink-0 snap-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`report-deck-enter w-[min(28rem,72vw)] shrink-0 snap-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   isActive
                     ? "z-10 scale-100 cursor-default"
                     : "scale-[0.92] cursor-pointer opacity-65"
                 }`}
+                style={{ animationDelay: `${index * 160}ms` }}
               >
                 <div className={isActive ? "" : "pointer-events-none"}>{node}</div>
                 <span className="sr-only">{DECK_LABEL[id]} review</span>
