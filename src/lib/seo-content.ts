@@ -19,8 +19,6 @@ export type GuidePageContent = {
   description: string;
   h1: string;
   lede: string;
-  practiceHref: string;
-  practiceLabel: string;
   facts: GuideFact[];
   sections: GuideSection[];
   related: { href: string; label: string }[];
@@ -135,8 +133,6 @@ export const GUIDE_PAGES: GuidePageContent[] = [
       "Practise the SSB psychology battery online. TAT, WAT, SRT, and SDT with hall timing, PIQ cross-check, and a combined reading of your own answers.",
     h1: "SSB psychology practice for TAT, WAT, SRT, and SDT.",
     lede: "The board does not read one story in isolation. Practise the four psych tests in one workspace, then sit a full evaluation that checks them against each other and your PIQ.",
-    practiceHref: "/practice",
-    practiceLabel: "Open psych practice",
     facts: [
       { label: "Tests", value: "TAT, WAT, SRT, SDT" },
       { label: "Practice", value: "Free, timed or untimed" },
@@ -196,8 +192,6 @@ export const GUIDE_PAGES: GuidePageContent[] = [
       "Practise the SSB TAT online with timed picture stories, gender-matched sets, and feedback that checks your stories against WAT, SRT, and SDT.",
     h1: "TAT practice for the SSB psychology test.",
     lede: "The Thematic Apperception Test asks for a story from a picture, usually after a short viewing window. Practise hall timing, then see whether the hero’s action matches the rest of your booklet.",
-    practiceHref: "/practice/tat",
-    practiceLabel: "Start TAT practice",
     facts: [
       { label: "Usual hall format", value: "11 pictures + 1 blank slide" },
       { label: "Typical timing", value: "About 30 seconds view, 4 minutes write" },
@@ -253,8 +247,6 @@ export const GUIDE_PAGES: GuidePageContent[] = [
       "Practise the SSB Word Association Test online. Timed WAT words, 15-second sentences, and review of clarity, agency, and consistency with TAT and SRT.",
     h1: "WAT practice for the SSB Word Association Test.",
     lede: "WAT flashes a word and asks for the first complete sentence that comes to mind. The useful habit is a clear, owned sentence under time pressure, not a polished slogan.",
-    practiceHref: "/practice/wat",
-    practiceLabel: "Start WAT practice",
     facts: [
       { label: "Usual hall format", value: "About 60 words" },
       { label: "Typical timing", value: "About 15 seconds per word" },
@@ -309,8 +301,6 @@ export const GUIDE_PAGES: GuidePageContent[] = [
       "Practise the SSB Situation Reaction Test online. Timed SRT situations, practical responses, and a check against TAT stories and SDT self-view.",
     h1: "SRT practice for the SSB Situation Reaction Test.",
     lede: "SRT gives you everyday situations and very little time. The reading is about the next practical step you take, who you involve, and whether that action matches the rest of your booklet.",
-    practiceHref: "/practice/srt",
-    practiceLabel: "Start SRT practice",
     facts: [
       { label: "Usual hall format", value: "About 60 situations" },
       { label: "Typical timing", value: "About 30 minutes for the booklet" },
@@ -365,8 +355,6 @@ export const GUIDE_PAGES: GuidePageContent[] = [
       "Practise the SSB Self Description Test online. Write the five SDT perspectives, then compare your self-view with TAT, WAT, and SRT answers.",
     h1: "SDT practice for the SSB Self Description Test.",
     lede: "SDT asks how parents, teachers, friends, you, and your future self would describe you. The useful work is an honest self-view that can survive a cross-check with the rest of the booklet.",
-    practiceHref: "/practice/sdt",
-    practiceLabel: "Start SDT practice",
     facts: [
       { label: "Usual format", value: "Five perspectives" },
       { label: "Typical timing", value: "About 15 minutes" },
@@ -421,8 +409,6 @@ export const GUIDE_PAGES: GuidePageContent[] = [
       "Practise SSB PPDT online. Observe a hazy picture, write a short story, and prepare for screening with the same timing habit as Day 1.",
     h1: "PPDT practice for SSB screening.",
     lede: "Picture Perception and Discussion Test is part of Day 1 screening. You observe a hazy picture, write a short story, and later narrate it. Practise the writing habit before you sit the board.",
-    practiceHref: "/screening/ppdt",
-    practiceLabel: "Start PPDT practice",
     facts: [
       { label: "Stage", value: "Day 1 screening, with OIR" },
       { label: "Prompt", value: "One hazy picture" },
@@ -482,8 +468,6 @@ export const GUIDE_PAGES: GuidePageContent[] = [
       "Practise SSB OIR online. Timed verbal and non-verbal reasoning for Day 1 screening, in the same workspace as PPDT and the psych tests.",
     h1: "OIR practice for SSB screening.",
     lede: "Officer Intelligence Rating is the reasoning paper on screening day. Practise verbal and non-verbal sets under time pressure, then move to PPDT in the same workspace.",
-    practiceHref: "/screening/oir",
-    practiceLabel: "Start OIR practice",
     facts: [
       { label: "Stage", value: "Day 1 screening, with PPDT" },
       { label: "Paper", value: "Verbal and non-verbal reasoning" },
@@ -543,8 +527,6 @@ export const GUIDE_PAGES: GuidePageContent[] = [
       "Practise the SSB personal interview online. Guided lessons and questions built from your PIQ, with feedback on wording rather than a borrowed script.",
     h1: "SSB interview practice from your own PIQ.",
     lede: "The Interviewing Officer asks about your life, not a model answer. Practise personal, academic, current affairs, and defence questions, including prompts built from the PIQ you actually filled.",
-    practiceHref: "/interview",
-    practiceLabel: "Open interview practice",
     facts: [
       { label: "Focus", value: "Personal interview, not a speech" },
       { label: "On Reflect", value: "Lessons plus PIQ-based questions" },
@@ -604,8 +586,6 @@ export const GUIDE_PAGES: GuidePageContent[] = [
       "Practise SSB lecturette online. Pick a card, prepare, speak, and review pace, fillers, and structure from the talk you actually gave.",
     h1: "SSB lecturette practice with the talk you actually gave.",
     lede: "Lecturette is a short prepared talk, usually from a card of topics. Practise the three-minute prepare and three-minute speak habit, then review pace, fillers, and whether the structure held.",
-    practiceHref: "/lecturette",
-    practiceLabel: "Open lecturette practice",
     facts: [
       { label: "Usual habit", value: "Prepare, then speak" },
       { label: "On Reflect", value: "Easy, social, and defence cards" },
