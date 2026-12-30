@@ -115,13 +115,13 @@ export function Navbar({
     : "text-ink/70 hover:text-ink";
   const dockClasses = isDarkSky
     ? "border-white/20 bg-[#102030]/55 shadow-[0_12px_36px_rgb(0_0_0/0.24),inset_0_1px_0_rgb(255_255_255/0.14)]"
-    : "border-white/75 bg-white/62 shadow-[0_10px_32px_rgb(31_53_34/0.09),inset_0_1px_0_rgb(255_255_255/0.85)]";
+    : "border-white/85 bg-white/62 shadow-[0_6px_20px_rgb(22_39_24/0.07),inset_0_1px_0_rgb(255_255_255/0.85)]";
   const activePillClasses = isDarkSky
-    ? "bg-white/18 text-white shadow-xs"
-    : "bg-white text-ink shadow-[0_2px_8px_rgb(31_53_34/0.08)]";
+    ? "bg-white text-[#162718] shadow-[0_2px_8px_rgb(0_0_0/0.18)]"
+    : "bg-[#1f3522] text-white shadow-[0_2px_8px_rgb(22_39_24/0.18)]";
   const ctaClasses = isDarkSky
-    ? "inline-flex min-h-10 items-center justify-center rounded-full bg-[#f4f7fb] px-4 py-2 text-sm font-medium text-[#121f14] shadow-xs transition-all hover:bg-white active:scale-[0.98]"
-    : "btn-primary min-h-10 px-4 py-2";
+    ? "inline-flex min-h-10 items-center justify-center rounded-[10px] bg-[#f4f7fb] px-4 py-2 text-sm font-medium text-[#121f14] shadow-xs transition-all hover:bg-white active:scale-[0.98]"
+    : "btn-primary min-h-10 !rounded-[10px] px-4 py-2";
 
   return (
     <header
@@ -149,10 +149,10 @@ export function Navbar({
           <span className="wordmark !text-[1.45rem] sm:!text-[1.65rem] leading-none">Reflect</span>
         </Link>
 
-        {/* Center: Floating Glass Link Dock (Desktop) */}
+        {/* Center: Sharp Glass Tray with Forest Pine Active Pill (Option B) */}
         <nav
           aria-label="Primary navigation"
-          className={`relative hidden items-center gap-1 overflow-hidden rounded-full border p-1.5 backdrop-blur-xl transition-colors duration-500 md:flex ${dockClasses}`}
+          className={`relative hidden items-center gap-1 overflow-hidden rounded-[12px] border p-1 backdrop-blur-xl transition-colors duration-500 md:flex ${dockClasses}`}
         >
           {navLinks.map((link) => {
             const isActive = activeId === link.id;
@@ -161,7 +161,7 @@ export function Navbar({
                 key={link.href}
                 href={link.href}
                 onClick={(event) => moveToSection(event)}
-                className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`rounded-[8px] px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   isActive ? activePillClasses : textMuted
                 }`}
               >
@@ -172,7 +172,7 @@ export function Navbar({
           <Link
             href="/app"
             onClick={() => setActiveId("app")}
-            className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            className={`rounded-[8px] px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               activeId === "app" ? activePillClasses : textMuted
             }`}
           >
@@ -182,7 +182,7 @@ export function Navbar({
           {/* Subtle scroll progress line inside the dock */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-5 bottom-0 left-5 h-[2px] overflow-hidden rounded-full"
+            className="pointer-events-none absolute right-3 bottom-0 left-3 h-[2px] overflow-hidden rounded-full"
           >
             <div
               className={`h-full rounded-full transition-[width] duration-75 ${
