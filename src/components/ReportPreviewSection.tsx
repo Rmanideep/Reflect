@@ -3,17 +3,40 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Reveal } from "@/components/Reveal";
+import { OFFICIAL_15_OLQS, OLQ_SHORT } from "@/lib/evaluation";
 
 type FocusQuality = "green" | "yellow" | "red";
-type DeckId = "tat" | "wat" | "srt" | "lec";
+type DeckId = "tat" | "flags" | "olq" | "wat" | "srt" | "lec";
 
-const DECK_IDS: DeckId[] = ["tat", "wat", "srt", "lec"];
+const DECK_IDS: DeckId[] = ["tat", "flags", "olq", "wat", "srt", "lec"];
 const DECK_LABEL: Record<DeckId, string> = {
   tat: "TAT",
+  flags: "Flags",
+  olq: "OLQ profile",
   wat: "WAT",
   srt: "SRT",
   lec: "Lecturette",
 };
+
+const SAMPLE_OLQS: Record<string, number> = {
+  "Effective Intelligence": 4,
+  "Reasoning Ability": 3,
+  "Organizing Ability": 5,
+  "Power of Expression": 3,
+  "Social Adaptability": 2,
+  Cooperation: 3,
+  "Sense of Responsibility": 4,
+  Initiative: 5,
+  "Self-Confidence": 3,
+  "Speed of Decision": 4,
+  "Ability to Influence the Group": 2,
+  Liveliness: 1,
+  Determination: 2,
+  Courage: 2,
+  Stamina: 1,
+};
+
+const CARD_PAD = "calc(50% - min(14rem, 36vw))";
 
 const TAT_DEMO: Record<
   FocusQuality,
@@ -42,11 +65,15 @@ const TAT_DEMO: Record<
 function ReportChrome({
   title,
   subtitle,
+  image,
+  imageAlt,
   children,
   footer,
 }: {
   title: string;
   subtitle: string;
+  image?: string;
+  imageAlt?: string;
   children: ReactNode;
   footer: ReactNode;
 }) {
@@ -56,9 +83,82 @@ function ReportChrome({
         <p className="text-sm font-medium">{title}</p>
         <p className="text-xs text-[#d7e3d0]/80">{subtitle}</p>
       </div>
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image}
+          alt={imageAlt ?? ""}
+          className="h-36 w-full object-cover sm:h-40"
+        />
+      ) : null}
       <div className="flex-1 px-6 py-6 sm:px-7">{children}</div>
       <div className="border-t border-hairline bg-subtle/55 px-6 py-5 sm:px-7">{footer}</div>
     </div>
+  );
+}
+
+function SampleRadar() {
+  const width = 360;
+  const height = 250;
+  const cx = width / 2;
+  const cy = height / 2 + 6;
+  const radius = 78;
+  const max = Math.max(1, ...Object.values(SAMPLE_OLQS));
+  const n = OFFICIAL_15_OLQS.length;
+  const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2;
+  const point = (i: number, frac: number) => [
+    cx + Math.cos(angle(i)) * radius * frac,
+    cy + Math.sin(angle(i)) * radius * frac,
+  ];
+  const shape = OFFICIAL_15_OLQS.map((o, i) =>
+    point(i, SAMPLE_OLQS[o] > 0 ? 0.12 + 0.88 * (SAMPLE_OLQS[o] / max) : 0).join(","),
+  ).join(" ");
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="mx-auto w-full"
+      role="img"
+      aria-label="Sample OLQ spider chart"
+    >
+      {[0.25, 0.5, 0.75, 1].map((f) => (
+        <polygon
+          key={f}
+          points={OFFICIAL_15_OLQS.map((_, i) => point(i, f).join(",")).join(" ")}
+          fill="none"
+          stroke="#e5e7e2"
+          strokeWidth={1}
+        />
+      ))}
+      {OFFICIAL_15_OLQS.map((_, i) => {
+        const [x, y] = point(i, 1);
+        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#eef0ec" strokeWidth={1} />;
+      })}
+      <polygon
+        points={shape}
+        fill="rgba(48,82,53,0.18)"
+        stroke="#305235"
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+      {OFFICIAL_15_OLQS.map((o, i) => {
+        const [x, y] = point(i, 1.22);
+        const anchor = Math.abs(x - cx) < 8 ? "middle" : x > cx ? "start" : "end";
+        return (
+          <text
+            key={o}
+            x={x}
+            y={y}
+            textAnchor={anchor}
+            dominantBaseline="middle"
+            fontSize={9}
+            fill={SAMPLE_OLQS[o] > 2 ? "#1c1c1e" : "#6e6e73"}
+          >
+            {OLQ_SHORT[o]}
+          </text>
+        );
+      })}
+    </svg>
   );
 }
 
@@ -177,6 +277,8 @@ export function ReportPreviewSection({
         <ReportChrome
           title="Sample TAT Review"
           subtitle="Two teammates facing a missed deadline"
+          image="/images/landing/tat-slide.jpg"
+          imageAlt="Two teammates at a table with a project report"
           footer={
             <FooterNote
               quality={tat.quality}
@@ -231,6 +333,64 @@ export function ReportPreviewSection({
               He hoped the officers would like the presentation.
             </button>
           </p>
+        </ReportChrome>
+      ),
+    },
+    {
+      id: "flags",
+      node: (
+        <ReportChrome
+          title="Flags in your booklet"
+          subtitle="The same lines, called out"
+          image="/images/landing/flags-booklet.jpg"
+          imageAlt="Handwritten booklet with colour marks in the margin"
+          footer={
+            <FooterNote
+              quality="What a flag means"
+              label="Needs work"
+              note="A flag is not a fail. It is a sentence you can rewrite before the hall."
+              tone="red"
+            />
+          }
+        >
+          <ul className="space-y-3 text-sm">
+            <li className="border-l-2 border-red-600 pl-3">
+              <p className="font-medium text-ink">Passive TAT ending</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                He hoped the officers would like the presentation.
+              </p>
+            </li>
+            <li className="border-l-2 border-amber-500 pl-3">
+              <p className="font-medium text-ink">Waited for someone to decide</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                The SRT names a problem, not the next step.
+              </p>
+            </li>
+            <li className="border-l-2 border-red-600 pl-3">
+              <p className="font-medium text-ink">WAT without a verb</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                Delay is bad.
+              </p>
+            </li>
+          </ul>
+        </ReportChrome>
+      ),
+    },
+    {
+      id: "olq",
+      node: (
+        <ReportChrome
+          title="OLQ spider"
+          subtitle="The shape of this battery"
+          footer={
+            <FooterNote
+              quality="Planning and initiative sit forward"
+              label="Practical"
+              note="The graph is evidence from your answers, not a personality label."
+            />
+          }
+        >
+          <SampleRadar />
         </ReportChrome>
       ),
     },
@@ -315,7 +475,8 @@ export function ReportPreviewSection({
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="type-section text-ink">This is the report you get on Pro.</h2>
             <p className="type-lede mx-auto">
-              Slide the deck. Tap a peeking page to bring it forward.
+              The open page stays in the middle. Slide to see the next one on
+              either side.
             </p>
           </div>
         </Reveal>
@@ -324,7 +485,11 @@ export function ReportPreviewSection({
       <Reveal delay={80}>
         <div
           ref={scrollerRef}
-          className="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-[12%] pb-4 no-scrollbar sm:gap-5 sm:px-[18%]"
+          className="mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 no-scrollbar"
+          style={{
+            paddingInline: CARD_PAD,
+            scrollPaddingInline: CARD_PAD,
+          }}
         >
           {cards.map(({ id, node }) => {
             const isActive = active === id;
@@ -338,10 +503,10 @@ export function ReportPreviewSection({
                 onClick={() => {
                   if (!isActive) slideTo(id);
                 }}
-                className={`w-[min(78vw,28rem)] shrink-0 snap-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`w-[min(28rem,72vw)] shrink-0 snap-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   isActive
                     ? "z-10 scale-100 cursor-default"
-                    : "scale-[0.9] cursor-pointer opacity-70"
+                    : "scale-[0.92] cursor-pointer opacity-65"
                 }`}
               >
                 <div className={isActive ? "" : "pointer-events-none"}>{node}</div>
