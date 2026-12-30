@@ -143,21 +143,29 @@ export function Hero({
               strokeLinecap="round"
             />
           )}
-          {/* Summit marker fluttering at the peak (1380, 58) */}
-          <g transform="translate(1380, 35)">
-            <line x1="0" y1="0" x2="0" y2="24" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.9" />
-            <path
-              d="M0,1 Q9,-1 17,3 Q9,7 0,9 Z"
-              fill={weather === "sunset" ? "#e27d42" : isNight ? "#d4a024" : "#1f3522"}
-              opacity="0.92"
-            >
-              <animate
-                attributeName="d"
-                values="M0,1 Q9,-1 17,3 Q9,7 0,9 Z; M0,1 Q8,4 17,1 Q9,9 0,9 Z; M0,1 Q9,-1 17,3 Q9,7 0,9 Z"
-                dur="2.3s"
+          {/* Indian Tricolour fluttering proudly at the summit peak (1380, 58) */}
+          <g transform="translate(1378, 33)">
+            <line x1="0" y1="0" x2="0" y2="26" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.95" />
+            {/* Tiny golden finial atop the pole */}
+            <circle cx="0" cy="0" r="1.4" fill="#d4a024" />
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="skewY"
+                values="-3;3;-3"
+                dur="2.2s"
                 repeatCount="indefinite"
               />
-            </path>
+              {/* Saffron band */}
+              <path d="M0,1.5 Q9,0.2 18,2 L18,5.8 Q9,4.2 0,5.5 Z" fill="#FF9933" />
+              {/* White band */}
+              <path d="M0,5.5 Q9,4.2 18,5.8 L18,9.6 Q9,8.2 0,9.5 Z" fill="#FFFFFF" />
+              {/* India Green band */}
+              <path d="M0,9.5 Q9,8.2 18,9.6 L18,13.4 Q9,12.2 0,13.5 Z" fill="#138808" />
+              {/* Navy Ashoka Chakra */}
+              <circle cx="9" cy="7.1" r="1.35" fill="none" stroke="#000080" strokeWidth="0.5" />
+              <circle cx="9" cy="7.1" r="0.35" fill="#000080" />
+            </g>
           </g>
         </svg>
         <div className={`ridge-climber climber-${weather} absolute h-14 w-9`}>
