@@ -146,15 +146,17 @@ export function PricingSection({
           </div>
 
           <div className="mt-6 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:p-8">
-            <div className="flex items-baseline justify-between gap-4">
-              <h3 className="font-serif text-xl font-normal text-ink">
-                Need another evaluation?
-              </h3>
-              <span className="type-price shrink-0 text-ink">₹{DEFAULT_PRICES.evaluation}</span>
-            </div>
-            <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-xl">
-                <p className="text-sm leading-relaxed text-muted">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+              <div className="min-w-0 max-w-xl">
+                <div className="flex items-baseline justify-between gap-4 lg:block">
+                  <h3 className="font-serif text-xl font-normal text-ink">
+                    Need another evaluation?
+                  </h3>
+                  <span className="type-price shrink-0 text-ink lg:hidden">
+                    ₹{DEFAULT_PRICES.evaluation}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">
                   Your first evaluation is free. After that, 1 evaluation is ₹{DEFAULT_PRICES.evaluation}.
                   With Pro, extra evaluations are ₹{DEFAULT_PRICES.proExtraEvaluation} each.
                 </p>
@@ -167,7 +169,10 @@ export function PricingSection({
                   ))}
                 </ul>
               </div>
-              <div className="w-full shrink-0 lg:w-64">
+              <div className="flex w-full shrink-0 flex-col gap-3 lg:w-64 lg:items-end">
+                <span className="type-price hidden text-ink lg:block">
+                  ₹{DEFAULT_PRICES.evaluation}
+                </span>
                 {getEvaluation}
               </div>
             </div>

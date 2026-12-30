@@ -304,17 +304,17 @@ export default function PricingPage() {
         </div>
 
         <div className="mt-6 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:p-7">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="font-serif text-xl font-normal text-ink">
-              Need another evaluation?
-            </h2>
-            <span className="shrink-0 text-2xl font-semibold tabular-nums text-ink">
-              ₹{extraEvalPrice}
-            </span>
-          </div>
-          <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-xl">
-              <p className="text-sm leading-relaxed text-muted">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+            <div className="min-w-0 max-w-xl">
+              <div className="flex items-baseline justify-between gap-4 lg:block">
+                <h2 className="font-serif text-xl font-normal text-ink">
+                  Need another evaluation?
+                </h2>
+                <span className="shrink-0 text-2xl font-semibold tabular-nums text-ink lg:hidden">
+                  ₹{extraEvalPrice}
+                </span>
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">
                 {isPro
                   ? `Extra evaluations are ₹${extraEvalPrice} each with Pro.`
                   : `Your first evaluation is free. After that, 1 evaluation is ₹${extraEvalPrice}.`}
@@ -328,7 +328,10 @@ export default function PricingPage() {
                 ))}
               </ul>
             </div>
-            <div className="w-full shrink-0 lg:w-56">
+            <div className="flex w-full shrink-0 flex-col gap-3 lg:w-56 lg:items-end">
+              <span className="hidden text-2xl font-semibold tabular-nums text-ink lg:block">
+                ₹{extraEvalPrice}
+              </span>
               {user ? (
                 <button
                   type="button"
