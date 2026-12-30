@@ -304,7 +304,7 @@ export default function TestRunnerPage() {
     };
   }, [uploadedBookletUrl]);
   const [showEscEndPrompt, setShowEscEndPrompt] = useState(false);
-  const [evalLock, setEvalLock] = useState<{ price: number; proReason: string | null } | null>(null);
+  const [evalLock, setEvalLock] = useState<{ price: number; proReason: string | null; proActive: boolean } | null>(null);
   const [evalProgressReady, setEvalProgressReady] = useState(mode !== "evaluation");
   const serverProgressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const answerSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -314,15 +314,22 @@ export default function TestRunnerPage() {
       return;
     }
     let cancelled = false;
-    apiFetch<{ can_start_evaluation: boolean; price_inr: number; pro_block_reason?: string | null }>(
-      "/api/v1/billing/entitlement",
-    )
+    apiFetch<{
+      can_start_evaluation: boolean;
+      price_inr: number;
+      pro_active?: boolean;
+      pro_extra_price_inr?: number;
+      pro_block_reason?: string | null;
+    }>("/api/v1/billing/entitlement")
       .then((ent) => {
         if (!cancelled) {
+          const price = ent.pro_active
+            ? (ent.pro_extra_price_inr ?? 49)
+            : ent.price_inr;
           setEvalLock(
             ent.can_start_evaluation
               ? null
-              : { price: ent.price_inr, proReason: ent.pro_block_reason ?? null },
+              : { price, proReason: ent.pro_block_reason ?? null, proActive: Boolean(ent.pro_active) },
           );
         }
       })
@@ -2176,7 +2183,9 @@ export default function TestRunnerPage() {
                 ) : mode === "evaluation" && evalLock !== null ? (
                   <div className="space-y-3 rounded-lg border border-hairline bg-subtle p-5">
                     <p className="text-xs font-medium text-ink">
-                      Your first evaluation was free. Another evaluation is ₹{evalLock.price}. With Pro, extra evaluations are ₹49. Practice stays free.
+                      {evalLock.proActive
+                        ? `Extra evaluations are ₹${evalLock.price} each with Pro. Practice stays free.`
+                        : `Your first evaluation was free. Another evaluation is ₹${evalLock.price}. Practice stays free.`}
                     </p>
                     <Link
                       href="/evaluation"

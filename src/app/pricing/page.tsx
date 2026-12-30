@@ -10,6 +10,7 @@ import {
   BillingEntitlement,
   CheckoutProduct,
   PaymentOrderOut,
+  evaluationOfferPriceInr,
   evaluationsAvailableLabel,
   evaluationsBreakdown,
   startRazorpayCheckout,
@@ -32,6 +33,8 @@ export default function PricingPage() {
   const [paySuccess, setPaySuccess] = useState<string | null>(null);
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
   const [checkoutProduct, setCheckoutProduct] = useState<CheckoutProduct>("credit");
+  const extraEvalPrice = evaluationOfferPriceInr(entitlement, Boolean(user?.pro_active));
+  const isPro = Boolean(entitlement?.pro_active || user?.pro_active);
 
   const fetchEntitlement = useCallback(() => {
     setLoading(true);
@@ -122,10 +125,10 @@ export default function PricingPage() {
         <div className="glass flex flex-col justify-between gap-5 rounded-[1.75rem] p-6 sm:flex-row sm:items-end">
           <div>
             <h1 className="type-page text-ink">
-              Pricing
+              Practice is free. Analysis is Pro.
             </h1>
             <p className="mt-2.5 text-sm text-muted">
-              Everything is free, including 1 evaluation. Take Pro only if you need feedback.
+              Everything is free, including 1 evaluation. Take Pro only if you need analysis.
             </p>
           </div>
 
@@ -307,9 +310,9 @@ export default function PricingPage() {
               Need another evaluation?
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Your first evaluation is free. After that, 1 evaluation is ₹
-              {entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}. With Pro, extra
-              evaluations are ₹{entitlement?.pro_extra_price_inr ?? DEFAULT_PRICES.proExtraEvaluation} each.
+              {isPro
+                ? `Extra evaluations are ₹${extraEvalPrice} each with Pro.`
+                : `Your first evaluation is free. After that, 1 evaluation is ₹${extraEvalPrice}.`}
             </p>
             <ul className="mt-3 space-y-1.5 text-sm text-muted">
               {EVALUATION_FEATURES.map((item) => (
@@ -322,7 +325,7 @@ export default function PricingPage() {
           </div>
           <div className="w-full shrink-0 space-y-2.5 sm:w-56">
             <p className="text-center text-2xl font-semibold text-ink sm:text-right">
-              ₹{entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}
+              ₹{extraEvalPrice}
             </p>
             {user ? (
               <button
@@ -333,7 +336,7 @@ export default function PricingPage() {
               >
                 {payLoading && checkoutProduct === "credit"
                   ? "Opening Razorpay..."
-                  : `Get 1 evaluation · ₹${entitlement?.price_inr ?? DEFAULT_PRICES.evaluation}`}
+                  : `Get 1 evaluation · ₹${extraEvalPrice}`}
               </button>
             ) : (
               <Link
@@ -345,8 +348,8 @@ export default function PricingPage() {
             )}
             {entitlement && (
               <p className="text-center text-[11px] text-muted">
-                {entitlement.pro_active
-                  ? `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available. Extra evaluations are ₹${entitlement.pro_extra_price_inr ?? 49} each with Pro.`
+                {isPro
+                  ? `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available. Extra evaluations are ₹${extraEvalPrice} each.`
                   : `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available.`}
               </p>
             )}

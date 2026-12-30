@@ -20,6 +20,17 @@ export interface BillingEntitlement {
   pro_block_reason: string | null;
 }
 
+/** Extra evaluation price: ₹49 with Pro, ₹149 otherwise. */
+export function evaluationOfferPriceInr(
+  entitlement: BillingEntitlement | null | undefined,
+  proActive = false,
+): number {
+  if (entitlement?.pro_active || proActive) {
+    return entitlement?.pro_extra_price_inr ?? 49;
+  }
+  return entitlement?.price_inr ?? 149;
+}
+
 /** Headline balance: "Unlimited" while unlimited Pro is active, otherwise the count. */
 export function evaluationsAvailableLabel(ent: BillingEntitlement): string {
   if (ent.pro_unlimited) return "Unlimited";

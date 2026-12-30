@@ -61,7 +61,7 @@ export function PricingSection({
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="type-section text-ink">
-              Everything is free. Take Pro only if you need feedback.
+              Practice is free. Analysis is Pro.
             </h2>
             <p className="type-lede">
               Practice, interview, lecturette, and your first evaluation are free.

@@ -12,7 +12,7 @@ import {
   applyEvaluationStorageEntries,
   fetchServerBatteryProgress,
 } from "@/lib/eval-progress";
-import { BillingEntitlement, PaymentOrderOut, evaluationsBreakdown } from "@/lib/razorpay";
+import { BillingEntitlement, PaymentOrderOut, evaluationOfferPriceInr, evaluationsBreakdown } from "@/lib/razorpay";
 
 interface SectionInfo {
   code: string;
@@ -76,6 +76,8 @@ export default function EvaluationPage() {
   const [payLoading, setPayLoading] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
+  const extraEvalPrice = evaluationOfferPriceInr(entitlement, Boolean(user?.pro_active));
+  const isPro = Boolean(entitlement?.pro_active || user?.pro_active);
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
@@ -393,11 +395,9 @@ export default function EvaluationPage() {
                       1 Free Evaluation Used
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                      Your first evaluation was free. Another evaluation is{" "}
-                      <span className="font-semibold text-ink">
-                        ₹{entitlement.price_inr}
-                      </span>
-                      . With Pro, extra evaluations are ₹49. Practice stays free.
+                      {isPro
+                        ? `Extra evaluations are ₹${extraEvalPrice} each with Pro. Practice stays free.`
+                        : `Your first evaluation was free. Another evaluation is ₹${extraEvalPrice}. Practice stays free.`}
                     </p>
                   </div>
                   {payError && (
@@ -411,7 +411,7 @@ export default function EvaluationPage() {
                   >
                     {payLoading
                       ? "Opening Razorpay..."
-                      : `Get 1 evaluation · ₹${entitlement.price_inr}`}
+                      : `Get 1 evaluation · ₹${extraEvalPrice}`}
                   </button>
                 </div>
               ) : (
@@ -454,7 +454,7 @@ export default function EvaluationPage() {
                     >
                       {payLoading
                         ? "Opening Razorpay..."
-                        : `Get 1 evaluation · ₹${entitlement.price_inr}`}
+                        : `Get 1 evaluation · ₹${extraEvalPrice}`}
                     </button>
                   )}
                 </div>
