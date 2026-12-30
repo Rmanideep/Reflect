@@ -454,26 +454,38 @@ function evalJumpRig(p: number): RigState {
 }
 
 function evalPullRopeRig(p: number): RigState {
-  // Braced forward at the button edge, hauling the rope up hand-over-hand & coiling it
-  const cycle = p * Math.PI * 5;
-  const a = Math.sin(cycle);
-  const b = Math.sin(cycle + Math.PI);
+  // 0.00..0.22: bend down over the edge reaching for the rope
+  // 0.22..0.74: haul the complete rope up hand-over-hand while bent low
+  // 0.74..1.00: stand smoothly back up straight before turning to continue
+  const bend =
+    p < 0.22
+      ? easeInOut(p / 0.22)
+      : p < 0.74
+        ? 1
+        : 1 - easeInOut((p - 0.74) / 0.26);
+
+  const pulling = p >= 0.2 && p <= 0.76 ? 1 : 0;
+  const pullP = pulling ? (p - 0.2) / 0.56 : 0;
+  const cycle = pullP * Math.PI * 5;
+  const a = Math.sin(cycle) * pulling;
+  const b = Math.sin(cycle + Math.PI) * pulling;
+
   return {
-    hipL: -24,
-    kneeL: 34,
-    footL: -8,
-    hipR: -8,
-    kneeR: 18,
-    footR: 2,
-    shL: -42 + a * 26,
-    elL: -38 + (-a * 0.5 + 0.5) * -42,
-    shR: -42 + b * 26,
-    elR: -38 + (-b * 0.5 + 0.5) * -42,
-    torsoY: 2.2 + Math.sin(cycle * 2) * 0.7,
-    torsoRot: 18 + Math.sin(cycle) * 2.8,
-    packY: 1.4,
-    packRot: 9,
-    headRot: 16,
+    hipL: lerp(0, -32, bend),
+    kneeL: lerp(4, 48, bend),
+    footL: lerp(0, -10, bend),
+    hipR: lerp(0, -16, bend),
+    kneeR: lerp(4, 28, bend),
+    footR: lerp(0, -4, bend),
+    shL: lerp(-10, -28 + a * 34, bend),
+    elL: lerp(-18, -32 + (-a * 0.5 + 0.5) * -46, bend),
+    shR: lerp(-12, -28 + b * 34, bend),
+    elR: lerp(-18, -32 + (-b * 0.5 + 0.5) * -46, bend),
+    torsoY: lerp(0, 4.2, bend) + Math.abs(a) * 0.8 * bend,
+    torsoRot: lerp(0, 36, bend) + a * 3.5 * bend,
+    packY: lerp(0, 2.8, bend) + Math.abs(a) * 0.5 * bend,
+    packRot: lerp(0, 18, bend),
+    headRot: lerp(0, 22, bend),
     poleOp: 0,
     shadowOp: 1,
   };
@@ -754,8 +766,8 @@ export function Hero({
         const t2 = t1 + 1680 * tp;            // twirl/spin rope overhead -> whip throw -> latch
         const t3 = t2 + 1780 * tp;            // fixed taut rope foot-lock climb UP
         const t3b = t3 + 280 * tp;            // step up & settle onto button 1
-        const t3c = t3b + 1150 * tp;          // TURN around (face left) & pull rope up
-        const t4 = t3c + 1650 * tp;           // turn right & walk across button 1
+        const t3c = t3b + 1580 * tp;          // TURN left -> bend down -> pull rope -> stand up -> turn right
+        const t4 = t3c + 1650 * tp;           // continue walking across button 1
         const t4b = t4 + 240 * tp;            // anticipation crouch before leap
         const t5 = t4b + 780 * Math.sqrt(tp); // jump arc to button 2
         const t5b = t5 + 280 * tp;            // landing absorption on button 2
@@ -872,15 +884,20 @@ export function Hero({
           const p = clamp01((elapsed - t3b) / (t3c - t3b));
           targetRig = evalPullRopeRig(p);
           blendSpeed = 18;
-          // Turn around to face LEFT (sx = -1) toward the rope edge while pulling it back up
-          place(anchorX + 6, b1Top + 1, -3, 1, -1, 1);
-          // Haul the complete rope steadily back up from the peak until the hook clears the lip
-          const pullP = easeInOut(p);
-          const ropeBotX = lerp(launchX, anchorX, pullP);
-          const ropeBotY = ridgeAtLaunch + 2 - (ridgeAtLaunch + 2 - (b1Top + 12)) * pullP;
-          const ropeTopY = p < 0.84 ? anchorY : lerp(anchorY, b1Top + 2, (p - 0.84) / 0.16);
-          const wiggle = Math.sin(p * Math.PI * 5) * 2.2 * (1 - p * 0.6);
-          showRope(ropeBotX, ropeBotY, anchorX, ropeTopY, wiggle, p > 0.82 ? -25 * ((p - 0.82) / 0.18) : 0);
+          // Face LEFT while bending down & pulling rope, stand up, then turn RIGHT at p >= 0.90
+          const facing = p < 0.9 ? -1 : 1;
+          place(anchorX + (facing === -1 ? 6 : 0), b1Top + 1, facing === -1 ? -2 : 1, 1, facing, 1);
+          // Rope stays hanging during bend-down, pulls up hand-over-hand (0.20..0.76), then coils away
+          if (p < 0.82) {
+            const pullP = easeInOut(clamp01((p - 0.2) / 0.56));
+            const ropeBotX = lerp(launchX, anchorX, pullP);
+            const ropeBotY = ridgeAtLaunch + 2 - (ridgeAtLaunch + 2 - (b1Top + 12)) * pullP;
+            const ropeTopY = p < 0.72 ? anchorY : lerp(anchorY, b1Top + 2, (p - 0.72) / 0.1);
+            const wiggle = p >= 0.2 && p <= 0.76 ? Math.sin(pullP * Math.PI * 5) * 2.2 * (1 - pullP * 0.5) : 0;
+            showRope(ropeBotX, ropeBotY, anchorX, ropeTopY, wiggle, p > 0.7 ? -24 * ((p - 0.7) / 0.12) : 0);
+          } else {
+            hideRope();
+          }
         } else if (elapsed < t4) {
           hideRope();
           const p = clamp01((elapsed - t3c) / (t4 - t3c));
