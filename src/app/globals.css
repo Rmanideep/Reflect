@@ -511,6 +511,94 @@ section[id] {
   animation: btn-parkour-bump 380ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Natural per-phase climber limb choreography */
+@keyframes rope-arm-l {
+  0%, 100% { transform: rotate(-132deg); }
+  50% { transform: rotate(-88deg); }
+}
+
+@keyframes rope-arm-r {
+  0%, 100% { transform: rotate(-86deg); }
+  50% { transform: rotate(-138deg); }
+}
+
+@keyframes rope-leg-l {
+  0%, 100% { transform: rotate(-42deg); }
+  50% { transform: rotate(-6deg); }
+}
+
+@keyframes rope-leg-r {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(-46deg); }
+}
+
+@keyframes rope-throw-arm {
+  0% { transform: rotate(24deg); }
+  28% { transform: rotate(74deg); }
+  56% { transform: rotate(-122deg); }
+  100% { transform: rotate(-108deg); }
+}
+
+@keyframes walk-leg-a {
+  0%, 100% { transform: rotate(-22deg); }
+  50% { transform: rotate(24deg); }
+}
+
+@keyframes walk-leg-b {
+  0%, 100% { transform: rotate(24deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+@keyframes walk-arm-a {
+  0%, 100% { transform: rotate(24deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+.climber-rope-arm-l {
+  transform-origin: 0px 0px;
+  animation: rope-arm-l 0.56s ease-in-out infinite;
+}
+
+.climber-rope-arm-r {
+  transform-origin: 0px 0px;
+  animation: rope-arm-r 0.56s ease-in-out infinite;
+}
+
+.climber-rope-leg-l {
+  transform-origin: 0px 0px;
+  animation: rope-leg-l 0.56s ease-in-out infinite;
+}
+
+.climber-rope-leg-r {
+  transform-origin: 0px 0px;
+  animation: rope-leg-r 0.56s ease-in-out infinite;
+}
+
+.climber-throw-arm {
+  transform-origin: 0px 0px;
+  animation: rope-throw-arm 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.climber-walk-leg-a {
+  transform-origin: 0px 0px;
+  animation: walk-leg-a 0.62s ease-in-out infinite;
+}
+
+.climber-walk-leg-b {
+  transform-origin: 0px 0px;
+  animation: walk-leg-b 0.62s ease-in-out infinite;
+}
+
+.climber-walk-arm-a {
+  transform-origin: 0px 0px;
+  animation: walk-arm-a 0.62s ease-in-out infinite;
+}
+
+.climber-figure-active {
+  transform-origin: 50% 95%;
+  animation: none;
+}
+
 .summit-flag-hoist {
   transform-box: fill-box;
   transform-origin: bottom center;
@@ -1220,6 +1308,15 @@ section[id] {
   .climber-scarf,
   .climber-breath,
   .climber-lantern-glow,
+  .climber-rope-arm-l,
+  .climber-rope-arm-r,
+  .climber-rope-leg-l,
+  .climber-rope-leg-r,
+  .climber-throw-arm,
+  .climber-walk-leg-a,
+  .climber-walk-leg-b,
+  .climber-walk-arm-a,
+  .btn-parkour-bump,
   .summit-flag-hoist,
   .summit-confetti,
   .summit-ring,

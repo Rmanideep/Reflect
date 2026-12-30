@@ -67,8 +67,65 @@ function sampleRidge(
   return { y: pxY, angleDeg };
 }
 
+type ClimberPose =
+  | "hike"
+  | "throw"
+  | "rope"
+  | "walk_btn"
+  | "crouch"
+  | "jump"
+  | "land"
+  | "summit";
+
 function easeInOut(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+}
+
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function clamp01(t: number): number {
+  return Math.max(0, Math.min(1, t));
+}
+
+function buildSlopeProgressTable(
+  startX: number,
+  endX: number,
+  ridgeRect: DOMRect,
+  secRect: DOMRect,
+  steps = 48,
+): number[] {
+  const cum: number[] = [0];
+  let prev = sampleRidge(startX, ridgeRect, secRect);
+  for (let i = 1; i <= steps; i++) {
+    const x = startX + ((endX - startX) * i) / steps;
+    const cur = sampleRidge(x, ridgeRect, secRect);
+    const dx = (endX - startX) / steps;
+    const dy = cur.y - prev.y;
+    // Going uphill (dy < 0) adds effort cost so the climber naturally slows on steep grades
+    const uphillPenalty = dy < 0 ? 1 + Math.min(0.65, (-dy / Math.max(1, dx)) * 1.15) : 0.88;
+    const dist = Math.hypot(dx, dy) * uphillPenalty;
+    cum.push(cum[i - 1] + dist);
+    prev = cur;
+  }
+  const total = cum[steps] || 1;
+  return cum.map((v) => v / total);
+}
+
+function evalSlopeX(
+  progress: number,
+  startX: number,
+  endX: number,
+  table: number[],
+): number {
+  const p = clamp01(progress);
+  const steps = table.length - 1;
+  let i = 0;
+  while (i < steps - 1 && table[i + 1] < p) i++;
+  const seg = (table[i + 1] - table[i]) || 1;
+  const local = (p - table[i]) / seg;
+  return startX + ((endX - startX) * (i + local)) / steps;
 }
 
 export function Hero({
@@ -81,6 +138,7 @@ export function Hero({
   const [selected, setSelected] = useState<FocusQuality>("green");
   const [userInteracted, setUserInteracted] = useState(false);
   const [summitReached, setSummitReached] = useState(false);
+  const [pose, setPose] = useState<ClimberPose>("hike");
   const active = HERO_DEMO[selected];
   const showSun = weather === "sunny" || weather === "sunset";
   const isNight = weather === "night";
@@ -91,14 +149,17 @@ export function Hero({
   const howBtnRef = useRef<HTMLAnchorElement>(null);
   const climberRef = useRef<HTMLDivElement>(null);
   const ropeGroupRef = useRef<SVGGElement>(null);
-  const ropeLineRef = useRef<SVGLineElement>(null);
-  const ropeHookRef = useRef<SVGCircleElement>(null);
+  const ropePathRef = useRef<SVGPathElement>(null);
+  const ropeHookRef = useRef<SVGGElement>(null);
+  const dustRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
     setSummitReached(false);
+    setPose("hike");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       setSummitReached(true);
+      setPose("summit");
       return;
     }
 
@@ -114,14 +175,55 @@ export function Hero({
     const startTs = performance.now();
     let rafId = 0;
     let reached = false;
+    let currentPose: ClimberPose = "hike";
     let bumpedStart = false;
     let bumpedHow = false;
+    let lastRot = 0;
+    let dustStart = -1;
+    let dustX = 0;
+    let dustY = 0;
+    let lastAnchorKey = "";
+    let leg1Table: number[] = [];
+    let leg2Table: number[] = [];
+
+    const setClimberPose = (next: ClimberPose) => {
+      if (currentPose !== next) {
+        currentPose = next;
+        setPose(next);
+      }
+    };
 
     const triggerBump = (el: HTMLElement | null) => {
       if (!el) return;
       el.classList.remove("btn-parkour-bump");
       void el.offsetWidth;
       el.classList.add("btn-parkour-bump");
+    };
+
+    const spawnDust = (x: number, y: number, now: number) => {
+      dustX = x;
+      dustY = y;
+      dustStart = now;
+    };
+
+    const updateDust = (now: number) => {
+      const el = dustRef.current;
+      if (!el) return;
+      if (dustStart < 0) {
+        el.style.opacity = "0";
+        return;
+      }
+      const dp = (now - dustStart) / 420;
+      if (dp >= 1) {
+        el.style.opacity = "0";
+        dustStart = -1;
+        return;
+      }
+      el.style.opacity = `${(1 - dp) * 0.65}`;
+      el.setAttribute(
+        "transform",
+        `translate(${dustX.toFixed(1)}, ${dustY.toFixed(1)}) scale(${(0.55 + dp * 1.15).toFixed(2)}, ${(0.65 - dp * 0.25).toFixed(2)})`,
+      );
     };
 
     const tick = (now: number) => {
@@ -151,23 +253,45 @@ export function Hero({
         if (ropeGroupRef.current) ropeGroupRef.current.style.opacity = "0";
       };
 
-      const showRope = (x1: number, y1: number, x2: number, y2: number) => {
-        if (!ropeGroupRef.current || !ropeLineRef.current || !ropeHookRef.current) return;
+      const showRope = (
+        x1: number,
+        y1: number,
+        x2: number,
+        y2: number,
+        curveX: number,
+        hookAngleDeg = 0,
+      ) => {
+        if (!ropeGroupRef.current || !ropePathRef.current || !ropeHookRef.current) return;
         ropeGroupRef.current.style.opacity = "1";
-        ropeLineRef.current.setAttribute("x1", `${x1}`);
-        ropeLineRef.current.setAttribute("y1", `${y1}`);
-        ropeLineRef.current.setAttribute("x2", `${x2}`);
-        ropeLineRef.current.setAttribute("y2", `${y2}`);
-        ropeHookRef.current.setAttribute("cx", `${x2}`);
-        ropeHookRef.current.setAttribute("cy", `${y2}`);
+        const mx = (x1 + x2) / 2 + curveX;
+        const my = (y1 + y2) / 2;
+        ropePathRef.current.setAttribute(
+          "d",
+          `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+        );
+        ropeHookRef.current.setAttribute(
+          "transform",
+          `translate(${x2.toFixed(1)}, ${y2.toFixed(1)}) rotate(${hookAngleDeg.toFixed(1)})`,
+        );
       };
 
-      const place = (footX: number, footY: number, rotDeg: number, opacity = 1) => {
+      const place = (
+        footX: number,
+        footY: number,
+        targetRotDeg: number,
+        opacity = 1,
+        sx = 1,
+        sy = 1,
+        instantRot = false,
+      ) => {
+        lastRot = instantRot ? targetRotDeg : lastRot + (targetRotDeg - lastRot) * 0.2;
         climberEl.style.opacity = `${opacity}`;
         climberEl.style.left = `${footX - climberW / 2}px`;
         climberEl.style.top = `${footY - climberH + 7}px`;
-        climberEl.style.transform = `rotate(${rotDeg.toFixed(1)}deg)`;
+        climberEl.style.transform = `rotate(${lastRot.toFixed(1)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
       };
+
+      updateDust(now);
 
       if (canParkour && sBtn && hBtn) {
         const b1L = sBtn.left - secRect.left;
@@ -179,77 +303,160 @@ export function Hero({
         const b2Top = hBtn.top - secRect.top;
 
         // X anchor directly beneath left side of "Start free evaluation"
-        const anchorX = b1L + 16;
-        const anchorY = b1Bot - 2;
+        const anchorX = b1L + 18;
+        const anchorY = b1Bot - 1;
         const ridgeAtAnchor = sampleRidge(anchorX, ridgeRect, secRect).y;
-        const landX = b2R + 48;
+        const landX = b2R + 52;
         const ridgeAtLand = sampleRidge(landX, ridgeRect, secRect).y;
 
-        // Segment timings (ms)
-        const t1 = baseTotal * 0.24; // climb ridge -> below button 1
-        const t2 = t1 + 950;          // throw rope up to button 1
-        const t3 = t2 + 1750;         // climb up rope to top of button 1
-        const t4 = t3 + 2100;         // walk across button 1
-        const t5 = t4 + 850;          // jump arc to button 2
-        const t6 = t5 + 1950;         // walk across button 2
-        const t7 = t6 + 1150;         // big leap back down onto mountain ridge
-        const t8 = t7 + baseTotal * 0.42; // continue hike to summit flag
+        const key = `${Math.round(ridgeRect.width)}:${Math.round(anchorX)}:${Math.round(landX)}`;
+        if (key !== lastAnchorKey) {
+          lastAnchorKey = key;
+          leg1Table = buildSlopeProgressTable(8, anchorX, ridgeRect, secRect);
+          leg2Table = buildSlopeProgressTable(landX, summitX, ridgeRect, secRect);
+        }
+
+        // Segment timings (ms) tuned for natural athletic rhythm
+        const t1 = baseTotal * 0.24;     // hike ridge -> below button 1
+        const t2 = t1 + 780;             // plant feet, wind-up & whip grappling rope
+        const t3 = t2 + 1680;            // hand-over-hand rope climb with sway
+        const t3b = t3 + 220;            // quick mantle/step-up settle on button 1
+        const t4 = t3b + 1680;           // brisk walk across button 1
+        const t4b = t4 + 210;            // anticipation crouch before leap
+        const t5 = t4b + 740;            // parabolic jump arc to button 2
+        const t5b = t5 + 230;            // landing squash recovery on button 2
+        const t6 = t5b + 1500;           // brisk walk across button 2
+        const t6b = t6 + 240;            // deeper crouch before ridge leap
+        const t7 = t6b + 1020;           // athletic downhill leap to mountain ridge
+        const t7b = t7 + 280;            // landing absorption on ridge
+        const t8 = t7b + baseTotal * 0.4; // slope-aware hike to summit peak
 
         if (elapsed < t1) {
           hideRope();
+          setClimberPose("hike");
           const p = elapsed / t1;
-          const x = 8 + (anchorX - 8) * p;
+          const x = evalSlopeX(p, 8, anchorX, leg1Table);
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
           place(x, y, angleDeg, Math.min(1, p * 8));
         } else if (elapsed < t2) {
-          const p = (elapsed - t1) / (t2 - t1);
-          place(anchorX, ridgeAtAnchor, -2, 1);
-          const tipY = ridgeAtAnchor - 36 - (ridgeAtAnchor - 36 - anchorY) * easeInOut(p);
-          showRope(anchorX + 6, ridgeAtAnchor - 36, anchorX, tipY);
-          if (p > 0.92 && !bumpedStart) {
+          setClimberPose("throw");
+          const p = clamp01((elapsed - t1) / (t2 - t1));
+          // Slight wind-up lean back, then follow-through forward tilt
+          const lean = p < 0.35 ? -4 * (p / 0.35) : -4 + 8 * easeOutCubic((p - 0.35) / 0.65);
+          place(anchorX, ridgeAtAnchor, lean, 1);
+
+          // Whip the rope smoothly upward after a short 180ms wind-up
+          const ropeP = clamp01((p - 0.16) / 0.8);
+          if (ropeP > 0) {
+            const rp = easeOutCubic(ropeP);
+            const tipY = ridgeAtAnchor - 38 - (ridgeAtAnchor - 38 - anchorY) * rp;
+            // S-whip curve that snaps straight & taut right at latch
+            const whip = (1 - rp) * Math.sin(rp * Math.PI * 2.2) * 18;
+            const hookSpin = (1 - rp) * -140 + (rp > 0.9 ? Math.sin((p - 0.9) * 35) * 6 : 0);
+            showRope(anchorX + 7, ridgeAtAnchor - 38, anchorX, tipY, whip, hookSpin);
+          } else {
+            hideRope();
+          }
+
+          if (p > 0.9 && !bumpedStart) {
             bumpedStart = true;
             triggerBump(startBtnRef.current);
           }
         } else if (elapsed < t3) {
-          const p = easeInOut((elapsed - t2) / (t3 - t2));
-          const footY = ridgeAtAnchor + (b1Top - ridgeAtAnchor) * p;
-          place(anchorX, footY, Math.sin(p * Math.PI * 6) * 4, 1);
-          showRope(anchorX + 6, Math.max(anchorY, footY - 36), anchorX, anchorY);
+          setClimberPose("rope");
+          const rawP = clamp01((elapsed - t2) / (t3 - t2));
+          // Rhythmic hand-over-hand climb surges instead of flat constant speed
+          const surge = Math.sin(rawP * Math.PI * 6) * 0.022 * (1 - rawP * 0.4);
+          const climbP = clamp01(easeInOut(rawP) + surge);
+          const footY = ridgeAtAnchor + (b1Top - ridgeAtAnchor) * climbP;
+          // Damped natural pendulum sway while ascending the rope
+          const sway = Math.sin(rawP * Math.PI * 3.5) * 4.2 * (1 - rawP * 0.55);
+          place(anchorX + sway, footY, sway * 1.15, 1);
+          const handY = Math.max(anchorY, footY - 37);
+          const ropeBow = -sway * 0.7;
+          showRope(anchorX + sway * 0.9 + 5, handY, anchorX, anchorY, ropeBow, 0);
+        } else if (elapsed < t3b) {
+          hideRope();
+          setClimberPose("land");
+          const p = clamp01((elapsed - t3) / (t3b - t3));
+          const squash = Math.sin(p * Math.PI);
+          place(anchorX, b1Top + 1, 2 * (1 - p), 1, 1 + squash * 0.09, 1 - squash * 0.13);
+          if (p < 0.12 && dustStart < 0) spawnDust(anchorX, b1Top + 1, now);
         } else if (elapsed < t4) {
           hideRope();
-          const p = (elapsed - t3) / (t4 - t3);
+          setClimberPose("walk_btn");
+          const p = clamp01((elapsed - t3b) / (t4 - t3b));
           const x = anchorX + (b1R - 14 - anchorX) * p;
-          place(x, b1Top + 1, 2, 1);
+          place(x, b1Top + 1, 2.5, 1);
+        } else if (elapsed < t4b) {
+          hideRope();
+          setClimberPose("crouch");
+          const p = clamp01((elapsed - t4) / (t4b - t4));
+          const k = Math.sin(p * Math.PI * 0.85);
+          place(b1R - 14, b1Top + 1, 7 * k, 1, 1 + k * 0.11, 1 - k * 0.17);
         } else if (elapsed < t5) {
           hideRope();
-          const p = (elapsed - t4) / (t5 - t4);
+          setClimberPose("jump");
+          const p = clamp01((elapsed - t4b) / (t5 - t4b));
           const sx = b1R - 14;
           const ex = b2L + 16;
           const x = sx + (ex - sx) * p;
           const baseY = b1Top + (b2Top - b1Top) * p;
-          const arc = Math.sin(p * Math.PI) * 34;
-          place(x, baseY - arc, -10 + p * 22, 1);
-          if (p > 0.9 && !bumpedHow) {
+          // Parabolic gravity arc (4p(1-p))
+          const arc = 4 * p * (1 - p) * 38;
+          // Slight stretch on launch & drop, level at apex
+          const stretch = p < 0.25 ? 0.08 * (1 - p / 0.25) : p > 0.8 ? 0.06 * ((p - 0.8) / 0.2) : 0;
+          const pitch = -14 + p * 28;
+          place(x, baseY - arc, pitch, 1, 1 - stretch * 0.45, 1 + stretch);
+        } else if (elapsed < t5b) {
+          hideRope();
+          setClimberPose("land");
+          const p = clamp01((elapsed - t5) / (t5b - t5));
+          if (!bumpedHow) {
             bumpedHow = true;
             triggerBump(howBtnRef.current);
+            spawnDust(b2L + 16, b2Top + 1, now);
           }
+          const squash = Math.sin(p * Math.PI);
+          place(b2L + 16, b2Top + 1, 4 * (1 - p), 1, 1 + squash * 0.13, 1 - squash * 0.18);
         } else if (elapsed < t6) {
           hideRope();
-          const p = (elapsed - t5) / (t6 - t5);
+          setClimberPose("walk_btn");
+          const p = clamp01((elapsed - t5b) / (t6 - t5b));
           const x = b2L + 16 + (b2R - 14 - (b2L + 16)) * p;
-          place(x, b2Top + 1, 2, 1);
+          place(x, b2Top + 1, 2.5, 1);
+        } else if (elapsed < t6b) {
+          hideRope();
+          setClimberPose("crouch");
+          const p = clamp01((elapsed - t6) / (t6b - t6));
+          const k = Math.sin(p * Math.PI * 0.85);
+          place(b2R - 14, b2Top + 1, 9 * k, 1, 1 + k * 0.12, 1 - k * 0.19);
         } else if (elapsed < t7) {
           hideRope();
-          const p = (elapsed - t6) / (t7 - t6);
+          setClimberPose("jump");
+          const p = clamp01((elapsed - t6b) / (t7 - t6b));
           const sx = b2R - 14;
           const x = sx + (landX - sx) * p;
-          const baseY = b2Top + (ridgeAtLand - b2Top) * p;
-          const arc = Math.sin(p * Math.PI) * 48;
-          place(x, baseY - arc, -14 + p * 28, 1);
+          // Natural ballistic drop: gravity accelerates downward
+          const drop = p * p * (ridgeAtLand - b2Top);
+          const lift = Math.sin(p * Math.PI) * 34 * (1 - p * 0.35);
+          const y = b2Top + drop - lift;
+          const pitch = -15 + p * 34;
+          const stretch = p > 0.65 ? 0.09 * ((p - 0.65) / 0.35) : p < 0.2 ? 0.07 * (1 - p / 0.2) : 0;
+          place(x, y, pitch, 1, 1 - stretch * 0.45, 1 + stretch);
+        } else if (elapsed < t7b) {
+          hideRope();
+          setClimberPose("land");
+          const p = clamp01((elapsed - t7) / (t7b - t7));
+          if (p < 0.1 && dustStart < 0) spawnDust(landX, ridgeAtLand, now);
+          const squash = Math.sin(p * Math.PI);
+          const { y, angleDeg } = sampleRidge(landX, ridgeRect, secRect);
+          place(landX, y, angleDeg + 5 * (1 - p), 1, 1 + squash * 0.15, 1 - squash * 0.21);
         } else if (elapsed < t8) {
           hideRope();
-          const p = (elapsed - t7) / (t8 - t7);
-          const x = landX + (summitX - landX) * p;
+          setClimberPose("hike");
+          const p = clamp01((elapsed - t7b) / (t8 - t7b));
+          const x = evalSlopeX(p, landX, summitX, leg2Table);
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
           place(x, y, angleDeg, 1);
         } else {
@@ -257,6 +464,7 @@ export function Hero({
           if (!reached) {
             reached = true;
             setSummitReached(true);
+            setClimberPose("summit");
           }
           const cheerElapsed = elapsed - t8;
           const hop =
@@ -264,16 +472,17 @@ export function Hero({
               ? Math.abs(Math.sin((cheerElapsed / 2200) * Math.PI * 2)) * 9
               : 0;
           const { y } = sampleRidge(summitX, ridgeRect, secRect);
-          place(summitX, y - hop, 0, 1);
+          place(summitX, y - hop, 0, 1, 1, 1, true);
           if (cheerElapsed > 4000) {
-            return; // Park peacefully celebrating at the summit for the rest of the session
+            return;
           }
         }
       } else {
         // Mobile / compact fallback: smooth direct ridge climb -> hoist -> celebrate
         hideRope();
-        const p = Math.min(1, elapsed / baseTotal);
+        const p = clamp01(elapsed / baseTotal);
         if (p < 1) {
+          setClimberPose("hike");
           const x = 8 + (summitX - 8) * p;
           const { y, angleDeg } = sampleRidge(x, ridgeRect, secRect);
           place(x, y, angleDeg, Math.min(1, p * 8));
@@ -281,9 +490,10 @@ export function Hero({
           if (!reached) {
             reached = true;
             setSummitReached(true);
+            setClimberPose("summit");
           }
           const { y } = sampleRidge(summitX, ridgeRect, secRect);
-          place(summitX, y, 0, 1);
+          place(summitX, y, 0, 1, 1, 1, true);
           return;
         }
       }
@@ -447,30 +657,40 @@ export function Hero({
         </svg>
       </div>
 
-      {/* Live grappling rope overlay connecting climber to "Start free evaluation" */}
+      {/* Live grappling rope overlay connecting climber to "Start free evaluation" + landing dust */}
       <svg
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-20 h-full w-full overflow-visible"
       >
-        <g ref={ropeGroupRef} style={{ opacity: 0, transition: "opacity 160ms ease" }}>
-          <line
-            ref={ropeLineRef}
-            x1="0"
-            y1="0"
-            x2="0"
-            y2="0"
-            stroke={isNight ? "#dbe6da" : "#2f2419"}
-            strokeWidth="1.6"
-            strokeDasharray="3 2"
+        <g ref={ropeGroupRef} style={{ opacity: 0, transition: "opacity 140ms ease" }}>
+          <path
+            ref={ropePathRef}
+            d="M0 0 Q0 0 0 0"
+            fill="none"
+            stroke={isNight ? "#dbe6da" : "#3a2d1f"}
+            strokeWidth="1.75"
+            strokeDasharray="3.2 2.2"
             strokeLinecap="round"
           />
-          <circle
-            ref={ropeHookRef}
-            cx="0"
-            cy="0"
-            r="2.6"
-            fill={isNight ? "#ffd166" : "#162718"}
-          />
+          <g ref={ropeHookRef} transform="translate(0, 0)">
+            {/* Sculpted 2-prong grappling hook & eye ring */}
+            <circle cx="0" cy="4.2" r="1.4" fill="none" stroke={isNight ? "#ffd166" : "#2b2118"} strokeWidth="1.1" />
+            <line x1="0" y1="-2" x2="0" y2="3" stroke={isNight ? "#ffd166" : "#162718"} strokeWidth="1.6" strokeLinecap="round" />
+            <path
+              d="M -4.2 1.8 C -4.6 -1.4 -1.6 -2.6 0 -2.4 C 1.6 -2.6 4.6 -1.4 4.2 1.8"
+              fill="none"
+              stroke={isNight ? "#ffd166" : "#162718"}
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </g>
+        </g>
+
+        {/* Subtle boot-impact dust puff when landing on buttons or ridge */}
+        <g ref={dustRef} style={{ opacity: 0 }}>
+          <ellipse cx="-8" cy="-1.5" rx="4.5" ry="2.2" fill={isNight ? "#b8c8be" : "#6f776c"} />
+          <ellipse cx="0" cy="-2.2" rx="5.5" ry="2.6" fill={isNight ? "#d0ddd5" : "#858d81"} />
+          <ellipse cx="8" cy="-1.5" rx="4.2" ry="2.1" fill={isNight ? "#b8c8be" : "#6f776c"} />
         </g>
       </svg>
 
@@ -481,9 +701,19 @@ export function Hero({
         className="pointer-events-none absolute z-20 h-14 w-9 will-change-transform"
         style={{ opacity: 0, left: 0, top: 0, transformOrigin: "50% 90%" }}
       >
-        <svg viewBox="0 0 46 82" className={`${summitReached ? "climber-figure-summit" : "climber-figure"} h-full w-full overflow-visible`}>
-            {/* Soft ground contact shadow anchoring boots to the ridge */}
-            <ellipse cx="21" cy="71.5" rx="9" ry="2.1" fill="rgba(0,0,0,0.26)" />
+        <svg
+          viewBox="0 0 46 82"
+          className={`${pose === "hike" ? "climber-figure" : pose === "summit" ? "climber-figure-summit" : "climber-figure-active"} h-full w-full overflow-visible`}
+        >
+            {/* Soft ground contact shadow anchoring boots (fades subtly while airborne/on rope) */}
+            <ellipse
+              cx="21"
+              cy="71.5"
+              rx="9"
+              ry="2.1"
+              fill="rgba(0,0,0,0.26)"
+              opacity={pose === "jump" || pose === "rope" ? 0.08 : 1}
+            />
 
             {/* Headlamp beam cutting ahead in mist or night */}
             {(weather === "misty" || weather === "night") && (
@@ -508,8 +738,8 @@ export function Hero({
               />
             )}
 
-            {/* Legs: grounded victory stance once summit is reached, trekking gait while climbing */}
-            {summitReached ? (
+            {/* Legs driven by real pose: grounded, throw, hand-over-hand rope scramble, brisk button walk, crouch, split-stride jump, landing absorption, or trekking */}
+            {summitReached || pose === "throw" ? (
               <>
                 <path d="M16.5,39 L14,68 L18.2,68 L20.2,39 Z" fill="#232a30" />
                 <path d="M13.4,66.8 L18.5,66.8 L22.2,69 C22.8,69.4 22.7,70.8 21.5,71 L13.2,70.8 Z" fill="#5c3d28" />
@@ -517,6 +747,84 @@ export function Hero({
                 <path d="M22.2,39 L25.5,68 L21.4,68 L19.8,39 Z" fill="#313940" />
                 <path d="M20.9,66.8 L26.1,66.8 L30.2,69 C30.8,69.4 30.7,70.8 29.5,71 L20.8,70.8 Z" fill="#6a472f" />
                 <path d="M20.8,69.6 L30.3,69.8 L30,71.2 L20.8,71 Z" fill="#1a1d1f" />
+              </>
+            ) : pose === "rope" ? (
+              <>
+                <g transform="translate(20 39)">
+                  <g className="climber-rope-leg-l">
+                    <path d="M-2.7,0 L-1.8,14.5 L2.2,14.5 L2.5,0 Z" fill="#232a30" />
+                    <g transform="translate(0.4 13.8) rotate(36)">
+                      <path d="M-2,0 L-1.8,13.5 L2,13.5 L2.2,0 Z" fill="#232a30" />
+                      <path d="M-2.3,12.2 L1.8,12.2 L7.2,14 C8,14.4 7.9,16 6.8,16.2 L-2.5,16 Z" fill="#5c3d28" />
+                    </g>
+                  </g>
+                </g>
+                <g transform="translate(21 39)">
+                  <g className="climber-rope-leg-r">
+                    <path d="M-2.8,0 L-1.9,14.5 L2.4,14.5 L2.7,0 Z" fill="#313940" />
+                    <g transform="translate(0.4 13.8) rotate(38)">
+                      <path d="M-2.1,0 L-1.9,13.5 L2.1,13.5 L2.3,0 Z" fill="#313940" />
+                      <path d="M-2.4,12.2 L1.9,12.2 L7.4,14 C8.2,14.4 8.1,16 7,16.2 L-2.6,16 Z" fill="#6a472f" />
+                    </g>
+                  </g>
+                </g>
+              </>
+            ) : pose === "crouch" || pose === "land" ? (
+              <>
+                <g transform="translate(19.5 39) rotate(-32)">
+                  <path d="M-2.8,0 L-2,14 L2.4,14 L2.6,0 Z" fill="#232a30" />
+                  <g transform="translate(0.2 13.2) rotate(56)">
+                    <path d="M-2.1,0 L-1.9,13.8 L2,13.8 L2.3,0 Z" fill="#232a30" />
+                    <path d="M-2.4,12.6 L1.8,12.6 L7.3,14.4 C8.1,14.8 8,16.4 6.8,16.6 L-2.5,16.4 Z" fill="#5c3d28" />
+                  </g>
+                </g>
+                <g transform="translate(21.5 39) rotate(-22)">
+                  <path d="M-2.9,0 L-2,14 L2.5,14 L2.8,0 Z" fill="#313940" />
+                  <g transform="translate(0.2 13.2) rotate(44)">
+                    <path d="M-2.2,0 L-2,13.8 L2.1,13.8 L2.4,0 Z" fill="#313940" />
+                    <path d="M-2.5,12.6 L1.9,12.6 L7.6,14.4 C8.4,14.8 8.3,16.4 7,16.6 L-2.6,16.4 Z" fill="#6a472f" />
+                  </g>
+                </g>
+              </>
+            ) : pose === "jump" ? (
+              <>
+                {/* Trailing rear leg extended back */}
+                <g transform="translate(19.5 39) rotate(36)">
+                  <path d="M-2.7,0 L-1.8,14.5 L2.2,14.5 L2.5,0 Z" fill="#232a30" />
+                  <g transform="translate(0.3 13.8) rotate(22)">
+                    <path d="M-2,0 L-1.8,13.8 L2,13.8 L2.2,0 Z" fill="#232a30" />
+                    <path d="M-2.3,12.5 L1.8,12.5 L7.2,14.3 C8,14.7 7.9,16.3 6.8,16.5 L-2.5,16.3 Z" fill="#5c3d28" />
+                  </g>
+                </g>
+                {/* Lead leg driven dynamically forward & tucked */}
+                <g transform="translate(21.5 39) rotate(-46)">
+                  <path d="M-2.9,0 L-2,14.5 L2.4,14.5 L2.7,0 Z" fill="#313940" />
+                  <g transform="translate(0.3 13.8) rotate(58)">
+                    <path d="M-2.1,0 L-1.9,13.8 L2.1,13.8 L2.3,0 Z" fill="#313940" />
+                    <path d="M-2.4,12.5 L1.9,12.5 L7.5,14.3 C8.3,14.7 8.2,16.3 7,16.5 L-2.6,16.3 Z" fill="#6a472f" />
+                  </g>
+                </g>
+              </>
+            ) : pose === "walk_btn" ? (
+              <>
+                <g transform="translate(20 39)">
+                  <g className="climber-walk-leg-a">
+                    <path d="M-2.7,0 L-1.9,15 L2.3,15 L2.6,0 Z" fill="#232a30" />
+                    <g transform="translate(0.3 14) rotate(10)">
+                      <path d="M-2.1,0 L-1.9,14.2 L2,14.2 L2.3,0 Z" fill="#232a30" />
+                      <path d="M-2.4,13 L1.8,13 L7.4,14.8 C8.2,15.2 8.2,16.8 7,17 L-2.6,16.8 Z" fill="#5c3d28" />
+                    </g>
+                  </g>
+                </g>
+                <g transform="translate(21 39)">
+                  <g className="climber-walk-leg-b">
+                    <path d="M-2.8,0 L-2,15 L2.4,15 L2.8,0 Z" fill="#313940" />
+                    <g transform="translate(0.3 14) rotate(10)">
+                      <path d="M-2.2,0 L-2,14.2 L2.1,14.2 L2.4,0 Z" fill="#313940" />
+                      <path d="M-2.5,13 L2,13 L7.6,14.8 C8.4,15.2 8.4,16.8 7.1,17 L-2.7,16.8 Z" fill="#6a472f" />
+                    </g>
+                  </g>
+                </g>
               </>
             ) : (
               <>
@@ -554,7 +862,7 @@ export function Hero({
               </>
             )}
 
-            {/* Arms raised high in joyful V-victory cheer, anchored strictly to shoulders */}
+            {/* Back arm driven by real pose */}
             {summitReached ? (
               <>
                 <g transform="translate(17 21)">
@@ -570,6 +878,35 @@ export function Hero({
                   </g>
                 </g>
               </>
+            ) : pose === "rope" ? (
+              <g transform="translate(18.5 21)">
+                <g className="climber-rope-arm-l">
+                  <path d="M-2,0 L-1.6,13.5 L1.6,13.5 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
+                  <circle cx="0" cy="14" r="1.75" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+                </g>
+              </g>
+            ) : pose === "crouch" || pose === "land" ? (
+              <g transform="translate(18 22) rotate(48)">
+                <path d="M-2,0 L-2.2,11.8 L1.4,11.8 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
+                <circle cx="-0.4" cy="12.4" r="1.7" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+              </g>
+            ) : pose === "jump" ? (
+              <g transform="translate(18 22) rotate(62)">
+                <path d="M-2,0 L-2.2,12 L1.4,12 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
+                <circle cx="-0.4" cy="12.6" r="1.7" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+              </g>
+            ) : pose === "throw" ? (
+              <g transform="translate(18 22) rotate(26)">
+                <path d="M-2,0 L-2.2,11.5 L1.4,11.5 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
+                <circle cx="-0.4" cy="12.2" r="1.7" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+              </g>
+            ) : pose === "walk_btn" ? (
+              <g transform="translate(18 22)">
+                <g className="climber-walk-arm-a">
+                  <path d="M-2,0 L-2.4,11.5 C-2.4,13.2 -0.2,13.4 0.6,12 L2,0 Z" fill={weather === "snowy" ? "#2a4d69" : weather === "rainy" ? "#1e5245" : "#2f5336"} />
+                  <circle cx="-0.8" cy="12.6" r="1.7" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+                </g>
+              </g>
             ) : (
               <g transform="translate(18 22)">
                 <g>
@@ -689,8 +1026,39 @@ export function Hero({
               <circle cx="9" cy="-17" r="1.4" fill="#e27d42" />
             </g>
 
-            {/* Lead arm + trekking pole while climbing (tucked aside when cheering at summit) */}
-            {!summitReached && (
+            {/* Lead arm + gear driven by real pose */}
+            {!summitReached && pose === "rope" ? (
+              <g transform="translate(24 21)">
+                <g className="climber-rope-arm-r">
+                  <path d="M-2,0 L-1.6,13.5 L1.6,13.5 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
+                  <circle cx="0" cy="14" r="1.8" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+                </g>
+              </g>
+            ) : !summitReached && pose === "throw" ? (
+              <g transform="translate(24 21)">
+                <g className="climber-throw-arm">
+                  <path d="M-2,0 L-1.6,13.5 L1.6,13.5 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
+                  <circle cx="0" cy="14" r="1.85" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+                </g>
+              </g>
+            ) : !summitReached && pose === "jump" ? (
+              <g transform="translate(23.5 22) rotate(-66)">
+                <path d="M-2,0 L-1.7,12.5 L1.7,12.5 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
+                <circle cx="0" cy="13" r="1.8" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+              </g>
+            ) : !summitReached && (pose === "crouch" || pose === "land") ? (
+              <g transform="translate(23.5 22) rotate(-28)">
+                <path d="M-2,0 L-1.7,12 L1.7,12 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
+                <circle cx="0" cy="12.6" r="1.8" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+              </g>
+            ) : !summitReached && pose === "walk_btn" ? (
+              <g transform="translate(23.5 22)">
+                <g className="climber-walk-leg-a">
+                  <path d="M-2,0 L-1.7,11.8 L1.7,11.8 L2,0 Z" fill={weather === "snowy" ? "#345d7e" : weather === "rainy" ? "#246353" : "#3a6542"} />
+                  <circle cx="0" cy="12.4" r="1.8" fill={weather === "snowy" ? "#23282d" : "#c68d66"} />
+                </g>
+              </g>
+            ) : !summitReached ? (
               <g transform="translate(23.5 22.5)" fill="none" strokeLinecap="round" strokeLinejoin="round">
                 <g>
                   <animateTransform attributeName="transform" type="rotate" values="18;38;18" dur="1.8s" repeatCount="indefinite" calcMode="spline" keySplines="0.45 0 0.55 1; 0.45 0 0.55 1" />
@@ -708,7 +1076,7 @@ export function Hero({
                   </g>
                 </g>
               </g>
-            )}
+            ) : null}
           </svg>
       </div>
 
