@@ -54,15 +54,6 @@ export function GuideArticle({ guide }: { guide: GuidePageContent }) {
         <h1 className="type-display mt-6 max-w-3xl text-ink">{guide.h1}</h1>
         <p className="type-lede public-lede">{guide.lede}</p>
 
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/signup" className="btn-primary min-h-12 px-6 text-sm">
-            Start free
-          </Link>
-          <Link href={guide.practiceHref} className="btn-secondary min-h-12 px-6 text-sm">
-            {guide.practiceLabel}
-          </Link>
-        </div>
-
         <dl className="glass mt-12 grid grid-cols-1 gap-6 rounded-[1.75rem] p-6 sm:grid-cols-2 sm:p-8">
           {guide.facts.map((fact) => (
             <div key={fact.label}>
