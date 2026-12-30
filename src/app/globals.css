@@ -808,25 +808,25 @@ section[id] {
 
 @keyframes weather-rain {
   0% {
-    transform: translate3d(0, -14vh, 0) rotate(32deg);
+    transform: translate3d(0, -14vh, 0) rotate(-32deg);
   }
   100% {
-    transform: translate3d(-85vh, 122vh, 0) rotate(32deg);
+    transform: translate3d(85vh, 122vh, 0) rotate(-32deg);
   }
 }
 
 @keyframes weather-snow-storm {
   0% {
-    transform: translate3d(0, -8vh, 0) rotate(24deg);
+    transform: translate3d(0, -8vh, 0) rotate(-24deg);
   }
   32% {
-    transform: translate3d(-24vw, 32vh, 0) rotate(28deg);
+    transform: translate3d(24vw, 32vh, 0) rotate(-28deg);
   }
   65% {
-    transform: translate3d(-52vw, 72vh, 0) rotate(22deg);
+    transform: translate3d(52vw, 72vh, 0) rotate(-22deg);
   }
   100% {
-    transform: translate3d(-78vw, 118vh, 0) rotate(26deg);
+    transform: translate3d(78vw, 118vh, 0) rotate(-26deg);
   }
 }
 
@@ -847,7 +847,7 @@ section[id] {
 
 @keyframes weather-wind-gust {
   0% {
-    transform: translate3d(130vw, -12px, 0) rotate(-6deg);
+    transform: translate3d(-45vw, -12px, 0) rotate(6deg);
     opacity: 0;
   }
   16% {
@@ -857,7 +857,7 @@ section[id] {
     opacity: 0.42;
   }
   100% {
-    transform: translate3d(-45vw, 68px, 0) rotate(-6deg);
+    transform: translate3d(130vw, 68px, 0) rotate(6deg);
     opacity: 0;
   }
 }

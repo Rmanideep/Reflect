@@ -85,8 +85,8 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
       const near = i % 3 === 0;
       return {
         id: i,
-        // Extend beyond right edge so steep 32° wind slant never leaves a dry corner
-        left: `${rand() * 158 - 4}%`,
+        // Extend beyond the left edge so the reversed 32° slant never leaves a dry corner
+        left: `${rand() * 158 - 54}%`,
         delay: `${-rand() * 1.8}s`,
         duration: near ? `${0.62 + rand() * 0.24}s` : `${0.88 + rand() * 0.34}s`,
         height: near ? `${18 + rand() * 11}px` : `${11 + rand() * 7}px`,
@@ -109,7 +109,7 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
       return {
         id: i,
         layer,
-        left: `${rand() * 165 - 4}%`,
+        left: `${rand() * 165 - 70}%`,
         delay: `${-rand() * 6}s`,
         duration:
           layer === "near"
@@ -248,7 +248,7 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
           {windGusts.map((gust) => (
             <span
               key={gust.id}
-              className="weather-wind-gust absolute -left-80 rounded-full bg-gradient-to-r from-transparent via-white/85 to-transparent"
+              className="weather-wind-gust absolute -right-80 rounded-full bg-gradient-to-l from-transparent via-white/85 to-transparent"
               style={{
                 top: gust.top,
                 width: gust.width,
