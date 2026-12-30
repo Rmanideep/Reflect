@@ -12,17 +12,16 @@ const PEAKS: Record<
     cracks?: string[];
   }
 > = {
-  // One-sided hanging cliff: left wall cut by the screen, summit level with the lower headline
+  // One-sided hanging cliff: small left peak, hoist pad, broken hard climbing face
   a: {
-    body: "M0 520 L0 130 L118 130 L126 136 L148 178 L166 182 L170 192 L178 198 L214 262 L238 268 L244 280 L254 286 L292 356 L334 424 L400 520 Z",
-    face: "M0 130 L118 130 L112 520 L0 520 Z",
-    shade: "M118 130 L126 136 L148 178 L166 182 L170 192 L178 198 L214 262 L238 268 L244 280 L254 286 L292 356 L334 424 L400 520 L112 520 Z",
-    ridge: "M72 130 L118 130 L126 136 L72 136 Z",
-    spur: "M0 520 L0 492 L80 478 L170 490 L260 476 L340 494 L400 520 Z",
+    body: "M0 520 L0 164 L24 146 L52 130 L88 128 L118 130 L120 162 L146 174 L130 198 L136 246 L158 258 L146 304 L174 322 L162 372 L198 404 L214 420 L204 438 L250 462 L238 480 L296 498 L400 520 Z",
+    face: "M0 164 L24 146 L52 130 L88 128 L118 130 L112 520 L0 520 Z",
+    shade: "M118 130 L120 162 L146 174 L130 198 L136 246 L158 258 L146 304 L174 322 L162 372 L198 404 L214 420 L204 438 L250 462 L238 480 L296 498 L400 520 L112 520 Z",
+    ridge: "M52 130 L88 128 L118 130 L112 138 L86 136 L54 138 Z",
+    spur: "M0 520 L0 500 L400 520 Z",
     cracks: [
-      "M104 142 L132 236 L168 340 L214 448",
-      "M86 214 L118 328 L158 438",
-      "M142 278 L176 388 L222 478",
+      "M108 142 L118 188 L112 236 L128 292 L146 348 L168 410",
+      "M96 210 L108 268 L124 330 L148 396",
     ],
   },
   // Matterhorn horn: sharp point, steep ridges, flared base
@@ -66,13 +65,13 @@ export function LeftPeak({
   const shape = PEAKS[peak];
   const isCliff = peak === "a";
   const body = isNight ? "#091511" : "#162718";
-  const face = body;
-  const shade = body;
-  const ridge = body;
-  const topOpacity = isCliff ? (isNight ? "0.98" : "0.96") : isNight ? "0.98" : "0.88";
-  const midOpacity = isCliff ? (isNight ? "0.96" : "0.92") : isNight ? "0.9" : "0.64";
-  const fadeOpacity = isCliff ? (isNight ? "0.9" : "0.78") : isNight ? "0.38" : "0.18";
-  const baseOpacity = isCliff ? (isNight ? "0.42" : "0.28") : isNight ? "0.38" : "0.18";
+  const face = isCliff ? body : isNight ? "#12241c" : "#1d3220";
+  const shade = isCliff ? body : isNight ? "#07110d" : "#101c12";
+  const ridge = isCliff ? body : isNight ? "#1a3328" : "#243828";
+  const topOpacity = isCliff ? (isNight ? "0.98" : "0.42") : isNight ? "0.98" : "0.88";
+  const midOpacity = isCliff ? (isNight ? "0.86" : "0.2") : isNight ? "0.9" : "0.64";
+  const fadeOpacity = isCliff ? (isNight ? "0.42" : "0.1") : isNight ? "0.38" : "0.18";
+  const baseOpacity = isCliff ? "0" : isNight ? "0.38" : "0.18";
 
   return (
     <div
@@ -91,48 +90,50 @@ export function LeftPeak({
         <defs>
           <linearGradient id={`left-peak-body-${peak}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={body} stopOpacity={topOpacity} />
-            <stop offset={isCliff ? "58%" : "62%"} stopColor={body} stopOpacity={midOpacity} />
+            <stop offset={isCliff ? "66%" : "62%"} stopColor={isCliff && isNight ? "#07100d" : body} stopOpacity={midOpacity} />
             {isCliff && (
-              <stop offset="78%" stopColor={body} stopOpacity={fadeOpacity} />
+              <stop offset="84%" stopColor={isNight ? "#07100d" : body} stopOpacity={fadeOpacity} />
             )}
-            <stop offset="100%" stopColor={body} stopOpacity={baseOpacity} />
+            <stop offset="100%" stopColor={isCliff && isNight ? "#07100d" : body} stopOpacity={baseOpacity} />
           </linearGradient>
           <linearGradient id={`left-peak-face-${peak}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={face} stopOpacity={isCliff ? (isNight ? "0.98" : "0.96") : isNight ? "0.94" : "0.72"} />
-            <stop offset="100%" stopColor={face} stopOpacity={isCliff ? (isNight ? "0.9" : "0.82") : isNight ? "0.62" : "0.28"} />
+            <stop offset="0%" stopColor={face} stopOpacity={isNight ? "0.94" : "0.72"} />
+            <stop offset="100%" stopColor={face} stopOpacity={isNight ? "0.62" : "0.28"} />
           </linearGradient>
           <linearGradient id={`left-peak-shade-${peak}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={shade} stopOpacity={isCliff ? (isNight ? "0.98" : "0.94") : isNight ? "0.78" : "0.52"} />
-            <stop offset="100%" stopColor={shade} stopOpacity={isCliff ? (isNight ? "0.88" : "0.8") : isNight ? "0.42" : "0.16"} />
+            <stop offset="0%" stopColor={shade} stopOpacity={isNight ? "0.78" : "0.52"} />
+            <stop offset="100%" stopColor={shade} stopOpacity={isNight ? "0.42" : "0.16"} />
           </linearGradient>
           <linearGradient id={`left-peak-spur-${peak}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={body} stopOpacity={isCliff ? (isNight ? "0.7" : "0.55") : isNight ? "0.72" : "0.4"} />
+            <stop offset="0%" stopColor={body} stopOpacity={isNight ? "0.72" : "0.4"} />
             <stop offset="100%" stopColor={body} stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={shape.body} fill={`url(#left-peak-body-${peak})`} />
-        <path d={shape.face} fill={`url(#left-peak-face-${peak})`} />
-        <path d={shape.shade} fill={`url(#left-peak-shade-${peak})`} />
-        <path d={shape.spur} fill={`url(#left-peak-spur-${peak})`} />
-        <path d={shape.ridge} fill={ridge} opacity={isCliff ? (isNight ? 0.98 : 0.96) : isNight ? 0.72 : 0.46} />
-        {shape.ledges?.map((ledge) => (
-          <path
-            key={ledge}
-            d={ledge}
-            fill={ridge}
-            opacity={isCliff ? (isNight ? 0.98 : 0.94) : isNight ? 0.55 : 0.36}
-          />
-        ))}
-        {shape.cracks?.map((crack) => (
-          <path
-            key={crack}
-            d={crack}
-            fill="none"
-            stroke={isNight ? "#06100c" : "#0d180f"}
-            strokeWidth="1.6"
-            opacity={isCliff ? (isNight ? 0.7 : 0.45) : isNight ? 0.45 : 0.28}
-          />
-        ))}
+        {!isCliff && <path d={shape.face} fill={`url(#left-peak-face-${peak})`} />}
+        {!isCliff && <path d={shape.shade} fill={`url(#left-peak-shade-${peak})`} />}
+        {!isCliff && <path d={shape.spur} fill={`url(#left-peak-spur-${peak})`} />}
+        {!isCliff && <path d={shape.ridge} fill={ridge} opacity={isNight ? 0.72 : 0.46} />}
+        {!isCliff &&
+          shape.ledges?.map((ledge) => (
+            <path
+              key={ledge}
+              d={ledge}
+              fill={ridge}
+              opacity={isNight ? 0.55 : 0.36}
+            />
+          ))}
+        {!isCliff &&
+          shape.cracks?.map((crack) => (
+            <path
+              key={crack}
+              d={crack}
+              fill="none"
+              stroke={shade}
+              strokeWidth="1.4"
+              opacity={isNight ? 0.45 : 0.28}
+            />
+          ))}
       </svg>
     </div>
   );
