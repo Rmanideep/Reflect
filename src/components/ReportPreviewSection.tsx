@@ -417,11 +417,11 @@ export function ReportPreviewSection({
           subtitle="Same sitting · two sources, one reading"
           footer={
             <FooterNote
-              quality="Organizing Ability"
+              quality="Cooperation"
               label="Ordinary"
-              note="She did give Nisha the chart. The PIQ still claims a 40-cadet troop. Assessors weigh the scale, not the label."
+              note="The form says she works alone. This story gives Nisha a job. The board will ask which one is you."
               tone="yellow"
-              linked="The story and the PIQ have to match"
+              linked="One sitting. Two versions of the same person."
             />
           }
         >
@@ -431,17 +431,16 @@ export function ReportPreviewSection({
                 What you wrote on the PIQ
               </p>
               <p className="mt-1 font-serif text-[1.05rem] leading-relaxed text-ink">
-                NCC Senior Under Officer · led a 40-cadet troop.
+                I prefer to finish work myself. I do not like handing tasks to
+                others.
               </p>
             </div>
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted">
-                What showed up in TAT 1
+                What this TAT actually did
               </p>
               <p className="mt-1 font-serif text-[1.05rem] leading-relaxed text-ink">
-                Meera reset the stand, measured the reagent herself, and asked
-                Nisha to check the second tube against the chart. Two people.
-                One lab task.
+                She asked Nisha to check the second tube against the chart.
               </p>
             </div>
           </div>
