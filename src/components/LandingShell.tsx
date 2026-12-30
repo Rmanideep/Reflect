@@ -6,6 +6,7 @@ import { CallToAction } from "@/components/CallToAction";
 import { ComparisonSection } from "@/components/ComparisonSection";
 import { Footer } from "@/components/Footer";
 import { Hero } from "@/components/Hero";
+import { HomeFaqSection } from "@/components/HomeFaqSection";
 import { HowItWorksSection } from "@/components/HowItWorksSection";
 import { Navbar } from "@/components/Navbar";
 import { PricingSection } from "@/components/PricingSection";
@@ -45,6 +46,7 @@ export function LandingShell({
         <HowItWorksSection />
         <PrinciplesSection />
         <PricingSection onOpenAuth={setAuthMode} />
+        <HomeFaqSection />
         <CallToAction onOpenAuth={setAuthMode} />
       </main>
       <Footer onOpenAuth={setAuthMode} />

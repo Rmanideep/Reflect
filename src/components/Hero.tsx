@@ -2217,9 +2217,9 @@ export function Hero({
               className={`mx-auto mt-5 max-w-xl text-[16px] leading-[1.7] tracking-[0.002em] sm:mt-6 sm:text-[17px] ${isNight ? "!text-[#c7d5cd]" : "text-muted"
                 }`}
             >
-              Your psych tests are read with your PIQ — not as four isolated
-              quizzes. Practice, interview, and lecturette live in the same
-              workspace.
+              SSB psychology practice for TAT, WAT, SRT, and SDT — read with
+              your PIQ, not as four isolated quizzes. Interview and lecturette
+              live in the same workspace.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-9">

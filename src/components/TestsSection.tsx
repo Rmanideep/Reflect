@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 
@@ -11,6 +12,7 @@ interface PsychologyTest {
   focus: string;
   signalExample: string;
   connectsWith: { code: string; reason: string }[];
+  href: string;
 }
 
 const psychologyTests: PsychologyTest[] = [
@@ -26,6 +28,7 @@ const psychologyTests: PsychologyTest[] = [
       { code: "SRT", reason: "practical execution" },
       { code: "SDT", reason: "stated strengths" },
     ],
+    href: "/tat-practice",
   },
   {
     code: "WAT",
@@ -39,6 +42,7 @@ const psychologyTests: PsychologyTest[] = [
       { code: "TAT", reason: "recurring agency" },
       { code: "SRT", reason: "response speed & tone" },
     ],
+    href: "/wat-practice",
   },
   {
     code: "SRT",
@@ -52,6 +56,7 @@ const psychologyTests: PsychologyTest[] = [
       { code: "TAT", reason: "problem framing" },
       { code: "WAT", reason: "action verbs" },
     ],
+    href: "/srt-practice",
   },
   {
     code: "SDT",
@@ -65,6 +70,7 @@ const psychologyTests: PsychologyTest[] = [
       { code: "TAT", reason: "hero behaviour" },
       { code: "WAT", reason: "self-image alignment" },
     ],
+    href: "/sdt-practice",
   },
 ];
 
@@ -134,6 +140,12 @@ export function TestsSection() {
                 <p className="mt-3 text-sm leading-relaxed text-muted">
                   {activeTest.focus}
                 </p>
+                <Link
+                  href={activeTest.href}
+                  className="mt-4 inline-flex text-sm font-medium text-accent underline-offset-4 hover:underline"
+                >
+                  Read the {activeTest.code} practice guide
+                </Link>
 
                 <div className="mt-5 rounded-xl border border-hairline bg-white/60 px-4 py-3">
                   <p className="text-xs leading-relaxed text-ink">

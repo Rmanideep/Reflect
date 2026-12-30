@@ -1007,6 +1007,27 @@ section[id] {
   color: #f1f5fa;
 }
 
+.public-page[data-weather="night"] h1.type-display,
+.public-page[data-weather="night"] h2.type-section,
+.public-page[data-weather="rainy"] h1.type-display,
+.public-page[data-weather="rainy"] h2.type-section {
+  color: #f1f5fa;
+}
+
+.public-page[data-weather="night"] .public-lede,
+.public-page[data-weather="night"] nav[aria-label="Breadcrumb"],
+.public-page[data-weather="night"] section.max-w-\[68ch\] p,
+.public-page[data-weather="rainy"] .public-lede,
+.public-page[data-weather="rainy"] nav[aria-label="Breadcrumb"],
+.public-page[data-weather="rainy"] section.max-w-\[68ch\] p {
+  color: #c6d3e2;
+}
+
+.public-page[data-weather="night"] .glass h2.type-section,
+.public-page[data-weather="rainy"] .glass h2.type-section {
+  color: #1c1c1e;
+}
+
 [data-weather="night"] section > .section-shell > div > .type-lede {
   color: #c6d3e2;
 }
