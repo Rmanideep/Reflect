@@ -104,7 +104,7 @@ export function PricingSection({
                   </div>
                 </div>
                 <p className="mt-2 text-sm text-muted">
-                  AI on practice, interview, and lecturette.
+                  Line-by-line feedback on psych, interview, and lecturette.
                 </p>
 
                 <div className="mt-6 rounded-2xl bg-accent/10 px-4 py-3 text-sm text-ink">

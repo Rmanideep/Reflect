@@ -308,7 +308,7 @@ export default function PricingPage() {
                 <div>
                   <h2 className="font-serif text-2xl font-normal text-ink">Pro</h2>
                   <p className="mt-1.5 text-sm text-muted">
-                    AI on practice, interview, and lecturette.
+                    Line-by-line feedback on psych, interview, and lecturette.
                   </p>
                 </div>
                 <div className="text-right">
