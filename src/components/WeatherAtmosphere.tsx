@@ -59,11 +59,11 @@ const WEATHER_META: Record<
     cloudColorB: "rgb(112 132 124 / 0.42)",
   },
   night: {
-    baseBg: "#0b1422",
-    imgFilter: "hidden",
-    wash: "linear-gradient(180deg, #08101d 0%, #0f1e31 46%, #182b42 78%, #101d2e 100%)",
-    cloudColorA: "rgb(20 36 58 / 0.25)",
-    cloudColorB: "rgb(14 26 44 / 0.22)",
+    baseBg: "#0c1622",
+    imgFilter: "opacity-65 brightness-[0.38] contrast-[1.22] saturate-[0.7] hue-rotate-[14deg]",
+    wash: "linear-gradient(180deg, rgb(10 18 30 / 0.56) 0%, rgb(15 27 42 / 0.42) 55%, rgb(12 22 34 / 0.58) 100%)",
+    cloudColorA: "rgb(30 48 72 / 0.46)",
+    cloudColorB: "rgb(20 34 54 / 0.4)",
   },
 };
 
@@ -142,14 +142,12 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden transition-colors duration-1000"
       style={{ backgroundColor: meta.baseBg }}
     >
-      {/* Painted Himalayan atmosphere tinted smoothly per weather (hidden at night to eliminate grey glare) */}
-      {mode !== "night" && (
-        <img
-          src="/images/hero-atmosphere.jpg"
-          alt=""
-          className={`animate-ken-burns h-full w-full object-cover object-bottom transition-[filter,opacity] duration-1000 ${meta.imgFilter}`}
-        />
-      )}
+      {/* Painted Himalayan atmosphere tinted smoothly per weather */}
+      <img
+        src="/images/hero-atmosphere.jpg"
+        alt=""
+        className={`animate-ken-burns h-full w-full object-cover object-bottom transition-[filter,opacity] duration-1000 ${meta.imgFilter}`}
+      />
 
       {/* Sculpted drifting cloud bands */}
       <div

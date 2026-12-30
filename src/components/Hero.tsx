@@ -45,18 +45,17 @@ export function Hero({
 
   return (
     <section className="relative overflow-x-clip">
-      {/* Clean matte crescent moon with zero glare */}
+      {/* Clean full moon from 1st draft, matte with zero glare flare */}
       {isNight && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          <svg
-            viewBox="0 0 64 64"
-            className="absolute top-6 left-[43%] h-12 w-12 sm:top-8 sm:left-[46%] sm:h-14 sm:w-14"
-          >
-            <path
-              d="M38 10 A22 22 0 1 0 54 42 A18 18 0 1 1 38 10 Z"
-              fill="#e4edf7"
-            />
-          </svg>
+          <div
+            className="absolute top-6 left-[44%] h-12 w-12 rounded-full sm:top-8 sm:left-[46%] sm:h-16 sm:w-16"
+            style={{
+              background:
+                "radial-gradient(circle at 38% 36%, #f4f8fc 0%, #dbe6f4 60%, #b4c8e0 100%)",
+              boxShadow: "0 0 18px rgb(206 226 248 / 0.28)",
+            }}
+          />
         </div>
       )}
       {showSun && (
