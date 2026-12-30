@@ -5,32 +5,6 @@ import Link from "next/link";
 import { AuthModalMode } from "@/components/AuthModal";
 import { WeatherMode } from "@/components/WeatherAtmosphere";
 
-type FocusQuality = "green" | "yellow" | "red";
-
-const HERO_DEMO: Record<
-  FocusQuality,
-  { label: string; quality: string; note: string; linked: string }
-> = {
-  green: {
-    label: "Practical",
-    quality: "Initiative & Organising Ability",
-    note: "Concrete first step under pressure: split the load, took ownership of the hardest part, and set a check-in.",
-    linked: "Matches your SRT #14 and WAT \"PLAN\"",
-  },
-  yellow: {
-    label: "Ordinary",
-    quality: "Cooperation",
-    note: "Reasonable teamwork, but generic. Name who reviewed what and how you resolved the bottleneck.",
-    linked: "Consistent with your SDT peer note",
-  },
-  red: {
-    label: "Needs work",
-    quality: "Determination",
-    note: "Passive closing wish. End with what actually happened and what you improved afterwards.",
-    linked: "Flagged across 3 TAT endings",
-  },
-};
-
 const RIDGE_PTS: ReadonlyArray<readonly [number, number]> = [
   [0, 226],
   [175, 198],
@@ -522,10 +496,7 @@ export function Hero({
   onOpenAuth?: (mode: AuthModalMode) => void;
   weather?: WeatherMode;
 }) {
-  const [selected, setSelected] = useState<FocusQuality>("green");
-  const [userInteracted, setUserInteracted] = useState(false);
   const [summitReached, setSummitReached] = useState(false);
-  const active = HERO_DEMO[selected];
   const showSun = weather === "sunny" || weather === "sunset";
   const isNight = weather === "night";
 
@@ -1083,22 +1054,7 @@ export function Hero({
     return () => cancelAnimationFrame(rafId);
   }, [weather]);
 
-  useEffect(() => {
-    if (userInteracted) return;
-    const order: FocusQuality[] = ["green", "yellow", "red"];
-    const id = window.setInterval(() => {
-      setSelected((prev) => order[(order.indexOf(prev) + 1) % order.length]);
-    }, 4500);
-    return () => window.clearInterval(id);
-  }, [userInteracted]);
-
-  function pickQuality(next: FocusQuality) {
-    setUserInteracted(true);
-    setSelected(next);
-  }
-
   return (
-    <>
       <section ref={sectionRef} className="relative">
         {/* Bright, radiant full moon (aura renders seamlessly in WeatherAtmosphere behind navbar) */}
         {isNight && (
@@ -1589,117 +1545,5 @@ export function Hero({
           </div>
         </div>
       </section>
-
-      <section className="relative z-10 pb-16 pt-12 sm:pb-24 sm:pt-16">
-        <div className="section-shell">
-          <div className="mx-auto max-w-3xl">
-            <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/94 shadow-[0_24px_64px_rgb(31_53_34_/_0.14),0_2px_8px_rgb(28_28_30_/_0.05)] backdrop-blur-md">
-              {/* Deep olive report header matching Reflect's brand surface */}
-              <div className="bg-[#162718] px-6 py-4 text-[#f4f6f2]">
-                <p className="text-sm font-medium text-[#f4f6f2]">Sample TAT Review</p>
-                <p className="text-xs text-[#d7e3d0]/80">
-                  Slide 04 · Two teammates facing a missed deadline
-                </p>
-              </div>
-
-              {/* Clean story reading surface */}
-              <div className="px-6 py-6 sm:px-7">
-                <p className="font-serif text-[1.08rem] leading-[1.75] text-ink">
-                  Arjun noticed his unit&apos;s project report was stuck with
-                  two days left.{" "}
-                  <button
-                    type="button"
-                    onMouseEnter={() => pickQuality("green")}
-                    onFocus={() => pickQuality("green")}
-                    onClick={() => pickQuality("green")}
-                    className={`inline rounded px-1 py-0.5 text-left transition-colors ${selected === "green"
-                      ? "bg-[#c8efd4] text-ink ring-1 ring-emerald-600/50"
-                      : "bg-[#c8efd4]/55 text-ink hover:bg-[#c8efd4]"
-                      }`}
-                  >
-                    He split the pending chapters by strength, took the field
-                    data himself, and fixed a morning review.
-                  </button>{" "}
-                  <button
-                    type="button"
-                    onMouseEnter={() => pickQuality("yellow")}
-                    onFocus={() => pickQuality("yellow")}
-                    onClick={() => pickQuality("yellow")}
-                    className={`inline rounded px-1 py-0.5 text-left transition-colors ${selected === "yellow"
-                      ? "bg-[#f8e7a0] text-ink ring-1 ring-amber-500/60"
-                      : "bg-[#f8e7a0]/55 text-ink hover:bg-[#f8e7a0]"
-                      }`}
-                  >
-                    He checked in with the team to keep things moving.
-                  </button>{" "}
-                  <button
-                    type="button"
-                    onMouseEnter={() => pickQuality("red")}
-                    onFocus={() => pickQuality("red")}
-                    onClick={() => pickQuality("red")}
-                    className={`inline rounded px-1 py-0.5 text-left transition-colors ${selected === "red"
-                      ? "bg-[#f6cccc] text-ink ring-1 ring-red-500/50"
-                      : "bg-[#f6cccc]/55 text-ink hover:bg-[#f6cccc]"
-                      }`}
-                  >
-                    He hoped the officers would like the presentation.
-                  </button>
-                </p>
-
-                {/* Selector pills matching Reflect's real report colors */}
-                <div className="mt-5 flex flex-wrap items-center gap-2">
-                  {(
-                    [
-                      { key: "green", label: "Practical", dot: "bg-emerald-600", activeCls: "border-emerald-600/50 bg-[#c8efd4]/70 text-emerald-950" },
-                      { key: "yellow", label: "Ordinary", dot: "bg-amber-500", activeCls: "border-amber-500/60 bg-[#f8e7a0]/80 text-amber-950" },
-                      { key: "red", label: "Needs work", dot: "bg-red-600", activeCls: "border-red-500/50 bg-[#f6cccc]/80 text-red-950" },
-                    ] as const
-                  ).map((item) => {
-                    const isActive = selected === item.key;
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => pickQuality(item.key)}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${isActive
-                          ? item.activeCls
-                          : "border-hairline bg-white text-muted hover:text-ink"
-                          }`}
-                      >
-                        <span className={`h-2 w-2 rounded-full ${item.dot}`} />
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Dynamic assessor note (one clean divider, no nested card) */}
-              <div className="border-t border-hairline bg-subtle/55 px-6 py-5 sm:px-7">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-ink">{active.quality}</p>
-                  <span
-                    className={`text-xs font-medium ${selected === "green"
-                      ? "text-emerald-700"
-                      : selected === "yellow"
-                        ? "text-amber-700"
-                        : "text-red-700"
-                      }`}
-                  >
-                    {active.label}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                  {active.note}
-                </p>
-                <p className="mt-2.5 text-xs font-medium text-accent">
-                  {active.linked}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
   );
 }
