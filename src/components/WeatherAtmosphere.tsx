@@ -81,17 +81,17 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
 
   const rainDrops = useMemo(() => {
     const rand = seededRandom(42);
-    return Array.from({ length: 185 }, (_, i) => {
+    return Array.from({ length: 210 }, (_, i) => {
       const near = i % 3 === 0;
       return {
         id: i,
         // Extend beyond right edge so steep 32° wind slant never leaves a dry corner
         left: `${rand() * 158 - 4}%`,
         delay: `${-rand() * 1.2}s`,
-        duration: near ? `${0.36 + rand() * 0.16}s` : `${0.54 + rand() * 0.26}s`,
-        height: near ? `${13 + rand() * 8}px` : `${8 + rand() * 5}px`,
-        width: near ? `${0.8 + rand() * 0.22}px` : "0.6px",
-        opacity: near ? 0.36 + rand() * 0.24 : 0.18 + rand() * 0.18,
+        duration: near ? `${0.34 + rand() * 0.16}s` : `${0.52 + rand() * 0.24}s`,
+        height: near ? `${18 + rand() * 11}px` : `${11 + rand() * 7}px`,
+        width: near ? `${1.25 + rand() * 0.25}px` : "0.85px",
+        opacity: near ? 0.62 + rand() * 0.26 : 0.34 + rand() * 0.2,
       };
     });
   }, []);
@@ -219,7 +219,7 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
             {rainDrops.map((drop) => (
               <span
                 key={drop.id}
-                className="weather-raindrop absolute -top-32 rounded-full bg-gradient-to-b from-transparent via-[#2c424b]/80 to-[#18282f]/90"
+                className="weather-raindrop absolute -top-32 rounded-full bg-gradient-to-b from-transparent via-[#1f343d]/90 to-[#0d1c22]"
                 style={{
                   left: drop.left,
                   width: drop.width,

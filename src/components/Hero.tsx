@@ -870,16 +870,19 @@ export function Hero({
           blendSpeed = 18;
           place(climberX, footY, swing * 0.55 - 1.5 + pushFrac * 1.5, 1);
 
-          // Flexible cubic rope visibly bows & S-waves with his grip as he climbs
-          showRope(launchX + swing * 0.35, ridgeAtLaunch + 2, anchorX, anchorY, swing * 1.25, 0, sWave);
+          // Leave the bottom tail of the rope hanging FREE & swaying (not pinned to the ground)
+          const freeTailX = anchorX - 6 + swing * 2.1;
+          const freeTailY = Math.min(ridgeAtLaunch - 6, footY + 26);
+          showRope(freeTailX, freeTailY, anchorX, anchorY, swing * 1.35, 0, sWave);
         } else if (elapsed < t3b) {
           const p = clamp01((elapsed - t3) / (t3b - t3));
           targetRig = evalLandRig(p * 0.85 + 0.15);
           blendSpeed = 16;
           place(anchorX, b1Top + 1, 2 * (1 - p), 1);
           if (p < 0.12 && dustStart < 0) spawnDust(anchorX, b1Top + 1, now);
-          // Flexible rope hanging in a natural gentle curve while he steps onto the button
-          showRope(launchX, ridgeAtLaunch + 2, anchorX, anchorY, 4.5 * Math.sin(p * Math.PI), 0, 2.5);
+          // Loose rope tail gently swaying in mid-air below the button while he steps up
+          const swayTail = Math.sin(p * Math.PI * 2) * 5;
+          showRope(anchorX - 4 + swayTail, ridgeAtLaunch - 10, anchorX, anchorY, swayTail * 0.8, 0, 3);
         } else if (elapsed < t3c) {
           const p = clamp01((elapsed - t3b) / (t3c - t3b));
           targetRig = evalPullRopeRig(p);
@@ -887,11 +890,11 @@ export function Hero({
           // Face LEFT while bending down & pulling rope, stand up, then turn RIGHT at p >= 0.90
           const facing = p < 0.9 ? -1 : 1;
           place(anchorX + (facing === -1 ? 6 : 0), b1Top + 1, facing === -1 ? -2 : 1, 1, facing, 1);
-          // Rope stays hanging during bend-down, pulls up hand-over-hand (0.20..0.76), then coils away
+          // Haul the loose hanging rope steadily back up into his hands until the hook clears the lip
           if (p < 0.82) {
             const pullP = easeInOut(clamp01((p - 0.2) / 0.56));
-            const ropeBotX = lerp(launchX, anchorX, pullP);
-            const ropeBotY = ridgeAtLaunch + 2 - (ridgeAtLaunch + 2 - (b1Top + 12)) * pullP;
+            const ropeBotX = anchorX - 4 + Math.sin(pullP * Math.PI * 4) * 5 * (1 - pullP * 0.5);
+            const ropeBotY = ridgeAtLaunch - 10 - (ridgeAtLaunch - 10 - (b1Top + 12)) * pullP;
             const ropeTopY = p < 0.72 ? anchorY : lerp(anchorY, b1Top + 2, (p - 0.72) / 0.1);
             const wiggle = p >= 0.2 && p <= 0.76 ? Math.sin(pullP * Math.PI * 5) * 4.5 * (1 - pullP * 0.35) : 3;
             const sWave = p >= 0.2 && p <= 0.76 ? Math.cos(pullP * Math.PI * 7) * 4 : 2;
@@ -975,7 +978,9 @@ export function Hero({
           place(landX + 6.8 + swing * 0.6, footY, swing * 0.5 + 1.5 - lowerFrac * 1.5, 1, -1, 1);
 
           const sWave = Math.sin(rawP * Math.PI * 5.5) * 3.8;
-          showRope(landX + swing * 0.3, ridgeAtLand + 2, landX, b2Top + 3, swing * 1.2, 0, sWave);
+          // Leave bottom tail hanging free & swaying rather than anchored to the ridge
+          const freeTailY = Math.min(ridgeAtLand - 6, footY + 26);
+          showRope(landX + swing * 1.9, freeTailY, landX, b2Top + 3, swing * 1.35, 0, sWave);
         } else if (elapsed < t7b) {
           // Land gently on ridge, tug & retrieve the rope back down into hands
           const p = clamp01((elapsed - t7) / (t7b - t7));
