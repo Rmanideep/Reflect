@@ -222,12 +222,28 @@ export function ReportPreviewSection({
   const [userInteracted, setUserInteracted] = useState(false);
   const [active, setActive] = useState<DeckId>("tat");
   const [deckPaused, setDeckPaused] = useState(false);
+  const [inView, setInView] = useState(false);
   const [focus, setFocus] = useState<Partial<Record<DeckId, number>>>({ tat: 1 });
+  const sectionRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Partial<Record<DeckId, HTMLDivElement | null>>>({});
   const activeRef = useRef<DeckId>("tat");
   const tat = TAT_DEMO[selected];
   activeRef.current = active;
+
+  function scrollDeckTo(id: DeckId, instant = false) {
+    const root = scrollerRef.current;
+    const node = cardRefs.current[id];
+    if (!root || !node) return;
+    const left = node.offsetLeft - (root.clientWidth - node.offsetWidth) / 2;
+    root.scrollTo({
+      left: Math.max(0, left),
+      behavior:
+        instant || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+    });
+  }
 
   useEffect(() => {
     if (userInteracted) return;
@@ -280,19 +296,37 @@ export function ReportPreviewSection({
   }, []);
 
   useEffect(() => {
-    if (deckPaused) return;
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio >= 0.35),
+      { threshold: [0, 0.35, 0.6] },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const root = scrollerRef.current;
+    if (!root) return;
+    root.scrollLeft = 0;
+  }, []);
+
+  useEffect(() => {
+    if (!inView || deckPaused) return;
+    scrollDeckTo("tat", true);
+  }, [inView, deckPaused]);
+
+  useEffect(() => {
+    if (!inView || deckPaused) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = window.setInterval(() => {
       const i = DECK_IDS.indexOf(activeRef.current);
       const next = DECK_IDS[(i + 1) % DECK_IDS.length];
-      cardRefs.current[next]?.scrollIntoView({
-        behavior: "smooth",
-        inline: "center",
-        block: "nearest",
-      });
+      scrollDeckTo(next);
     }, 3400);
     return () => window.clearInterval(id);
-  }, [deckPaused]);
+  }, [inView, deckPaused]);
 
   function pickQuality(next: FocusQuality) {
     setUserInteracted(true);
@@ -300,14 +334,7 @@ export function ReportPreviewSection({
   }
 
   function slideTo(id: DeckId) {
-    const node = cardRefs.current[id];
-    node?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-      inline: "center",
-      block: "nearest",
-    });
+    scrollDeckTo(id);
   }
 
   const cards: { id: DeckId; node: ReactNode }[] = [
@@ -509,7 +536,11 @@ export function ReportPreviewSection({
   ];
 
   return (
-    <section id="report-preview" className="relative z-10 py-16 sm:py-20">
+    <section
+      ref={sectionRef}
+      id="report-preview"
+      className="relative z-10 py-16 sm:py-20"
+    >
       <div className="section-shell">
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
