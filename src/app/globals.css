@@ -560,6 +560,60 @@ section[id] {
   animation: auth-line-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes weather-rain {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(13deg);
+  }
+  100% {
+    transform: translate3d(-14vh, 118vh, 0) rotate(13deg);
+  }
+}
+
+@keyframes weather-snow {
+  0% {
+    transform: translate3d(0, -8vh, 0);
+  }
+  25% {
+    transform: translate3d(18px, 24vh, 0);
+  }
+  50% {
+    transform: translate3d(-12px, 52vh, 0);
+  }
+  75% {
+    transform: translate3d(20px, 82vh, 0);
+  }
+  100% {
+    transform: translate3d(-8px, 112vh, 0);
+  }
+}
+
+@keyframes weather-lightning-flash {
+  0%, 84%, 87%, 91%, 100% {
+    opacity: 0;
+  }
+  85% {
+    opacity: 0.24;
+  }
+  89% {
+    opacity: 0.14;
+  }
+}
+
+.weather-raindrop {
+  animation: weather-rain 0.9s linear infinite;
+  will-change: transform;
+}
+
+.weather-snowflake {
+  animation: weather-snow 12s linear infinite;
+  will-change: transform;
+}
+
+.weather-lightning {
+  animation: weather-lightning-flash 9s ease-in-out infinite;
+  will-change: opacity;
+}
+
 .ridge-climber {
   animation: ridge-walk 64s linear infinite;
 }
@@ -818,6 +872,9 @@ section[id] {
   .auth-bird,
   .auth-bird-wings,
   .auth-line-in,
+  .weather-raindrop,
+  .weather-snowflake,
+  .weather-lightning,
   .dawn-sun,
   .dawn-warmth,
   .dawn-rays,

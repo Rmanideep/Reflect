@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AuthModalMode } from "@/components/AuthModal";
+import { WeatherMode, WeatherSwitcher } from "@/components/WeatherAtmosphere";
 
 type FocusQuality = "green" | "yellow" | "red";
 
@@ -32,33 +33,46 @@ const HERO_DEMO: Record<
 
 export function Hero({
   onOpenAuth,
+  weather = "sunny",
+  onSelectWeather,
 }: {
   onOpenAuth?: (mode: AuthModalMode) => void;
+  weather?: WeatherMode;
+  onSelectWeather?: (next: WeatherMode) => void;
 }) {
   const [selected, setSelected] = useState<FocusQuality>("green");
   const active = HERO_DEMO[selected];
+  const showSun = weather === "sunny" || weather === "sunset";
 
   return (
     <section className="relative overflow-x-clip">
-      {/* Rising sun + soft rays clearly visible on top right, synced to the 64s hiker ascent */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <div
-          className="dawn-rays absolute -top-28 -right-24 h-[30rem] w-[30rem] rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle, rgb(255 214 102 / 0.58) 0%, rgb(255 232 163 / 0.26) 44%, transparent 72%)",
-          }}
-        />
-        <div
-          className="dawn-sun absolute top-6 right-[6%] h-20 w-20 rounded-full sm:top-8 sm:right-[7%] sm:h-28 sm:w-28"
-          style={{
-            background:
-              "radial-gradient(circle at 40% 38%, #fffef4 0%, #ffe07d 42%, #f5a623 78%, rgb(245 166 35 / 0.25) 100%)",
-            boxShadow:
-              "0 0 42px rgb(255 196 64 / 0.85), 0 0 110px rgb(255 208 98 / 0.52)",
-          }}
-        />
-      </div>
+      {/* Visible top-right sun for Clear & Dusk weather, synced to the 64s hiker ascent */}
+      {showSun && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+          <div
+            className="dawn-rays absolute -top-28 -right-24 h-[30rem] w-[30rem] rounded-full"
+            style={{
+              background:
+                weather === "sunset"
+                  ? "radial-gradient(circle, rgb(255 152 84 / 0.56) 0%, rgb(255 204 132 / 0.26) 44%, transparent 72%)"
+                  : "radial-gradient(circle, rgb(255 214 102 / 0.58) 0%, rgb(255 232 163 / 0.26) 44%, transparent 72%)",
+            }}
+          />
+          <div
+            className="dawn-sun absolute top-6 right-[6%] h-20 w-20 rounded-full sm:top-8 sm:right-[7%] sm:h-28 sm:w-28"
+            style={{
+              background:
+                weather === "sunset"
+                  ? "radial-gradient(circle at 42% 40%, #fff4dc 0%, #ffb067 44%, #e25f32 82%, rgb(226 95 50 / 0.22) 100%)"
+                  : "radial-gradient(circle at 40% 38%, #fffef4 0%, #ffe07d 42%, #f5a623 78%, rgb(245 166 35 / 0.25) 100%)",
+              boxShadow:
+                weather === "sunset"
+                  ? "0 0 46px rgb(245 122 56 / 0.8), 0 0 118px rgb(255 168 98 / 0.48)"
+                  : "0 0 42px rgb(255 196 64 / 0.85), 0 0 110px rgb(255 208 98 / 0.52)",
+            }}
+          />
+        </div>
+      )}
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 sm:h-56">
         <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="h-full w-full">
@@ -180,6 +194,12 @@ export function Hero({
                 See how it works
               </a>
             </div>
+
+            {onSelectWeather && (
+              <div className="mt-6">
+                <WeatherSwitcher mode={weather} onSelect={onSelectWeather} />
+              </div>
+            )}
           </div>
 
           <div className="animate-fade-up relative lg:col-span-6">
