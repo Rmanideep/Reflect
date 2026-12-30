@@ -1,4 +1,10 @@
-export function Logo({ className = "h-5 w-5" }: { className?: string }) {
+export function Logo({
+  className = "h-5 w-5",
+  inverted = false,
+}: {
+  className?: string;
+  inverted?: boolean;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -15,7 +21,7 @@ export function Logo({ className = "h-5 w-5" }: { className?: string }) {
       />
       <path
         d="M12 3a9 9 0 0 1 0 18Z"
-        fill="#1f3522"
+        fill={inverted ? "currentColor" : "#1f3522"}
       />
     </svg>
   );

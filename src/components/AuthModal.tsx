@@ -609,7 +609,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           />
           <div className="relative z-10 p-7">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-white backdrop-blur-md ring-1 ring-white/25">
-              <Logo className="h-4 w-4 text-white" />
+              <Logo className="h-4 w-4 text-white" inverted />
               <span className="wordmark text-sm text-white">Reflect</span>
             </span>
           </div>
@@ -1048,10 +1048,10 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
             {GOOGLE_CLIENT_ID ? (
               <div className={`relative min-h-11 w-full ${submitting ? "pointer-events-none opacity-50" : ""}`}>
                 <div
-                  className="btn-secondary pointer-events-none w-full border-ink/15 bg-white"
+                  className="pointer-events-none inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-medium text-ink shadow-xs transition-colors"
                   aria-hidden="true"
                 >
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       fill="#4285F4"
                       d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
