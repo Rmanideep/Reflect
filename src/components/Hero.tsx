@@ -39,15 +39,25 @@ export function Hero({
   const active = HERO_DEMO[selected];
 
   return (
-    <section className="relative overflow-hidden">
-      {/* Living atmospheric dawn backdrop */}
+    <section className="relative overflow-x-clip">
+      {/* Rising sun + soft rays synced to the 64s hiker ascent from left to right */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <img
-          src="/images/hero-atmosphere.jpg"
-          alt=""
-          className="animate-ken-burns h-full w-full object-cover object-bottom opacity-85"
+        <div
+          className="dawn-rays absolute -top-24 right-[-10%] h-[34rem] w-[34rem] rounded-full"
+          style={{
+            background:
+              "radial-gradient(circle, rgb(255 224 140 / 0.42) 0%, rgb(255 236 184 / 0.16) 44%, transparent 72%)",
+          }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-[#eef1ec]" />
+        <div
+          className="dawn-sun absolute top-[22%] right-[12%] h-20 w-20 rounded-full sm:h-28 sm:w-28"
+          style={{
+            background:
+              "radial-gradient(circle at 42% 40%, #fffdf2 0%, #ffe699 38%, rgb(245 186 76 / 0.72) 72%, rgb(245 186 76 / 0) 100%)",
+            boxShadow:
+              "0 0 60px rgb(255 208 98 / 0.65), 0 0 140px rgb(255 216 122 / 0.35)",
+          }}
+        />
       </div>
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 sm:h-56">

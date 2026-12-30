@@ -366,6 +366,88 @@ section[id] {
   100% { left: 99%; bottom: 83%; opacity: 0; }
 }
 
+@keyframes sunrise-orb {
+  0% {
+    opacity: 0;
+    transform: translate3d(-12%, 44%, 0) scale(0.72);
+  }
+  18% {
+    opacity: 0.42;
+    transform: translate3d(-4%, 26%, 0) scale(0.84);
+  }
+  48% {
+    opacity: 0.85;
+    transform: translate3d(6%, 8%, 0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(14%, -4%, 0) scale(1.1);
+  }
+  92% {
+    opacity: 0.82;
+    transform: translate3d(16%, -7%, 0) scale(1.12);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(18%, -10%, 0) scale(1.06);
+  }
+}
+
+@keyframes sunrise-warmth {
+  0% {
+    opacity: 0.04;
+  }
+  25% {
+    opacity: 0.24;
+  }
+  58% {
+    opacity: 0.56;
+  }
+  84% {
+    opacity: 0.78;
+  }
+  94% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0.04;
+  }
+}
+
+@keyframes sunrise-rays {
+  0% {
+    opacity: 0;
+    transform: rotate(-8deg) scale(0.92);
+  }
+  45% {
+    opacity: 0.35;
+    transform: rotate(0deg) scale(1);
+  }
+  80% {
+    opacity: 0.62;
+    transform: rotate(6deg) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(10deg) scale(1.04);
+  }
+}
+
+.dawn-sun {
+  animation: sunrise-orb 64s linear infinite;
+  will-change: transform, opacity;
+}
+
+.dawn-warmth {
+  animation: sunrise-warmth 64s linear infinite;
+  will-change: opacity;
+}
+
+.dawn-rays {
+  animation: sunrise-rays 64s linear infinite;
+  will-change: transform, opacity;
+}
+
 .ridge-climber {
   animation: ridge-walk 64s linear infinite;
 }
@@ -617,6 +699,9 @@ section[id] {
   .animate-ken-burns,
   .animate-auth-card,
   .animate-hero-float,
+  .dawn-sun,
+  .dawn-warmth,
+  .dawn-rays,
   .ridge-climber,
   .climber-figure,
   .interview-node-current,
