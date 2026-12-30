@@ -870,19 +870,21 @@ export function Hero({
           blendSpeed = 18;
           place(climberX, footY, swing * 0.55 - 1.5 + pushFrac * 1.5, 1);
 
-          // Leave the bottom tail of the rope hanging FREE & swaying (not pinned to the ground)
-          const freeTailX = anchorX - 6 + swing * 2.1;
-          const freeTailY = Math.min(ridgeAtLaunch - 6, footY + 26);
-          showRope(freeTailX, freeTailY, anchorX, anchorY, swing * 1.35, 0, sWave);
+          // Keep the full rope hanging down at CONSTANT length (never shortens as he climbs)
+          // Elastic cubic bow & gentle pendulum swing reacting to each pull
+          const elasticStretch = Math.sin(stepFrac * Math.PI) * 5.5;
+          const freeTailX = anchorX - 4 + swing * 2.2;
+          const freeTailY = ridgeAtLaunch - 8 + elasticStretch;
+          showRope(freeTailX, freeTailY, anchorX, anchorY, swing * 1.45, 0, sWave * 1.2);
         } else if (elapsed < t3b) {
           const p = clamp01((elapsed - t3) / (t3b - t3));
           targetRig = evalLandRig(p * 0.85 + 0.15);
           blendSpeed = 16;
           place(anchorX, b1Top + 1, 2 * (1 - p), 1);
           if (p < 0.12 && dustStart < 0) spawnDust(anchorX, b1Top + 1, now);
-          // Loose rope tail gently swaying in mid-air below the button while he steps up
-          const swayTail = Math.sin(p * Math.PI * 2) * 5;
-          showRope(anchorX - 4 + swayTail, ridgeAtLaunch - 10, anchorX, anchorY, swayTail * 0.8, 0, 3);
+          // Same full hanging rope tail gently swaying in mid-air while he steps onto the button
+          const swayTail = Math.sin(p * Math.PI * 2) * 5.5;
+          showRope(anchorX - 4 + swayTail, ridgeAtLaunch - 8, anchorX, anchorY, swayTail * 0.9, 0, 3.5);
         } else if (elapsed < t3c) {
           const p = clamp01((elapsed - t3b) / (t3c - t3b));
           targetRig = evalPullRopeRig(p);
@@ -977,10 +979,11 @@ export function Hero({
           blendSpeed = 16;
           place(landX + 6.8 + swing * 0.6, footY, swing * 0.5 + 1.5 - lowerFrac * 1.5, 1, -1, 1);
 
-          const sWave = Math.sin(rawP * Math.PI * 5.5) * 3.8;
-          // Leave bottom tail hanging free & swaying rather than anchored to the ridge
-          const freeTailY = Math.min(ridgeAtLand - 6, footY + 26);
-          showRope(landX + swing * 1.9, freeTailY, landX, b2Top + 3, swing * 1.35, 0, sWave);
+          const sWave = Math.sin(rawP * Math.PI * 5.5) * 4.5;
+          // Keep full rope hanging at CONSTANT length while rappelling down with elastic swing
+          const elasticStretch = Math.sin(stepFrac * Math.PI) * 5;
+          const freeTailY = ridgeAtLand - 8 + elasticStretch;
+          showRope(landX + swing * 2.1, freeTailY, landX, b2Top + 3, swing * 1.45, 0, sWave);
         } else if (elapsed < t7b) {
           // Land gently on ridge, tug & retrieve the rope back down into hands
           const p = clamp01((elapsed - t7) / (t7b - t7));

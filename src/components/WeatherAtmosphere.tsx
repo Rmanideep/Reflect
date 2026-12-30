@@ -87,8 +87,8 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
         id: i,
         // Extend beyond right edge so steep 32° wind slant never leaves a dry corner
         left: `${rand() * 158 - 4}%`,
-        delay: `${-rand() * 1.2}s`,
-        duration: near ? `${0.34 + rand() * 0.16}s` : `${0.52 + rand() * 0.24}s`,
+        delay: `${-rand() * 1.8}s`,
+        duration: near ? `${0.62 + rand() * 0.24}s` : `${0.88 + rand() * 0.34}s`,
         height: near ? `${18 + rand() * 11}px` : `${11 + rand() * 7}px`,
         width: near ? `${1.25 + rand() * 0.25}px` : "0.85px",
         opacity: near ? 0.62 + rand() * 0.26 : 0.34 + rand() * 0.2,
