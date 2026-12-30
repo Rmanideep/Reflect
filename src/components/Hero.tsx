@@ -99,12 +99,82 @@ export function Hero({
             fill="url(#ridge-near)"
           />
         </svg>
-        <div className="ridge-climber absolute h-12 w-7 -translate-x-1/2">
+        <div className={`ridge-climber climber-${weather} absolute h-12 w-7 -translate-x-1/2`}>
           <svg viewBox="0 0 40 78" className="climber-figure h-full w-full overflow-visible">
+            {/* Mist headlamp beam cutting ahead through the fog */}
+            {weather === "misty" && (
+              <path
+                d="M22 10 L66 1 L66 24 Z"
+                fill="rgb(255 246 204 / 0.32)"
+                style={{ filter: "blur(2px)" }}
+              />
+            )}
+
+            {/* Cold alpine breath puff in snow */}
+            {weather === "snowy" && (
+              <circle
+                cx="24"
+                cy="12"
+                r="2.4"
+                fill="#ffffff"
+                className="climber-breath"
+              />
+            )}
+
+            {/* Fluttering warm scarf in snow */}
+            {weather === "snowy" && (
+              <path
+                d="M15 16 Q7 17 1 13 Q4 21 15 19 Z"
+                fill="#b84a39"
+                className="climber-scarf"
+              />
+            )}
+
+            {/* Rain umbrella tilted into the wind */}
+            {weather === "rainy" && (
+              <g transform="translate(18 4) rotate(12)">
+                <line x1="0" y1="0" x2="0" y2="24" stroke="#162718" strokeWidth="1.8" strokeLinecap="round" />
+                <path
+                  d="M-19 2 Q0 -14 19 2 Z"
+                  fill="#1f3522"
+                  stroke="#121f14"
+                  strokeWidth="1.2"
+                />
+                <path
+                  d="M-19 2 Q-12 -1 -6 2 Q0 -1 6 2 Q12 -1 19 2"
+                  fill="none"
+                  stroke="#121f14"
+                  strokeWidth="1"
+                />
+              </g>
+            )}
+
+            {/* Backpack + torso */}
             <path d="M10 18 h8 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-8 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2 z" fill="#1f3522" />
             <path d="M14 16 C11 17 10 24 11 34 C12 37 22 37 23 34 C24 24 22 17 18 16 Z" fill="#1f3522" />
             <circle cx="18" cy="11" r="4.4" fill="#1f3522" />
             <path d="M14.2 9.2 a4 4 0 0 1 7.6 0" fill="none" stroke="#1f3522" strokeWidth="1.6" strokeLinecap="round" />
+
+            {/* Headlamp bulb in mist */}
+            {weather === "misty" && (
+              <circle cx="22.5" cy="10.2" r="1.5" fill="#fff6cc" />
+            )}
+
+            {/* Warm dusk lantern casting golden light ahead */}
+            {weather === "sunset" && (
+              <g>
+                <circle
+                  cx="31"
+                  cy="31"
+                  r="10"
+                  fill="rgb(255 196 84 / 0.34)"
+                  className="climber-lantern-glow"
+                />
+                <line x1="29" y1="26" x2="29" y2="29" stroke="#162718" strokeWidth="1.2" />
+                <rect x="27" y="28.5" width="4.4" height="5.5" rx="1.1" fill="#ffd166" stroke="#162718" strokeWidth="1" />
+                <circle cx="29.2" cy="31.2" r="1.4" fill="#fffbe6" />
+              </g>
+            )}
             <g transform="translate(20 21)" fill="none" stroke="#1f3522" strokeLinecap="round" strokeLinejoin="round">
               <g>
                 <animateTransform attributeName="transform" type="rotate" values="24;34;24" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1" />

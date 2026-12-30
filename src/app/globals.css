@@ -623,9 +623,78 @@ section[id] {
   animation: climb-bob 2.4s ease-in-out infinite;
 }
 
+.climber-sunny {
+  animation-duration: 64s;
+}
+
+.climber-rainy {
+  animation-duration: 76s;
+}
+
+.climber-rainy .climber-figure {
+  animation: climb-bob-rain 2.1s ease-in-out infinite;
+}
+
+.climber-snowy {
+  animation-duration: 86s;
+}
+
+.climber-snowy .climber-figure {
+  animation: climb-bob-snow 2.8s ease-in-out infinite;
+}
+
+.climber-sunset {
+  animation-duration: 70s;
+}
+
+.climber-misty {
+  animation-duration: 72s;
+}
+
 @keyframes climb-bob {
   0%, 100% { transform: rotate(-4deg) translateY(0.5px); }
   50% { transform: rotate(-3deg) translateY(-1.5px); }
+}
+
+@keyframes climb-bob-rain {
+  0%, 100% { transform: rotate(5deg) translateY(1px); }
+  50% { transform: rotate(7deg) translateY(-1px); }
+}
+
+@keyframes climb-bob-snow {
+  0%, 100% { transform: rotate(8deg) translateY(1.2px); }
+  50% { transform: rotate(10deg) translateY(-0.6px); }
+}
+
+@keyframes scarf-flutter {
+  0%, 100% { transform: rotate(0deg) scaleX(1); }
+  50% { transform: rotate(-10deg) scaleX(1.12); }
+}
+
+@keyframes breath-puff {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  25% { opacity: 0.65; transform: translate(5px, -3px) scale(1); }
+  100% { opacity: 0; transform: translate(14px, -9px) scale(1.6); }
+}
+
+@keyframes lantern-glow {
+  0%, 100% { opacity: 0.78; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+.climber-scarf {
+  transform-origin: 16px 16px;
+  animation: scarf-flutter 1.4s ease-in-out infinite;
+}
+
+.climber-breath {
+  transform-origin: 24px 12px;
+  animation: breath-puff 3.4s ease-out infinite;
+}
+
+.climber-lantern-glow {
+  transform-origin: 31px 30px;
+  animation: lantern-glow 2.2s ease-in-out infinite;
 }
 
 /* Route changes: old page eases out, new page rises in. Chrome stays put. */
@@ -875,6 +944,9 @@ section[id] {
   .weather-raindrop,
   .weather-snowflake,
   .weather-lightning,
+  .climber-scarf,
+  .climber-breath,
+  .climber-lantern-glow,
   .dawn-sun,
   .dawn-warmth,
   .dawn-rays,
