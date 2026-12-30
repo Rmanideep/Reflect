@@ -417,11 +417,11 @@ export function ReportPreviewSection({
           subtitle="Same sitting · two sources, one reading"
           footer={
             <FooterNote
-              quality="Sense of Responsibility"
-              label="Needs work"
-              note="The PIQ claims command. The TAT never puts anyone under her. Assessors notice that gap."
-              tone="red"
-              linked="This is the cross-check you cannot get from a sample story"
+              quality="Organizing Ability"
+              label="Ordinary"
+              note="She did give Nisha the chart. The PIQ still claims a 40-cadet troop. Assessors weigh the scale, not the label."
+              tone="yellow"
+              linked="The story and the PIQ have to match"
             />
           }
         >
@@ -439,8 +439,9 @@ export function ReportPreviewSection({
                 What showed up in TAT 1
               </p>
               <p className="mt-1 font-serif text-[1.05rem] leading-relaxed text-ink">
-                Meera works the pipette herself. Nisha watches. Nobody is given
-                a troop, a roster, or a deadline.
+                Meera reset the stand, measured the reagent herself, and asked
+                Nisha to check the second tube against the chart. Two people.
+                One lab task.
               </p>
             </div>
           </div>
