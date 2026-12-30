@@ -374,19 +374,27 @@ export function Hero({
       </div>
 
       <div className="section-shell relative z-10 flex min-h-[calc(100svh-4.25rem)] flex-col items-center justify-center pt-10 pb-48 text-center sm:min-h-[calc(100svh-4.5rem)] sm:pt-12 sm:pb-56">
-        <div className="animate-fade-up mx-auto max-w-3xl">
-          <h1 className={`type-display ${isNight ? "!text-[#f4f7fb]" : "text-ink"}`}>
-            You are what you think you are.
+        <div className="animate-fade-up mx-auto max-w-2xl">
+          <h1
+            className={`font-serif text-[clamp(2.65rem,5.4vw,4.35rem)] font-normal leading-[1.06] tracking-[-0.028em] ${
+              isNight ? "!text-[#f4f7f5]" : "text-ink"
+            }`}
+          >
+            You are what you
+            <br />
+            <em className="italic opacity-95">think</em> you are.
           </h1>
 
-          <p className={`type-lede mx-auto max-w-xl ${isNight ? "!text-[#d4e0ee]" : ""}`}>
-            Reflect reads your TAT, WAT, SRT, and SDT together with your PIQ,
-            so feedback reflects your real pattern rather than one lucky story.
-            Practise all tests, GTO, and Personal Interview in one focused
-            workspace.
+          <p
+            className={`mx-auto mt-5 max-w-md text-[15px] leading-[1.65] sm:mt-6 sm:text-[16px] ${
+              isNight ? "!text-[#c7d5cd]" : "text-muted"
+            }`}
+          >
+            Cross-test TAT, WAT, SRT, and SDT feedback anchored to your PIQ —
+            plus GTO and Personal Interview in one focused workspace.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-10">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-9">
             {onOpenAuth ? (
               <button
                 type="button"
