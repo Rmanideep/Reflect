@@ -1327,6 +1327,22 @@ section[id] {
   will-change: transform;
 }
 
+@keyframes report-deck-lift {
+  0% {
+    transform: translateY(16px) scale(0.94);
+  }
+  55% {
+    transform: translateY(-18px) scale(1.03);
+  }
+  100% {
+    transform: translateY(-10px) scale(1);
+  }
+}
+
+.report-deck-lift {
+  animation: report-deck-lift 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1336,6 +1352,7 @@ section[id] {
   .animate-ken-burns,
   .animate-auth-card,
   .animate-hero-float,
+  .report-deck-lift,
   .auth-mist-a,
   .auth-mist-b,
   .auth-sunbeam,
