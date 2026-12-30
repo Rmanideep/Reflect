@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
 import { Logo } from "@/components/Logo";
@@ -22,15 +23,20 @@ export function Navbar({
   onOpenAuth?: (mode: AuthModalMode) => void;
   weather?: WeatherMode;
 }) {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [scrolled, setScrolled] = useState(false);
-  const [activeId, setActiveId] = useState<string>("why-reflect");
+  const [activeId, setActiveId] = useState<string>(pathname === "/app" ? "app" : "why-reflect");
   const { user } = useAuth();
 
   const isDarkSky = weather === "night" || weather === "rainy";
 
   useEffect(() => {
+    if (pathname === "/app") {
+      setActiveId("app");
+      return;
+    }
     const handleScroll = () => {
       const y = window.scrollY;
       setScrolled(y > 24);
@@ -56,7 +62,7 @@ export function Navbar({
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     const close = () => setMobileOpen(false);
@@ -165,7 +171,10 @@ export function Navbar({
           })}
           <Link
             href="/app"
-            className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${textMuted}`}
+            onClick={() => setActiveId("app")}
+            className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-all duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              activeId === "app" ? activePillClasses : textMuted
+            }`}
           >
             App
           </Link>

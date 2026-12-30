@@ -257,7 +257,7 @@ export function Hero({
         </div>
       </div>
 
-      <div className="section-shell relative z-10 flex min-h-[70vh] flex-col items-center justify-center pt-16 pb-48 text-center sm:min-h-[74vh] sm:pt-20 sm:pb-56">
+      <div className="section-shell relative z-10 flex min-h-[calc(100svh-4.75rem)] flex-col items-center justify-center pt-10 pb-48 text-center sm:min-h-[calc(100svh-5.25rem)] sm:pt-12 sm:pb-56">
         <div className="animate-fade-up mx-auto max-w-3xl">
           <h1 className={`type-display ${isNight ? "!text-[#f4f7fb]" : "text-ink"}`}>
             You are what you think you are.
