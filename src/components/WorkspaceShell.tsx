@@ -217,9 +217,15 @@ export function WorkspaceShell({
     );
   }
 
+  const isTimedFocusRoute =
+    pathname.startsWith("/tests/") ||
+    pathname.startsWith("/evaluation") ||
+    pathname.startsWith("/screening/") ||
+    pathname.startsWith("/interview/");
+
   return (
     <div
-      className="flex min-h-screen text-ink print:block print:bg-white"
+      className="relative flex min-h-screen text-ink print:block print:bg-white"
       onClickCapture={(e) => {
         if (!navLocked) return;
         if (!(e.target as HTMLElement).closest("a[href]")) return;
@@ -228,6 +234,73 @@ export function WorkspaceShell({
         onNavBlocked?.();
       }}
     >
+      {/* Subtle daylight clouds & mountains backdrop — no themes/weather, quiet for focus */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#f2f5f1] print:hidden"
+      >
+        <img
+          src="/images/hero-atmosphere.jpg"
+          alt=""
+          className={`h-full w-full object-cover object-bottom transition-opacity duration-700 ${
+            isTimedFocusRoute ? "opacity-10 saturate-[0.7]" : "opacity-28 saturate-[0.82]"
+          }`}
+        />
+        {/* Soft drifting daylight cloud bands */}
+        <div
+          className="auth-mist-a absolute inset-x-[-20%] top-[4%] h-[38%]"
+          style={{
+            background:
+              "radial-gradient(50% 50% at 32% 50%, rgb(172 188 184 / 0.28) 0%, transparent 78%)",
+            filter: "blur(32px)",
+          }}
+        />
+        <div
+          className="auth-mist-b absolute inset-x-[-20%] top-[24%] h-[34%]"
+          style={{
+            background:
+              "radial-gradient(52% 48% at 68% 50%, rgb(188 202 196 / 0.24) 0%, transparent 80%)",
+            filter: "blur(34px)",
+          }}
+        />
+        {/* Gentle pine mountain ridges along the bottom horizon */}
+        <svg
+          viewBox="0 0 1440 240"
+          preserveAspectRatio="none"
+          className={`absolute inset-x-0 bottom-0 h-44 w-full transition-opacity duration-700 sm:h-56 ${
+            isTimedFocusRoute ? "opacity-35" : "opacity-75"
+          }`}
+        >
+          <defs>
+            <linearGradient id="ws-ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
+              <stop offset="0%" stopColor="#1f3522" stopOpacity="0.14" />
+              <stop offset="72%" stopColor="#1f3522" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#f2f5f1" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="ws-ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
+              <stop offset="0%" stopColor="#162718" stopOpacity="0.2" />
+              <stop offset="70%" stopColor="#162718" stopOpacity="0.09" />
+              <stop offset="100%" stopColor="#f2f5f1" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M0,214 L155,180 L250,196 L410,146 L520,166 L695,112 L815,134 L1005,78 L1125,100 L1320,46 L1440,58 L1440,240 L0,240 Z"
+            fill="url(#ws-ridge-far)"
+          />
+          <path
+            d="M0,226 L175,198 L280,212 L465,164 L570,180 L760,126 L865,146 L1065,92 L1175,114 L1380,58 L1440,70 L1440,240 L0,240 Z"
+            fill="url(#ws-ridge-near)"
+          />
+        </svg>
+        {/* Clean readability wash keeping all workspace cards crisp */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgb(244 246 242 / 0.58) 0%, rgb(244 246 242 / 0.48) 55%, rgb(242 245 241 / 0.62) 100%)",
+          }}
+        />
+      </div>
       {/* Persistent glass left sidebar */}
       <aside
         className="glass-sidebar sticky top-3 m-3 hidden h-[calc(100vh-1.5rem)] w-60 shrink-0 flex-col justify-between overflow-hidden rounded-[1.75rem] text-white lg:flex print:hidden"
