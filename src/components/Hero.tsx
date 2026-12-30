@@ -109,48 +109,50 @@ export function Hero({
         </div>
       )}
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-44 sm:h-56">
-        <svg viewBox="0 0 1440 200" preserveAspectRatio="none" className="h-full w-full">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-52 sm:h-64">
+        <svg viewBox="0 0 1440 220" preserveAspectRatio="none" className="h-full w-full">
           <defs>
-            <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
+            <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="220">
               <stop offset="0%" stopColor={isNight ? "#152a22" : "#1f3522"} stopOpacity={isNight ? "1" : "0.13"} />
               <stop offset="100%" stopColor={isNight ? "#0d1b16" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
             </linearGradient>
-            <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="200">
-              <stop offset="0%" stopColor={isNight ? "#0a1612" : "#1f3522"} stopOpacity={isNight ? "1" : "0.2"} />
+            <linearGradient id="ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="220">
+              <stop offset="0%" stopColor={isNight ? "#0a1612" : "#1f3522"} stopOpacity={isNight ? "1" : "0.22"} />
               <stop offset="100%" stopColor={isNight ? "#07100d" : "#1f3522"} stopOpacity={isNight ? "1" : "0"} />
             </linearGradient>
           </defs>
+          {/* Distant towering alpine silhouette */}
           <path
-            d="M0,176 L140,148 L240,162 L420,124 L530,140 L720,92 L830,110 L1040,54 L1150,72 L1360,22 L1440,8 L1440,200 L0,200 Z"
+            d="M0,198 L120,164 L210,182 L340,108 L430,142 L590,68 L690,108 L850,38 L955,78 L1130,18 L1220,54 L1395,6 L1440,16 L1440,220 L0,220 Z"
             fill="url(#ridge-far)"
           />
+          {/* Dramatic steep foreground climbing ridge (synced to @keyframes ridge-walk) */}
           <path
-            d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26 L1440,200 L0,200 Z"
+            d="M0,212 L150,188 L230,204 L370,136 L445,164 L610,94 L695,126 L865,62 L945,96 L1120,36 L1200,68 L1385,18 L1440,28 L1440,220 L0,220 Z"
             fill="url(#ridge-near)"
           />
           {/* Subtle snow-dusted crest only in snowstorm */}
           {weather === "snowy" && (
             <path
-              d="M0,190 L180,166 L290,178 L470,144 L570,158 L770,112 L870,128 L1090,74 L1190,90 L1390,40 L1440,26"
+              d="M0,212 L150,188 L230,204 L370,136 L445,164 L610,94 L695,126 L865,62 L945,96 L1120,36 L1200,68 L1385,18 L1440,28"
               fill="none"
-              stroke="rgba(255,255,255,0.72)"
-              strokeWidth="2.2"
+              stroke="rgba(255,255,255,0.75)"
+              strokeWidth="2.4"
               strokeLinecap="round"
             />
           )}
-          {/* Small summit marker fluttering at the peak — the hiker's destination */}
-          <g transform="translate(1394, 16)">
-            <line x1="0" y1="0" x2="0" y2="25" stroke={isNight ? "#dbe6da" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
+          {/* Summit marker fluttering at the peak (1385, 18) */}
+          <g transform="translate(1385, -4)">
+            <line x1="0" y1="0" x2="0" y2="23" stroke={isNight ? "#e6efe8" : "#162718"} strokeWidth="1.6" strokeLinecap="round" opacity="0.9" />
             <path
-              d="M0,1 Q8,-1 15,3 Q8,7 0,9 Z"
+              d="M0,1 Q8,-1 16,3 Q8,7 0,9 Z"
               fill={weather === "sunset" ? "#e27d42" : isNight ? "#d4a024" : "#1f3522"}
-              opacity="0.9"
+              opacity="0.92"
             >
               <animate
                 attributeName="d"
-                values="M0,1 Q8,-1 15,3 Q8,7 0,9 Z; M0,1 Q7,4 15,1 Q8,9 0,9 Z; M0,1 Q8,-1 15,3 Q8,7 0,9 Z"
-                dur="2.4s"
+                values="M0,1 Q8,-1 16,3 Q8,7 0,9 Z; M0,1 Q7,4 16,1 Q8,9 0,9 Z; M0,1 Q8,-1 16,3 Q8,7 0,9 Z"
+                dur="2.2s"
                 repeatCount="indefinite"
               />
             </path>
