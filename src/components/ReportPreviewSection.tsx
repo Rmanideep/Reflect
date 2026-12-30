@@ -222,6 +222,7 @@ export function ReportPreviewSection({
   const [userInteracted, setUserInteracted] = useState(false);
   const [active, setActive] = useState<DeckId>("tat");
   const [deckPaused, setDeckPaused] = useState(false);
+  const [focus, setFocus] = useState<Partial<Record<DeckId, number>>>({ tat: 1 });
   const scrollerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Partial<Record<DeckId, HTMLDivElement | null>>>({});
   const activeRef = useRef<DeckId>("tat");
@@ -240,21 +241,42 @@ export function ReportPreviewSection({
   useEffect(() => {
     const root = scrollerRef.current;
     if (!root) return;
-    const nodes = DECK_IDS.map((id) => cardRefs.current[id]).filter(
-      (el): el is HTMLDivElement => Boolean(el),
-    );
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        const id = visible?.target.getAttribute("data-deck") as DeckId | null;
-        if (id) setActive(id);
-      },
-      { root, threshold: [0.45, 0.7] },
-    );
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
+    let frame = 0;
+
+    function measure() {
+      const next: Partial<Record<DeckId, number>> = {};
+      const mid = root.scrollLeft + root.clientWidth / 2;
+      let best: DeckId = activeRef.current;
+      let bestDist = Number.POSITIVE_INFINITY;
+      for (const id of DECK_IDS) {
+        const el = cardRefs.current[id];
+        if (!el) continue;
+        const cardMid = el.offsetLeft + el.offsetWidth / 2;
+        const dist = Math.abs(cardMid - mid);
+        const span = Math.max(1, el.offsetWidth * 0.9);
+        next[id] = Math.max(0, 1 - Math.min(1, dist / span));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = id;
+        }
+      }
+      setFocus(next);
+      setActive(best);
+    }
+
+    function onScroll() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    }
+
+    measure();
+    root.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      root.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -512,7 +534,10 @@ export function ReportPreviewSection({
           onWheel={() => setDeckPaused(true)}
         >
           {cards.map(({ id, node }, index) => {
+            const amount = focus[id] ?? 0;
             const isActive = active === id;
+            const faded = 0.22 + amount * 0.78;
+            const scale = 0.86 + amount * 0.14;
             return (
               <div
                 key={id}
@@ -524,14 +549,24 @@ export function ReportPreviewSection({
                   setDeckPaused(true);
                   if (!isActive) slideTo(id);
                 }}
-                className={`report-deck-enter w-[min(28rem,72vw)] shrink-0 snap-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  isActive
-                    ? "z-10 scale-100 cursor-default"
-                    : "scale-[0.92] cursor-pointer opacity-65"
-                }`}
-                style={{ animationDelay: `${index * 160}ms` }}
+                className="report-deck-enter w-[min(28rem,72vw)] shrink-0 snap-center will-change-transform"
+                style={{
+                  animationDelay: `${index * 160}ms`,
+                  zIndex: isActive ? 10 : 1,
+                  cursor: isActive ? "default" : "pointer",
+                }}
               >
-                <div className={isActive ? "" : "pointer-events-none"}>{node}</div>
+                <div
+                  className={isActive ? "" : "pointer-events-none"}
+                  style={{
+                    opacity: faded,
+                    transform: `scale(${scale})`,
+                    filter: amount > 0.85 ? "none" : `blur(${((1 - amount) * 2.4).toFixed(2)}px)`,
+                    transformOrigin: "center center",
+                  }}
+                >
+                  {node}
+                </div>
                 <span className="sr-only">{DECK_LABEL[id]} review</span>
               </div>
             );
