@@ -42,12 +42,12 @@ function ReportChrome({
   footer: ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/94 shadow-[0_24px_64px_rgb(31_53_34_/_0.14),0_2px_8px_rgb(28_28_30_/_0.05)] backdrop-blur-md">
+    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/80 bg-white/94 shadow-[0_24px_64px_rgb(31_53_34_/_0.14),0_2px_8px_rgb(28_28_30_/_0.05)] backdrop-blur-md">
       <div className="bg-[#162718] px-6 py-4 text-[#f4f6f2]">
         <p className="text-sm font-medium">{title}</p>
         <p className="text-xs text-[#d7e3d0]/80">{subtitle}</p>
       </div>
-      <div className="px-6 py-6 sm:px-7">{children}</div>
+      <div className="flex-1 px-6 py-6 sm:px-7">{children}</div>
       <div className="border-t border-hairline bg-subtle/55 px-6 py-5 sm:px-7">{footer}</div>
     </div>
   );
@@ -141,8 +141,8 @@ export function ReportPreviewSection({
         </Reveal>
 
         <Reveal delay={80}>
-          <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-3">
+          <div className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-3 no-scrollbar">
+            <div className="w-[min(88vw,22.5rem)] shrink-0 snap-start sm:w-[22.5rem] xl:w-[calc(25%-0.95rem)]">
               <ReportChrome
                 title="Sample TAT Review"
                 subtitle="Two teammates facing a missed deadline"
@@ -247,6 +247,7 @@ export function ReportPreviewSection({
               </ReportChrome>
             </div>
 
+            <div className="w-[min(88vw,22.5rem)] shrink-0 snap-start sm:w-[22.5rem] xl:w-[calc(25%-0.95rem)]">
             <ReportChrome
               title="Sample WAT Review"
               subtitle="DELAY · your sentence, marked"
@@ -266,7 +267,9 @@ export function ReportPreviewSection({
                 <Mark tone="red">Delay is bad.</Mark>
               </p>
             </ReportChrome>
+            </div>
 
+            <div className="w-[min(88vw,22.5rem)] shrink-0 snap-start sm:w-[22.5rem] xl:w-[calc(25%-0.95rem)]">
             <ReportChrome
               title="Sample SRT Review"
               subtitle="Transport failed on the way to the board"
@@ -287,7 +290,9 @@ export function ReportPreviewSection({
                 <Mark tone="yellow">Waited for someone to decide.</Mark>
               </p>
             </ReportChrome>
+            </div>
 
+            <div className="w-[min(88vw,22.5rem)] shrink-0 snap-start sm:w-[22.5rem] xl:w-[calc(25%-0.95rem)]">
             <ReportChrome
               title="Sample Lecturette Review"
               subtitle="Defence theme · the talk you gave"
@@ -307,6 +312,7 @@ export function ReportPreviewSection({
                 line.
               </p>
             </ReportChrome>
+            </div>
           </div>
         </Reveal>
 
