@@ -11,7 +11,6 @@ import {
   CheckoutProduct,
   PaymentOrderOut,
   evaluationOfferPriceInr,
-  evaluationsAvailableLabel,
   evaluationsBreakdown,
   startRazorpayCheckout,
   verifyPathFor,
@@ -304,61 +303,52 @@ export default function PricingPage() {
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col gap-5 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-          <div className="max-w-xl">
+        <div className="mt-6 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:p-7">
+          <div className="flex items-baseline justify-between gap-4">
             <h2 className="font-serif text-xl font-normal text-ink">
               Need another evaluation?
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              {isPro
-                ? `Extra evaluations are ₹${extraEvalPrice} each with Pro.`
-                : `Your first evaluation is free. After that, 1 evaluation is ₹${extraEvalPrice}.`}
-            </p>
-            <ul className="mt-3 space-y-1.5 text-sm text-muted">
-              {EVALUATION_FEATURES.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="w-full shrink-0 space-y-2.5 sm:w-56">
-            <p className="text-center text-2xl font-semibold text-ink sm:text-right">
+            <span className="shrink-0 text-2xl font-semibold tabular-nums text-ink">
               ₹{extraEvalPrice}
-            </p>
-            {user ? (
-              <button
-                type="button"
-                disabled={payLoading}
-                onClick={() => handleBuy("credit")}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
-              >
-                {payLoading && checkoutProduct === "credit"
-                  ? "Opening Razorpay..."
-                  : `Get 1 evaluation · ₹${extraEvalPrice}`}
-              </button>
-            ) : (
-              <Link
-                href="/login"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
-              >
-                Sign in to get 1 evaluation
-              </Link>
-            )}
-            {entitlement && (
-              <p className="text-center text-[11px] text-muted">
+            </span>
+          </div>
+          <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-xl">
+              <p className="text-sm leading-relaxed text-muted">
                 {isPro
-                  ? `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available. Extra evaluations are ₹${extraEvalPrice} each.`
-                  : `You have ${evaluationsAvailableLabel(entitlement).toLowerCase()} available.`}
+                  ? `Extra evaluations are ₹${extraEvalPrice} each with Pro.`
+                  : `Your first evaluation is free. After that, 1 evaluation is ₹${extraEvalPrice}.`}
               </p>
-            )}
-            <Link
-              href="/evaluation"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-ink/15 px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle"
-            >
-              Go to Evaluation
-            </Link>
+              <ul className="mt-3 space-y-1.5 text-sm text-muted">
+                {EVALUATION_FEATURES.map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="w-full shrink-0 lg:w-56">
+              {user ? (
+                <button
+                  type="button"
+                  disabled={payLoading}
+                  onClick={() => handleBuy("credit")}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                >
+                  {payLoading && checkoutProduct === "credit"
+                    ? "Opening Razorpay..."
+                    : `Get 1 evaluation · ₹${extraEvalPrice}`}
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+                >
+                  Sign in to get 1 evaluation
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </div>

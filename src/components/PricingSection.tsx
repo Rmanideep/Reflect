@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { AuthModalMode } from "@/components/AuthModal";
+import { PricingCompareTable } from "@/components/PricingCompareTable";
 import { Reveal } from "@/components/Reveal";
 import { DEFAULT_PRICES, EVALUATION_FEATURES, FREE_INCLUDED, PRO_GROUPS } from "@/lib/plans";
 
@@ -44,14 +45,14 @@ export function PricingSection({
       onClick={() => onOpenAuth("signup")}
       className="btn-secondary w-full border-ink/15 bg-white/80 hover:border-ink/30"
     >
-      Get 1 evaluation
+      Claim your first evaluation
     </button>
   ) : (
     <Link
       href="/signup"
       className="btn-secondary w-full border-ink/15 bg-white/80 hover:border-ink/30"
     >
-      Get 1 evaluation
+      Claim your first evaluation
     </Link>
   );
 
@@ -144,30 +145,40 @@ export function PricingSection({
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col gap-5 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-            <div className="max-w-xl">
+          <div className="mt-6 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:p-8">
+            <div className="flex items-baseline justify-between gap-4">
               <h3 className="font-serif text-xl font-normal text-ink">
                 Need another evaluation?
               </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                Your first evaluation is free. After that, 1 evaluation is ₹{DEFAULT_PRICES.evaluation}.
-                With Pro, extra evaluations are ₹{DEFAULT_PRICES.proExtraEvaluation} each.
-              </p>
-              <ul className="mt-3 space-y-1.5 text-sm text-muted">
-                {EVALUATION_FEATURES.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              <span className="type-price shrink-0 text-ink">₹{DEFAULT_PRICES.evaluation}</span>
             </div>
-            <div className="w-full shrink-0 space-y-2.5 sm:w-56">
-              <p className="text-center text-2xl font-semibold text-ink sm:text-right">
-                ₹{DEFAULT_PRICES.evaluation}
-              </p>
-              {getEvaluation}
+            <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+              <div className="max-w-xl">
+                <p className="text-sm leading-relaxed text-muted">
+                  Your first evaluation is free. After that, 1 evaluation is ₹{DEFAULT_PRICES.evaluation}.
+                  With Pro, extra evaluations are ₹{DEFAULT_PRICES.proExtraEvaluation} each.
+                </p>
+                <ul className="mt-3 space-y-1.5 text-sm text-muted">
+                  {EVALUATION_FEATURES.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="w-full shrink-0 lg:w-64">
+                {getEvaluation}
+              </div>
             </div>
+          </div>
+
+          <div className="mt-10">
+            <h3 className="font-serif text-2xl font-normal text-ink">Compare in detail</h3>
+            <p className="mt-1.5 mb-5 text-sm text-muted">
+              Check means included. Dash means not in that plan. Limits and prices are written in the cell.
+            </p>
+            <PricingCompareTable />
           </div>
         </Reveal>
       </div>
