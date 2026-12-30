@@ -89,8 +89,8 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
         left: `${rand() * 158 - 54}%`,
         delay: `${-rand() * 1.8}s`,
         duration: near ? `${0.62 + rand() * 0.24}s` : `${0.88 + rand() * 0.34}s`,
-        height: near ? `${18 + rand() * 11}px` : `${11 + rand() * 7}px`,
-        width: near ? `${1.25 + rand() * 0.25}px` : "0.85px",
+        height: near ? `${8 + rand() * 5}px` : `${5 + rand() * 3.5}px`,
+        width: near ? `${0.7 + rand() * 0.15}px` : "0.5px",
         opacity: near ? 0.62 + rand() * 0.26 : 0.34 + rand() * 0.2,
       };
     });
@@ -102,10 +102,10 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
       const layer = i % 5 === 0 ? "near" : i % 2 === 0 ? "mid" : "far";
       const size =
         layer === "near"
-          ? 4.6 + rand() * 3.4
+          ? 2.2 + rand() * 1.6
           : layer === "mid"
-            ? 2.2 + rand() * 2.1
-            : 1.2 + rand() * 1.2;
+            ? 1.15 + rand() * 1
+            : 0.7 + rand() * 0.6;
       return {
         id: i,
         layer,
@@ -118,15 +118,14 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
               ? `${2.3 + rand() * 1.3}s`
               : `${3.3 + rand() * 1.9}s`,
         size: `${size}px`,
-        // Stretch near flakes slightly diagonally into fierce wind streaks
-        width: layer === "near" ? `${(size * 1.45).toFixed(1)}px` : `${size}px`,
+        width: layer === "near" ? `${(size * 1.2).toFixed(1)}px` : `${size}px`,
         opacity:
           layer === "near"
-            ? 0.84 + rand() * 0.16
+            ? 0.48 + rand() * 0.2
             : layer === "mid"
-              ? 0.62 + rand() * 0.28
-              : 0.42 + rand() * 0.28,
-        blur: layer === "near" ? "blur(0.9px)" : "none",
+              ? 0.36 + rand() * 0.18
+              : 0.22 + rand() * 0.16,
+        blur: layer === "near" ? "blur(0.45px)" : "none",
       };
     });
   }, []);
@@ -138,9 +137,9 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
       top: `${2 + rand() * 94}%`,
       delay: `${-rand() * 3}s`,
       duration: `${1.05 + rand() * 1.05}s`,
-      width: `${190 + rand() * 320}px`,
-      height: i % 3 === 0 ? "2.4px" : "1.3px",
-      opacity: 0.34 + rand() * 0.34,
+      width: `${120 + rand() * 180}px`,
+      height: i % 3 === 0 ? "1.4px" : "0.8px",
+      opacity: 0.14 + rand() * 0.14,
     }));
   }, []);
 
@@ -241,14 +240,14 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
             className="blizzard-whiteout absolute inset-x-[-20%] inset-y-0"
             style={{
               background:
-                "radial-gradient(65% 50% at 58% 44%, rgb(248 252 255 / 0.48) 0%, rgb(224 234 244 / 0.22) 52%, transparent 80%)",
+                "radial-gradient(65% 50% at 58% 44%, rgb(248 252 255 / 0.22) 0%, rgb(224 234 244 / 0.1) 52%, transparent 80%)",
               filter: "blur(30px)",
             }}
           />
           {windGusts.map((gust) => (
             <span
               key={gust.id}
-              className="weather-wind-gust absolute -right-80 rounded-full bg-gradient-to-l from-transparent via-white/85 to-transparent"
+              className="weather-wind-gust absolute -right-80 rounded-full bg-gradient-to-l from-transparent via-white/45 to-transparent"
               style={{
                 top: gust.top,
                 width: gust.width,
@@ -263,7 +262,7 @@ export function WeatherAtmosphere({ mode }: { mode: WeatherMode }) {
           {snowFlakes.map((flake) => (
             <span
               key={flake.id}
-              className="weather-snowflake-storm absolute -top-8 rounded-full bg-white shadow-[0_0_5px_rgb(255_255_255/0.85)]"
+              className="weather-snowflake-storm absolute -top-8 rounded-full bg-white shadow-[0_0_2px_rgb(255_255_255/0.45)]"
               style={{
                 left: flake.left,
                 width: flake.width,
