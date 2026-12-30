@@ -362,9 +362,45 @@ section[id] {
   60.1% { left: 60.1%;  bottom: 39.2%;              transform: translateX(-50%) rotate(-3deg); }
   74.0% { left: 74.0%;  bottom: 61.7%;              transform: translateX(-50%) rotate(11deg); }
   81.6% { left: 81.6%;  bottom: 52.5%;              transform: translateX(-50%) rotate(-3deg); }
-  95.8% { left: 95.8%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(11deg); }
-  100%  { left: 98.8%;  bottom: 71.7%;  opacity: 0; transform: translateX(-50%) rotate(4deg); }
+  90.5% { left: 95.2%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(0deg) translateY(0px); }
+  92.0% { left: 95.2%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(0deg) translateY(-7px); }
+  93.5% { left: 95.2%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(0deg) translateY(0px); }
+  95.0% { left: 95.2%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(0deg) translateY(-6px); }
+  96.8% { left: 95.2%;  bottom: 75.8%;  opacity: 1; transform: translateX(-50%) rotate(0deg) translateY(0px); }
+  98.5% { left: 95.2%;  bottom: 75.8%;  opacity: 0.9; transform: translateX(-50%) rotate(0deg) translateY(0px); }
+  100%  { left: 95.2%;  bottom: 75.8%;  opacity: 0; transform: translateX(-50%) rotate(0deg) translateY(0px); }
 }
+
+@keyframes summit-burst {
+  0%, 89% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  91.5% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  95.5% {
+    opacity: 0.75;
+    transform: scale(1.45);
+  }
+  99%, 100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.summit-burst {
+  transform-origin: center;
+  animation: summit-burst 58s linear infinite;
+}
+
+.climber-sunny .summit-burst  { animation-duration: 58s; }
+.climber-rainy .summit-burst  { animation-duration: 80s; }
+.climber-snowy .summit-burst  { animation-duration: 96s; }
+.climber-sunset .summit-burst { animation-duration: 68s; }
+.climber-misty .summit-burst  { animation-duration: 74s; }
+.climber-night .summit-burst  { animation-duration: 76s; }
 
 @keyframes sunrise-orb {
   0% {
@@ -1062,6 +1098,7 @@ section[id] {
   .climber-scarf,
   .climber-breath,
   .climber-lantern-glow,
+  .summit-burst,
   .dawn-sun,
   .dawn-warmth,
   .dawn-rays,

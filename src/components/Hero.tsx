@@ -293,6 +293,17 @@ export function Hero({
               </g>
             )}
 
+            {/* Celebratory summit sparkles bursting right when the hiker reaches the flag */}
+            <g className="summit-burst" transform="translate(23, 8)">
+              <circle cx="0" cy="-16" r="1.9" fill="#ffd166" />
+              <circle cx="-13" cy="-11" r="1.6" fill="#fff6cc" />
+              <circle cx="13" cy="-10" r="1.7" fill="#ffd166" />
+              <circle cx="-16" cy="-1" r="1.4" fill="#d7e3d0" />
+              <circle cx="17" cy="0" r="1.5" fill="#fff6cc" />
+              <circle cx="-8" cy="-18" r="1.3" fill="#e27d42" />
+              <circle cx="9" cy="-17" r="1.4" fill="#e27d42" />
+            </g>
+
             {/* Lead arm + realistic trekking pole planting into slope */}
             <g transform="translate(23.5 22.5)" fill="none" strokeLinecap="round" strokeLinejoin="round">
               <g>
