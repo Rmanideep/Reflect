@@ -418,6 +418,32 @@ function evalJumpRig(p: number): RigState {
   };
 }
 
+function evalPullRopeRig(p: number): RigState {
+  // Braced forward at the button edge, hauling the rope up hand-over-hand & coiling it
+  const cycle = p * Math.PI * 5;
+  const a = Math.sin(cycle);
+  const b = Math.sin(cycle + Math.PI);
+  return {
+    hipL: -24,
+    kneeL: 34,
+    footL: -8,
+    hipR: -8,
+    kneeR: 18,
+    footR: 2,
+    shL: -42 + a * 26,
+    elL: -38 + (-a * 0.5 + 0.5) * -42,
+    shR: -42 + b * 26,
+    elR: -38 + (-b * 0.5 + 0.5) * -42,
+    torsoY: 2.2 + Math.sin(cycle * 2) * 0.7,
+    torsoRot: 18 + Math.sin(cycle) * 2.8,
+    packY: 1.4,
+    packRot: 9,
+    headRot: 16,
+    poleOp: 0,
+    shadowOp: 1,
+  };
+}
+
 function evalLandRig(p: number): RigState {
   // Impact compression past neutral (0..0.4), then smooth recovery (0.4..1)
   const k = p < 0.4 ? easeOutCubic(p / 0.4) : 1 - easeInOut((p - 0.4) / 0.6);
@@ -678,7 +704,8 @@ export function Hero({
         const t2 = t1 + 920;             // coil -> throw whip -> latch + vibration
         const t3 = t2 + 1780;            // hand-over-hand climb with surges & sway
         const t3b = t3 + 280;            // mantle/step-up settle onto button 1
-        const t4 = t3b + 1650;           // brisk biomechanical walk across button 1
+        const t3c = t3b + 1080;          // brace on button edge & haul rope back up
+        const t4 = t3c + 1650;           // brisk biomechanical walk across button 1
         const t4b = t4 + 240;            // anticipation crouch before leap
         const t5 = t4b + 780;            // takeoff -> apex tuck -> descent reach to button 2
         const t5b = t5 + 280;            // deep landing absorption & recovery on button 2
@@ -744,20 +771,31 @@ export function Hero({
           blendSpeed = 18;
           place(climberX, footY, -2 + pushFrac * 2, 1);
 
-          // Fixed taut rope anchored straight from button lip down below climber's boots
-          const ropeBotY = Math.min(ridgeAtAnchor + 2, footY + 12);
-          const tensionBow = Math.sin(stepFrac * Math.PI) * 1.3;
-          showRope(anchorX, ropeBotY, anchorX, anchorY, tensionBow, 0);
+          // Fixed taut rope anchored straight from button lip down to the ground
+          const tensionBow = Math.sin(stepFrac * Math.PI) * 1.2;
+          showRope(anchorX, ridgeAtAnchor + 2, anchorX, anchorY, tensionBow, 0);
         } else if (elapsed < t3b) {
-          hideRope();
           const p = clamp01((elapsed - t3) / (t3b - t3));
           targetRig = evalLandRig(p * 0.85 + 0.15);
           blendSpeed = 16;
           place(anchorX, b1Top + 1, 2 * (1 - p), 1);
           if (p < 0.12 && dustStart < 0) spawnDust(anchorX, b1Top + 1, now);
+          // Complete rope still hanging down to the ground while he steps onto the button
+          showRope(anchorX, ridgeAtAnchor + 2, anchorX, anchorY, 0, 0);
+        } else if (elapsed < t3c) {
+          const p = clamp01((elapsed - t3b) / (t3c - t3b));
+          targetRig = evalPullRopeRig(p);
+          blendSpeed = 18;
+          place(anchorX, b1Top + 1, 3, 1);
+          // Haul the complete rope steadily back up into his hands until hook clears the lip
+          const pullP = easeInOut(p);
+          const ropeBotY = ridgeAtAnchor + 2 - (ridgeAtAnchor + 2 - (b1Top + 12)) * pullP;
+          const ropeTopY = p < 0.84 ? anchorY : lerp(anchorY, b1Top + 2, (p - 0.84) / 0.16);
+          const wiggle = Math.sin(p * Math.PI * 5) * 2.2 * (1 - p * 0.6);
+          showRope(anchorX, ropeBotY, anchorX, ropeTopY, wiggle, p > 0.82 ? -25 * ((p - 0.82) / 0.18) : 0);
         } else if (elapsed < t4) {
           hideRope();
-          const p = clamp01((elapsed - t3b) / (t4 - t3b));
+          const p = clamp01((elapsed - t3c) / (t4 - t3c));
           const x = anchorX + (b1R - 14 - anchorX) * p;
           walkPhase += dt * 5.8;
           targetRig = evalWalkRig(walkPhase, 0.88, 0, false);
@@ -1046,9 +1084,8 @@ export function Hero({
             ref={ropePathRef}
             d="M0 0 Q0 0 0 0"
             fill="none"
-            stroke={isNight ? "#dbe6da" : "#3a2d1f"}
-            strokeWidth="1.75"
-            strokeDasharray="3.2 2.2"
+            stroke={isNight ? "#e6efe8" : "#3a2d1f"}
+            strokeWidth="2"
             strokeLinecap="round"
           />
           <g ref={ropeHookRef} transform="translate(0, 0)">
