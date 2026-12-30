@@ -118,7 +118,7 @@ export function Hero({
         </div>
       )}
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-56 sm:h-72">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-10 z-0 h-56 sm:bottom-12 sm:h-72">
         <svg viewBox="0 0 1440 240" preserveAspectRatio="none" className="h-full w-full">
           <defs>
             <linearGradient id="ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
@@ -475,7 +475,7 @@ export function Hero({
       </div>
     </section>
 
-    <section className="relative z-10 pb-14 pt-6 sm:pb-20 sm:pt-10">
+    <section className="relative z-10 pb-16 pt-12 sm:pb-24 sm:pt-16">
       <div className="section-shell">
         <div className="mx-auto max-w-3xl">
           <div className="overflow-hidden rounded-2xl border border-white/80 bg-white/94 shadow-[0_24px_64px_rgb(31_53_34_/_0.14),0_2px_8px_rgb(28_28_30_/_0.05)] backdrop-blur-md">
