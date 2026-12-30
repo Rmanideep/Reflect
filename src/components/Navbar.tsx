@@ -143,10 +143,10 @@ export function Navbar({
               window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
             }
           }}
-          className={`inline-flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${textPrimary}`}
+          className={`inline-flex shrink-0 items-center gap-3 transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${textPrimary}`}
         >
-          <Logo className="h-6 w-6 sm:h-7 sm:w-7" inverted={isDarkSky} />
-          <span className="wordmark">Reflect</span>
+          <Logo className="h-8 w-8 sm:h-9 sm:w-9" inverted={isDarkSky} />
+          <span className="wordmark !text-[1.45rem] sm:!text-[1.65rem] leading-none">Reflect</span>
         </Link>
 
         {/* Center: Floating Glass Link Dock (Desktop) */}
