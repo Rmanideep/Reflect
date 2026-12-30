@@ -17,47 +17,36 @@ interface Chapter {
 const CHAPTERS: Chapter[] = [
   {
     id: "psych",
-    tab: "Psych Tests",
-    title: "All four tests read together, the way an assessor actually reads them.",
+    tab: "Psych",
+    title: "The battery is read together, the way an assessor actually reads it.",
     summary:
-      "You practise TAT, WAT, SRT, and SDT under real SSB timing, with gender-specific TAT picture sets, bell cues, page-turn pauses, typing, or photos of your handwritten sheets.",
+      "Practise TAT, WAT, SRT, and SDT under hall timing — bells, page-turns, gender-matched TAT, type or photograph your sheets. Screening (OIR and PPDT) is in the same workspace.",
     happens:
-      "Fill in your PIQ once, complete each timed test at your own pace, and upload or type your answers when you are ready for review.",
+      "Sit each test at your own pace. When you want a full reading, run the evaluation with your PIQ.",
     outcome:
-      "One honest report linking patterns across all four tests and your PIQ, showing strengths, blind spots, and evidence quoted directly from your answers.",
-  },
-  {
-    id: "gto",
-    tab: "GTO",
-    title: "Practise Lecturette on 50+ cards and hear where your delivery slips.",
-    summary:
-      "Choose from 50+ four-topic SSB Lecturette cards covering Easy, Social, and Defence themes, take three minutes to prepare, and speak into your microphone.",
-    happens:
-      "Reflect listens to your full three-minute talk, marks your pauses, pace, and filler words, and checks how cleanly you move from introduction to conclusion.",
-    outcome:
-      "Detailed feedback on structure, topic depth, clarity, grammar, and daily speaking habits, plus a sharper sample opening and transcript you can export as PDF.",
+      "A report that quotes your own lines and shows the pattern across tests, not a lucky story.",
   },
   {
     id: "interview",
     tab: "Interview",
-    title: "Practise every question the Interviewing Officer actually asks.",
+    title: "Answer the Interviewing Officer from your life, not a template.",
     summary:
-      "Work through 18 guided lessons across personal life, academics, current affairs, and defence awareness, plus questions built directly from your PIQ form.",
+      "Guided lessons on personal life, academics, current affairs, and defence — plus questions built from your PIQ.",
     happens:
-      "Answer by speaking, typing, or uploading notes, photos, or PDFs. Review your saved answers anytime and download your complete lesson as a clean PDF.",
+      "Speak, type, or upload notes. Saved answers stay with you; download a lesson when you want it on paper.",
     outcome:
-      "Honest feedback on what worked, what sounded vague, and a sharper way to frame your story using only your real experiences, never fake templates.",
+      "Clear notes on what sounded vague, and a sharper way to tell what actually happened.",
   },
   {
-    id: "plan",
-    tab: "Free vs Pro",
-    title: "Practise everything free. One month of Pro is enough to prepare.",
+    id: "gto",
+    tab: "Lecturette",
+    title: "Pick a card, prepare, speak. Hear where the delivery slips.",
     summary:
-      "Free accounts can open every test, all 50+ GTO cards, every interview lesson, and download PDFs. Only the detailed analysis is part of Pro.",
+      "SSB Lecturette cards across Easy, Social, and Defence themes. Prepare, then talk into the microphone.",
     happens:
-      "Claim your first full psychology evaluation completely free. Upgrade to the ₹299 one-time 30-day pass only when you want feedback on daily practice.",
+      "Reflect listens to the talk you gave — pauses, pace, fillers, and whether the structure holds.",
     outcome:
-      "Thirty focused days with three full evaluations and daily analysis is enough to build clear thinking, sharper speaking, and real confidence before your SSB.",
+      "Feedback you can use tomorrow, plus a transcript you can take away.",
   },
 ];
 
@@ -108,7 +97,7 @@ export function ProductIntro({
         <Reveal>
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
             <h2 className="type-section max-w-2xl text-ink">
-              How Reflect works, start to finish.
+              One workspace for the hall.
             </h2>
 
             <button
@@ -138,7 +127,7 @@ export function ProductIntro({
             <div
               role="tablist"
               aria-label="Reflect walkthrough chapters"
-              className="grid grid-cols-2 border-b border-[#d7e3d0]/15 sm:grid-cols-4"
+              className="grid grid-cols-3 border-b border-[#d7e3d0]/15"
             >
               {CHAPTERS.map((item, idx) => {
                 const isActive = idx === activeIdx;

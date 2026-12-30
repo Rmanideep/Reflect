@@ -17,12 +17,11 @@ export function PricingSection({
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="type-section text-ink">
-              Simple pricing. First evaluation is free.
+              Practice is free. Analysis is Pro.
             </h2>
             <p className="type-lede">
-              Practise every SSB test, interview and lecturette free. Go Pro for AI
-              analysis on everything you practise, or buy single full evaluations
-              after your free one.
+              Sit the tests, interview, and lecturette without paying. Upgrade when
+              you want the reading — or take the first full evaluation on us.
             </p>
           </div>
         </Reveal>
@@ -41,7 +40,7 @@ export function PricingSection({
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-muted">
-                  Free practice across SSB tests, interview, and GTO.
+                  Hall practice, screening, interview, and lecturette.
                 </p>
 
                 <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
@@ -104,11 +103,12 @@ export function PricingSection({
                     </p>
                   </div>
                 </div>
-                <p className="mt-2 text-sm text-muted">AI analysis on everything you practise.</p>
+                <p className="mt-2 text-sm text-muted">
+                  AI on practice, interview, and lecturette.
+                </p>
 
                 <div className="mt-6 rounded-2xl bg-accent/10 px-4 py-3 text-sm text-ink">
-                  <span className="font-semibold">{DEFAULT_PRICES.proEvaluations} full evaluations</span> included
-                  in your {DEFAULT_PRICES.proDays}-day pass (worth ₹{DEFAULT_PRICES.proEvaluations * DEFAULT_PRICES.evaluation})
+                  Full evaluations included in the pass
                 </div>
 
                 <p className="mt-6 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">
@@ -171,7 +171,7 @@ export function PricingSection({
                   </div>
                 </div>
                 <p className="mt-2 text-sm text-white/80">
-                  Complete 4-test battery evaluation anchored in your own booklet and PIQ.
+                  One sitting. Your booklet, your PIQ, one report.
                 </p>
 
                 <ul className="mt-6 space-y-3 border-t border-white/15 pt-6 text-sm">

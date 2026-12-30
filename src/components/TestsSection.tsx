@@ -79,12 +79,11 @@ export function TestsSection() {
         <Reveal>
           <div className="max-w-2xl">
             <h2 className="type-section text-ink">
-              Four tests, analysed together. Never in isolation.
+              What each psych test is for.
             </h2>
             <p className="type-lede">
-              Each test captures a different angle of how you think. Reflect connects
-              recurring habits across all four so your evaluation reflects the real
-              pattern, not a one-off guess.
+              Open a test to see what it surfaces — and which other test it is
+              checked against.
             </p>
           </div>
         </Reveal>

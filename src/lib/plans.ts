@@ -1,17 +1,17 @@
 import { BookOpen, Mic, Users } from "lucide-react";
 
 export const FREE_INCLUDED = [
-  "Unlimited TAT, WAT, SRT and SDT practice sets",
-  "Timed and untimed modes with SSB bell cues",
-  "Interview practice journey with saved answers",
-  "50 Lecturette cards with live dictation",
-  "Your first full evaluation free",
+  "Psych practice: TAT, WAT, SRT, and SDT with hall timing and bells",
+  "Screening: OIR and PPDT",
+  "Interview lessons with saved answers",
+  "Lecturette cards with live dictation",
+  "Your first full psych evaluation",
 ];
 
 export const FREE_EXCLUDED = [
-  "AI analysis of practice sets",
-  "Interview and Lecturette AI feedback",
-  "Monthly full evaluations",
+  "AI on daily practice",
+  "Interview and Lecturette feedback",
+  "More full evaluations after the first",
 ];
 
 export const PRO_GROUPS = [
@@ -19,8 +19,8 @@ export const PRO_GROUPS = [
     title: "Psych tests",
     icon: BookOpen,
     items: [
-      "Every practice set analysed: highlighted answers, flags, and how to improve",
-      "OLQ recurrence and a dashboard for each test",
+      "Every practice set reviewed: what worked, what to change",
+      "OLQ profile and a dashboard for each test",
       "Download any analysis as PDF",
     ],
   },
@@ -28,26 +28,24 @@ export const PRO_GROUPS = [
     title: "Interview",
     icon: Mic,
     items: [
-      "AI feedback with OLQ tagging and better wording",
-      "Personalised questions generated from your PIQ",
+      "Feedback on wording, not a script to memorise",
+      "Questions built from your PIQ",
     ],
   },
   {
-    title: "GTO Lecturette",
+    title: "Lecturette",
     icon: Users,
     items: [
-      "Speech analysis: pace, filler words, pauses, and modulation",
-      "Structure, OLQs, and daily speaking habits",
+      "Pace, fillers, pauses, and structure on the talk you gave",
     ],
   },
 ];
 
 export const EVALUATION_FEATURES = [
-  "Full 2h 30m Psych Test (TAT, WAT, SRT, SDT)",
-  "Live handwritten PDF booklet OCR extraction",
-  "Visual analysis: OLQ profile, test-by-test results and your next focus",
-  "PIQ cross-check & complete profile with strengths and weaknesses",
-  "Line-by-line Red / Amber / Green PDF report",
+  "Full psych battery: TAT, WAT, SRT, SDT",
+  "Handwritten booklet OCR, or type your answers",
+  "PIQ cross-check against what you wrote",
+  "Colour-coded PDF with what to work on next",
 ];
 
 export const DEFAULT_PRICES = {

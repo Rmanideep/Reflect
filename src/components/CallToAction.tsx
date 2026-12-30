@@ -16,8 +16,7 @@ export function CallToAction({
             Start your first evaluation free.
           </h2>
           <p className="type-lede mx-auto">
-            Practise TAT, WAT, SRT, SDT, GTO, and Personal Interview free. Claim
-            your first full psychology evaluation with a downloadable PDF report.
+            Practice is free. The first full psych report is too.
           </p>
           <div className="mt-8 flex justify-center">
             {onOpenAuth ? (

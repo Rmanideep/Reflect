@@ -3,21 +3,21 @@ import { Reveal } from "@/components/Reveal";
 const steps = [
   {
     step: "01",
-    title: "Complete the battery",
+    title: "Practise first",
     detail:
-      "Take a fullscreen Evaluation with authentic SSB bell cues and 15-second page-turn intervals, then upload your handwritten PDF booklet for live extraction or type directly.",
+      "Open any set — timed or untimed. Screening, interview, and lecturette sit beside the psych tests.",
   },
   {
     step: "02",
-    title: "Cross-test & PIQ synthesis",
+    title: "Sit the full evaluation",
     detail:
-      "Instead of judging one test in isolation, Reflect cross-checks TAT, WAT, SRT, SDT, and your PIQ profile, separating observed evidence from interpretation.",
+      "Fullscreen battery with hall cues. Upload the booklet or type. PIQ is optional, and it makes the reading tighter.",
   },
   {
     step: "03",
-    title: "15-OLQ report & progress",
+    title: "Keep the report",
     detail:
-      "Download a structured PDF report with your 15-OLQ spider graph, 4-factor breakdown, and line-by-line review, and track every attempt on your Dashboard.",
+      "Colour-coded PDF, OLQ profile, and a dashboard of every attempt. Come back and compare.",
   },
 ];
 
@@ -28,7 +28,7 @@ export function HowItWorksSection() {
         <Reveal>
           <div className="max-w-xl">
             <h2 className="type-section text-ink">
-              From written response to clear reflection.
+              Practice. Then sit the real battery.
             </h2>
           </div>
         </Reveal>
