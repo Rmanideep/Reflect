@@ -8,16 +8,26 @@ const PEAKS: Record<
     shade: string;
     ridge: string;
     spur: string;
-    ledge?: string;
+    ledges?: string[];
+    cracks?: string[];
   }
 > = {
-  // Ama Dablam / Matterhorn: thin summit, hanging right face, wide base
+  // One-sided hanging cliff: left mass cut by the screen, flat hoist, El Cap / Preikestolen face
   a: {
-    body: "M0 520 L0 442 L20 390 L46 334 L74 278 L104 222 L132 168 L156 118 L174 74 L186 36 L206 72 L220 112 L228 148 L248 186 L262 228 L278 262 L304 312 L338 364 L378 418 L418 470 L448 520 Z",
-    face: "M0 442 L20 390 L46 334 L74 278 L104 222 L132 168 L156 118 L174 74 L186 36 L148 520 L0 520 Z",
-    shade: "M186 36 L206 72 L220 112 L228 148 L248 186 L262 228 L278 262 L304 312 L338 364 L378 418 L418 470 L448 520 L148 520 Z",
-    ridge: "M156 118 L174 74 L186 36 L206 72 L194 88 L178 58 L162 104 Z",
-    spur: "M0 520 L0 464 L58 432 L124 454 L198 426 L272 456 L348 434 L448 520 Z",
+    body: "M0 520 L0 104 L42 86 L86 68 L128 54 L176 46 L214 48 L226 54 L222 78 L252 96 L228 118 L232 248 L258 266 L236 286 L242 392 L286 446 L338 492 L392 520 Z",
+    face: "M0 104 L42 86 L86 68 L128 54 L176 46 L168 520 L0 520 Z",
+    shade: "M176 46 L214 48 L226 54 L222 78 L252 96 L228 118 L232 248 L258 266 L236 286 L242 392 L286 446 L338 492 L392 520 L168 520 Z",
+    ridge: "M128 54 L176 46 L214 48 L226 54 L210 66 L174 58 L132 66 Z",
+    spur: "M0 520 L0 462 L64 436 L132 456 L204 430 L276 458 L348 438 L392 520 Z",
+    ledges: [
+      "M222 78 L252 96 L228 118 L206 100 Z",
+      "M232 248 L258 266 L236 286 L216 268 Z",
+    ],
+    cracks: [
+      "M188 72 L192 240",
+      "M204 128 L208 300",
+      "M176 250 L180 400",
+    ],
   },
   // Matterhorn horn: sharp point, steep ridges, flared base
   b: {
@@ -42,7 +52,7 @@ const PEAKS: Record<
     shade: "M236 42 L254 96 L272 156 L296 222 L326 292 L362 362 L406 430 L456 520 L214 520 Z",
     ridge: "M222 98 L236 42 L254 96 L242 112 L228 78 Z",
     spur: "M0 520 L0 456 L70 424 L142 448 L220 418 L308 450 L456 520 Z",
-    ledge: "M124 312 L158 268 L184 214 L162 248 L128 286 Z",
+    ledges: ["M124 312 L158 268 L184 214 L162 248 L128 286 Z"],
   },
 };
 
@@ -58,28 +68,37 @@ export function LeftPeak({
   isNight: boolean;
 }) {
   const shape = PEAKS[peak];
+  const isCliff = peak === "a";
   const body = isNight ? "#091511" : "#162718";
   const face = isNight ? "#12241c" : "#1d3220";
   const shade = isNight ? "#07110d" : "#101c12";
   const ridge = isNight ? "#1a3328" : "#243828";
-  const topOpacity = isNight ? "0.98" : "0.88";
-  const midOpacity = isNight ? "0.9" : "0.64";
-  const baseOpacity = isNight ? "0.38" : "0.18";
+  const topOpacity = isCliff ? (isNight ? "0.98" : "0.9") : isNight ? "0.98" : "0.88";
+  const midOpacity = isCliff ? (isNight ? "0.86" : "0.42") : isNight ? "0.9" : "0.64";
+  const fadeOpacity = isCliff ? (isNight ? "0.86" : "0.2") : isNight ? "0.38" : "0.18";
+  const baseOpacity = isCliff ? "0" : isNight ? "0.38" : "0.18";
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute bottom-10 left-0 z-[1] h-[22rem] w-[64%] max-w-[24rem] sm:bottom-12 sm:h-[33rem] sm:w-[36%] sm:max-w-[28rem]"
+      className={
+        isCliff
+          ? "pointer-events-none absolute bottom-10 left-0 z-[1] h-[23rem] w-[58%] max-w-[22rem] sm:bottom-12 sm:h-[34rem] sm:w-[34%] sm:max-w-[26rem]"
+          : "pointer-events-none absolute bottom-10 left-0 z-[1] h-[22rem] w-[64%] max-w-[24rem] sm:bottom-12 sm:h-[33rem] sm:w-[36%] sm:max-w-[28rem]"
+      }
     >
       <svg
-        viewBox="0 0 460 520"
+        viewBox={isCliff ? "0 0 400 520" : "0 0 460 520"}
         preserveAspectRatio="xMinYMax meet"
         className="h-full w-full overflow-visible"
       >
         <defs>
           <linearGradient id={`left-peak-body-${peak}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={body} stopOpacity={topOpacity} />
-            <stop offset="62%" stopColor={body} stopOpacity={midOpacity} />
+            <stop offset={isCliff ? "58%" : "62%"} stopColor={body} stopOpacity={midOpacity} />
+            {isCliff && (
+              <stop offset="78%" stopColor={body} stopOpacity={fadeOpacity} />
+            )}
             <stop offset="100%" stopColor={body} stopOpacity={baseOpacity} />
           </linearGradient>
           <linearGradient id={`left-peak-face-${peak}`} x1="0" y1="0" x2="1" y2="1">
@@ -100,9 +119,24 @@ export function LeftPeak({
         <path d={shape.shade} fill={`url(#left-peak-shade-${peak})`} />
         <path d={shape.spur} fill={`url(#left-peak-spur-${peak})`} />
         <path d={shape.ridge} fill={ridge} opacity={isNight ? 0.72 : 0.46} />
-        {shape.ledge && (
-          <path d={shape.ledge} fill={ridge} opacity={isNight ? 0.5 : 0.32} />
-        )}
+        {shape.ledges?.map((ledge) => (
+          <path
+            key={ledge}
+            d={ledge}
+            fill={ridge}
+            opacity={isNight ? 0.55 : 0.36}
+          />
+        ))}
+        {shape.cracks?.map((crack) => (
+          <path
+            key={crack}
+            d={crack}
+            fill="none"
+            stroke={shade}
+            strokeWidth="1.4"
+            opacity={isNight ? 0.45 : 0.28}
+          />
+        ))}
       </svg>
     </div>
   );
