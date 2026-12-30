@@ -1,5 +1,6 @@
 import hmac
 import json
+import re
 import secrets
 import threading
 import time
@@ -77,6 +78,26 @@ class AuthResponse(BaseModel):
     user: UserOut
 
 
+def _validate_strong_password(password: str) -> None:
+    """Enforce a strong password policy for new and reset passwords."""
+    missing: list[str] = []
+    if len(password) < 8:
+        missing.append("at least 8 characters")
+    if not re.search(r"[A-Z]", password):
+        missing.append("an uppercase letter")
+    if not re.search(r"[a-z]", password):
+        missing.append("a lowercase letter")
+    if not re.search(r"\d", password):
+        missing.append("a number")
+    if not re.search(r"[^A-Za-z0-9\s]", password):
+        missing.append("a special character")
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Password must include {', '.join(missing)}.",
+        )
+
+
 @router.post("/signup", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 def signup(payload: SignupRequest, request: Request, db: Session = Depends(get_db)) -> AuthResponse:
     """Register a candidate account after explicit consent."""
@@ -86,6 +107,7 @@ def signup(payload: SignupRequest, request: Request, db: Session = Depends(get_d
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Consent must be accepted before creating an account.",
         )
+    _validate_strong_password(payload.password)
 
     normalized_email = payload.email.strip().lower()
     existing = db.scalar(select(User).where(User.email == normalized_email))
@@ -350,7 +372,7 @@ def forgot_password(
     ending = f"{masked or '****'}@{domain or 'gmail.com'}"
     resp: dict[str, object] = {
         "message": (
-            f"A reset code was sent to your Gmail account ending with {ending}."
+            f"A reset code was sent to your email ending with {ending}."
             if sent
             else "We could not email the reset code. Try again in a minute."
         ),
@@ -390,6 +412,7 @@ def reset_password(
             detail="Account not found.",
         )
 
+    _validate_strong_password(payload.new_password)
     user.hashed_password = hash_password(payload.new_password)
     db.commit()
     _RESET_CODES.pop(normalized_email, None)

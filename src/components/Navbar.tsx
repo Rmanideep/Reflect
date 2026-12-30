@@ -50,6 +50,19 @@ export function Navbar({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    const close = () => setMobileOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("hashchange", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("hashchange", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
   function moveToSection(
     event: React.MouseEvent<HTMLAnchorElement>,
     closeMenu = false,
@@ -88,9 +101,13 @@ export function Navbar({
       <div className="glass-nav relative mx-auto flex h-14 max-w-7xl items-center justify-between overflow-hidden rounded-full px-4 sm:h-16 sm:px-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 h-[2px] bg-accent/80 transition-[width] duration-75"
-          style={{ width: `${scrollProgress}%` }}
-        />
+          className="pointer-events-none absolute right-5 bottom-0 left-5 h-[2px] overflow-hidden rounded-full"
+        >
+          <div
+            className="h-full rounded-full bg-accent/80 transition-[width] duration-75"
+            style={{ width: `${scrollProgress}%` }}
+          />
+        </div>
         <div className="flex items-center gap-8 lg:gap-10">
           <Link
             href={user ? "/dashboard" : "/"}

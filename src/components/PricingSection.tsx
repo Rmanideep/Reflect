@@ -12,7 +12,7 @@ export function PricingSection({
   onOpenAuth?: (mode: AuthModalMode) => void;
 }) {
   return (
-    <section id="pricing" className="py-16 sm:py-20 lg:py-24">
+    <section id="pricing" className="scroll-mt-24 py-16 sm:py-20 lg:py-24">
       <div className="section-shell">
         <Reveal>
           <div className="max-w-2xl">
@@ -74,14 +74,14 @@ export function PricingSection({
                   <button
                     type="button"
                     onClick={() => onOpenAuth("signup")}
-                    className="btn-secondary w-full"
+                    className="btn-secondary w-full border-ink/15 bg-white/80 hover:border-ink/30"
                   >
                     Start practising free
                   </button>
                 ) : (
                   <Link
                     href="/signup"
-                    className="btn-secondary w-full"
+                    className="btn-secondary w-full border-ink/15 bg-white/80 hover:border-ink/30"
                   >
                     Start practising free
                   </Link>

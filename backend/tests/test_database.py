@@ -45,6 +45,10 @@ class DatabaseSchemaTest(unittest.TestCase):
             "interview_lesson_progress",
             "interview_personalized_lessons",
             "lecturette_attempts",
+            "lecturette_transcript_cache",
+            "oir_attempts",
+            "saved_attempts",
+            "evaluator_checkpoints",
         }
         self.assertEqual(set(Base.metadata.tables.keys()), expected)
 

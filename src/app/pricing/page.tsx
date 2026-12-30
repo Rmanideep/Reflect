@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Lock, Sparkles } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
@@ -93,12 +93,9 @@ export default function PricingPage() {
   const [sandboxOrder, setSandboxOrder] = useState<PaymentOrderOut | null>(null);
   const [checkoutProduct, setCheckoutProduct] = useState<CheckoutProduct>("credit");
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      setLoading(false);
-      return;
-    }
+  const fetchEntitlement = useCallback(() => {
+    setLoading(true);
+    setBalanceError(false);
     apiFetch<BillingEntitlement>("/api/v1/billing/entitlement")
       .then((res) => {
         setEntitlement(res);
@@ -109,7 +106,27 @@ export default function PricingPage() {
         setBalanceError(true);
       })
       .finally(() => setLoading(false));
-  }, [authLoading, user]);
+  }, []);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    fetchEntitlement();
+  }, [authLoading, user, fetchEntitlement]);
+
+  useEffect(() => {
+    if (!sandboxOrder) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && !payLoading) {
+        setSandboxOrder(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sandboxOrder, payLoading]);
 
   function successMessage(product: CheckoutProduct, updated: BillingEntitlement): string {
     if (product === "pro") {
@@ -193,7 +210,16 @@ export default function PricingPage() {
                 to see yours
               </p>
             ) : balanceError || !entitlement ? (
-              <p className="mt-1 text-sm text-muted">Couldn&apos;t load. Refresh to retry.</p>
+              <p className="mt-1 text-sm text-muted">
+                Couldn&apos;t load.{" "}
+                <button
+                  type="button"
+                  onClick={fetchEntitlement}
+                  className="font-medium text-accent hover:underline"
+                >
+                  Retry
+                </button>
+              </p>
             ) : (
               <>
                 <p className="mt-1 text-3xl font-semibold leading-none tracking-tight text-ink tabular-nums">
@@ -333,18 +359,27 @@ export default function PricingPage() {
             </div>
 
             <div className="mt-8 space-y-2.5 pt-2">
-              <button
-                type="button"
-                disabled={payLoading || !user}
-                onClick={() => handleBuy("pro")}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-sm font-medium text-white shadow-[0_8px_20px_rgb(31_53_34_/_0.22)] transition-all hover:-translate-y-0.5 hover:bg-[#162718] disabled:opacity-60 disabled:hover:translate-y-0"
-              >
-                {payLoading && checkoutProduct === "pro"
-                  ? "Opening Razorpay..."
-                  : entitlement?.pro_active
-                    ? `Add 30 days · ₹${entitlement.pro_price_inr}`
-                    : `Get Pro · ₹${entitlement?.pro_price_inr ?? 299}`}
-              </button>
+              {user ? (
+                <button
+                  type="button"
+                  disabled={payLoading}
+                  onClick={() => handleBuy("pro")}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-sm font-medium text-white shadow-[0_8px_20px_rgb(31_53_34_/_0.22)] transition-all hover:-translate-y-0.5 hover:bg-[#162718] disabled:opacity-60 disabled:hover:translate-y-0"
+                >
+                  {payLoading && checkoutProduct === "pro"
+                    ? "Opening Razorpay..."
+                    : entitlement?.pro_active
+                      ? `Add 30 days · ₹${entitlement.pro_price_inr}`
+                      : `Get Pro · ₹${entitlement?.pro_price_inr ?? 299}`}
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-sm font-medium text-white shadow-[0_8px_20px_rgb(31_53_34_/_0.22)] transition-all hover:-translate-y-0.5 hover:bg-[#162718]"
+                >
+                  Sign in to get Pro
+                </Link>
+              )}
               {entitlement?.pro_active ? (
                 <p className="text-center text-[11px] text-muted">
                   Renewing adds 30 days after {formatDate(entitlement.pro_expires_at)}.
@@ -396,17 +431,27 @@ export default function PricingPage() {
             </div>
 
             <div className="mt-8 space-y-2.5 pt-2">
-              <button
-                type="button"
-                disabled={payLoading || !user}
-                onClick={() => handleBuy("credit")}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90 disabled:opacity-60"
-              >
-                <StackedGoldCoins className="h-4 w-4" />
-                {payLoading && checkoutProduct === "credit"
-                  ? "Opening Razorpay..."
-                  : `Buy 1 Credit · ₹${entitlement?.price_inr ?? 149}`}
-              </button>
+              {user ? (
+                <button
+                  type="button"
+                  disabled={payLoading}
+                  onClick={() => handleBuy("credit")}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90 disabled:opacity-60"
+                >
+                  <StackedGoldCoins className="h-4 w-4" />
+                  {payLoading && checkoutProduct === "credit"
+                    ? "Opening Razorpay..."
+                    : `Buy 1 Credit · ₹${entitlement?.price_inr ?? 149}`}
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-white/90"
+                >
+                  <StackedGoldCoins className="h-4 w-4" />
+                  Sign in to buy credit
+                </Link>
+              )}
               {entitlement && (
                 <p className="text-center text-[11px] text-white/80">
                   {entitlement.pro_active
@@ -430,6 +475,9 @@ export default function PricingPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Razorpay test checkout"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !payLoading) setSandboxOrder(null);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs"
         >
           <div className="w-full max-w-sm glass rounded-[1.75rem] p-6 shadow-2xl">

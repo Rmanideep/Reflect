@@ -1,8 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, Eye, EyeOff } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Eye,
+  EyeOff,
+  KeyRound,
+  MailCheck,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -14,6 +28,224 @@ function inboxEnding(email: string): string {
   const domain = domainRaw || "gmail.com";
   const masked = local.length <= 4 ? local || "****" : `****${local.slice(-4)}`;
   return `${masked}@${domain}`;
+}
+
+interface PasswordRule {
+  id: string;
+  label: string;
+  met: boolean;
+}
+
+function evaluatePassword(value: string): {
+  rules: PasswordRule[];
+  score: number;
+  label: string;
+  barClass: string;
+  textClass: string;
+  isStrong: boolean;
+} {
+  const rules: PasswordRule[] = [
+    { id: "len", label: "8+ characters", met: value.length >= 8 },
+    { id: "upper", label: "Uppercase", met: /[A-Z]/.test(value) },
+    { id: "lower", label: "Lowercase", met: /[a-z]/.test(value) },
+    { id: "num", label: "Number", met: /\d/.test(value) },
+    { id: "sym", label: "Symbol", met: /[^A-Za-z0-9\s]/.test(value) },
+  ];
+  const metCount = rules.filter((r) => r.met).length;
+  const isStrong = metCount === rules.length;
+
+  if (!value) {
+    return {
+      rules,
+      score: 0,
+      label: "",
+      barClass: "bg-ink/10",
+      textClass: "text-muted",
+      isStrong: false,
+    };
+  }
+  if (metCount <= 2) {
+    return {
+      rules,
+      score: 1,
+      label: "Weak",
+      barClass: "bg-red-500",
+      textClass: "text-red-600",
+      isStrong: false,
+    };
+  }
+  if (metCount === 3) {
+    return {
+      rules,
+      score: 2,
+      label: "Fair",
+      barClass: "bg-amber-500",
+      textClass: "text-amber-600",
+      isStrong: false,
+    };
+  }
+  if (metCount === 4) {
+    return {
+      rules,
+      score: 3,
+      label: "Good",
+      barClass: "bg-lime-600",
+      textClass: "text-lime-700",
+      isStrong: false,
+    };
+  }
+  return {
+    rules,
+    score: 4,
+    label: "Strong",
+    barClass: "bg-accent",
+    textClass: "text-accent",
+    isStrong: true,
+  };
+}
+
+function PasswordStrengthMeter({ value }: { value: string }) {
+  const analysis = useMemo(() => evaluatePassword(value), [value]);
+
+  if (!value) {
+    return (
+      <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted">
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-muted/80" />
+        Use 8+ chars with upper, lower, number &amp; symbol.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-2 space-y-2 rounded-xl border border-hairline/80 bg-white/60 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="grid flex-1 grid-cols-4 gap-1.5" aria-hidden="true">
+          {[1, 2, 3, 4].map((step) => (
+            <div
+              key={step}
+              className={`h-1.5 rounded-full transition-colors duration-200 ${
+                analysis.score >= step ? analysis.barClass : "bg-ink/10"
+              }`}
+            />
+          ))}
+        </div>
+        <span className={`shrink-0 text-[11px] font-semibold ${analysis.textClass}`}>
+          {analysis.label}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1">
+        {analysis.rules.map((rule) => (
+          <span
+            key={rule.id}
+            className={`inline-flex items-center gap-1 text-[11px] transition-colors ${
+              rule.met ? "font-medium text-accent" : "text-muted"
+            }`}
+          >
+            {rule.met ? (
+              <Check className="h-3 w-3 shrink-0" strokeWidth={2.5} />
+            ) : (
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-ink/20" />
+            )}
+            {rule.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function OtpCodeInput({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  disabled?: boolean;
+}) {
+  const inputsRef = useRef<Array<HTMLInputElement | null>>([]);
+  const digits = Array.from({ length: 6 }, (_, i) => value[i] ?? "");
+
+  function focusIndex(idx: number) {
+    const clamped = Math.max(0, Math.min(5, idx));
+    inputsRef.current[clamped]?.focus();
+    inputsRef.current[clamped]?.select();
+  }
+
+  function handleChange(idx: number, raw: string) {
+    const clean = raw.replace(/\D/g, "");
+    if (!clean) {
+      const next = [...digits];
+      next[idx] = "";
+      onChange(next.join(""));
+      return;
+    }
+    if (clean.length > 1) {
+      const merged = (value.slice(0, idx) + clean).slice(0, 6);
+      onChange(merged);
+      focusIndex(Math.min(5, merged.length));
+      return;
+    }
+    const next = [...digits];
+    next[idx] = clean;
+    onChange(next.join(""));
+    if (idx < 5) focusIndex(idx + 1);
+  }
+
+  function handleKeyDown(idx: number, e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Backspace") {
+      if (digits[idx]) {
+        const next = [...digits];
+        next[idx] = "";
+        onChange(next.join(""));
+      } else if (idx > 0) {
+        focusIndex(idx - 1);
+      }
+      e.preventDefault();
+    } else if (e.key === "ArrowLeft" && idx > 0) {
+      focusIndex(idx - 1);
+      e.preventDefault();
+    } else if (e.key === "ArrowRight" && idx < 5) {
+      focusIndex(idx + 1);
+      e.preventDefault();
+    }
+  }
+
+  function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    if (!pasted) return;
+    e.preventDefault();
+    onChange(pasted);
+    focusIndex(Math.min(5, pasted.length));
+  }
+
+  return (
+    <div className="grid grid-cols-6 gap-2 sm:gap-2.5" role="group" aria-label="6-digit verification code">
+      {digits.map((digit, idx) => (
+        <input
+          key={idx}
+          ref={(el) => {
+            inputsRef.current[idx] = el;
+          }}
+          type="text"
+          inputMode="numeric"
+          autoComplete={idx === 0 ? "one-time-code" : "off"}
+          aria-label={`Digit ${idx + 1}`}
+          disabled={disabled}
+          value={digit}
+          onChange={(e) => handleChange(idx, e.target.value)}
+          onKeyDown={(e) => handleKeyDown(idx, e)}
+          onPaste={handlePaste}
+          onFocus={(e) => e.currentTarget.select()}
+          className={`h-12 w-full rounded-xl border text-center font-mono text-lg font-semibold text-ink transition-all outline-none focus:border-accent focus:bg-white focus:ring-2 focus:ring-accent/15 disabled:opacity-50 ${
+            digit
+              ? "border-accent/40 bg-white shadow-xs"
+              : "border-ink/15 bg-white/75"
+          }`}
+        />
+      ))}
+    </div>
+  );
 }
 
 type GoogleCredentialResponse = { credential?: string };
@@ -70,6 +302,8 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [consentAccepted, setConsentAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [forgotStep, setForgotStep] = useState<"none" | "request" | "reset">("none");
   const [resetCode, setResetCode] = useState("");
@@ -79,11 +313,23 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const googleButtonRef = useRef<HTMLDivElement>(null);
 
+  const signupStrength = useMemo(() => evaluatePassword(password), [password]);
+  const resetStrength = useMemo(() => evaluatePassword(newPassword), [newPassword]);
+
   useEffect(() => {
     setError(null);
     setForgotStep("none");
     setResetMessage(null);
+    setResendCooldown(0);
   }, [mode]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const id = window.setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [resendCooldown]);
 
   const handleGoogleCredential = useCallback(
     async (response: GoogleCredentialResponse) => {
@@ -183,49 +429,86 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
 
   if (!mode) return null;
 
+  async function requestResetCode(isResend = false) {
+    if (isResend) {
+      setResending(true);
+    } else {
+      setSubmitting(true);
+    }
+    setError(null);
+    if (!isResend) setResetMessage(null);
+    try {
+      const res = await apiFetch<{
+        message: string;
+        email_sent: boolean;
+        dev_code?: string;
+      }>("/api/v1/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+      if (!res.email_sent && !res.dev_code) {
+        setError(res.message || "No account uses that email.");
+        return;
+      }
+      setResetMessage(
+        res.dev_code
+          ? `Verification code ready for dev: ${res.dev_code}`
+          : isResend
+            ? "A fresh 6-digit code has been sent."
+            : res.message,
+      );
+      setResendCooldown(30);
+      setForgotStep("reset");
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not send a verification code. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+      setResending(false);
+    }
+  }
+
   async function handleForgotSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (forgotStep === "request") {
+      await requestResetCode(false);
+      return;
+    }
+
     setError(null);
-    setResetMessage(null);
+    if (resetCode.length !== 6) {
+      setError("Please enter the complete 6-digit verification code.");
+      return;
+    }
+    if (!resetStrength.isStrong) {
+      const missing = resetStrength.rules.filter((r) => !r.met).map((r) => r.label.toLowerCase());
+      setError(`Choose a stronger password. Missing: ${missing.join(", ")}.`);
+      return;
+    }
+
     setSubmitting(true);
+    setResetMessage(null);
     try {
-      if (forgotStep === "request") {
-        const res = await apiFetch<{
-          message: string;
-          email_sent: boolean;
-          dev_code?: string;
-        }>("/api/v1/auth/forgot-password", {
+      const res = await apiFetch<{ message: string }>(
+        "/api/v1/auth/reset-password",
+        {
           method: "POST",
-          body: JSON.stringify({ email }),
-        });
-        if (!res.email_sent) {
-          setError(res.message || "No account uses that email.");
-          return;
-        }
-        setResetMessage(
-          res.dev_code
-            ? `${res.message} (Code: ${res.dev_code})`
-            : res.message,
-        );
-        setForgotStep("reset");
-      } else {
-        const res = await apiFetch<{ message: string }>(
-          "/api/v1/auth/reset-password",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              email,
-              code: resetCode,
-              new_password: newPassword,
-            }),
-          },
-        );
-        setForgotStep("none");
-        setResetCode("");
-        setNewPassword("");
-        setPassword("");
-        setResetMessage(res.message);
-      }
+          body: JSON.stringify({
+            email,
+            code: resetCode,
+            new_password: newPassword,
+          }),
+        },
+      );
+      setForgotStep("none");
+      setResetCode("");
+      setNewPassword("");
+      setPassword("");
+      setResendCooldown(0);
+      setResetMessage(res.message);
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -241,17 +524,26 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     e.preventDefault();
     setError(null);
 
-    if (mode === "signup" && !consentAccepted) {
-      setError("Please accept the consent notice to continue.");
-      return;
-    }
-    if (mode === "signup" && !gender) {
-      setError("Please select your gender. It decides which TAT pictures and SRT situations you get.");
-      return;
-    }
-    if (mode === "signup" && (!attemptStatus || !targetEntry.trim())) {
-      setError("Please select your attempt status and target entry.");
-      return;
+    if (mode === "signup") {
+      if (!signupStrength.isStrong) {
+        const missing = signupStrength.rules
+          .filter((r) => !r.met)
+          .map((r) => r.label.toLowerCase());
+        setError(`Choose a stronger password. Missing: ${missing.join(", ")}.`);
+        return;
+      }
+      if (!gender) {
+        setError("Please select your gender. It decides which TAT pictures and SRT situations you get.");
+        return;
+      }
+      if (!attemptStatus || !targetEntry.trim()) {
+        setError("Please select your attempt status and target entry.");
+        return;
+      }
+      if (!consentAccepted) {
+        setError("Please accept the consent notice to continue.");
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -282,56 +574,106 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     }
   }
 
+  const isCompactSignup = mode === "signup" && forgotStep === "none";
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={mode === "login" ? "Sign in" : "Create account"}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c1c1e]/35 px-4 py-8 backdrop-blur-md"
+      aria-label={
+        forgotStep === "request"
+          ? "Forgot password"
+          : forgotStep === "reset"
+            ? "Verify reset code"
+            : mode === "login"
+              ? "Sign in"
+              : "Create account"
+      }
+      onClick={() => {
+        if (!submitting) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141c15]/45 px-4 py-6 backdrop-blur-md"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="glass-modal animate-fade-up relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-[1.75rem] p-8 sm:p-9"
+        className={`animate-fade-up relative max-h-[92vh] w-full max-w-[27rem] overflow-y-auto rounded-[1.75rem] border border-white/80 bg-[#fbfbf9]/95 shadow-[0_28px_70px_rgb(18_31_20/0.22),0_2px_6px_rgb(18_31_20/0.06)] backdrop-blur-xl ${
+          isCompactSignup ? "p-6 sm:p-7" : "p-7 sm:p-8"
+        }`}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute top-5 right-5 rounded-full p-1.5 text-muted transition-colors hover:bg-white/60 hover:text-ink"
+          className="absolute top-5 right-5 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-ink/6 hover:text-ink"
         >
           <X className="h-4 w-4" />
         </button>
 
-        <h2 className="font-serif text-2xl font-normal tracking-tight text-ink sm:text-3xl">
-          {forgotStep !== "none"
-            ? "Recover your account."
-            : mode === "login"
-              ? "Welcome back."
-              : "Create your account."}
-        </h2>
+        {/* Card Header */}
+        <div className="pr-8">
+          {forgotStep === "request" ? (
+            <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-accent/15 bg-accent/8 text-accent">
+              <KeyRound className="h-5 w-5" strokeWidth={1.85} />
+            </div>
+          ) : forgotStep === "reset" ? (
+            <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-accent/15 bg-accent/8 text-accent">
+              <MailCheck className="h-5 w-5" strokeWidth={1.85} />
+            </div>
+          ) : (
+            <div className={`inline-flex items-center gap-2 ${isCompactSignup ? "mb-2.5" : "mb-3.5"}`}>
+              <span className="flex h-7 w-7 items-center justify-center rounded-xl border border-hairline bg-white shadow-xs">
+                <Logo className="h-4 w-4 text-ink" />
+              </span>
+              <span className="wordmark text-sm text-ink">Reflect</span>
+            </div>
+          )}
 
-        {resetMessage && !resetMessage.startsWith("A reset code was sent") && (
-          <div className="mt-5 rounded-2xl border border-accent/25 bg-accent-mist/70 px-4 py-3 text-sm leading-relaxed text-ink">
-            {resetMessage}
+          <h2 className="font-serif text-[1.65rem] leading-tight font-normal tracking-tight text-ink sm:text-[1.8rem]">
+            {forgotStep === "request"
+              ? "Forgot password?"
+              : forgotStep === "reset"
+                ? "Check your inbox."
+                : mode === "login"
+                  ? "Welcome back."
+                  : "Create your account."}
+          </h2>
+          <p className={`text-xs leading-relaxed text-muted ${isCompactSignup ? "mt-1" : "mt-1.5"}`}>
+            {forgotStep === "request"
+              ? "Enter the email linked to your account and we'll send a 6-digit verification code."
+              : forgotStep === "reset"
+                ? "Enter the 6-digit code sent to your email and set a strong new password."
+                : mode === "login"
+                  ? "Sign in to continue your SSB practice and evaluations."
+                  : "Free practice across all SSB tests, plus your first evaluation free."}
+          </p>
+        </div>
+
+        {/* Status Alerts */}
+        {resetMessage && forgotStep === "none" && (
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-accent/25 bg-accent/8 px-3.5 py-2.5 text-xs leading-relaxed text-accent">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{resetMessage}</span>
           </div>
         )}
 
         {error && (
           <div
             role="alert"
-            className="mt-5 rounded-2xl border border-white/70 bg-white/50 p-3 text-xs text-ink"
+            className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/90 px-3.5 py-2.5 text-xs leading-relaxed text-red-700"
           >
-            {error}
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
+        {/* Forgot Password / OTP Reset Flow */}
         {forgotStep !== "none" ? (
-          <form onSubmit={handleForgotSubmit} className="mt-6 space-y-5">
+          <form onSubmit={handleForgotSubmit} className="mt-5 space-y-4">
             {forgotStep === "request" ? (
               <div>
                 <label
                   htmlFor="forgot-email"
-                  className="block text-sm font-medium text-ink"
+                  className="block text-xs font-medium text-ink"
                 >
                   Account email
                 </label>
@@ -339,64 +681,79 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                   id="forgot-email"
                   type="email"
                   required
+                  autoFocus
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="field mt-2"
+                  className="field mt-1.5 bg-white"
                 />
               </div>
             ) : (
-              <div className="rounded-2xl border border-hairline bg-white/70 px-4 py-4">
-                <p className="text-sm text-muted">Code sent to</p>
-                <p className="mt-1 font-mono text-base font-medium tracking-wide text-ink">
-                  {inboxEnding(email)}
-                </p>
-                <p className="mt-1 text-sm text-muted">Expires in 15 minutes.</p>
-              </div>
-            )}
-
-            {forgotStep === "reset" && (
               <>
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-white px-3.5 py-3 shadow-xs">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
+                      Sent to
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-sm font-medium text-ink">
+                      {inboxEnding(email)}
+                    </p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/8 px-2.5 py-1 text-[11px] font-medium text-accent">
+                    <Clock className="h-3 w-3" />
+                    15 min
+                  </span>
+                </div>
+
+                {resetMessage && resetMessage.startsWith("Verification code ready") && (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 font-mono text-xs text-amber-800">
+                    {resetMessage}
+                  </p>
+                )}
+
                 <div>
-                  <label
-                    htmlFor="reset-code"
-                    className="block text-sm font-medium text-ink"
-                  >
-                    Reset code
-                  </label>
-                  <input
-                    id="reset-code"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required
-                    minLength={6}
-                    maxLength={6}
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-ink">
+                      Verification code
+                    </span>
+                    <button
+                      type="button"
+                      disabled={resending || resendCooldown > 0}
+                      onClick={() => void requestResetCode(true)}
+                      className="text-xs font-medium text-accent transition-opacity hover:underline disabled:text-muted disabled:no-underline"
+                    >
+                      {resending
+                        ? "Sending..."
+                        : resendCooldown > 0
+                          ? `Resend in ${resendCooldown}s`
+                          : "Resend code"}
+                    </button>
+                  </div>
+                  <OtpCodeInput
                     value={resetCode}
-                    onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="Enter the code"
-                    className={`field mt-2 text-center font-mono text-lg ${resetCode ? "tracking-[0.45em]" : ""}`}
+                    onChange={setResetCode}
+                    disabled={submitting}
                   />
                 </div>
+
                 <div>
                   <label
                     htmlFor="new-password"
-                    className="block text-sm font-medium text-ink"
+                    className="block text-xs font-medium text-ink"
                   >
                     New password
                   </label>
-                  <div className="relative mt-2">
+                  <div className="relative mt-1.5">
                     <input
                       id="new-password"
                       type={showNewPassword ? "text" : "password"}
                       required
-                      minLength={8}
                       autoComplete="new-password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="At least 8 characters"
-                      className="field pr-10"
+                      placeholder="Create a strong password"
+                      className="field bg-white pr-10"
                     />
                     <button
                       type="button"
@@ -407,6 +764,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                       {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  <PasswordStrengthMeter value={newPassword} />
                 </div>
               </>
             )}
@@ -419,219 +777,256 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
               {submitting
                 ? "Please wait..."
                 : forgotStep === "request"
-                  ? "Send reset code"
-                  : "Reset password"}
+                  ? "Send verification code"
+                  : "Update password"}
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setForgotStep("none");
-                setError(null);
-                setResetMessage(null);
-              }}
-              className="btn-secondary w-full"
-            >
-              Back to sign in
-            </button>
-          </form>
-        ) : (
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          {mode === "signup" && (
-            <div>
-              <label
-                htmlFor="modal-name"
-                className="block text-xs font-medium text-ink"
+            <div className="flex items-center justify-between pt-1 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotStep("none");
+                  setError(null);
+                  setResetMessage(null);
+                }}
+                className="inline-flex items-center gap-1.5 font-medium text-muted transition-colors hover:text-ink"
               >
-                Full name
-              </label>
-              <input
-                id="modal-name"
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Aarav Sharma"
-                className="field mt-1.5"
-              />
-            </div>
-          )}
-
-          <div>
-            <label
-              htmlFor="modal-email"
-              className="block text-xs font-medium text-ink"
-            >
-              Email
-            </label>
-            <input
-              id="modal-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-                className="field mt-1.5"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-baseline justify-between gap-3">
-              <label
-                htmlFor="modal-password"
-                className="text-xs font-medium text-ink"
-              >
-                {mode === "signup" ? "Password (min 8 characters)" : "Password"}
-              </label>
-              {mode === "login" && (
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to sign in
+              </button>
+              {forgotStep === "reset" && (
                 <button
                   type="button"
                   onClick={() => {
+                    setForgotStep("request");
+                    setResetCode("");
                     setError(null);
                     setResetMessage(null);
-                    setForgotStep("request");
                   }}
-                  className="shrink-0 text-xs leading-none font-medium text-accent hover:underline"
+                  className="font-medium text-muted transition-colors hover:text-ink"
                 >
-                  Forgot password?
+                  Change email
                 </button>
               )}
             </div>
-            <div className="relative mt-1.5">
-              <input
-                id="modal-password"
-                type={showPassword ? "text" : "password"}
-                required
-                minLength={mode === "signup" ? 8 : 1}
-                autoComplete={
-                  mode === "login" ? "current-password" : "new-password"
-                }
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="field pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted transition-colors hover:text-ink"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-
-          {mode === "signup" && (
-            <>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="modal-gender"
-                    className="block text-xs font-medium text-ink"
-                  >
-                    Gender
-                  </label>
-                  <select
-                    id="modal-gender"
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value)}
-                    required
-                    className="field mt-1.5"
-                  >
-                    <option value="">Select</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="modal-attempt"
-                    className="block text-xs font-medium text-ink"
-                  >
-                    Attempt Status
-                  </label>
-                  <select
-                    id="modal-attempt"
-                    value={attemptStatus}
-                    onChange={(e) => setAttemptStatus(e.target.value)}
-                    required
-                    className="field mt-1.5"
-                  >
-                    <option value="">Select</option>
-                    <option value="Fresher">Fresher</option>
-                    <option value="Repeater">Repeater</option>
-                  </select>
-                </div>
-              </div>
-
+          </form>
+        ) : (
+          /* Sign In / Sign Up Form */
+          <form
+            onSubmit={handleSubmit}
+            className={isCompactSignup ? "mt-4 space-y-2.5" : "mt-5 space-y-3.5"}
+          >
+            {mode === "signup" && (
               <div>
                 <label
-                  htmlFor="modal-entry"
+                  htmlFor="modal-name"
                   className="block text-xs font-medium text-ink"
                 >
-                  Target entry
+                  Full name
                 </label>
-                <select
-                  id="modal-entry"
-                  value={targetEntry}
-                  onChange={(e) => setTargetEntry(e.target.value)}
-                  required
-                  className="field mt-1.5"
-                >
-                  <option value="">Select entry</option>
-                  <option value="10+2 Entry (NDA, NA, TES)">
-                    10+2 Entry (NDA, NA, TES)
-                  </option>
-                  <option value="Graduate Entry (CDS, AFCAT, SSC Tech)">
-                    Graduate Entry (CDS, AFCAT, SSC Tech)
-                  </option>
-                </select>
-              </div>
-
-              <label className="flex items-start gap-2.5 rounded-2xl border border-white/70 bg-white/45 p-3 text-xs leading-relaxed text-muted">
                 <input
-                  type="checkbox"
-                  checked={consentAccepted}
-                  onChange={(e) => setConsentAccepted(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-accent"
+                  id="modal-name"
+                  type="text"
+                  required
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Aarav Sharma"
+                  className="field mt-1 bg-white"
                 />
-                <span>
-                  I consent to storing my responses for practice and reflection.
-                </span>
-              </label>
-            </>
-          )}
+              </div>
+            )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="btn-primary w-full disabled:opacity-50"
-          >
-            {submitting
-              ? mode === "login"
-                ? "Signing in..."
-                : "Creating account..."
-              : mode === "login"
-                ? "Sign in"
-                : "Create account"}
-          </button>
-        </form>
+            <div>
+              <label
+                htmlFor="modal-email"
+                className="block text-xs font-medium text-ink"
+              >
+                Email address
+              </label>
+              <input
+                id="modal-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="field mt-1 bg-white"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-baseline justify-between gap-3">
+                <label
+                  htmlFor="modal-password"
+                  className="text-xs font-medium text-ink"
+                >
+                  Password
+                </label>
+                {mode === "login" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setResetMessage(null);
+                      setForgotStep("request");
+                    }}
+                    className="shrink-0 text-xs leading-none font-medium text-accent hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <div className="relative mt-1">
+                <input
+                  id="modal-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === "login" ? "Enter your password" : "Create a strong password"}
+                  className="field bg-white pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted transition-colors hover:text-ink"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {mode === "signup" && <PasswordStrengthMeter value={password} />}
+            </div>
+
+            {mode === "signup" && (
+              <>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label
+                      htmlFor="modal-gender"
+                      className="block text-xs font-medium text-ink"
+                    >
+                      Gender
+                    </label>
+                    <div className="relative mt-1">
+                      <select
+                        id="modal-gender"
+                        value={gender}
+                        onChange={(e) => setGender(e.target.value)}
+                        required
+                        className="field appearance-none bg-white pr-8"
+                      >
+                        <option value="">Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-muted" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="modal-attempt"
+                      className="block text-xs font-medium text-ink"
+                    >
+                      Attempt status
+                    </label>
+                    <div className="relative mt-1">
+                      <select
+                        id="modal-attempt"
+                        value={attemptStatus}
+                        onChange={(e) => setAttemptStatus(e.target.value)}
+                        required
+                        className="field appearance-none bg-white pr-8"
+                      >
+                        <option value="">Select</option>
+                        <option value="Fresher">Fresher</option>
+                        <option value="Repeater">Repeater</option>
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-muted" />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="modal-entry"
+                    className="block text-xs font-medium text-ink"
+                  >
+                    Target entry
+                  </label>
+                  <div className="relative mt-1">
+                    <select
+                      id="modal-entry"
+                      value={targetEntry}
+                      onChange={(e) => setTargetEntry(e.target.value)}
+                      required
+                      className="field appearance-none bg-white pr-9"
+                    >
+                      <option value="">Select entry</option>
+                      <option value="10+2 Entry (NDA, NA, TES)">
+                        10+2 Entry (NDA, NA, TES)
+                      </option>
+                      <option value="Graduate Entry (CDS, AFCAT, SSC Tech)">
+                        Graduate Entry (CDS, AFCAT, SSC Tech)
+                      </option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted" />
+                  </div>
+                </div>
+
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-hairline bg-white/70 px-3 py-2 text-[11px] leading-relaxed text-muted">
+                  <input
+                    type="checkbox"
+                    checked={consentAccepted}
+                    onChange={(e) => setConsentAccepted(e.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 accent-accent"
+                  />
+                  <span>
+                    I consent to storing my responses for practice and reflection.
+                  </span>
+                </label>
+              </>
+            )}
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary mt-1 w-full disabled:opacity-50"
+            >
+              {submitting
+                ? mode === "login"
+                  ? "Signing in..."
+                  : "Creating account..."
+                : mode === "login"
+                  ? "Sign in"
+                  : "Create account"}
+            </button>
+          </form>
         )}
 
+        {/* Google Auth */}
         {forgotStep === "none" && (
           <>
-            <div className="my-5 flex items-center gap-3">
+            <div className={isCompactSignup ? "my-3 flex items-center gap-3" : "my-4 flex items-center gap-3"}>
               <div className="h-px flex-1 bg-hairline" />
-              <span className="text-xs text-muted">or</span>
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
+                or
+              </span>
               <div className="h-px flex-1 bg-hairline" />
             </div>
 
             {GOOGLE_CLIENT_ID ? (
               <div className={`relative min-h-11 w-full ${submitting ? "pointer-events-none opacity-50" : ""}`}>
-                <div className="btn-secondary pointer-events-none w-full" aria-hidden="true">
+                <div
+                  className="btn-secondary pointer-events-none w-full border-ink/15 bg-white"
+                  aria-hidden="true"
+                >
                   <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       fill="#4285F4"
@@ -659,35 +1054,37 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                 Google Sign-In is not configured yet. Set GOOGLE_CLIENT_ID.
               </p>
             )}
-          </>
-        )}
 
-        {forgotStep === "none" && (
-        <p className="mt-5 border-t border-hairline pt-5 text-xs text-muted">
-          {mode === "login" ? (
-            <>
-              New to Reflect?{" "}
-              <button
-                type="button"
-                onClick={() => onSwitchMode("signup")}
-                className="font-medium text-ink hover:underline"
-              >
-                Create an account
-              </button>
-            </>
-          ) : (
-            <>
-              Already have an account?{" "}
-              <button
-                type="button"
-                onClick={() => onSwitchMode("login")}
-                className="font-medium text-ink hover:underline"
-              >
-                Sign in
-              </button>
-            </>
-          )}
-        </p>
+            <p
+              className={`border-t border-hairline text-center text-xs text-muted ${
+                isCompactSignup ? "mt-3.5 pt-3.5" : "mt-5 pt-4"
+              }`}
+            >
+              {mode === "login" ? (
+                <>
+                  New to Reflect?{" "}
+                  <button
+                    type="button"
+                    onClick={() => onSwitchMode("signup")}
+                    className="font-semibold text-accent hover:underline"
+                  >
+                    Create an account
+                  </button>
+                </>
+              ) : (
+                <>
+                  Already have an account?{" "}
+                  <button
+                    type="button"
+                    onClick={() => onSwitchMode("login")}
+                    className="font-semibold text-accent hover:underline"
+                  >
+                    Sign in
+                  </button>
+                </>
+              )}
+            </p>
+          </>
         )}
       </div>
     </div>
