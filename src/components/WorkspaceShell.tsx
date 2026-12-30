@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { Logo } from "@/components/Logo";
+import { WeatherAtmosphere } from "@/components/WeatherAtmosphere";
 import { ApiError, getStoredToken } from "@/lib/api";
 import { ProBadge } from "@/components/ProBadge";
 import { useAuth } from "@/lib/auth";
@@ -234,95 +235,18 @@ export function WorkspaceShell({
         onNavBlocked?.();
       }}
     >
-      {/* Subtle daylight clouds & mountains backdrop — no themes/weather, quiet for focus */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#edf2ef] print:hidden"
-      >
-        <img
-          src="/images/hero-atmosphere.jpg"
-          alt=""
-          className={`h-full w-full object-cover object-bottom transition-opacity duration-700 ${
-            isTimedFocusRoute ? "opacity-22 saturate-[0.75]" : "opacity-55 saturate-[0.95]"
-          }`}
-        />
-
-        {/* Light sky wash placed UNDER sculpted clouds so clouds stay crisp & visible */}
+      {/* Same painted clouds, distant mountains, and warm sunlight as the landing page */}
+      <div className="print:hidden">
+        <WeatherAtmosphere mode="sunny" />
         <div
-          className="absolute inset-0"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 transition-opacity duration-700"
           style={{
             background: isTimedFocusRoute
-              ? "linear-gradient(180deg, rgb(238 243 241 / 0.56) 0%, rgb(242 246 243 / 0.48) 55%, rgb(238 243 239 / 0.52) 100%)"
-              : "linear-gradient(180deg, rgb(214 228 232 / 0.34) 0%, rgb(234 240 238 / 0.24) 55%, rgb(236 241 236 / 0.36) 100%)",
+              ? "linear-gradient(180deg, rgb(255 248 236 / 0.46) 0%, rgb(247 244 238 / 0.4) 55%, rgb(244 246 242 / 0.52) 100%)"
+              : "linear-gradient(180deg, rgb(255 244 220 / 0.14) 0%, rgb(247 244 238 / 0.1) 52%, rgb(244 246 242 / 0.26) 100%)",
           }}
         />
-
-        {/* Sculpted drifting daylight cloud banks */}
-        <div
-          className={`auth-mist-a absolute inset-x-[-20%] top-[2%] h-[36%] transition-opacity duration-700 ${
-            isTimedFocusRoute ? "opacity-40" : "opacity-90"
-          }`}
-          style={{
-            background:
-              "radial-gradient(42% 52% at 24% 48%, rgb(255 255 255 / 0.88) 0%, rgb(222 232 234 / 0.42) 52%, transparent 78%), radial-gradient(38% 48% at 72% 40%, rgb(255 255 255 / 0.82) 0%, rgb(214 226 228 / 0.38) 55%, transparent 78%)",
-            filter: "blur(18px)",
-          }}
-        />
-        <div
-          className={`auth-mist-b absolute inset-x-[-20%] top-[18%] h-[34%] transition-opacity duration-700 ${
-            isTimedFocusRoute ? "opacity-35" : "opacity-85"
-          }`}
-          style={{
-            background:
-              "radial-gradient(44% 48% at 54% 52%, rgb(255 255 255 / 0.78) 0%, rgb(206 220 218 / 0.34) 56%, transparent 80%), radial-gradient(30% 42% at 16% 58%, rgb(196 210 212 / 0.36) 0%, transparent 74%)",
-            filter: "blur(20px)",
-          }}
-        />
-
-        {/* Crisp soft drifting cloud puffs across the upper sky */}
-        <svg
-          viewBox="0 0 1440 260"
-          preserveAspectRatio="none"
-          className={`auth-mist-a absolute inset-x-0 top-0 h-44 w-full transition-opacity duration-700 sm:h-52 ${
-            isTimedFocusRoute ? "opacity-25" : "opacity-65"
-          }`}
-        >
-          <g fill="#ffffff">
-            <path d="M120 120c0-26 22-46 50-46 6-22 27-38 52-38 28 0 51 20 55 46 21 3 38 20 38 40 0 22-19 40-43 40H156c-20 0-36-18-36-42z" opacity="0.72" />
-            <path d="M560 92c0-22 19-40 44-40 6-19 24-32 46-32 24 0 45 17 48 39 18 3 32 17 32 34 0 19-16 34-36 34h-102c-18 0-32-16-32-35z" opacity="0.58" />
-            <path d="M1010 116c0-24 21-44 48-44 7-21 28-36 53-36 27 0 49 19 53 44 21 3 37 19 37 38 0 21-18 38-41 38h-114c-20 0-36-17-36-40z" opacity="0.68" />
-          </g>
-        </svg>
-
-        {/* Gentle pine mountain ridges along the bottom horizon */}
-        <svg
-          viewBox="0 0 1440 240"
-          preserveAspectRatio="none"
-          className={`absolute inset-x-0 bottom-0 h-48 w-full transition-opacity duration-700 sm:h-60 ${
-            isTimedFocusRoute ? "opacity-45" : "opacity-90"
-          }`}
-        >
-          <defs>
-            <linearGradient id="ws-ridge-far" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
-              <stop offset="0%" stopColor="#1f3522" stopOpacity="0.2" />
-              <stop offset="72%" stopColor="#1f3522" stopOpacity="0.09" />
-              <stop offset="100%" stopColor="#edf2ef" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="ws-ridge-near" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
-              <stop offset="0%" stopColor="#162718" stopOpacity="0.3" />
-              <stop offset="70%" stopColor="#162718" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#edf2ef" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M0,214 L155,180 L250,196 L410,146 L520,166 L695,112 L815,134 L1005,78 L1125,100 L1320,46 L1440,58 L1440,240 L0,240 Z"
-            fill="url(#ws-ridge-far)"
-          />
-          <path
-            d="M0,226 L175,198 L280,212 L465,164 L570,180 L760,126 L865,146 L1065,92 L1175,114 L1380,58 L1440,70 L1440,240 L0,240 Z"
-            fill="url(#ws-ridge-near)"
-          />
-        </svg>
       </div>
       {/* Persistent glass left sidebar */}
       <aside
