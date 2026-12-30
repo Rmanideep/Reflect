@@ -12,11 +12,8 @@ import { PricingSection } from "@/components/PricingSection";
 import { PrinciplesSection } from "@/components/PrinciplesSection";
 import { ProductIntro } from "@/components/ProductIntro";
 import { TestsSection } from "@/components/TestsSection";
-import {
-  WEATHER_MODES,
-  WeatherAtmosphere,
-  WeatherMode,
-} from "@/components/WeatherAtmosphere";
+import { WeatherAtmosphere, WeatherMode } from "@/components/WeatherAtmosphere";
+import { getOrPickWeather } from "@/lib/weather";
 
 export function LandingShell({
   initialAuthMode = null,
@@ -27,33 +24,7 @@ export function LandingShell({
   const [weather, setWeather] = useState<WeatherMode>("sunny");
 
   useEffect(() => {
-    const sessionKey = "reflect_session_weather";
-    const lastKey = "reflect_last_weather";
-    try {
-      const existing = window.sessionStorage.getItem(sessionKey) as WeatherMode | null;
-      if (existing && WEATHER_MODES.includes(existing)) {
-        setWeather(existing);
-        return;
-      }
-    } catch {
-      // Ignore storage restrictions.
-    }
-
-    let last: string | null = null;
-    try {
-      last = window.localStorage.getItem(lastKey);
-    } catch {
-      last = null;
-    }
-    const pool = WEATHER_MODES.filter((m) => m !== last);
-    const chosen = pool[Math.floor(Math.random() * pool.length)] ?? WEATHER_MODES[0];
-    setWeather(chosen);
-    try {
-      window.sessionStorage.setItem(sessionKey, chosen);
-      window.localStorage.setItem(lastKey, chosen);
-    } catch {
-      // Ignore storage restrictions.
-    }
+    setWeather(getOrPickWeather());
   }, []);
 
   return (

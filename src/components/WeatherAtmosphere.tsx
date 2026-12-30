@@ -60,10 +60,10 @@ const WEATHER_META: Record<
   },
   night: {
     baseBg: "#0c1622",
-    imgFilter: "opacity-65 brightness-[0.38] contrast-[1.22] saturate-[0.7] hue-rotate-[14deg]",
-    wash: "linear-gradient(180deg, rgb(10 18 30 / 0.56) 0%, rgb(15 27 42 / 0.42) 55%, rgb(12 22 34 / 0.58) 100%)",
-    cloudColorA: "rgb(30 48 72 / 0.46)",
-    cloudColorB: "rgb(20 34 54 / 0.4)",
+    imgFilter: "opacity-70 brightness-[0.34] contrast-[1.35] saturate-[0.6] hue-rotate-[15deg]",
+    wash: "linear-gradient(180deg, rgb(8 16 28 / 0.52) 0%, rgb(15 27 42 / 0.44) 55%, rgb(14 24 34 / 0.72) 100%)",
+    cloudColorA: "rgb(30 48 72 / 0.52)",
+    cloudColorB: "rgb(20 34 54 / 0.46)",
   },
 };
 
