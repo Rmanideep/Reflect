@@ -228,7 +228,7 @@ export function PracticeReview({
         <h1 className="font-serif text-3xl font-normal text-ink">{title}</h1>
         <p className="mt-2 text-sm text-muted">
           {isPro
-            ? `Type your answers, or upload a photo or PDF of your handwritten sheet. Number each answer the same way as the test (${session.test_type} 1, 2, 3...), leave a gap between numbers, and keep paragraph breaks inside longer answers.`
+            ? "Type your answers, or upload a photo or PDF of your handwritten sheet. Follow the Sample Booklet format and numbering."
             : "Practice is free. Read each answer, check it against the prompts below, then take the next set. Pro marks this set the same way as the full evaluation."}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">

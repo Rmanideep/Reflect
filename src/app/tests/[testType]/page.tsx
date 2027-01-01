@@ -73,7 +73,7 @@ const EVAL_BREAK_CONFIG: Partial<Record<ValidTest, BreakConfig>> = {
     instructions: [
       "60 words will be shown one by one for 15 seconds each.",
       "Write the first natural, meaningful sentence that comes to mind.",
-      "Number every WAT answer 1–60 and leave a gap before the next number.",
+      "Follow the Sample Booklet format and numbering.",
       "Each slide advances automatically with a desk-bell chime.",
     ],
   },
@@ -88,7 +88,7 @@ const EVAL_BREAK_CONFIG: Partial<Record<ValidTest, BreakConfig>> = {
       "60 practical situations are displayed across 2 pages (30 per page).",
       "You have 30 minutes total to write crisp, realistic reactions.",
       "Address the problem directly with calm, practical action.",
-      "Number every SRT answer 1–60 and leave a gap before the next number.",
+      "Follow the Sample Booklet format and numbering.",
     ],
   },
   SRT: {
@@ -102,7 +102,7 @@ const EVAL_BREAK_CONFIG: Partial<Record<ValidTest, BreakConfig>> = {
       "All 5 self-description questions are displayed together.",
       "You have 15 minutes total to write honest, balanced reflections.",
       "Cover parents', teachers'/employers', friends', and your own perspective.",
-      "Number SDT 1–5, keep paragraph breaks inside each answer, and leave a gap before the next number.",
+      "Follow the Sample Booklet format and numbering.",
     ],
   },
 };
@@ -117,7 +117,7 @@ const TEST_APPROACH_DETAILS: Record<
       "Observe the slide carefully for 30 seconds (characters, mood, and surrounding objects).",
       "Write what led to the situation, what is happening now, and how the hero resolves it constructively.",
       "Keep one clear protagonist and realistic actions within the 4-minute writing window.",
-      "On paper, write the story number first (TAT 1–12), keep paragraph gaps inside the story, and leave a clear gap before the next number.",
+      "Follow the Sample Booklet format and numbering.",
     ],
   },
   WAT: {
@@ -126,7 +126,7 @@ const TEST_APPROACH_DETAILS: Record<
       "Each word displays briefly and advances automatically with a sound cue.",
       "Write the first concise, meaningful, action-oriented sentence that comes to mind.",
       "Maintain steady pacing across all 60 words rather than aiming for poetic phrasing.",
-      "On paper, number every sentence WAT 1–60 and leave a gap before the next number.",
+      "Follow the Sample Booklet format and numbering.",
     ],
   },
   SRT: {
@@ -134,8 +134,7 @@ const TEST_APPROACH_DETAILS: Record<
     instructions: [
       "60 practical situations are shown across 2 pages (30 per page) with a 30-minute total timer.",
       "State clear, immediate, actionable steps rather than vague advice or waiting for someone else.",
-      "Match your written answers strictly to each question number (SRT 1–60).",
-      "Leave a clear gap between one numbered reaction and the next so OCR can keep them separate.",
+      "Follow the Sample Booklet format and numbering.",
     ],
   },
   SDT: {
@@ -144,7 +143,7 @@ const TEST_APPROACH_DETAILS: Record<
       "All 5 questions (Parents, Teachers/Employers, Friends, Self-View, Future Goals) appear together for 15 minutes.",
       "Write specific, grounded observations that reflect your actual daily behaviour and responsibilities.",
       "Avoid exaggerated self-praise or copied templates.",
-      "On paper, number SDT 1–5, keep paragraph breaks inside each answer, and leave a gap before the next number.",
+      "Follow the Sample Booklet format and numbering.",
     ],
   },
 };
