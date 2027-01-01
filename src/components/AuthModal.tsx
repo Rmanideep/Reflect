@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -291,6 +292,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [gender, setGender] = useState("");
   const [attemptStatus, setAttemptStatus] = useState("");
   const [targetEntry, setTargetEntry] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -315,6 +317,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     setResetToken(null);
     setResetMessage(null);
     setResendCooldown(0);
+    setConsentAccepted(false);
   }, [mode]);
 
   useEffect(() => {
@@ -332,6 +335,10 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         setError("Google did not return a credential.");
         return;
       }
+      if (mode === "signup" && !consentAccepted) {
+        setError("Accept the Terms and Privacy Policy before creating an account.");
+        return;
+      }
       setSubmitting(true);
       try {
         await loginWithGoogle(response.credential);
@@ -347,7 +354,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         setSubmitting(false);
       }
     },
-    [loginWithGoogle, onClose, router],
+    [consentAccepted, loginWithGoogle, mode, onClose, router],
   );
 
   const handleGoogleCredentialRef = useRef(handleGoogleCredential);
@@ -539,6 +546,10 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         setError("Please select your attempt status and target entry.");
         return;
       }
+      if (!consentAccepted) {
+        setError("Accept the Terms and Privacy Policy before creating an account.");
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -553,7 +564,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           gender: gender || undefined,
           attempt_status: attemptStatus || undefined,
           target_entry: targetEntry.trim() || undefined,
-          consent_accepted: true,
+          consent_accepted: consentAccepted,
         });
       }
       onClose();
@@ -1116,6 +1127,30 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
                   </div>
                 </div>
               </>
+            )}
+
+            {mode === "signup" && (
+              <div className="flex items-start gap-2.5 text-xs leading-relaxed text-muted">
+                <input
+                  id="modal-consent"
+                  type="checkbox"
+                  checked={consentAccepted}
+                  onChange={(e) => setConsentAccepted(e.target.checked)}
+                  aria-label="I agree to the Terms and Privacy Policy"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-hairline accent-accent"
+                />
+                <p>
+                  <label htmlFor="modal-consent">I agree to the </label>
+                  <Link href="/terms" className="font-medium text-accent underline-offset-4 hover:underline">
+                    Terms
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/privacy" className="font-medium text-accent underline-offset-4 hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+              </div>
             )}
 
             <button

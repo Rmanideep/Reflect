@@ -288,7 +288,10 @@ export default function PricingPage() {
                 </p>
               ) : (
                 <p className="text-center text-[11px] text-muted">
-                  One-time payment. No auto-renewal.
+                  One-time payment. No auto-renewal.{" "}
+                  <Link href="/refund" className="underline-offset-4 hover:underline">
+                    Refund policy
+                  </Link>
                 </p>
               )}
             </div>

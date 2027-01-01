@@ -650,5 +650,9 @@ export const PUBLIC_SITEMAP_PATHS = [
   "/",
   "/app",
   "/faq",
+  "/privacy",
+  "/terms",
+  "/refund",
+  "/contact",
   ...GUIDE_SLUGS.map((slug) => `/${slug}`),
 ];

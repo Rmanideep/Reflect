@@ -96,6 +96,32 @@ export default function FaqPage() {
             ))}
           </ul>
         </section>
+
+        <section className="mt-14">
+          <h2 className="type-section text-ink">Policies</h2>
+          <ul className="mt-5 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <li>
+              <Link href="/privacy" className="font-medium text-accent underline-offset-4 hover:underline">
+                Privacy policy
+              </Link>
+            </li>
+            <li>
+              <Link href="/terms" className="font-medium text-accent underline-offset-4 hover:underline">
+                Terms of use
+              </Link>
+            </li>
+            <li>
+              <Link href="/refund" className="font-medium text-accent underline-offset-4 hover:underline">
+                Refund policy
+              </Link>
+            </li>
+            <li>
+              <Link href="/contact" className="font-medium text-accent underline-offset-4 hover:underline">
+                Contact
+              </Link>
+            </li>
+          </ul>
+        </section>
       </div>
     </PublicSiteShell>
   );
