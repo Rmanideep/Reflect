@@ -358,7 +358,7 @@ export default function InterviewCoursePage() {
     <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 pt-8 pb-24 sm:px-8 sm:pt-8 lg:pb-8">
       <div className="animate-fade-up space-y-6">
         {/* Glass Journey Header */}
-        <section className="glass rounded-[1.75rem] p-7 sm:p-8">
+        <section className="glass rounded-[1.75rem] p-5 sm:p-8">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="max-w-xl">
               <h1 className="type-page text-ink">Interview Practice</h1>

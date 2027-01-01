@@ -120,14 +120,14 @@ export default function PricingPage() {
 
   return (
     <WorkspaceShell>
-      <div className="mx-auto max-w-5xl px-4 pt-4 pb-24 sm:px-6 sm:py-10 lg:px-8 lg:pb-10">
+      <div className="mx-auto max-w-6xl px-4 pt-4 pb-24 sm:px-6 sm:py-10 lg:px-8 lg:pb-10">
         <div className="glass flex flex-col justify-between gap-5 rounded-[1.75rem] p-6 sm:flex-row sm:items-end">
           <div>
             <h1 className="type-page text-ink">
               Practice is free. Analysis is Pro.
             </h1>
             <p className="mt-2.5 text-sm text-muted">
-              Everything is free, including 1 evaluation. Take Pro only if you need analysis.
+              Everything is free, including 1 evaluation. Take Pro only if you need feedback.
             </p>
           </div>
 
@@ -182,22 +182,16 @@ export default function PricingPage() {
           </div>
         )}
 
-        <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-          <div className="flex flex-col justify-between glass rounded-[1.75rem] p-7">
+        <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+          <div className="flex flex-col justify-between glass rounded-[1.75rem] p-6 lg:p-7">
             <div>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="font-serif text-2xl font-normal text-ink">
-                    Free
-                  </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                    Everything is free, including 1 evaluation. Take Pro only if you need feedback.
-                  </p>
-                </div>
-                <span className="text-2xl font-semibold text-ink">
-                  ₹0
-                </span>
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="font-serif text-2xl font-normal text-ink">Free</h2>
+                <span className="text-2xl font-semibold text-ink">₹0</span>
               </div>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                Everything is free, including 1 evaluation. Take Pro only if you need feedback.
+              </p>
 
               <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
                 {FREE_INCLUDED.map((item) => (
@@ -209,7 +203,7 @@ export default function PricingPage() {
               </ul>
             </div>
 
-            <div className="mt-8 pt-2">
+            <div className="mt-8">
               <Link
                 href="/practice"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink/30 hover:bg-subtle"
@@ -219,15 +213,10 @@ export default function PricingPage() {
             </div>
           </div>
 
-          <div className="relative flex flex-col justify-between glass rounded-[1.75rem] border border-accent/30 p-7">
+          <div className="relative flex flex-col justify-between glass rounded-[1.75rem] border border-accent/30 p-6 lg:p-7">
             <div>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="font-serif text-2xl font-normal text-ink">Pro</h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                    Feedback on practice, interview, and lecturette.
-                  </p>
-                </div>
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="font-serif text-2xl font-normal text-ink">Pro</h2>
                 <div className="text-right">
                   <span className="text-2xl font-semibold text-ink">
                     ₹{entitlement?.pro_price_inr ?? DEFAULT_PRICES.pro}
@@ -237,6 +226,9 @@ export default function PricingPage() {
                   </p>
                 </div>
               </div>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                Feedback on practice, interview, and lecturette.
+              </p>
 
               <p className="mt-6 rounded-2xl bg-accent/10 px-4 py-3 text-sm leading-relaxed text-ink">
                 {entitlement?.pro_full_evaluations_per_pass || DEFAULT_PRICES.proEvaluations} full
@@ -268,7 +260,7 @@ export default function PricingPage() {
               </div>
             </div>
 
-            <div className="mt-8 space-y-2.5 pt-2">
+            <div className="mt-8 space-y-2.5">
               {user ? (
                 <button
                   type="button"
@@ -301,37 +293,29 @@ export default function PricingPage() {
               )}
             </div>
           </div>
-        </div>
 
-        <div className="mt-6 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:p-7">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
-            <div className="min-w-0 max-w-xl">
-              <div className="flex items-baseline justify-between gap-4 lg:block">
-                <h2 className="font-serif text-xl font-normal text-ink">
-                  Need another evaluation?
-                </h2>
-                <span className="shrink-0 text-2xl font-semibold tabular-nums text-ink lg:hidden">
-                  ₹{extraEvalPrice}
-                </span>
+          <div className="flex flex-col justify-between glass rounded-[1.75rem] p-6 lg:p-7">
+            <div>
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="font-serif text-2xl font-normal text-ink">Evaluation</h2>
+                <span className="text-2xl font-semibold tabular-nums text-ink">₹{extraEvalPrice}</span>
               </div>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">
+              <p className="mt-2 text-sm leading-relaxed text-muted">
                 {isPro
                   ? `Extra evaluations are ₹${extraEvalPrice} each with Pro.`
-                  : `Your first evaluation is free. After that, 1 evaluation is ₹${extraEvalPrice}.`}
+                  : `Your first evaluation is free. After that, 1 evaluation is ₹${extraEvalPrice}. With Pro, extra evaluations are ₹${entitlement?.pro_extra_price_inr ?? DEFAULT_PRICES.proExtraEvaluation} each.`}
               </p>
-              <ul className="mt-3 space-y-1.5 text-sm text-muted">
+              <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
                 {EVALUATION_FEATURES.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
+                  <li key={item} className="flex items-start gap-2.5">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={2} />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="flex w-full shrink-0 flex-col gap-3 lg:w-56 lg:items-end">
-              <span className="hidden text-2xl font-semibold tabular-nums text-ink lg:block">
-                ₹{extraEvalPrice}
-              </span>
+
+            <div className="mt-8">
               {user ? (
                 <button
                   type="button"
