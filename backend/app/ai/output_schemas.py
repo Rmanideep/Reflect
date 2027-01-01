@@ -66,21 +66,18 @@ BOOKLET_PAGE_SCHEMA: dict[str, Any] = {
         "explicit_header": {"type": "boolean"},
         "section": {"type": "string"},
         "items": {
-            "type": "object",
-            "additionalProperties": {
-                "anyOf": [
-                    {"type": "string"},
-                    {
-                        "type": "object",
-                        "additionalProperties": True,
-                        "properties": {
-                            "text": {"type": "string"},
-                            "confidence": {"type": "number"},
-                            "needs_review": {"type": "boolean"},
-                            "review_reason": {"type": "string"},
-                        },
-                    },
-                ]
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": True,
+                "required": ["number", "text"],
+                "properties": {
+                    "number": {"type": "integer"},
+                    "text": {"type": "string"},
+                    "confidence": {"type": "number"},
+                    "needs_review": {"type": "boolean"},
+                    "review_reason": {"type": "string"},
+                },
             },
         },
     },

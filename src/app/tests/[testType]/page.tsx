@@ -73,6 +73,7 @@ const EVAL_BREAK_CONFIG: Partial<Record<ValidTest, BreakConfig>> = {
     instructions: [
       "60 words will be shown one by one for 15 seconds each.",
       "Write the first natural, meaningful sentence that comes to mind.",
+      "Number every WAT answer 1–60 and leave a gap before the next number.",
       "Each slide advances automatically with a desk-bell chime.",
     ],
   },
@@ -87,6 +88,7 @@ const EVAL_BREAK_CONFIG: Partial<Record<ValidTest, BreakConfig>> = {
       "60 practical situations are displayed across 2 pages (30 per page).",
       "You have 30 minutes total to write crisp, realistic reactions.",
       "Address the problem directly with calm, practical action.",
+      "Number every SRT answer 1–60 and leave a gap before the next number.",
     ],
   },
   SRT: {
@@ -100,6 +102,7 @@ const EVAL_BREAK_CONFIG: Partial<Record<ValidTest, BreakConfig>> = {
       "All 5 self-description questions are displayed together.",
       "You have 15 minutes total to write honest, balanced reflections.",
       "Cover parents', teachers'/employers', friends', and your own perspective.",
+      "Number SDT 1–5, keep paragraph breaks inside each answer, and leave a gap before the next number.",
     ],
   },
 };
@@ -114,6 +117,7 @@ const TEST_APPROACH_DETAILS: Record<
       "Observe the slide carefully for 30 seconds (characters, mood, and surrounding objects).",
       "Write what led to the situation, what is happening now, and how the hero resolves it constructively.",
       "Keep one clear protagonist and realistic actions within the 4-minute writing window.",
+      "On paper, write the story number first (TAT 1–12), keep paragraph gaps inside the story, and leave a clear gap before the next number.",
     ],
   },
   WAT: {
@@ -122,6 +126,7 @@ const TEST_APPROACH_DETAILS: Record<
       "Each word displays briefly and advances automatically with a sound cue.",
       "Write the first concise, meaningful, action-oriented sentence that comes to mind.",
       "Maintain steady pacing across all 60 words rather than aiming for poetic phrasing.",
+      "On paper, number every sentence WAT 1–60 and leave a gap before the next number.",
     ],
   },
   SRT: {
@@ -130,6 +135,7 @@ const TEST_APPROACH_DETAILS: Record<
       "60 practical situations are shown across 2 pages (30 per page) with a 30-minute total timer.",
       "State clear, immediate, actionable steps rather than vague advice or waiting for someone else.",
       "Match your written answers strictly to each question number (SRT 1–60).",
+      "Leave a clear gap between one numbered reaction and the next so OCR can keep them separate.",
     ],
   },
   SDT: {
@@ -138,6 +144,7 @@ const TEST_APPROACH_DETAILS: Record<
       "All 5 questions (Parents, Teachers/Employers, Friends, Self-View, Future Goals) appear together for 15 minutes.",
       "Write specific, grounded observations that reflect your actual daily behaviour and responsibilities.",
       "Avoid exaggerated self-praise or copied templates.",
+      "On paper, number SDT 1–5, keep paragraph breaks inside each answer, and leave a gap before the next number.",
     ],
   },
 };
@@ -1565,9 +1572,11 @@ export default function TestRunnerPage() {
                 Review &amp; Edit Your Answer Booklet
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-                Upload your filled Psychology Answer Booklet PDF. Your answers
-                will stream directly into the A4 booklet below so you can verify
-                and fix any transcription slips before submitting.
+                Upload your filled Psychology Answer Booklet PDF. OCR uses the
+                item numbers and the gaps between answers to place every story,
+                sentence, and paragraph into the A4 booklet below. Check that
+                nothing from your written pages is missing, then edit any slip
+                before submitting.
               </p>
             </div>
 
@@ -1584,8 +1593,8 @@ export default function TestRunnerPage() {
                     Upload Scanned Booklet PDF
                   </p>
                   <p className="mt-1 text-xs text-muted">
-                    Your handwritten answers will be transcribed into the
-                    16-page A4 booklet below for review.
+                    Scan every page. OCR keeps each numbered answer separate and
+                    preserves paragraph gaps inside TAT and SDT.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -2271,6 +2280,17 @@ export default function TestRunnerPage() {
                 <strong className="text-accent">Approach Tip:</strong>{" "}
                 {TEST_APPROACH_DETAILS[testCode].tip}
               </div>
+
+              {mode === "evaluation" && (
+                <ul className="mt-4 space-y-2 text-xs leading-relaxed text-muted">
+                  {TEST_APPROACH_DETAILS[testCode].instructions.map((line) => (
+                    <li key={line} className="flex gap-2.5">
+                      <span className="text-accent">—</span>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               <p className="mt-4 text-xs text-muted">
                 The test opens in fullscreen. Press Esc at any time to exit fullscreen and end the test.

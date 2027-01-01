@@ -3,7 +3,7 @@ import unittest
 import uuid
 
 from app.ai.json_util import parse_json_object, parse_json_value
-from app.ai.output_schemas import to_gemini_schema, EVALUATION_OUTPUT_SCHEMA
+from app.ai.output_schemas import to_gemini_schema, BOOKLET_PAGE_SCHEMA, EVALUATION_OUTPUT_SCHEMA
 from app.evaluation_engine.critical_review import CriticalReviewAgent
 from app.evaluation_engine.cross_test import CrossTestAnalysisResult
 from app.evaluation_engine.quotes import recover_quote
@@ -31,6 +31,9 @@ class StructuredSchemaTest(unittest.TestCase):
         self.assertEqual(converted["type"], "OBJECT")
         self.assertEqual(converted["properties"]["summary"]["type"], "STRING")
         self.assertNotIn("additionalProperties", converted)
+        booklet = to_gemini_schema(BOOKLET_PAGE_SCHEMA)
+        self.assertEqual(booklet["properties"]["items"]["type"], "ARRAY")
+        self.assertEqual(booklet["properties"]["items"]["items"]["type"], "OBJECT")
 
 
 class QuoteRecoveryTest(unittest.TestCase):
