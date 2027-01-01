@@ -114,8 +114,11 @@ def _extract_with_vision_model(image_bytes: bytes, test_type: str | None = None)
     test_hint = f" for the SSB {test_type} test" if test_type else " for an SSB psychology test"
     system_prompt = (
         "You are an accurate OCR transcription engine. Transcribe EVERY handwritten or printed "
-        "paragraph, sentence, and word from the image verbatim, preserving line breaks and numbering. "
-        "NEVER skip, summarize, or omit any paragraph or sentence. "
+        "paragraph, sentence, and word from the image verbatim. "
+        "Numbering is the boundary between answers: keep each numbered item separate, using the "
+        "exact number written on the page (01, 1., 1), Q1). Never merge two numbered answers. "
+        "Preserve blank lines and paragraph gaps inside an answer, especially TAT stories and SDT paragraphs. "
+        "NEVER skip, summarize, or omit any numbered answer, paragraph, sentence, or word. "
         "Keep the candidate's own spelling and wording. Do not rewrite, summarise, or 'correct' the answer. "
         "Add a missing full stop only when a sentence clearly ends without one."
     )
@@ -149,35 +152,189 @@ def _extract_with_tesseract(image_bytes: bytes, suffix: str = ".png") -> str:
     return proc.stdout.strip()
 
 
+_PAGE_MARKER = re.compile(r"^---\s*page\s+\d+\s*---$", re.I)
+_PUNCTUATED_ITEM = re.compile(
+    r"^\s*(?:(?:q(?:uestion)?|srt|tat|wat|sdt|story|item|ans(?:wer)?|no)\s*[.:)\-]?\s*)?"
+    r"(?:\()?0*(\d{1,2})(?:\))?\s*(?:[.):,\-]|[.:])\s*(.*)$",
+    re.I,
+)
+_NUMBER_ONLY_ITEM = re.compile(r"^\s*(?:\()?0*(\d{1,2})(?:\))?\s*[.):,\-]?\s*$")
+_SPACED_ITEM = re.compile(r"^\s*(0\d{1,2}|\d{1,2})\s+([A-Z\"'].*)$")
+_SDT_HEADINGS = (
+    "parents' opinion",
+    "parents opinion",
+    "teachers' / employer's opinion",
+    "teachers / employers opinion",
+    "teacher's / employer's opinion",
+    "friends' opinion",
+    "friends / colleagues opinion",
+    "friends' / colleagues' opinion",
+    "self-opinion",
+    "self opinion",
+    "qualities to develop",
+)
+_NOISE_ITEM_TEXT = re.compile(r"^[\d\s.):,\-]+$")
+
+
+def _join_item_buffer(buffer: list[str]) -> str:
+    """Join wrapped lines, keeping blank-line paragraph gaps inside one numbered answer."""
+    paragraphs: list[str] = []
+    current: list[str] = []
+    for line in buffer:
+        if not line.strip():
+            if current:
+                paragraphs.append(" ".join(current).strip())
+                current = []
+            continue
+        current.append(line.strip())
+    if current:
+        paragraphs.append(" ".join(current).strip())
+    return "\n\n".join(part for part in paragraphs if part)
+
+
+def _normalize_ocr_item_text(text: str) -> str:
+    cleaned = (text or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    lowered = cleaned.lower()
+    for heading in _SDT_HEADINGS:
+        if lowered.startswith(heading):
+            cleaned = cleaned[len(heading) :].lstrip(" :-.\n")
+            break
+    if _NOISE_ITEM_TEXT.match(cleaned):
+        return ""
+    return cleaned
+
+
+def _match_numbered_item_line(
+    line: str,
+    current_num: str | None,
+    current_text: str,
+) -> tuple[str, str] | None:
+    """Return (item_number, rest) when a line starts a new numbered answer."""
+    stripped = line.strip()
+    if not stripped or _PAGE_MARKER.match(stripped):
+        return None
+
+    punctuated = _PUNCTUATED_ITEM.match(line)
+    number_only = _NUMBER_ONLY_ITEM.match(line)
+    match = punctuated or number_only
+    padded = False
+    rest = ""
+    if match:
+        number = str(int(match.group(1)))
+        rest = match.group(2).strip() if punctuated else ""
+        padded = bool(re.match(r"^\s*(?:\()?0\d", line))
+        punctuated_hit = True
+    else:
+        spaced = _SPACED_ITEM.match(line)
+        if not spaced:
+            return None
+        raw_number = spaced.group(1)
+        number = str(int(raw_number))
+        rest = spaced.group(2).strip()
+        padded = raw_number.startswith("0")
+        punctuated_hit = False
+
+    item_no = int(number)
+    if item_no < 1 or item_no > 60:
+        return None
+    if punctuated_hit or not rest:
+        return number, rest
+    # Unpunctuated "32 I will..." is a new WAT/SRT item. A long TAT/SDT paragraph
+    # that happens to start with "2 Hours later" must stay inside the current answer.
+    if padded:
+        return number, rest
+    if current_num is None:
+        return number, rest
+    if item_no == int(current_num) + 1 and len(current_text) <= 80:
+        return number, rest
+    return None
+
+
 def _parse_numbered_items_from_text(raw_text: str) -> dict[str, str]:
     """Parse numbered lines/blocks (e.g. '01. ...' or '1) ...') into {number_str: text}."""
     items: dict[str, str] = {}
     current_num: str | None = None
     buffer: list[str] = []
 
+    def flush() -> None:
+        if current_num is None:
+            return
+        text = _normalize_ocr_item_text(_join_item_buffer(buffer))
+        if text:
+            items[current_num] = text
+
     for line in raw_text.splitlines():
         stripped = line.strip()
-        if re.match(r"^---\s*page\s+\d+\s*---$", stripped, flags=re.I):
+        if _PAGE_MARKER.match(stripped):
             continue
-        m = re.match(
-            r"^\s*(?:(?:q(?:uestion)?|srt|item|ans(?:wer)?|no)\s*[.:)\-]?\s*)?0*(\d{1,2})\s*(?:[.):\-]|[.:])\s*(.*)$",
-            line,
-            flags=re.I,
-        )
-        if not m and (current_num is not None or re.match(r"^\s*0*1\b", line)):
-            m = re.match(r"^\s*0*(\d{1,2})\s+([A-Za-z].*)$", line)
-        if m:
-            if current_num is not None and buffer:
-                items[current_num] = " ".join(buffer).strip()
-            current_num = str(int(m.group(1)))
-            rest = m.group(2).strip()
+        matched = _match_numbered_item_line(line, current_num, _join_item_buffer(buffer))
+        if matched:
+            flush()
+            current_num, rest = matched
             buffer = [rest] if rest else []
-        elif current_num is not None and line.strip():
-            buffer.append(line.strip())
+            continue
+        if current_num is None:
+            continue
+        if not stripped:
+            if buffer and buffer[-1] != "":
+                buffer.append("")
+            continue
+        buffer.append(stripped)
 
-    if current_num is not None and buffer:
-        items[current_num] = " ".join(buffer).strip()
+    flush()
     return items
+
+
+def _ingest_booklet_items(
+    raw_items: object,
+) -> tuple[dict[str, str], dict[str, dict[str, object]]]:
+    """Accept numbered dicts, arrays of {number,text}, or plain numbered lists."""
+    parsed_items: dict[str, str] = {}
+    item_meta: dict[str, dict[str, object]] = {}
+    if isinstance(raw_items, dict):
+        for key, value in raw_items.items():
+            num_match = re.search(r"\d+", str(key))
+            text, meta = _ocr_item_text_and_review(value)
+            if num_match and text:
+                item_key = str(int(num_match.group(0)))
+                parsed_items[item_key] = text
+                item_meta[item_key] = meta
+        return parsed_items, item_meta
+    if isinstance(raw_items, list):
+        for pos, entry in enumerate(raw_items, start=1):
+            text, meta = _ocr_item_text_and_review(entry)
+            number = pos
+            if isinstance(entry, dict) and entry.get("number") is not None:
+                try:
+                    number = int(entry.get("number"))
+                except (TypeError, ValueError):
+                    number = pos
+            if text and 1 <= number <= 60:
+                item_key = str(number)
+                parsed_items[item_key] = text
+                item_meta[item_key] = meta
+    return parsed_items, item_meta
+
+
+def _recover_numbered_booklet_items(items: dict[str, str]) -> dict[str, str]:
+    """Split a merged OCR blob back into numbered answers when the page text still has numbers."""
+    recovered: dict[str, str] = {}
+    for key, text in items.items():
+        normalized = _normalize_ocr_item_text(text)
+        parsed = _parse_numbered_items_from_text(normalized)
+        if parsed:
+            recovered.update(
+                {
+                    parsed_key: parsed_text
+                    for parsed_key, parsed_value in parsed.items()
+                    if (parsed_text := _normalize_ocr_item_text(parsed_value))
+                }
+            )
+            continue
+        if normalized:
+            recovered[key] = normalized
+    return recovered
 
 
 def _detect_section_from_text(raw_text: str, page_index: int) -> str:
@@ -238,9 +395,9 @@ def _ocr_item_text_and_review(value: object) -> tuple[str, dict[str, object]]:
             reason = reason or "Unclear handwriting"
         meta["needs_review"] = needs_review
         meta["review_reason"] = reason
-        return text.strip(), meta
-    text = _format_piq_value(value) if isinstance(value, (dict, list)) else str(value).strip()
-    return (text or "").strip(), meta
+        return _normalize_ocr_item_text(text), meta
+    text = _format_piq_value(value) if isinstance(value, (dict, list)) else str(value)
+    return _normalize_ocr_item_text(text or ""), meta
 
 
 def review_reason_for_text(text: str, meta: dict[str, object] | None = None) -> str | None:
@@ -282,13 +439,19 @@ def _extract_booklet_page_with_vision(
         f"{prev_hint} "
         "If there is NO explicit new section header on the page and the content continues the previous section "
         "(for example, 1-2 stories continuing TAT), keep the previous section. "
-        "Transcribe EVERY numbered handwritten response COMPLETELY — NEVER skip, truncate, or omit any paragraph, sentence, or word, "
-        'using the exact item number printed or written on the page (for example, if a page starts at 21, use key "21", never renumber from "1"). '
+        "Numbering is the most important extraction rule. Each answer starts with its item number "
+        "(01, 1., 1), Q1, Story 1). Use that exact number as the JSON key. "
+        "A blank line or visible gap after a numbered answer means the next numbered answer has started. "
+        "Never merge two numbered answers into one item, and never split one numbered answer across two keys. "
+        "Inside one TAT story or SDT paragraph, keep paragraph gaps as blank lines (\\n\\n). "
+        "Transcribe EVERY numbered handwritten response COMPLETELY — NEVER skip, truncate, or omit any paragraph, sentence, or word. "
+        'If a page starts at 21, use key "21", never renumber from "1". '
         "Skip blank/unanswered numbers — never invent missing text or shift numbers. "
+        "If a numbered answer continues from the previous page, keep the same item number and transcribe the continuation in full. "
         "Keep the candidate's own spelling and wording so they can edit the booklet. "
         "Do not rewrite answers. Mark needs_review true when a word is unclear, overwritten, or partly cut off. "
         'Return ONLY JSON: {"explicit_header": true|false, "section": "TAT"|"WAT"|"SRT"|"SDT", '
-        '"items": {"1": {"text": "...", "confidence": 0.0-1.0, "needs_review": false, "review_reason": ""}}}.'
+        '"items": [{"number": 1, "text": "...", "confidence": 0.0-1.0, "needs_review": false, "review_reason": ""}]}.'
     )
     raw_json = _call_vision_model(
         system_prompt=system_prompt,
@@ -383,35 +546,29 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
                     sec_out = candidate_sec
                     break
             raw_items = res.get("items")
-            if isinstance(raw_items, dict):
-                for k, v in raw_items.items():
-                    num_match = re.search(r"\d+", str(k))
-                    text, meta = _ocr_item_text_and_review(v)
-                    if num_match and text:
-                        key = str(int(num_match.group(0)))
-                        parsed_items[key] = text
-                        item_meta[key] = meta
-            elif isinstance(raw_items, list):
-                for pos, entry in enumerate(raw_items, start=1):
-                    text, meta = _ocr_item_text_and_review(entry)
-                    if text:
-                        parsed_items[str(pos)] = text
-                        item_meta[str(pos)] = meta
+            parsed_items, item_meta = _ingest_booklet_items(raw_items)
+            parsed_items = _recover_numbered_booklet_items(parsed_items)
         except (urllib.error.URLError, TimeoutError, OCREngineError, json.JSONDecodeError, KeyError, ValueError):
             pass
 
         if not parsed_items:
             raw_text = ""
             try:
-                raw_text = _extract_with_tesseract(img_bytes, suffix=".jpg")
-                eng = "tesseract"
+                raw_text = _extract_with_vision_model(img_bytes)
+                eng = _vision_engine_label()
             except OCREngineError:
-                raw_text = emb_text
-                if raw_text:
-                    eng = "pymupdf_text"
+                try:
+                    raw_text = _extract_with_tesseract(img_bytes, suffix=".jpg")
+                    eng = "tesseract"
+                except OCREngineError:
+                    raw_text = emb_text
+                    if raw_text:
+                        eng = "pymupdf_text"
             if raw_text:
                 emb_text = raw_text
-                parsed_items = _parse_numbered_items_from_text(raw_text)
+                parsed_items = _recover_numbered_booklet_items(
+                    _parse_numbered_items_from_text(raw_text)
+                )
 
         return idx, sec_out, exp_hdr, parsed_items, item_meta, emb_text, eng
 

@@ -25,7 +25,7 @@ interface ReviewSession {
 const PAGE_MARKER = /^---\s*page\s+\d+\s*---$/i;
 const NUMBERED_LINE =
   /^\s*(?:(?:q(?:uestion)?|srt|item|ans(?:wer)?|no)\s*[.:)\-]?\s*)?0*(\d{1,2})\s*(?:[.):\-]|[.:])\s*(.*)$/i;
-const NUMBERED_SPACE = /^\s*0*(\d{1,2})\s+([A-Za-z].*)$/;
+const NUMBERED_SPACE = /^\s*(0\d{1,2}|\d{1,2})\s+([A-Z"'].*)$/;
 
 const SELF_REVIEW: Record<ReviewSession["test_type"], string[]> = {
   TAT: [
@@ -46,25 +46,63 @@ const SELF_REVIEW: Record<ReviewSession["test_type"], string[]> = {
   ],
 };
 
+function joinAnswerLines(lines: string[]): string {
+  const paragraphs: string[] = [];
+  let current: string[] = [];
+  for (const line of lines) {
+    if (!line.trim()) {
+      if (current.length) {
+        paragraphs.push(current.join(" ").trim());
+        current = [];
+      }
+      continue;
+    }
+    current.push(line.trim());
+  }
+  if (current.length) paragraphs.push(current.join(" ").trim());
+  return paragraphs.filter(Boolean).join("\n\n");
+}
+
 function parseNumberedText(text: string, max: number): Record<number, string> {
-  const out: Record<number, string> = {};
+  const buffers: Record<number, string[]> = {};
   let current: number | null = null;
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
-    if (!line || PAGE_MARKER.test(line)) continue;
-    const punctuated: RegExpExecArray | null = NUMBERED_LINE.exec(line);
+    if (PAGE_MARKER.test(line)) continue;
+    const punctuated: RegExpExecArray | null = NUMBERED_LINE.exec(rawLine);
     let spaced: RegExpExecArray | null = null;
     if (!punctuated && (current !== null || /^0*1\b/.test(line))) {
-      spaced = NUMBERED_SPACE.exec(line);
+      spaced = NUMBERED_SPACE.exec(rawLine);
     }
     const match: RegExpExecArray | null = punctuated || spaced;
     const n = match ? Number(match[1]) : NaN;
-    if (match && n >= 1 && n <= max) {
+    const spacedStartsNew =
+      Boolean(spaced) &&
+      n >= 1 &&
+      n <= max &&
+      (current === null ||
+        /^0\d/.test(line) ||
+        (n === current + 1 && joinAnswerLines(buffers[current] || []).length <= 80));
+    if (punctuated && n >= 1 && n <= max) {
       current = n;
-      out[n] = match[2].trim();
+      buffers[n] = match?.[2]?.trim() ? [match[2].trim()] : [];
+    } else if (spacedStartsNew) {
+      current = n;
+      buffers[n] = match?.[2]?.trim() ? [match[2].trim()] : [];
     } else if (current !== null) {
-      out[current] = `${out[current]} ${line}`.trim();
+      if (!line) {
+        if (buffers[current]?.length && buffers[current][buffers[current].length - 1] !== "") {
+          buffers[current].push("");
+        }
+        continue;
+      }
+      buffers[current] = [...(buffers[current] || []), line];
     }
+  }
+  const out: Record<number, string> = {};
+  for (const [key, lines] of Object.entries(buffers)) {
+    const joined = joinAnswerLines(lines);
+    if (joined) out[Number(key)] = joined;
   }
   return out;
 }
@@ -190,7 +228,7 @@ export function PracticeReview({
         <h1 className="font-serif text-3xl font-normal text-ink">{title}</h1>
         <p className="mt-2 text-sm text-muted">
           {isPro
-            ? `Type your answers, or upload a photo or PDF of your handwritten sheet. Number each answer the same way as the test (${session.test_type} 1, 2, 3...).`
+            ? `Type your answers, or upload a photo or PDF of your handwritten sheet. Number each answer the same way as the test (${session.test_type} 1, 2, 3...), leave a gap between numbers, and keep paragraph breaks inside longer answers.`
             : "Practice is free. Read each answer, check it against the prompts below, then take the next set. Pro marks this set the same way as the full evaluation."}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
