@@ -251,7 +251,7 @@ export default function EvaluationAnalysisPage() {
   );
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-6 py-8 sm:px-8">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-6 pt-8 pb-24 sm:px-8 lg:pb-8">
       <div className="animate-fade-up">
         <div className="flex items-center justify-between gap-3">
           <Link

@@ -93,7 +93,19 @@ class LecturetteTest(unittest.TestCase):
     def test_cards_structure(self) -> None:
         self.assertEqual(len(LECTURETTE_CARDS), 50)
         for card in LECTURETTE_CARDS:
-            self.assertEqual(len(card["topics"]), 4)
+            topics = card["topics"]
+            self.assertEqual(len(topics), 4)
+            self.assertEqual(
+                [topic["level"] for topic in topics],
+                [
+                    "Easy",
+                    "Social / Economic",
+                    "Defence / Current Affairs",
+                    "Abstract / Conceptual",
+                ],
+            )
+            titles = [topic["title"] for topic in topics]
+            self.assertEqual(len(set(titles)), 4)
 
     def test_free_vs_pro_lecturette_flow(self) -> None:
         s1, b1 = asyncio.run(
@@ -102,13 +114,13 @@ class LecturetteTest(unittest.TestCase):
                 "/api/v1/auth/signup",
                 {
                     "email": "lec1@example.com",
-                    "password": "password123",
+                    "password": "Password123!",
                     "full_name": "Cadet Lec",
                     "consent_accepted": True,
                 },
             )
         )
-        self.assertEqual(s1, 201)
+        self.assertEqual(s1, 201, b1.decode())
         token = json.loads(b1)["access_token"]
 
         s_cards, b_cards = asyncio.run(_asgi_request("GET", "/api/v1/lecturette/cards", token=token))

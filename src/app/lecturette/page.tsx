@@ -833,7 +833,7 @@ export default function LecturettePage() {
 
   return (
     <WorkspaceShell
-      mainClassName="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8 sm:py-10"
+      mainClassName="mx-auto w-full max-w-4xl flex-1 px-5 pt-8 pb-24 sm:px-8 sm:pt-10 lg:pb-10"
       navLocked={timerActive}
       onNavBlocked={() => setShowEndPrompt(true)}
     >
@@ -876,7 +876,7 @@ export default function LecturettePage() {
           <div className="max-w-xl">
             <h1 className="type-page text-ink">Lecturette</h1>
             <p className="mt-2 text-[15px] leading-relaxed text-muted">
-              50 authentic SSB cards plus custom sets. Reveal your beige card, prepare for 3 minutes, and deliver a 3-minute talk.
+              50 authentic 4-topic SSB cards plus custom sets. Reveal your beige card, prepare for 3 minutes, and deliver a 3-minute talk.
             </p>
           </div>
           {timerActive ? (
@@ -1021,19 +1021,19 @@ export default function LecturettePage() {
                   </span>
                 </div>
 
-                <div className="mt-6 space-y-3">
+                <div className="mt-6 space-y-2.5">
                   {activeCard.topics.map((topic, idx) => {
                     const active = selectedTopic?.title === topic.title;
                     return (
                       <button
-                        key={topic.title}
+                        key={`${topic.level}-${topic.title}`}
                         type="button"
                         onClick={() => {
                           setSelectedTopic(topic);
                           setError(null);
                           setStage("prep");
                         }}
-                        className={`flex w-full items-baseline rounded-xl border px-5 py-4 text-left transition-all ${
+                        className={`flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-1 rounded-xl border px-5 py-3.5 text-left transition-all ${
                           active
                             ? "border-[#1f3522] bg-[#1f3522] text-white shadow-sm"
                             : "border-[#d8cbb0] bg-[#fbf7ee]/80 text-[#2b2418] hover:border-[#1f3522]/50 hover:bg-[#fbf7ee]"
@@ -1041,6 +1041,13 @@ export default function LecturettePage() {
                       >
                         <span className="font-serif text-xl font-normal leading-snug">
                           {idx + 1}. {topic.title}
+                        </span>
+                        <span
+                          className={`mt-1 shrink-0 text-xs font-medium ${
+                            active ? "text-white/75" : "text-[#6b5d44]"
+                          }`}
+                        >
+                          {topic.level}
                         </span>
                       </button>
                     );

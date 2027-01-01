@@ -355,7 +355,7 @@ export default function InterviewCoursePage() {
     course?.stats.current_lesson_id ?? course?.units[0]?.lessons[0]?.id;
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 pt-8 pb-24 sm:px-8 sm:pt-8 lg:pb-8">
       <div className="animate-fade-up space-y-6">
         {/* Glass Journey Header */}
         <section className="glass rounded-[1.75rem] p-7 sm:p-8">

@@ -125,7 +125,7 @@ export default function SampleBookletPage() {
   let pageCounter = 0;
 
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-[210mm] flex-1 space-y-8 px-4 py-8 sm:px-0 print:max-w-none print:space-y-0 print:px-0 print:py-0">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-[210mm] flex-1 space-y-8 px-4 pt-8 pb-24 sm:px-0 lg:pb-8 print:max-w-none print:space-y-0 print:px-0 print:py-0">
       <style jsx global>{`
         @page {
           size: A4 portrait;

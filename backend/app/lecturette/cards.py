@@ -1,10 +1,13 @@
 """50 authentic SSB GTO Lecturette cards (200 topics) + custom card generator.
 
-Each card holds 4 topics arranged in ascending depth matching real GTO chits:
-1. Easy / Everyday
+Each card holds 4 topics matching real GTO chits:
+1. Easy / Everyday — one narrow or easy topic the candidate can always pick
 2. Social / Economic
 3. Defence / Current Affairs
 4. Abstract / Conceptual
+
+Social and defence titles are drawn from 2026–January 2027 SSB current-affairs
+briefs, including January 2027 defence and national news.
 """
 
 from __future__ import annotations
@@ -61,114 +64,114 @@ _EASY_TOPICS: list[str] = [
     "Role of Teachers in Shaping Character",
     "Small Habits That Build Confidence",
     "Importance of Hydration and Nutrition",
-    "Library Culture",
+    "Why Reading the Newspaper Matters",
     "Why Communication Matters",
 ]
 
 _SOCIAL_TOPICS: list[str] = [
+    "Semiconductor Manufacturing in India",
+    "E20 Petrol and the Energy Transition",
+    "Electric Vehicles in India",
+    "Digital India and UPI at Scale",
+    "Delimitation and Fair Representation",
+    "Women's Reservation in Legislatures",
+    "El Nino and India's Monsoon",
+    "Deepfakes and AI Misinformation",
+    "Green Hydrogen Mission",
+    "Exam Integrity and Paper Leaks",
+    "Assam Floods and Disaster Preparedness",
+    "Gig Workers and Social Security",
+    "Critical Minerals and Rare Earths",
+    "Blue Economy of India",
+    "Children's Safety Online",
+    "High Seas Treaty and Ocean Governance",
+    "India-EU Trade Agreement",
+    "India-Canada Trade Talks",
+    "APAAR ID and Digital Education",
+    "Lakhpati Didi and Rural Women",
+    "Mental Health of India's Youth",
+    "Climate Change and Extreme Weather",
+    "Water Security and Conservation",
+    "National Education Policy in Action",
+    "Sports Culture after Asian Games 2026",
+    "Commonwealth Games 2026 and Indian Sport",
+    "Startup Ecosystem in India",
+    "Data Privacy for Indian Citizens",
+    "Fake News and Media Literacy",
     "Women Empowerment in Rural India",
     "Unemployment and Skill Development",
-    "Social Media and Youth Mental Health",
-    "Digital Payments and Financial Inclusion",
-    "Brain Drain vs. Brain Gain",
-    "Climate Change and Renewable Energy",
-    "Electric Vehicles in India",
-    "Startup Ecosystem in India",
-    "Water Conservation and Urban Planning",
-    "National Education Policy (NEP)",
-    "E-Waste Management",
-    "Online Education: Pros and Cons",
     "Healthcare Access in Rural India",
-    "Swachh Bharat and Waste Segregation",
-    "Gig Economy and Job Security",
-    "Affordable Housing in Metro Cities",
-    "Cyber Bullying and Digital Ethics",
-    "Sustainable Agriculture in India",
-    "Make in India and Manufacturing",
-    "Mental Health Awareness in India",
-    "Population Growth vs. Demographic Dividend",
-    "Smart Cities Mission",
     "Air Pollution in Northern India",
-    "UPI and India's Digital Public Infrastructure",
-    "Gender Equality at the Workplace",
-    "Reservation Policy and Merit",
-    "Alcohol and Substance Abuse Prevention",
-    "Fake News and Media Literacy",
-    "Microfinance and Self-Help Groups",
-    "Tourism and Environmental Impact",
-    "Food Waste Management",
-    "Road Accidents and Traffic Reforms",
+    "Urban Flooding and Drainage Systems",
+    "Food Waste and Civic Responsibility",
+    "Road Safety Reforms in India",
     "Primary Education Quality in India",
     "Telemedicine in Remote Areas",
-    "Work-Life Balance in Corporate Culture",
     "Solar Energy Transition in India",
-    "Senior Citizen Care in Urban Areas",
-    "Vocational Training and Apprenticeships",
-    "Plastic Ban Implementation",
-    "Sports Infrastructure in Tier-2 Cities",
-    "Urban Flooding and Drainage Systems",
-    "Data Privacy for Indian Citizens",
-    "Child Nutrition and Mid-Day Meals",
-    "Financial Fraud and Online Scams",
-    "Electric Mobility for Public Buses",
+    "MSMEs and Rural Employment",
     "Women in STEM Careers",
     "Organic Farming: Opportunities and Limits",
-    "MSMEs and Rural Employment",
-    "Noise Pollution in Cities",
-    "Public Health Preparedness After Pandemics",
+    "Plastic Waste Management",
+    "Affordable Housing in Metro Cities",
+    "Cyber Fraud and Online Scams",
+    "PESA and Local Self-Governance",
+    "Project Cheetah and Wildlife Conservation",
+    "Green Steel and Clean Industry",
+    "Satellite Internet and Digital Access",
+    "National Quantum Mission",
 ]
 
 _DEFENCE_TOPICS: list[str] = [
-    "Indigenization of Defence Production",
-    "India's Role in the Indo-Pacific",
-    "Artificial Intelligence in Modern Warfare",
-    "Space Security and Gaganyaan",
-    "Theaterization of the Indian Armed Forces",
-    "Cybersecurity Challenges for India",
+    "India's Defence Budget 2026-27",
+    "Theatre Commands and Jointness",
+    "Agnipath Scheme: Review and Impact",
+    "AI and Autonomous Systems in Warfare",
     "Drone Warfare and Counter-Drone Systems",
-    "Disaster Relief and Armed Forces",
+    "Indigenisation of Defence Production",
+    "India's Defence Exports",
+    "Cyber Security as National Defence",
+    "Space Power and Military Satellites",
+    "Gaganyaan and India's Human Spaceflight",
+    "Border Infrastructure along the LAC",
+    "India-China Relations and the LAC",
+    "Neighbourhood First Policy",
+    "QUAD and the Indo-Pacific",
     "Maritime Security in the Indian Ocean",
-    "Border Infrastructure Development",
-    "Role of NCC in Nation Building",
-    "QUAD and Regional Stability",
-    "Agnipath Scheme: Pros and Challenges",
-    "India-China LAC Dynamics",
-    "Defence Exports from India",
-    "Electronic Warfare Fundamentals",
-    "India's Nuclear Doctrine",
-    "Joint Military Exercises of India",
-    "Hypersonic Weapons and Missile Defence",
+    "MAHASAGAR and India's Ocean Vision",
     "Women Officers in Combat Roles",
-    "India-Japan Strategic Partnership",
-    "Coast Guard's Role in Coastal Security",
-    "Military Diplomacy and Peacekeeping",
-    "Logistics in High-Altitude Warfare",
-    "Quantum Computing in Defence",
-    "India-Russia Defence Ties",
-    "Satellite Navigation and NavIC",
-    "Submarine Fleet Modernization",
-    "Unmanned Ground Vehicles",
-    "Psychological Operations in Modern Conflict",
-    "India's Neighbourhood First Policy",
-    "Defence Corridors in India",
-    "Role of BRO in Border Connectivity",
-    "Ballistic Missile Defence Systems",
-    "Energy Security and Geopolitics",
-    "Counter-Insurgency Operations",
-    "BRICS Expansion and India's Interests",
-    "Green Energy for Military Bases",
-    "Information Warfare and Disinformation",
+    "Mission Sudarshan Chakra",
+    "India's BRICS Chairship 2026",
+    "Energy Security after the Hormuz Crisis",
+    "West Asia Conflict and India's Interests",
+    "The Mecca Defence Pact",
     "India-US Defence Cooperation",
-    "Anti-Satellite (ASAT) Capabilities",
-    "Aircraft Carriers in Modern Navies",
-    "5G and Battlefield Communications",
-    "Defence Startups and iDEX",
-    "Refugee Crises and Regional Security",
-    "Arctic Geopolitics and Climate Routes",
-    "UN Peacekeeping Reforms",
-    "Supply Chain Resilience in Defence",
-    "Dual-Use Technologies",
+    "India-Japan Strategic Partnership",
+    "India-Nepal Defence Cooperation",
+    "Exercise Al Najah with Oman",
+    "Joint Military Exercises of India",
+    "114 Rafale Jets and the MRFA Deal",
+    "Submarine Fleet and Project 75I",
+    "Indigenous Warship Building",
+    "Guided Pinaka and Rocket Artillery",
+    "AMCA and India's Fifth-Generation Fighter",
+    "Women Cadets from the NDA",
+    "Disaster Relief by the Armed Forces",
+    "High Altitude Logistics and Ladakh",
+    "Nimmu-Padam-Darcha Road to Ladakh",
+    "Vibrant Villages Programme",
+    "Act East Policy and ASEAN",
+    "BIMSTEC Security Cooperation",
+    "India's Nuclear Doctrine",
+    "Quantum Technology and National Security",
+    "Semiconductor Supply Chains and Defence",
+    "Critical Minerals for Defence",
+    "Information Warfare and Deepfakes",
+    "Coastal Security and Sea Vigil",
+    "Strategic Autonomy in Foreign Policy",
+    "UN Peacekeeping and India's Role",
     "Civil-Military Cooperation in Disasters",
+    "Medium Transport Aircraft for the IAF",
+    "Project Kusha and Air Defence",
 ]
 
 _ABSTRACT_TOPICS: list[str] = [
@@ -224,6 +227,18 @@ _ABSTRACT_TOPICS: list[str] = [
     "Character Is What You Do Unseen",
 ]
 
+
+def _assert_topic_banks() -> None:
+    banks = (_EASY_TOPICS, _SOCIAL_TOPICS, _DEFENCE_TOPICS, _ABSTRACT_TOPICS)
+    for bank in banks:
+        if len(bank) != 50:
+            raise ValueError(f"Lecturette topic bank must hold 50 titles, found {len(bank)}")
+        if len(set(bank)) != 50:
+            raise ValueError("Lecturette topic bank contains duplicate titles")
+
+
+_assert_topic_banks()
+
 LECTURETTE_CARDS: list[dict[str, Any]] = [
     {
         "id": f"card-{i + 1:02d}",
@@ -232,6 +247,7 @@ LECTURETTE_CARDS: list[dict[str, Any]] = [
             {"level": "Easy", "title": _EASY_TOPICS[i]},
             {"level": "Social / Economic", "title": _SOCIAL_TOPICS[i]},
             {"level": "Defence / Current Affairs", "title": _DEFENCE_TOPICS[i]},
+            {"level": "Abstract / Conceptual", "title": _ABSTRACT_TOPICS[i]},
         ],
     }
     for i in range(50)
@@ -239,7 +255,7 @@ LECTURETTE_CARDS: list[dict[str, Any]] = [
 
 
 def build_custom_card() -> dict[str, Any]:
-    """Generate a fresh random 3-topic card matching the SSB difficulty spread (no abstract)."""
+    """Generate a fresh random 4-topic card across Easy, Social, Defence, and Abstract."""
     return {
         "id": f"custom-{random.randint(1000, 9999)}",
         "number": 0,
@@ -248,5 +264,6 @@ def build_custom_card() -> dict[str, Any]:
             {"level": "Easy", "title": random.choice(_EASY_TOPICS)},
             {"level": "Social / Economic", "title": random.choice(_SOCIAL_TOPICS)},
             {"level": "Defence / Current Affairs", "title": random.choice(_DEFENCE_TOPICS)},
+            {"level": "Abstract / Conceptual", "title": random.choice(_ABSTRACT_TOPICS)},
         ],
     }
