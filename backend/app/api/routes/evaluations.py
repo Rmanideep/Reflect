@@ -16,6 +16,7 @@ from fastapi import (
     Header,
     HTTPException,
     Query,
+    Request,
     UploadFile,
     status,
 )
@@ -36,7 +37,9 @@ from app.api.routes.billing import (
     release_in_flight_credit,
     reserve_in_flight_credit,
 )
+from app.core.account_guards import require_verified_email
 from app.core.config import get_settings
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
 from app.database.connection import SessionLocal, get_db
 from app.database.models.identity import PIQProfile, User
@@ -261,12 +264,21 @@ def _finish_request(
 @router.post("/sessions/{session_id}/evaluate", response_model=CandidateReport)
 def evaluate_saved_session(
     session_id: uuid.UUID,
+    request: Request,
     use_ai: bool = Query(default=True),
     fallback_to_deterministic: bool = Query(default=True),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CandidateReport:
     """Load a completed test session + candidate PIQ from DB, evaluate, and persist report."""
+    require_verified_email(current_user)
+    enforce_rate_limit(
+        request,
+        bucket="evaluation_submit",
+        max_requests=6,
+        window_seconds=3600,
+        user_id=str(current_user.id),
+    )
     request_id, duplicate = _claim_request(
         db, current_user.id, _request_fingerprint([session_id], {}, {}, use_ai)
     )
@@ -532,6 +544,7 @@ def _run_booklet_ocr_and_evaluate_background(
 
 @router.post("/battery-from-booklet", status_code=status.HTTP_202_ACCEPTED)
 async def submit_battery_from_booklet(
+    request: Request,
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     session_ids: str = Form(...),
@@ -539,6 +552,14 @@ async def submit_battery_from_booklet(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Queue a full booklet PDF for background OCR and AI evaluation immediately."""
+    require_verified_email(current_user)
+    enforce_rate_limit(
+        request,
+        bucket="evaluation_submit",
+        max_requests=6,
+        window_seconds=3600,
+        user_id=str(current_user.id),
+    )
     filename = file.filename or "booklet.pdf"
     if not filename.lower().endswith(".pdf"):
         raise HTTPException(
@@ -610,11 +631,20 @@ async def submit_battery_from_booklet(
 @router.post("/battery")
 def evaluate_test_battery(
     payload: BatteryEvaluationRequest,
+    request: Request,
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CandidateReport | dict[str, str]:
     """Evaluate multiple completed test sessions (e.g. TAT+WAT+SRT+SDT) together with cross-test analysis."""
+    require_verified_email(current_user)
+    enforce_rate_limit(
+        request,
+        bucket="evaluation_submit",
+        max_requests=6,
+        window_seconds=3600,
+        user_id=str(current_user.id),
+    )
     request_id, duplicate = _claim_request(
         db,
         current_user.id,

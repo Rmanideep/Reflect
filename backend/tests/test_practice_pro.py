@@ -13,6 +13,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.routes import billing
 from app.core.config import get_settings
+from app.core.rate_limit import reset_rate_limits
 from app.database.base import Base
 from app.database.connection import get_db
 import app.database.models  # noqa: F401
@@ -160,6 +161,7 @@ class PracticeSetBuilderTest(unittest.TestCase):
 
 class ProPracticeFlowTest(unittest.TestCase):
     def setUp(self) -> None:
+        reset_rate_limits()
         self.engine = create_engine(
             "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
         )

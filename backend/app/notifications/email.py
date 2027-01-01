@@ -213,6 +213,38 @@ def send_password_reset_email(recipient_email: str, code: str) -> bool:
     return sent
 
 
+def send_email_verification_email(recipient_email: str, code: str) -> bool:
+    """Send a 6-digit account verification code via Resend or SMTP."""
+    settings = get_settings()
+    if not _mail_configured(settings):
+        logger.info(
+            "Mail provider not configured; skipping verification email to %s.",
+            recipient_email,
+        )
+        return False
+
+    sent = _transmit(
+        to=recipient_email,
+        subject="Verify your Reflect email",
+        text=(
+            "Use this code to verify your Reflect account. It expires in 15 minutes.\n\n"
+            f"{code}\n\n"
+            "If you didn't create this account, you can ignore the email.\n\n"
+            "Reflect"
+        ),
+        html=_reset_code_html(code).replace(
+            "Use this code to choose a new password. It expires in 15 minutes.",
+            "Use this code to verify your Reflect account. It expires in 15 minutes.",
+        ).replace(
+            "If you didn't ask for this, you can ignore the email. Your password will stay the same.",
+            "If you didn't create this account, you can ignore the email.",
+        ),
+    )
+    if sent:
+        logger.info("Sent verification email to %s", recipient_email)
+    return sent
+
+
 def send_feedback_email(
     sender_name: str,
     sender_email: str,

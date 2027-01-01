@@ -284,7 +284,7 @@ interface AuthModalProps {
 
 export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const router = useRouter();
-  const { login, signup, loginWithGoogle } = useAuth();
+  const { login, signup, loginWithGoogle, refreshUser } = useAuth();
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -299,6 +299,9 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [forgotStep, setForgotStep] = useState<"none" | "request" | "reset">("none");
+  const [verifyStep, setVerifyStep] = useState(false);
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
   const [resetCode, setResetCode] = useState("");
   const [resetToken, setResetToken] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
@@ -314,6 +317,9 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
   useEffect(() => {
     setError(null);
     setForgotStep("none");
+    setVerifyStep(false);
+    setVerifyCode("");
+    setVerifyMessage(null);
     setResetToken(null);
     setResetMessage(null);
     setResendCooldown(0);
@@ -450,7 +456,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
         body: JSON.stringify({ email: cleanEmail }),
       });
       if (!res.email_sent && !res.dev_code) {
-        setError(res.message || "No account uses that email.");
+        setError(res.message || "Could not send a reset code. Please try again.");
         return;
       }
       setResetToken(res.reset_token ?? null);
@@ -526,6 +532,48 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
     }
   }
 
+  async function handleVerifySubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (verifyCode.length !== 6) {
+      setError("Please enter the complete 6-digit verification code.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await apiFetch("/api/v1/auth/verify-email", {
+        method: "POST",
+        body: JSON.stringify({ code: verifyCode.trim() }),
+      });
+      await refreshUser();
+      onClose();
+      router.push("/dashboard");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not verify that code.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function resendSignupCode() {
+    setResending(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ message: string; dev_code?: string }>(
+        "/api/v1/auth/resend-verification",
+        { method: "POST" },
+      );
+      setVerifyMessage(
+        res.dev_code ? `Verification code ready for dev: ${res.dev_code}` : res.message,
+      );
+      setResendCooldown(30);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not resend the code.");
+    } finally {
+      setResending(false);
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -557,7 +605,7 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
       if (mode === "login") {
         await login(email, password);
       } else {
-        await signup({
+        const created = await signup({
           full_name: fullName,
           email,
           password,
@@ -566,6 +614,15 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           target_entry: targetEntry.trim() || undefined,
           consent_accepted: consentAccepted,
         });
+        if (created.user.email_verified === false) {
+          setVerifyStep(true);
+          setVerifyMessage(
+            created.dev_code
+              ? `Verification code ready for dev: ${created.dev_code}`
+              : "Enter the 6-digit code we sent to your email.",
+          );
+          return;
+        }
       }
       onClose();
       router.push("/dashboard");
@@ -597,9 +654,11 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           ? "Forgot password"
           : forgotStep === "reset"
             ? "Verify reset code"
-            : mode === "login"
-              ? "Sign in"
-              : "Create account"
+            : verifyStep
+              ? "Verify email"
+              : mode === "login"
+                ? "Sign in"
+                : "Create account"
       }
       onClick={() => {
         if (!submitting) onClose();
@@ -835,8 +894,50 @@ export function AuthModal({ mode, onClose, onSwitchMode }: AuthModalProps) {
           </div>
         )}
 
-        {/* Forgot Password / OTP Reset Flow */}
-        {forgotStep !== "none" ? (
+        {verifyStep ? (
+          <form onSubmit={handleVerifySubmit} className="mt-5 space-y-4">
+            {verifyMessage && (
+              <p className="rounded-[12px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                {verifyMessage}
+              </p>
+            )}
+            <div className="rounded-[14px] border border-ink/8 bg-[#f7f8f6]/75 p-3.5">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <span className="text-[12px] font-medium text-ink">6-digit code</span>
+                <button
+                  type="button"
+                  disabled={resending || resendCooldown > 0}
+                  onClick={() => void resendSignupCode()}
+                  className="text-[12px] font-medium text-accent transition-opacity hover:underline disabled:text-muted disabled:no-underline"
+                >
+                  {resending
+                    ? "Sending..."
+                    : resendCooldown > 0
+                      ? `Resend in ${resendCooldown}s`
+                      : "Resend"}
+                </button>
+              </div>
+              <OtpCodeInput value={verifyCode} onChange={setVerifyCode} disabled={submitting} />
+            </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary !min-h-[2.85rem] w-full !rounded-[12px] font-medium disabled:opacity-50"
+            >
+              {submitting ? "Please wait..." : "Verify email"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                router.push("/dashboard");
+              }}
+              className="w-full text-center text-xs font-medium text-muted hover:text-ink"
+            >
+              Continue and verify later
+            </button>
+          </form>
+        ) : forgotStep !== "none" ? (
           <form onSubmit={handleForgotSubmit} className="mt-5 space-y-4">
             {forgotStep === "request" ? (
               <div>

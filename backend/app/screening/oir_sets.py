@@ -18,9 +18,11 @@ _OIR_DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "oir"
 _MANIFEST_PATH = _OIR_DATA_DIR / "oir_booklet_sets.json"
 _PAGES_DIR = _OIR_DATA_DIR / "pages"
 _ANSWER_KEYS_DIR = _OIR_DATA_DIR / "answer_keys"
+_NV_DIR = _OIR_DATA_DIR / "nv"
 
 _SAFE_PAGE_RE = re.compile(r"^p\d{4}\.webp$")
 _SAFE_KEY_RE = re.compile(r"^ak_p\d{4}\.webp$")
+_SAFE_NV_RE = re.compile(r"^s[12]_q\d{2}_[a-z]{2}_\d{2}\.webp$")
 
 
 @lru_cache(maxsize=1)
@@ -51,6 +53,24 @@ def get_oir_answer_key_path(filename: str) -> Path | None:
     except ValueError:
         return None
     return candidate if candidate.is_file() else None
+
+
+def get_oir_nv_image_path(filename: str) -> Path | None:
+    if not _SAFE_NV_RE.match(filename):
+        return None
+    candidate = (_NV_DIR / filename).resolve()
+    try:
+        candidate.relative_to(_NV_DIR.resolve())
+    except ValueError:
+        return None
+    return candidate if candidate.is_file() else None
+
+
+def authenticated_oir_image_url(url: str) -> str:
+    name = Path(url).name
+    if _SAFE_NV_RE.match(name):
+        return f"/api/v1/screening/oir/nv/{name}"
+    return url
 
 
 def list_oir_answer_keys() -> list[dict[str, Any]]:
@@ -100,7 +120,7 @@ def _format_question(q: dict[str, Any], default_booklet: int, include_answer: bo
         "has_answer_key": q.get("correct_index") is not None,
     }
     if q.get("image_url"):
-        item["image_url"] = q["image_url"]
+        item["image_url"] = authenticated_oir_image_url(q["image_url"])
     if include_answer:
         item["correct_index"] = q.get("correct_index")
     return item

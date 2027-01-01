@@ -22,6 +22,7 @@ from app.database.models.screening import OirAttempt, SavedAttempt
 from app.screening.oir_sets import (
     get_oir_answer_key_path,
     get_oir_bank_summary,
+    get_oir_nv_image_path,
     get_oir_page_path,
     get_oir_set,
     list_oir_answer_keys,
@@ -103,27 +104,51 @@ def get_oir_sets_list(
     }
 
 
+@router.get("/oir/nv/{filename}")
+def get_oir_nv_image(
+    filename: str,
+    current_user: User = Depends(get_current_user),
+) -> FileResponse:
+    _ = current_user
+    path = get_oir_nv_image_path(filename)
+    if path is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="OIR diagram not found.")
+    return FileResponse(
+        path,
+        media_type="image/webp",
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
 @router.get("/oir/pages/{filename}")
-def get_oir_page_image(filename: str) -> FileResponse:
+def get_oir_page_image(
+    filename: str,
+    current_user: User = Depends(get_current_user),
+) -> FileResponse:
+    _ = current_user
     path = get_oir_page_path(filename)
     if path is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="OIR page image not found.")
     return FileResponse(
         path,
         media_type="image/webp",
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
     )
 
 
 @router.get("/oir/answer-keys/{filename}")
-def get_oir_answer_key_image(filename: str) -> FileResponse:
+def get_oir_answer_key_image(
+    filename: str,
+    current_user: User = Depends(get_current_user),
+) -> FileResponse:
+    _ = current_user
     path = get_oir_answer_key_path(filename)
     if path is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="OIR answer key not found.")
     return FileResponse(
         path,
         media_type="image/webp",
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
     )
 
 
@@ -229,7 +254,13 @@ def evaluate_ppdt(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    enforce_rate_limit(request, bucket="screening_ppdt_eval", max_requests=20, window_seconds=300)
+    enforce_rate_limit(
+        request,
+        bucket="screening_ppdt_eval",
+        max_requests=20,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
     profile = _require_profile(db, current_user.id)
     if not is_pro_active(db, current_user.id):
         settings = get_settings()

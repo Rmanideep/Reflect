@@ -16,6 +16,8 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     hashed_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     consent_accepted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Existing rows stay verified when this column is added. New password signups set False.
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     profile: Mapped["CandidateProfile | None"] = relationship(
         back_populates="user",

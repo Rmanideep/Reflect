@@ -46,7 +46,10 @@ jobs:
               jpg|jpeg) mime="image/jpeg" ;;
               png) mime="image/png" ;;
               webp) mime="image/webp" ;;
-              *) mime="application/octet-stream" ;;
+              *)
+                echo "Skipping non-image TAT file $file"
+                continue
+                ;;
             esac
             echo "Uploading $file -> reflect-media/media/tat/$name ($mime)"
             npx --yes wrangler r2 object put "reflect-media/media/tat/$name" \

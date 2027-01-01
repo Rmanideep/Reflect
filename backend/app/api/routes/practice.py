@@ -3,13 +3,14 @@ from datetime import datetime, timedelta, timezone
 import threading
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.routes.billing import is_pro_active
 from app.core.config import get_settings
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
 from app.database.connection import get_db
 from app.database.models.identity import CandidateProfile, User
@@ -185,11 +186,19 @@ def list_practice_sets(
 def analyze_practice_session(
     session_id: uuid.UUID,
     payload: AnalyzeRequest,
+    request: Request,
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AnalysisOut:
     """Save a finished practice set's answers and queue its Pro analysis."""
+    enforce_rate_limit(
+        request,
+        bucket="practice_analyze",
+        max_requests=10,
+        window_seconds=3600,
+        user_id=str(current_user.id),
+    )
     with _ANALYZE_LOCK:
         return _start_practice_analysis(session_id, payload, background_tasks, current_user, db)
 

@@ -3,11 +3,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.billing import router as billing_router
@@ -107,7 +107,32 @@ def create_app() -> FastAPI:
 
     tat_media_dir = Path(__file__).resolve().parents[1] / "data" / "annotated" / "tat"
     tat_media_dir.mkdir(parents=True, exist_ok=True)
-    application.mount("/media/tat", StaticFiles(directory=str(tat_media_dir)), name="tat-media")
+    allowed_tat_suffixes = {".jpg", ".jpeg", ".png", ".webp"}
+
+    @application.get("/media/tat/{filename}", include_in_schema=False)
+    def tat_media(filename: str) -> FileResponse:
+        safe_name = Path(filename).name
+        suffix = Path(safe_name).suffix.lower()
+        if safe_name != filename or suffix not in allowed_tat_suffixes:
+            raise HTTPException(status_code=404, detail="Not found.")
+        path = (tat_media_dir / safe_name).resolve()
+        try:
+            path.relative_to(tat_media_dir.resolve())
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail="Not found.") from exc
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="Not found.")
+        media_types = {
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".png": "image/png",
+            ".webp": "image/webp",
+        }
+        return FileResponse(
+            path,
+            media_type=media_types[suffix],
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
 
     @application.get("/", tags=["System"])
     def home() -> dict[str, str]:

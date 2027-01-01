@@ -27,12 +27,17 @@ from app.core.security import (
 )
 from app.database.connection import SessionLocal, get_db
 from app.database.models.identity import CandidateProfile, FeedbackMessage, User
-from app.notifications.email import send_feedback_email, send_password_reset_email
+from app.notifications.email import (
+    send_email_verification_email,
+    send_feedback_email,
+    send_password_reset_email,
+)
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication & Account"])
 
 # {normalized_email: (6_digit_code, expires_at_unix)}
 _RESET_CODES: dict[str, tuple[str, float]] = {}
+_VERIFY_CODES: dict[str, tuple[str, float]] = {}
 
 
 class SignupRequest(BaseModel):
@@ -69,6 +74,7 @@ class UserOut(BaseModel):
     attempt_status: str | None = None
     target_entry: str | None = None
     consent_accepted: bool
+    email_verified: bool = True
     # True only while a paid 30-day Pro pass covers today.
     pro_active: bool = False
 
@@ -77,6 +83,32 @@ class AuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+    verification_email_sent: bool | None = None
+    dev_code: str | None = None
+
+
+def _user_out(user: User, profile: CandidateProfile | None, db: Session) -> UserOut:
+    return UserOut(
+        user_id=user.id,
+        email=user.email,
+        full_name=profile.full_name if profile else "",
+        gender=profile.gender if profile else None,
+        attempt_status=profile.attempt_status if profile else None,
+        target_entry=profile.target_entry if profile else None,
+        consent_accepted=user.consent_accepted,
+        email_verified=bool(user.email_verified),
+        pro_active=is_pro_active(db, user.id),
+    )
+
+
+def _issue_email_verification(email: str) -> tuple[bool, str | None]:
+    code = str(secrets.randbelow(900000) + 100000)
+    expires_at = time.time() + 900
+    _VERIFY_CODES[email] = (code, expires_at)
+    sent = send_email_verification_email(email, code)
+    settings = get_settings()
+    dev_code = code if (not sent and settings.environment == "development") else None
+    return sent, dev_code
 
 
 def _validate_strong_password(password: str) -> None:
@@ -123,6 +155,7 @@ def signup(payload: SignupRequest, request: Request, db: Session = Depends(get_d
         hashed_password=hash_password(payload.password),
         is_active=True,
         consent_accepted=True,
+        email_verified=False,
     )
     db.add(user)
     db.flush()
@@ -139,18 +172,12 @@ def signup(payload: SignupRequest, request: Request, db: Session = Depends(get_d
     db.refresh(user)
 
     token = create_access_token(user.id, user.email)
+    sent, dev_code = _issue_email_verification(user.email)
     return AuthResponse(
         access_token=token,
-        user=UserOut(
-            user_id=user.id,
-            email=user.email,
-            full_name=profile.full_name,
-            gender=profile.gender,
-            attempt_status=profile.attempt_status,
-            target_entry=profile.target_entry,
-            consent_accepted=user.consent_accepted,
-            pro_active=is_pro_active(db, user.id),
-        ),
+        user=_user_out(user, profile, db),
+        verification_email_sent=sent,
+        dev_code=dev_code,
     )
 
 
@@ -178,16 +205,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     token = create_access_token(user.id, user.email)
     return AuthResponse(
         access_token=token,
-        user=UserOut(
-            user_id=user.id,
-            email=user.email,
-            full_name=profile.full_name if profile else "",
-            gender=profile.gender if profile else None,
-            attempt_status=profile.attempt_status if profile else None,
-            target_entry=profile.target_entry if profile else None,
-            consent_accepted=user.consent_accepted,
-            pro_active=is_pro_active(db, user.id),
-        ),
+        user=_user_out(user, profile, db),
     )
 
 
@@ -197,17 +215,7 @@ def get_me(
     db: Session = Depends(get_db),
 ) -> UserOut:
     """Return the authenticated candidate's profile summary."""
-    profile = current_user.profile
-    return UserOut(
-        user_id=current_user.id,
-        email=current_user.email,
-        full_name=profile.full_name if profile else "",
-        gender=profile.gender if profile else None,
-        attempt_status=profile.attempt_status if profile else None,
-        target_entry=profile.target_entry if profile else None,
-        consent_accepted=current_user.consent_accepted,
-        pro_active=is_pro_active(db, current_user.id),
-    )
+    return _user_out(current_user, current_user.profile, db)
 
 
 @router.patch("/me", response_model=UserOut)
@@ -235,16 +243,7 @@ def update_me(
 
     db.commit()
     db.refresh(profile)
-    return UserOut(
-        user_id=current_user.id,
-        email=current_user.email,
-        full_name=profile.full_name,
-        gender=profile.gender,
-        attempt_status=profile.attempt_status,
-        target_entry=profile.target_entry,
-        consent_accepted=current_user.consent_accepted,
-        pro_active=is_pro_active(db, current_user.id),
-    )
+    return _user_out(current_user, profile, db)
 
 
 @router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
@@ -307,6 +306,7 @@ def google_auth(payload: GoogleAuthRequest, request: Request, db: Session = Depe
             hashed_password=None,
             is_active=True,
             consent_accepted=True,
+            email_verified=True,
         )
         db.add(user)
         db.flush()
@@ -321,20 +321,15 @@ def google_auth(payload: GoogleAuthRequest, request: Request, db: Session = Depe
                 detail="Account is inactive.",
             )
         profile = user.profile
+        if not user.email_verified:
+            user.email_verified = True
+            db.commit()
+            db.refresh(user)
 
     token = create_access_token(user.id, user.email)
     return AuthResponse(
         access_token=token,
-        user=UserOut(
-            user_id=user.id,
-            email=user.email,
-            full_name=profile.full_name if profile else "",
-            gender=profile.gender if profile else None,
-            attempt_status=profile.attempt_status if profile else None,
-            target_entry=profile.target_entry if profile else None,
-            consent_accepted=user.consent_accepted,
-            pro_active=is_pro_active(db, user.id),
-        ),
+        user=_user_out(user, profile, db),
     )
 
 
@@ -400,10 +395,17 @@ def forgot_password(
     """Generate a 15-minute 6-digit reset code and email it via Resend or SMTP."""
     normalized_email = payload.email.strip().lower()
     user = db.scalar(select(User).where(User.email == normalized_email))
+    generic = {
+        "message": "If that email has an account, a reset code was sent.",
+        "email_sent": True,
+    }
     if user is None or not user.is_active:
+        # Keep the payload shape identical so callers cannot probe which emails exist.
+        fake_code = "000000"
+        fake_exp = int(time.time() + 900)
         return {
-            "message": "No account uses that email.",
-            "email_sent": False,
+            **generic,
+            "reset_token": _make_reset_token(normalized_email, fake_code, fake_exp, None),
         }
 
     code = str(secrets.randbelow(900000) + 100000)
@@ -412,20 +414,13 @@ def forgot_password(
     reset_token = _make_reset_token(normalized_email, code, expires_at, user.hashed_password)
     sent = send_password_reset_email(normalized_email, code)
     settings = get_settings()
-    local, _, domain = normalized_email.partition("@")
-    masked = local if len(local) <= 4 else f"****{local[-4:]}"
-    ending = f"{masked or '****'}@{domain or 'gmail.com'}"
     resp: dict[str, object] = {
-        "message": (
-            f"A reset code was sent to your email ending with {ending}."
-            if sent
-            else "We could not email the reset code. Try again in a minute."
-        ),
-        "email_sent": sent,
+        **generic,
         "reset_token": reset_token,
     }
     if not sent and settings.environment == "development":
         resp["dev_code"] = code
+        resp["email_sent"] = False
     return resp
 
 
@@ -443,8 +438,8 @@ def reset_password(
     user = db.scalar(select(User).where(User.email == normalized_email))
     if user is None or not user.is_active:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Account not found.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset code.",
         )
 
     valid = False
@@ -473,6 +468,70 @@ def reset_password(
     db.commit()
     _RESET_CODES.pop(normalized_email, None)
     return {"message": "Password updated successfully. You can now sign in."}
+
+
+class VerifyEmailRequest(BaseModel):
+    code: str = Field(..., min_length=6, max_length=6)
+
+
+@router.post("/verify-email", response_model=UserOut)
+def verify_email(
+    payload: VerifyEmailRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UserOut:
+    enforce_rate_limit(request, "verify-email", max_requests=10, window_seconds=900)
+    if current_user.email_verified:
+        return _user_out(current_user, current_user.profile, db)
+
+    clean_code = payload.code.strip()
+    entry = _VERIFY_CODES.get(current_user.email)
+    valid = False
+    if entry is not None:
+        saved_code, expires_at = entry
+        valid = time.time() <= expires_at and hmac.compare_digest(clean_code, saved_code)
+    if not valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired verification code.",
+        )
+
+    current_user.email_verified = True
+    db.commit()
+    db.refresh(current_user)
+    _VERIFY_CODES.pop(current_user.email, None)
+    return _user_out(current_user, current_user.profile, db)
+
+
+@router.post("/resend-verification")
+def resend_verification(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+) -> dict[str, object]:
+    enforce_rate_limit(
+        request,
+        "resend-verification",
+        max_requests=5,
+        window_seconds=900,
+        user_id=str(current_user.id),
+    )
+    if current_user.email_verified:
+        return {"message": "This email is already verified.", "email_sent": True}
+
+    sent, dev_code = _issue_email_verification(current_user.email)
+    resp: dict[str, object] = {
+        "message": (
+            "A verification code was sent to your email."
+            if sent
+            else "We could not email the verification code. Try again in a minute."
+        ),
+        "email_sent": sent,
+    }
+    if dev_code:
+        resp["dev_code"] = dev_code
+    return resp
+
 
 
 class FeedbackRequest(BaseModel):
