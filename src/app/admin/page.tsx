@@ -26,10 +26,23 @@ interface AdminUserRow {
   pro_expires_at: string | null;
 }
 
+interface AdminTraceRow {
+  id: string;
+  email: string;
+  stage: string;
+  status: string;
+  provider: string | null;
+  model: string | null;
+  latency_ms: number | null;
+  retry_count: number;
+  created_at: string;
+}
+
 export default function AdminPage() {
   const [secret, setSecret] = useState("");
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
+  const [traces, setTraces] = useState<AdminTraceRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [granting, setGranting] = useState<{ email: string; kind: "credits" | "pro" } | null>(
     null,
@@ -48,11 +61,14 @@ export default function AdminPage() {
     setError(null);
     setNotice(null);
     try {
-      const [usersRes, notesRes] = await Promise.all([
+      const [usersRes, notesRes, tracesRes] = await Promise.all([
         fetch(`${API_BASE}/api/v1/billing/admin/users`, {
           headers: { "X-Admin-Secret": secret.trim() },
         }),
         fetch(`${API_BASE}/api/v1/auth/admin/feedback`, {
+          headers: { "X-Admin-Secret": secret.trim() },
+        }).catch(() => null),
+        fetch(`${API_BASE}/api/v1/billing/admin/ai-traces?limit=40`, {
           headers: { "X-Admin-Secret": secret.trim() },
         }).catch(() => null),
       ]);
@@ -64,6 +80,9 @@ export default function AdminPage() {
       setUsers(data);
       if (notesRes?.ok) {
         setFeedback((await notesRes.json()) as FeedbackRow[]);
+      }
+      if (tracesRes?.ok) {
+        setTraces((await tracesRes.json()) as AdminTraceRow[]);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load users.");
@@ -289,6 +308,47 @@ export default function AdminPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-right text-[11px] text-muted">
                       {note.email_sent ? "Emailed" : "Saved"}
                     </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {traces.length > 0 && (
+          <div className="mt-6 overflow-x-auto glass rounded-[1.75rem]">
+            <div className="border-b border-hairline px-4 py-3.5">
+              <h2 className="font-serif text-xl font-normal text-ink">Recent AI traces</h2>
+              <p className="mt-1 text-[11px] text-muted">
+                Stage, model, latency, and review counts. Candidate answers are not stored.
+              </p>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-hairline bg-subtle text-[11px] font-medium text-muted uppercase">
+                <tr>
+                  <th className="px-4 py-3">Time</th>
+                  <th className="px-4 py-3">Stage</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Model</th>
+                  <th className="px-4 py-3">Latency</th>
+                  <th className="px-4 py-3">Email</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {traces.map((trace) => (
+                  <tr key={trace.id} className="hover:bg-subtle/50">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-muted">
+                      {trace.created_at.slice(0, 16).replace("T", " ")}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-ink">{trace.stage}</td>
+                    <td className="px-4 py-3 text-ink">{trace.status}</td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-muted">
+                      {trace.model || trace.provider || "—"}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-ink">
+                      {trace.latency_ms != null ? `${trace.latency_ms} ms` : "—"}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-muted">{trace.email || "—"}</td>
                   </tr>
                 ))}
               </tbody>

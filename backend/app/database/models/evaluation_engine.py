@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, JSON, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -133,3 +133,31 @@ class EvaluatorCheckpoint(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     responses_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     use_ai: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     output_json: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+
+class AiTraceEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One compact AI/OCR call record for admin debugging. Candidate answers are never stored."""
+
+    __tablename__ = "ai_trace_events"
+    __table_args__ = (
+        Index("ix_ai_trace_events_created", "created_at"),
+        Index("ix_ai_trace_events_user_created", "user_id", "created_at"),
+        Index("ix_ai_trace_events_stage_status", "stage", "status"),
+    )
+
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    request_id: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    stage: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    prompt_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    detail: Mapped[dict | None] = mapped_column(JSON, nullable=True)

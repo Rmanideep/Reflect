@@ -25,7 +25,7 @@ class _MockProvider:
     def __init__(self, raw_content: str) -> None:
         self.raw_content = raw_content
 
-    def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+    def generate_json(self, system_prompt: str, user_prompt: str, json_schema=None) -> LLMResponse:
         return LLMResponse(
             content=self.raw_content,
             model_provider="gemini",
@@ -136,7 +136,7 @@ class EvaluatorsTest(unittest.TestCase):
         seen_prompts: list[str] = []
 
         class _RecordingProvider(_MockProvider):
-            def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+            def generate_json(self, system_prompt: str, user_prompt: str, json_schema=None) -> LLMResponse:
                 seen_prompts.append(user_prompt)
                 return super().generate_json(system_prompt, user_prompt)
 
@@ -209,7 +209,7 @@ class EvaluatorsTest(unittest.TestCase):
             def __init__(self) -> None:
                 self.replies = ["{not valid json", valid]
 
-            def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+            def generate_json(self, system_prompt: str, user_prompt: str, json_schema=None) -> LLMResponse:
                 self.raw_content = self.replies.pop(0)
                 return super().generate_json(system_prompt, user_prompt)
 

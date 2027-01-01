@@ -10,7 +10,10 @@ import uuid
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.ai.json_util import parse_json_object
+from app.ai.output_schemas import SYNTHESIS_OUTPUT_SCHEMA
 from app.ai.providers.base import LLMProvider
+from app.ai.tracing import record_ai_trace
 from app.ai.providers.registry import (
     get_escalation_provider,
     get_practice_provider,
@@ -272,6 +275,27 @@ class EvaluationOrchestrator:
                 )
 
             evaluator_outputs.append(output)
+            if request.use_ai:
+                record_ai_trace(
+                    db,
+                    stage=session.test_type.value.lower(),
+                    status="checkpoint" if reused_checkpoint else "ok",
+                    user_id=request.user_id,
+                    provider=output.model_provider,
+                    model=output.model_identifier,
+                    prompt_version=output.prompt_version,
+                    input_tokens=output.input_tokens,
+                    output_tokens=output.output_tokens,
+                    latency_ms=output.processing_duration_ms,
+                    retry_count=output.retry_count,
+                    detail={
+                        "evidence_count": len(output.evidence_items),
+                        "insufficient_count": sum(
+                            1 for item in output.evidence_items if item.is_insufficient_evidence
+                        ),
+                        "checkpoint": reused_checkpoint,
+                    },
+                )
             prompt_versions[session.test_type.value] = output.prompt_version
             provider_name = output.model_provider
             model_name = output.model_identifier
@@ -352,6 +376,16 @@ class EvaluationOrchestrator:
                 llm_call_count += 1
                 total_in_tokens += synthesis_in
                 total_out_tokens += synthesis_out
+            record_ai_trace(
+                db,
+                stage="synthesis",
+                status="ok" if personality_narrative else "empty",
+                user_id=request.user_id,
+                model=synthesis_model,
+                input_tokens=synthesis_in,
+                output_tokens=synthesis_out,
+                detail={"contradictions": len(ai_contradictions)},
+            )
             for item in ai_contradictions:
                 if item and item not in cross_test_result.divergences:
                     cross_test_result.divergences.append(item)
@@ -361,6 +395,18 @@ class EvaluationOrchestrator:
             responses_by_id=responses_by_id,
             cross_test=cross_test_result,
         )
+        if request.use_ai:
+            record_ai_trace(
+                db,
+                stage="critical_review",
+                status="ok" if critical_review.review_passed else "flagged",
+                user_id=request.user_id,
+                detail={
+                    "approved": len(critical_review.approved_evidence_ids),
+                    "flagged": len(critical_review.flagged_evidence),
+                    "warnings": len(critical_review.overinterpretation_warnings),
+                },
+            )
 
         total_duration_ms = max(1, int((perf_counter() - started) * 1000))
         primary_for_rates = synthesis_model or model_name
@@ -452,14 +498,24 @@ class EvaluationOrchestrator:
                     "summary": out.summary,
                     "attempted_count": sum(1 for i in out.evidence_items if not i.is_insufficient_evidence),
                     "total_items": len(out.evidence_items),
+                    "constructive_count": sum(
+                        1
+                        for i in out.evidence_items
+                        if i.evidence_direction.value == "constructive"
+                    ),
+                    "needs_reflection_count": sum(
+                        1
+                        for i in out.evidence_items
+                        if i.evidence_direction.value == "needs_reflection"
+                    ),
                     "items": [
                         {
-                            "quote": i.quoted_text[:180],
+                            "quote": i.quoted_text[:120],
                             "direction": i.evidence_direction.value,
                             "olqs": i.potential_olqs,
-                            "observation": i.observation[:180],
+                            "observation": i.observation[:140],
                         }
-                        for i in out.evidence_items[:15]
+                        for i in out.evidence_items
                     ],
                 }
                 for out in evaluator_outputs
@@ -507,7 +563,11 @@ class EvaluationOrchestrator:
         attempts = [provider] + ([escalation] if escalation is not None else [])
         for attempt_provider in attempts:
             try:
-                raw = attempt_provider.generate_json(system_prompt, user_prompt)
+                raw = attempt_provider.generate_json(
+                    system_prompt,
+                    user_prompt,
+                    json_schema=SYNTHESIS_OUTPUT_SCHEMA,
+                )
             except Exception:
                 continue
             billed_in += raw.input_tokens or 0
@@ -519,8 +579,8 @@ class EvaluationOrchestrator:
             )
             last_model = raw.model_identifier
             try:
-                parsed = json.loads(raw.content)
-            except (json.JSONDecodeError, TypeError):
+                parsed = parse_json_object(raw.content, "synthesis")
+            except (ValueError, TypeError):
                 continue
             if not isinstance(parsed, dict):
                 continue

@@ -49,6 +49,7 @@ class DatabaseSchemaTest(unittest.TestCase):
             "oir_attempts",
             "saved_attempts",
             "evaluator_checkpoints",
+            "ai_trace_events",
         }
         self.assertEqual(set(Base.metadata.tables.keys()), expected)
 

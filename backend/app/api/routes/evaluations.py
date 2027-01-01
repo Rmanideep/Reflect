@@ -396,7 +396,21 @@ def _build_battery_request(
         if booklet_map:
             session_detail = test_engine_service.get_test_session(db, sid)
             for item in session_detail.items:
-                if item.has_response:
+                ocr_item_text = (booklet_map.get(item.sequence_order) or "").strip()
+                # Edited booklet text is the reviewed source of truth when the candidate corrected OCR.
+                if item.has_response and not ocr_item_text:
+                    continue
+                if item.has_response and ocr_item_text:
+                    saved_resp = db.scalar(
+                        select(CandidateResponse).where(
+                            CandidateResponse.session_item_id == item.session_item_id
+                        )
+                    )
+                    if saved_resp is not None:
+                        saved_resp.response_text = ocr_item_text
+                        for existing in response_inputs:
+                            if existing.response_id == saved_resp.id:
+                                existing.response_text = ocr_item_text
                     continue
                 content = db.get(TestContent, item.stimulus_id)
                 cat = (

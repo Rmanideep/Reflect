@@ -1,10 +1,11 @@
 import json
-import re
 from time import perf_counter
 import uuid
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from app.ai.json_util import parse_json_value
+from app.ai.output_schemas import EVALUATION_OUTPUT_SCHEMA
 from app.ai.prompts.registry import get_prompt
 from app.ai.providers.base import LLMProvider, LLMProviderError
 from app.ai.usage_cost import estimate_cost_usd
@@ -228,7 +229,11 @@ class BaseTestEvaluator:
         for attempt in range(self.max_retries + 1):
             provider = self._provider_for_attempt(attempt)
             try:
-                raw = provider.generate_json(prompt.system_prompt, user_prompt)
+                raw = provider.generate_json(
+                    prompt.system_prompt,
+                    user_prompt,
+                    json_schema=EVALUATION_OUTPUT_SCHEMA,
+                )
             except LLMProviderError as exc:
                 # Without a different model to try, a provider failure is final.
                 if self.escalation_provider is None or provider is self.escalation_provider:
@@ -244,8 +249,7 @@ class BaseTestEvaluator:
                 output_tokens=raw.output_tokens or 0,
             )
             try:
-                cleaned_json = re.sub(r",\s*([\]}])", r"\1", raw.content)
-                parsed = _LLMTestOutputPayload.model_validate(json.loads(cleaned_json))
+                parsed = _LLMTestOutputPayload.model_validate(parse_json_value(raw.content))
                 sources = []
                 kept_items = []
                 for item in parsed.evidence_items:
