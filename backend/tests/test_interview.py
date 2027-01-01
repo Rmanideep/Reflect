@@ -14,6 +14,7 @@ from app.database.connection import get_db
 import app.database.models  # noqa: F401
 from app.database.models.identity import PIQProfile, User
 from app.database.models.practice import ProPass
+from app.api.routes import interview as interview_routes
 from app.interview.curriculum import UNITS, get_all_lessons_ordered
 from app.main import app
 
@@ -595,6 +596,32 @@ class InterviewCourseTest(unittest.TestCase):
         self.assertEqual(captured["rate"], "+8%")
         self.assertEqual(captured["pitch"], "-8Hz")
         self.assertEqual(captured["text"], "Tell me about yourself.")
+
+        class _FallbackCommunicate:
+            def __init__(self, text: str, voice: str, rate: str = "+0%", pitch: str = "+0Hz"):
+                captured["voice"] = voice
+                self.voice = voice
+
+            async def stream(self):
+                if self.voice == "en-IN-PrabhatNeural":
+                    raise RuntimeError("Prabhat unavailable")
+                yield {"type": "audio", "data": b"ID3" + b"\x01" * 128}
+
+        with patch("edge_tts.Communicate", _FallbackCommunicate):
+            fallback_status, fallback_audio = asyncio.run(
+                _asgi_request(
+                    "POST",
+                    "/api/v1/interview/tts",
+                    {"text": "Why do you want to join the armed forces?"},
+                    token=token,
+                )
+            )
+
+        self.assertEqual(fallback_status, 200, fallback_audio[:200])
+        self.assertGreater(len(fallback_audio), 64)
+        self.assertEqual(captured["voice"], "en-IN-NeerjaNeural")
+        interview_routes._TTS_ACTIVE_VOICE = interview_routes._TTS_LOCKED_DEFAULT_VOICE
+        interview_routes._TTS_CACHE.clear()
 
     def test_whitespace_answers_do_not_count(self) -> None:
         token = self._signup("seq4@example.com")

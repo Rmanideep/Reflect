@@ -70,20 +70,25 @@ interface SpeechRecognitionInstance {
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
 
-let lockedPrabhatVoice: SpeechSynthesisVoice | null = null;
+let lockedIndianVoice: SpeechSynthesisVoice | null = null;
 
-function pickPrabhatVoice(): SpeechSynthesisVoice | null {
-  if (lockedPrabhatVoice) return lockedPrabhatVoice;
+function pickIndianOfficerVoice(): SpeechSynthesisVoice | null {
+  if (lockedIndianVoice) return lockedIndianVoice;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
-  lockedPrabhatVoice =
-    voices.find((voice) => {
-      const name = voice.name.toLowerCase();
-      const lang = voice.lang.toLowerCase();
-      return name.includes("prabhat") && lang.startsWith("en");
-    }) || null;
-  return lockedPrabhatVoice;
+
+  const indianVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith("en-in"));
+  const byName = (hints: string[]) =>
+    indianVoices.find((voice) => hints.some((hint) => voice.name.toLowerCase().includes(hint))) ||
+    voices.find((voice) => hints.some((hint) => voice.name.toLowerCase().includes(hint)));
+
+  lockedIndianVoice =
+    byName(["prabhat"]) ||
+    byName(["rishi", "ravi"]) ||
+    indianVoices[0] ||
+    null;
+  return lockedIndianVoice;
 }
 
 const OFFICER_PROFILE = { baseRate: 1.08, basePitch: 0.9, endPauseMs: 560 };
@@ -642,13 +647,18 @@ export default function PiqSessionPage() {
     };
     const fallbackBrowserSpeech = () => {
       if (dictationRunRef.current !== runId) return;
-      const voice = pickPrabhatVoice();
-      if (!voice) {
-        setError("Officer voice is unavailable. Read the question on screen.");
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
         finish();
         return;
       }
-      speakQuestionChunks(runId, voice, questionText, fallbackProfileIdx, onDone, pauseAfterEnd);
+      speakQuestionChunks(
+        runId,
+        pickIndianOfficerVoice(),
+        questionText,
+        fallbackProfileIdx,
+        onDone,
+        pauseAfterEnd,
+      );
     };
 
     void fetchOfficerAudioUrl(questionText).then((url) => {
