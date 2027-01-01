@@ -833,7 +833,7 @@ export default function LecturettePage() {
 
   return (
     <WorkspaceShell
-      mainClassName="mx-auto w-full max-w-4xl flex-1 px-5 pt-8 pb-24 sm:px-8 sm:pt-10 lg:pb-10"
+      mainClassName="mx-auto w-full max-w-4xl flex-1 px-5 pt-5 pb-24 sm:px-8 sm:pt-10 lg:pb-10"
       navLocked={timerActive}
       onNavBlocked={() => setShowEndPrompt(true)}
     >
@@ -870,14 +870,16 @@ export default function LecturettePage() {
           </div>
         </div>
       )}
-      <div className="animate-fade-up space-y-8">
+      <div className="animate-fade-up space-y-5 sm:space-y-8">
         {/* Glass Header */}
-        <section className="glass flex flex-col gap-4 rounded-[1.75rem] p-7 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <section className="glass flex flex-col gap-3 rounded-[1.75rem] p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-8">
           <div className="max-w-xl">
             <h1 className="type-page text-ink">Lecturette</h1>
-            <p className="mt-2 text-[15px] leading-relaxed text-muted">
-              50 authentic 4-topic SSB cards plus custom sets. Reveal your beige card, prepare for 3 minutes, and deliver a 3-minute talk.
-            </p>
+            {!timerActive && (
+              <p className="mt-2 text-sm leading-relaxed text-muted sm:text-[15px]">
+                Reveal a 4-topic card, prepare for 3 minutes, then speak for 3 minutes.
+              </p>
+            )}
           </div>
           {timerActive ? (
             <button
@@ -927,11 +929,11 @@ export default function LecturettePage() {
             Loading 50 Lecturette sets...
           </div>
         ) : stage === "deck" && activeCard ? (
-          <div className="space-y-8">
+          <div className="space-y-5 sm:space-y-8">
             {/* Controls Bar */}
             <div className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className={`${CONTROL_PILL} font-medium tabular-nums`}>
+                <span className={`${CONTROL_PILL} hidden font-medium tabular-nums sm:inline-flex`}>
                   {activeCard.is_custom
                     ? "Custom card"
                     : `Set ${String(activeCard.number).padStart(2, "0")} / ${cards.length}`}
@@ -993,9 +995,9 @@ export default function LecturettePage() {
               <button
                 type="button"
                 onClick={handleRevealCard}
-                className="group relative mx-auto flex min-h-[300px] w-full max-w-2xl flex-col items-center justify-center rounded-[1.5rem] border border-[#d6c7aa] bg-gradient-to-br from-[#f6efe0] via-[#f1e6cf] to-[#e7d9bc] p-10 text-center shadow-[0_18px_40px_rgb(90_70_35_/_0.14)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_rgb(90_70_35_/_0.2)]"
+                className="group relative mx-auto flex min-h-[200px] w-full max-w-2xl flex-col items-center justify-center rounded-[1.5rem] border border-[#d6c7aa] bg-gradient-to-br from-[#f6efe0] via-[#f1e6cf] to-[#e7d9bc] p-6 text-center shadow-[0_18px_40px_rgb(90_70_35_/_0.14)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_24px_48px_rgb(90_70_35_/_0.2)] sm:min-h-[300px] sm:p-10"
               >
-                <p className="font-serif text-3xl font-normal tracking-tight text-[#2b2418]">
+                <p className="font-serif text-[1.75rem] font-normal tracking-tight text-[#2b2418] sm:text-3xl">
                   SSB Lecturette Card
                 </p>
                 <p className="mt-2 text-sm text-[#6b5d44]">

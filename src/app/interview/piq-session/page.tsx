@@ -1309,8 +1309,11 @@ export default function PiqSessionPage() {
       mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 pt-8 pb-24 sm:px-8 sm:pt-10 lg:pb-10"
     >
       <div className="animate-fade-up space-y-8">
-        <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] p-7 sm:p-9">
+        <section className="glass rounded-[1.75rem] p-6 sm:p-9">
           <h1 className="type-page text-ink">PIQ Questionnaire</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted sm:text-[15px]">
+            Questions are spoken in one Indian officer voice. Answer from your PIQ, then review the follow-ups.
+          </p>
         </section>
 
         {needsPro && (
