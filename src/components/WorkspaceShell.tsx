@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
+import { EmailVerifyBanner } from "@/components/EmailVerifyBanner";
 import { Logo } from "@/components/Logo";
 import { WeatherAtmosphere } from "@/components/WeatherAtmosphere";
 import { ApiError, getStoredToken } from "@/lib/api";
@@ -560,6 +561,7 @@ export function WorkspaceShell({
         )}
 
         <main className={mainClassName ?? "mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-24 sm:px-6 sm:py-8 lg:px-8 lg:pb-8"}>
+          <EmailVerifyBanner />
           {children}
         </main>
 

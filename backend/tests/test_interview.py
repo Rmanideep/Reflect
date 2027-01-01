@@ -9,6 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.rate_limit import reset_rate_limits
 from app.database.base import Base
 from app.database.connection import get_db
 import app.database.models  # noqa: F401
@@ -74,6 +75,7 @@ def _lesson(lesson_id: str) -> dict:
 
 class InterviewCourseTest(unittest.TestCase):
     def setUp(self) -> None:
+        reset_rate_limits()
         self.engine = create_engine(
             "sqlite://",
             connect_args={"check_same_thread": False},
@@ -115,7 +117,7 @@ class InterviewCourseTest(unittest.TestCase):
                 "/api/v1/auth/signup",
                 {
                     "email": "cad1@example.com",
-                    "password": "password123",
+                    "password": "Password123!",
                     "full_name": "Cadet One",
                     "consent_accepted": True,
                 },
@@ -130,7 +132,7 @@ class InterviewCourseTest(unittest.TestCase):
                 "/api/v1/auth/signup",
                 {
                     "email": "cad2@example.com",
-                    "password": "password123",
+                    "password": "Password123!",
                     "full_name": "Cadet Two",
                     "consent_accepted": True,
                 },
@@ -347,7 +349,7 @@ class InterviewCourseTest(unittest.TestCase):
                 "/api/v1/auth/signup",
                 {
                     "email": email,
-                    "password": "password123",
+                    "password": "Password123!",
                     "full_name": "Cadet",
                     "consent_accepted": True,
                 },

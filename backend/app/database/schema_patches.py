@@ -55,6 +55,9 @@ def add_missing_columns(engine: Engine) -> list[str]:
                     continue
                 conn.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {_column_ddl(column, engine)}"))
                 added.append(f"{table.name}.{column.name}")
+                if table.name == "users" and column.name == "email_verified":
+                    # Keep current accounts able to use OCR and evaluations after deploy.
+                    conn.execute(text("UPDATE users SET email_verified = TRUE"))
         for index_sql in (
             "CREATE INDEX IF NOT EXISTS ix_evaluations_user_created ON evaluations (user_id, created_at DESC)",
             "CREATE INDEX IF NOT EXISTS ix_reports_user_created ON reports (user_id, created_at DESC)",

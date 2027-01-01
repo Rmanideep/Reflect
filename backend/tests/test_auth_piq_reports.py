@@ -8,9 +8,13 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.database.base import Base
+from app.api.routes import auth as auth_routes
+from app.core.rate_limit import reset_rate_limits
 from app.database.connection import get_db
 import app.database.models  # noqa: F401
 from app.main import app
+
+_PASSWORD = "Password123!"
 
 
 async def _asgi_request(
@@ -64,6 +68,7 @@ async def _asgi_request(
 
 class AuthPiqReportsEndToEndTest(unittest.TestCase):
     def setUp(self) -> None:
+        reset_rate_limits()
         self.engine = create_engine(
             "sqlite://",
             connect_args={"check_same_thread": False},
@@ -92,7 +97,7 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
                 "/api/v1/auth/signup",
                 {
                     "email": "noconsent@example.com",
-                    "password": "password123",
+                    "password": _PASSWORD,
                     "full_name": "Test User",
                     "consent_accepted": False,
                 },
@@ -108,7 +113,7 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
                 "/api/v1/auth/signup",
                 {
                     "email": "aspirant1@example.com",
-                    "password": "password123",
+                    "password": _PASSWORD,
                     "full_name": "Aarav Sharma",
                     "target_entry": "CDS",
                     "consent_accepted": True,
@@ -119,13 +124,24 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
         u1 = json.loads(b1)
         token1 = u1["access_token"]
         user1_id = u1["user"]["user_id"]
+        self.assertFalse(u1["user"]["email_verified"])
+        verify_code = auth_routes._VERIFY_CODES["aspirant1@example.com"][0]
+        s_verify, _ = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/verify-email",
+                {"code": verify_code},
+                token=token1,
+            )
+        )
+        self.assertEqual(s_verify, 200)
 
         # 2. Login & /me
         s_login, b_login = asyncio.run(
             _asgi_request(
                 "POST",
                 "/api/v1/auth/login",
-                {"email": "aspirant1@example.com", "password": "password123"},
+                {"email": "aspirant1@example.com", "password": _PASSWORD},
             )
         )
         self.assertEqual(s_login, 200)
@@ -260,13 +276,23 @@ class AuthPiqReportsEndToEndTest(unittest.TestCase):
                 "/api/v1/auth/signup",
                 {
                     "email": "aspirant2@example.com",
-                    "password": "password123",
+                    "password": _PASSWORD,
                     "full_name": "Other User",
                     "consent_accepted": True,
                 },
             )
         )
         token2 = json.loads(b2)["access_token"]
+        verify_code2 = auth_routes._VERIFY_CODES["aspirant2@example.com"][0]
+        s_verify2, _ = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/verify-email",
+                {"code": verify_code2},
+                token=token2,
+            )
+        )
+        self.assertEqual(s_verify2, 200)
 
         s_iso_eval, _ = asyncio.run(
             _asgi_request(

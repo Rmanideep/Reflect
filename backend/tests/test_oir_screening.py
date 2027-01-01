@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.screening.oir_sets import (
     get_oir_bank_summary,
+    get_oir_nv_image_path,
     get_oir_set,
     list_oir_answer_keys,
     list_oir_sets,
@@ -56,3 +57,14 @@ def test_score_grades_right_wrong_and_unanswered():
     assert res["unanswered"] == 23
     assert res["ungraded"] == 0
     assert res["percentage"] == 4.0
+
+
+def test_nv_diagrams_use_authenticated_urls():
+    detail = get_oir_set(1, include_answers=False)
+    assert detail is not None
+    diagrams = [q for q in detail["booklet_2"] if q.get("image_url")]
+    assert diagrams
+    for question in diagrams:
+        assert question["image_url"].startswith("/api/v1/screening/oir/nv/")
+        filename = question["image_url"].rsplit("/", 1)[-1]
+        assert get_oir_nv_image_path(filename) is not None

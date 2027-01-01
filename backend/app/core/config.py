@@ -1,3 +1,4 @@
+import hashlib
 import os
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
@@ -6,6 +7,15 @@ from pathlib import Path
 
 # Every account gets one free full evaluation again from this moment.
 DEFAULT_FREE_EVAL_RESET_AT = "2026-12-21T01:21:00+05:30"
+_INSECURE_SECRET_KEYS = {
+    "",
+    "dev-only-insecure-secret-change-me",
+    "replace-with-a-long-random-secret",
+}
+# SHA-256 of the admin secret that was previously committed in .env.example.
+_COMPROMISED_ADMIN_SECRET_SHA256 = (
+    "b4418a08a9298d9b45a055096d47570c5d6a31f55ef3acb562c0fe4ac4a77ddd"
+)
 
 
 def _parse_reset_at(raw: str) -> datetime | None:
@@ -336,6 +346,9 @@ def get_settings() -> Settings:
     ai_model = _load_model_config("AI_")
     ocr_model = _ocr_model_config(ai_model)
     stage_models, escalation_model, practice_model = _load_routing(ai_model)
+    environment = os.getenv("ENVIRONMENT", "development")
+    secret_key = os.getenv("SECRET_KEY", "dev-only-insecure-secret-change-me")
+    _assert_production_secrets(environment, secret_key)
 
     return Settings(
         app_name=os.getenv("APP_NAME", "Reflect API"),
@@ -344,11 +357,11 @@ def get_settings() -> Settings:
             "SSB Psychology Preparation and Response Analysis Platform",
         ),
         app_version=os.getenv("APP_VERSION", "0.1.0"),
-        environment=os.getenv("ENVIRONMENT", "development"),
+        environment=environment,
         log_level=os.getenv("LOG_LEVEL", "INFO").upper(),
         host=os.getenv("HOST", "127.0.0.1"),
         port=int(os.getenv("PORT", "8000")),
-        secret_key=os.getenv("SECRET_KEY", "dev-only-insecure-secret-change-me"),
+        secret_key=secret_key,
         access_token_expire_minutes=int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440")),
         google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip() or None,
         database_url=raw_db_url,
@@ -384,10 +397,27 @@ def get_settings() -> Settings:
         free_eval_reset_at=_parse_reset_at(
             os.getenv("FREE_EVAL_RESET_AT", DEFAULT_FREE_EVAL_RESET_AT)
         ),
-        admin_secret=os.getenv("ADMIN_SECRET", "").strip() or None,
+        admin_secret=_safe_admin_secret(os.getenv("ADMIN_SECRET", "").strip() or None),
         frontend_url=os.getenv("FRONTEND_URL", "").strip().rstrip("/") or None,
         eval_max_concurrent=max(1, min(int(os.getenv("EVAL_MAX_CONCURRENT", "4")), 16)),
         ocr_max_concurrent=max(1, min(int(os.getenv("OCR_MAX_CONCURRENT", "3")), 16)),
         db_pool_size=max(5, int(os.getenv("DB_POOL_SIZE", "10"))),
         db_max_overflow=max(0, int(os.getenv("DB_MAX_OVERFLOW", "20"))),
     )
+
+
+def _safe_admin_secret(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    if digest == _COMPROMISED_ADMIN_SECRET_SHA256:
+        return None
+    return raw
+
+
+def _assert_production_secrets(environment: str, secret_key: str) -> None:
+    if environment != "production":
+        return
+    if secret_key.strip() in _INSECURE_SECRET_KEYS or len(secret_key.strip()) < 32:
+        raise RuntimeError("SECRET_KEY must be a long random value in production.")
+

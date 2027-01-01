@@ -18,6 +18,7 @@ export interface AuthUser {
   attempt_status: string | null;
   target_entry: string | null;
   consent_accepted: boolean;
+  email_verified?: boolean;
   pro_active?: boolean;
   avatar_url?: string | null;
 }
@@ -49,6 +50,8 @@ interface AuthResponse {
   access_token: string;
   token_type: string;
   user: AuthUser;
+  verification_email_sent?: boolean | null;
+  dev_code?: string | null;
 }
 
 interface SignupPayload {
@@ -65,7 +68,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signup: (payload: SignupPayload) => Promise<void>;
+  signup: (payload: SignupPayload) => Promise<AuthResponse>;
   loginWithGoogle: (credential: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -168,6 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     setStoredToken(res.access_token);
     setUser(rememberUser(res.user));
+    return res;
   }, []);
 
   const loginWithGoogle = useCallback(async (credential: string) => {

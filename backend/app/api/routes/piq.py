@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Literal
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.api.routes.ocr import _ocr_semaphore
+from app.core.account_guards import require_verified_email
+from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
 from app.database.connection import get_db
 from app.database.models.identity import PIQProfile, User
@@ -91,11 +93,20 @@ def get_piq_pdf_file(
 
 @router.post("/upload", response_model=PIQProfileOut)
 async def upload_piq_pdf(
+    request: Request,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> PIQProfileOut:
     """Upload a candidate's PIQ form as a PDF file."""
+    require_verified_email(current_user)
+    enforce_rate_limit(
+        request,
+        bucket="piq_upload",
+        max_requests=6,
+        window_seconds=3600,
+        user_id=str(current_user.id),
+    )
     filename = Path(file.filename or "piq.pdf").name
     if not filename.lower().endswith(".pdf"):
         raise HTTPException(

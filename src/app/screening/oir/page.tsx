@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AuthImage } from "@/components/AuthImage";
 import { ProfileDetailsForm, isProfileComplete } from "@/components/ProfileDetailsForm";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -387,8 +388,7 @@ export default function ScreeningOirPage() {
 
               {currentQ.image_url && (
                 <div className="overflow-hidden rounded-2xl border border-hairline bg-white p-3 shadow-sm">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <AuthImage
                     src={currentQ.image_url}
                     alt={`${activeSet.title} Booklet ${booklet} Q${currentQ.number}`}
                     className="mx-auto max-h-[46vh] w-auto object-contain"
@@ -751,8 +751,7 @@ export default function ScreeningOirPage() {
                           </div>
                           {r.image_url && (
                             <div className="max-w-md overflow-hidden rounded-xl border border-hairline bg-white p-2">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
+                              <AuthImage
                                 src={r.image_url}
                                 alt={`Booklet ${r.booklet} Q${r.number}`}
                                 className="max-h-48 w-auto object-contain"

@@ -319,7 +319,13 @@ async def assess_lecturette_attempt(
     Returns immediately with status updates when sync=false (background thread),
     or blocks until completion when sync=true.
     """
-    enforce_rate_limit(request, bucket="lecturette_assess", max_requests=10, window_seconds=300)
+    enforce_rate_limit(
+        request,
+        bucket="lecturette_assess",
+        max_requests=10,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
 
     if not is_pro_active(db, current_user.id):
         settings = get_settings()
@@ -467,11 +473,19 @@ def get_attempt_audio(
 @router.post("/attempts/{attempt_id}/analyze-with-audio")
 async def analyze_attempt_with_audio(
     attempt_id: uuid.UUID,
+    request: Request,
     audio: UploadFile = File(...),
     speech_text: str = Form(default=""),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    enforce_rate_limit(
+        request,
+        bucket="lecturette_analyze",
+        max_requests=10,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
     """Run multimodal audio + transcript GTO analysis on a saved talk (Pro users only)."""
     if not is_pro_active(db, current_user.id):
         settings = get_settings()
@@ -531,9 +545,17 @@ async def analyze_attempt_with_audio(
 @router.post("/attempts/{attempt_id}/analyze")
 def analyze_attempt(
     attempt_id: uuid.UUID,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    enforce_rate_limit(
+        request,
+        bucket="lecturette_analyze",
+        max_requests=10,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
     """Run AI GTO analysis on a saved Lecturette talk (Pro users only)."""
     if not is_pro_active(db, current_user.id):
         settings = get_settings()

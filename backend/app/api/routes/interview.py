@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.ai.providers.base import LLMProviderError
 from app.api.routes.billing import is_pro_active
+from app.core.account_guards import require_verified_email
 from app.core.config import get_settings
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
@@ -297,9 +298,17 @@ def get_interview_course(
 
 @router.post("/piq-lesson/generate")
 def generate_personalized_piq_lesson(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    enforce_rate_limit(
+        request,
+        bucket="interview_piq_generate",
+        max_requests=8,
+        window_seconds=3600,
+        user_id=str(current_user.id),
+    )
     """Generate (or regenerate) a personalized 5-question lesson from the user's PIQ (Pro only)."""
     if not is_pro_active(db, current_user.id):
         settings = get_settings()
@@ -569,9 +578,17 @@ def complete_interview_lesson(
 def analyze_lesson_answer(
     lesson_id: str,
     question_id: str,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    enforce_rate_limit(
+        request,
+        bucket="interview_analyze",
+        max_requests=30,
+        window_seconds=3600,
+        user_id=str(current_user.id),
+    )
     """Run AI OLQ tagging, better wording, and improvement analysis (Pro users only)."""
     if not is_pro_active(db, current_user.id):
         settings = get_settings()
@@ -688,8 +705,14 @@ async def transcribe_interview_audio(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Transcribe a recorded Personal Interview answer with OpenRouter Whisper Large V3 Turbo."""
-    _ = current_user
-    enforce_rate_limit(request, bucket="interview_transcribe", max_requests=20, window_seconds=300)
+    require_verified_email(current_user)
+    enforce_rate_limit(
+        request,
+        bucket="interview_transcribe",
+        max_requests=12,
+        window_seconds=600,
+        user_id=str(current_user.id),
+    )
 
     openrouter_key = resolve_openrouter_key()
     if not openrouter_key:
@@ -824,7 +847,13 @@ def start_random_piq_session(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Generate a non-repeating PIQ-grounded opening question across SSB IO categories."""
-    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=30, window_seconds=300)
+    enforce_rate_limit(
+        request,
+        bucket="interview_piq_session",
+        max_requests=30,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
     piq, profile = _require_piq_pro(db, current_user)
 
     from app.database.models.screening import SavedAttempt
@@ -883,7 +912,13 @@ def next_random_piq_followup(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Generate the next on-the-spot follow-up question based on previous Q&A turns."""
-    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=40, window_seconds=300)
+    enforce_rate_limit(
+        request,
+        bucket="interview_piq_session",
+        max_requests=40,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
     piq, profile = _require_piq_pro(db, current_user)
     try:
         return generate_adaptive_followup(
@@ -909,7 +944,13 @@ def evaluate_random_piq_session(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Evaluate the completed random adaptive interview sequence."""
-    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=20, window_seconds=300)
+    enforce_rate_limit(
+        request,
+        bucket="interview_piq_session",
+        max_requests=20,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
     piq, _ = _require_piq_pro(db, current_user)
     try:
         result = evaluate_random_session(
@@ -948,7 +989,13 @@ def start_ciq_piq_session(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Generate a 10-15 question linked CIQ sequence for authoritative voice dictation."""
-    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=20, window_seconds=300)
+    enforce_rate_limit(
+        request,
+        bucket="interview_piq_session",
+        max_requests=20,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
     piq, profile = _require_piq_pro(db, current_user)
     try:
         return generate_ciq_sequence(
@@ -1002,7 +1049,13 @@ async def synthesize_interview_voice(
     db: Session = Depends(get_db),
 ) -> Response:
     """Synthesize authoritative SSB Interviewing Officer speech using edge-tts."""
-    enforce_rate_limit(request, bucket="interview_tts", max_requests=90, window_seconds=300)
+    enforce_rate_limit(
+        request,
+        bucket="interview_tts",
+        max_requests=90,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
     _require_piq_pro(db, current_user)
 
     global _TTS_ACTIVE_VOICE
@@ -1066,7 +1119,13 @@ def evaluate_ciq_piq_session(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Evaluate a CIQ response for answer order, missed items, and 5 targeted follow-ups."""
-    enforce_rate_limit(request, bucket="interview_piq_session", max_requests=20, window_seconds=300)
+    enforce_rate_limit(
+        request,
+        bucket="interview_piq_session",
+        max_requests=20,
+        window_seconds=300,
+        user_id=str(current_user.id),
+    )
     _require_piq_pro(db, current_user)
     try:
         result = evaluate_ciq_response(
