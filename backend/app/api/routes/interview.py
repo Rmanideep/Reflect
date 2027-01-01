@@ -5,11 +5,9 @@ from __future__ import annotations
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 import hashlib
-import io
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Request, Response, UploadFile, status
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
@@ -966,10 +964,27 @@ def start_ciq_piq_session(
 
 
 _TTS_LOCKED_DEFAULT_VOICE = "en-IN-PrabhatNeural"
+_TTS_INDIAN_FALLBACK_VOICES = (
+    "en-IN-PrabhatNeural",
+    "en-IN-NeerjaNeural",
+    "en-IN-NeerjaExpressiveNeural",
+)
 _TTS_LOCKED_PITCH = "-8Hz"
 _TTS_LOCKED_RATE = "+8%"
 _TTS_CACHE: OrderedDict[tuple[str, str, str, str], bytes] = OrderedDict()
 _TTS_CACHE_MAX = 64
+_TTS_ACTIVE_VOICE = _TTS_LOCKED_DEFAULT_VOICE
+
+
+async def _synthesize_indian_voice(text: str, voice: str, rate: str, pitch: str) -> bytes:
+    import edge_tts
+
+    audio_parts: list[bytes] = []
+    communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
+    async for chunk in communicate.stream():
+        if chunk.get("type") == "audio" and chunk.get("data"):
+            audio_parts.append(chunk["data"])
+    return b"".join(audio_parts)
 
 
 class _InterviewTtsIn(BaseModel):
@@ -990,69 +1005,56 @@ async def synthesize_interview_voice(
     enforce_rate_limit(request, bucket="interview_tts", max_requests=90, window_seconds=300)
     _require_piq_pro(db, current_user)
 
+    global _TTS_ACTIVE_VOICE
+
     text = payload.text.strip()
-    voice = _TTS_LOCKED_DEFAULT_VOICE
     pitch = _TTS_LOCKED_PITCH
     rate = _TTS_LOCKED_RATE
+    voice_order = [_TTS_ACTIVE_VOICE, *_TTS_INDIAN_FALLBACK_VOICES]
+    tried: list[str] = []
+    last_error = "Voice synthesis returned empty audio."
 
-    cache_key = (hashlib.sha256(text.encode("utf-8")).hexdigest(), voice, rate, pitch)
-    cached = _TTS_CACHE.get(cache_key)
-    if cached:
-        _TTS_CACHE.move_to_end(cache_key)
-        return Response(
-            content=cached,
-            media_type="audio/mpeg",
-            headers={"Cache-Control": "private, max-age=3600"},
-        )
-
-    try:
-        import edge_tts
-
-        communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
-        stream_iter = communicate.stream().__aiter__()
-        first_audio: bytes | None = None
-        while first_audio is None:
-            try:
-                chunk = await stream_iter.__anext__()
-            except StopAsyncIteration:
-                break
-            if chunk.get("type") == "audio" and chunk.get("data"):
-                first_audio = chunk["data"]
-    except Exception as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Voice synthesis unavailable: {exc}",
-        ) from exc
-
-    if not first_audio:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Voice synthesis returned empty audio.",
-        )
-
-    async def _stream_and_cache():
-        buf = io.BytesIO()
-        buf.write(first_audio)
-        yield first_audio
-        try:
-            async for chunk in stream_iter:
-                if chunk.get("type") == "audio" and chunk.get("data"):
-                    data = chunk["data"]
-                    buf.write(data)
-                    yield data
-        except Exception:
-            return
-        audio_bytes = buf.getvalue()
-        if audio_bytes:
-            _TTS_CACHE[cache_key] = audio_bytes
+    for voice in voice_order:
+        if voice in tried:
+            continue
+        tried.append(voice)
+        cache_key = (hashlib.sha256(text.encode("utf-8")).hexdigest(), voice, rate, pitch)
+        cached = _TTS_CACHE.get(cache_key)
+        if cached:
             _TTS_CACHE.move_to_end(cache_key)
-            while len(_TTS_CACHE) > _TTS_CACHE_MAX:
-                _TTS_CACHE.popitem(last=False)
+            _TTS_ACTIVE_VOICE = voice
+            return Response(
+                content=cached,
+                media_type="audio/mpeg",
+                headers={
+                    "Cache-Control": "private, max-age=3600",
+                    "X-Reflect-Voice": voice,
+                },
+            )
+        try:
+            audio_bytes = await _synthesize_indian_voice(text, voice, rate, pitch)
+        except Exception as exc:
+            last_error = str(exc)
+            continue
+        if not audio_bytes:
+            continue
+        _TTS_ACTIVE_VOICE = voice
+        _TTS_CACHE[cache_key] = audio_bytes
+        _TTS_CACHE.move_to_end(cache_key)
+        while len(_TTS_CACHE) > _TTS_CACHE_MAX:
+            _TTS_CACHE.popitem(last=False)
+        return Response(
+            content=audio_bytes,
+            media_type="audio/mpeg",
+            headers={
+                "Cache-Control": "private, max-age=3600",
+                "X-Reflect-Voice": voice,
+            },
+        )
 
-    return StreamingResponse(
-        _stream_and_cache(),
-        media_type="audio/mpeg",
-        headers={"Cache-Control": "private, max-age=3600", "X-Accel-Buffering": "no"},
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail=f"Voice synthesis unavailable: {last_error}",
     )
 
 

@@ -14,6 +14,7 @@ from app.database.connection import get_db
 import app.database.models  # noqa: F401
 from app.database.models.identity import PIQProfile, User
 from app.database.models.practice import ProPass
+from app.api.routes import interview as interview_routes
 from app.interview.curriculum import UNITS, get_all_lessons_ordered
 from app.main import app
 
@@ -519,6 +520,108 @@ class InterviewCourseTest(unittest.TestCase):
             )
         )
         self.assertEqual(status_code, 404)
+
+    def test_tts_locks_to_indian_prabhat_voice(self) -> None:
+        s_signup, b_signup = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/auth/signup",
+                {
+                    "email": "tts-free@example.com",
+                    "password": "Password123!",
+                    "full_name": "Cadet Tts",
+                    "consent_accepted": True,
+                },
+            )
+        )
+        self.assertEqual(s_signup, 201, b_signup.decode())
+        token = json.loads(b_signup)["access_token"]
+        s_free, _ = asyncio.run(
+            _asgi_request(
+                "POST",
+                "/api/v1/interview/tts",
+                {"text": "Tell me about yourself.", "voice": "en-US-GuyNeural"},
+                token=token,
+            )
+        )
+        self.assertEqual(s_free, 402)
+
+        db_override = next(app.dependency_overrides[get_db]())
+        user = db_override.query(User).filter(User.email == "tts-free@example.com").one()
+        now = datetime.now(timezone.utc)
+        db_override.add(
+            ProPass(
+                user_id=user.id,
+                razorpay_order_id="tts_pro_1",
+                amount_paise=29900,
+                status="paid",
+                starts_at=now - timedelta(days=1),
+                ends_at=now + timedelta(days=29),
+                paid_at=now - timedelta(days=1),
+            )
+        )
+        db_override.commit()
+        db_override.close()
+
+        captured: dict[str, str] = {}
+
+        class _FakeCommunicate:
+            def __init__(self, text: str, voice: str, rate: str = "+0%", pitch: str = "+0Hz"):
+                captured["text"] = text
+                captured["voice"] = voice
+                captured["rate"] = rate
+                captured["pitch"] = pitch
+
+            async def stream(self):
+                yield {"type": "audio", "data": b"ID3" + b"\x00" * 128}
+
+        with patch("edge_tts.Communicate", _FakeCommunicate):
+            status_code, audio = asyncio.run(
+                _asgi_request(
+                    "POST",
+                    "/api/v1/interview/tts",
+                    {
+                        "text": "Tell me about yourself.",
+                        "voice": "en-US-GuyNeural",
+                        "pitch": "+12Hz",
+                        "rate": "-20%",
+                    },
+                    token=token,
+                )
+            )
+
+        self.assertEqual(status_code, 200, audio[:200])
+        self.assertGreater(len(audio), 64)
+        self.assertEqual(captured["voice"], "en-IN-PrabhatNeural")
+        self.assertEqual(captured["rate"], "+8%")
+        self.assertEqual(captured["pitch"], "-8Hz")
+        self.assertEqual(captured["text"], "Tell me about yourself.")
+
+        class _FallbackCommunicate:
+            def __init__(self, text: str, voice: str, rate: str = "+0%", pitch: str = "+0Hz"):
+                captured["voice"] = voice
+                self.voice = voice
+
+            async def stream(self):
+                if self.voice == "en-IN-PrabhatNeural":
+                    raise RuntimeError("Prabhat unavailable")
+                yield {"type": "audio", "data": b"ID3" + b"\x01" * 128}
+
+        with patch("edge_tts.Communicate", _FallbackCommunicate):
+            fallback_status, fallback_audio = asyncio.run(
+                _asgi_request(
+                    "POST",
+                    "/api/v1/interview/tts",
+                    {"text": "Why do you want to join the armed forces?"},
+                    token=token,
+                )
+            )
+
+        self.assertEqual(fallback_status, 200, fallback_audio[:200])
+        self.assertGreater(len(fallback_audio), 64)
+        self.assertEqual(captured["voice"], "en-IN-NeerjaNeural")
+        interview_routes._TTS_ACTIVE_VOICE = interview_routes._TTS_LOCKED_DEFAULT_VOICE
+        interview_routes._TTS_CACHE.clear()
 
     def test_whitespace_answers_do_not_count(self) -> None:
         token = self._signup("seq4@example.com")
