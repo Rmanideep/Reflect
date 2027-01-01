@@ -61,7 +61,7 @@ const sections: SectionInfo[] = [
 
 const guidelines = [
   "Take the full 2 hr 30 min battery in one quiet, uninterrupted sitting.",
-  "Before starting the test, follow the Sample Booklet format and numbering.",
+  "Number the booklet before starting the assessment. Follow the Sample Booklet format. If a number is left blank, keep it blank.",
   "Includes 3-minute breaks after TAT and SRT, and a 7-minute break after WAT.",
   "Add your PIQ in Profile so the later interview can use your real background.",
 ];
