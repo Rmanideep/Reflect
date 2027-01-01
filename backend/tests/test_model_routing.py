@@ -120,6 +120,23 @@ class RoutingConfigTest(unittest.TestCase):
         gemini = {"AI_PROVIDER": "gemini", "GEMINI_API_KEY": "gm-key"}
         self.assertIsNone(_practice(gemini))
 
+    def test_practice_and_ocr_use_qwen_when_gemini_is_the_main_provider(self) -> None:
+        env = {
+            "AI_PROVIDER": "gemini",
+            "GEMINI_API_KEY": "gm-key",
+            "OPENROUTER_API_KEY": "sk-or",
+        }
+        with mock.patch.dict(os.environ, env, clear=True):
+            ai = _load_model_config("AI_")
+            practice = _load_routing(ai)[2]
+            from app.core.config import _ocr_model_config
+
+            ocr = _ocr_model_config(ai)
+        self.assertEqual((practice.provider, practice.model, practice.api_key), ("openrouter", "qwen/qwen4-35b-a3b", "sk-or"))
+        self.assertEqual((ocr.provider, ocr.model, ocr.api_key), ("openrouter", "qwen/qwen3.8-flash", "sk-or"))
+        self.assertFalse(practice.enable_thinking)
+        self.assertFalse(ocr.enable_thinking)
+
     def test_practice_defaults_to_the_cheap_qwen_model_instead_of_max(self) -> None:
         practice = _practice(_ROUTED_ENV)
         self.assertEqual((practice.provider, practice.model, practice.api_key), ("openrouter", "qwen/qwen4-35b-a3b", "sk-or"))
@@ -128,6 +145,7 @@ class RoutingConfigTest(unittest.TestCase):
 
         direct = _practice({"AI_PROVIDER": "qwen", "QWEN_API_KEY": "dash"})
         self.assertEqual((direct.provider, direct.model), ("qwen", "qwen4-35b-a3b"))
+        self.assertFalse(direct.enable_thinking)
 
         cfg = dataclasses.replace(get_settings(), practice=practice)
         with mock.patch("app.ai.providers.registry.get_settings", return_value=cfg):

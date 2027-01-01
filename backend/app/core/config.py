@@ -151,10 +151,15 @@ def _load_model_config(prefix: str, inherit: ModelConfig | None = None) -> Model
 ROUTED_STAGES: tuple[str, ...] = ("tat", "wat", "srt", "sdt", "synthesis")
 
 
-# Practice, interview and lecturette AI stay on a cheap model unless AI_PRACTICE_* says otherwise.
+# Practice, interview and lecturette AI stay on Qwen 35B unless AI_PRACTICE_* says otherwise.
 _DEFAULT_PRACTICE_MODELS: dict[str, str] = {
     "qwen": "qwen4-35b-a3b",
     "openrouter": "qwen/qwen4-35b-a3b",
+}
+# Handwriting OCR uses Qwen Flash unless OCR_* says otherwise.
+_DEFAULT_OCR_MODELS: dict[str, str] = {
+    "qwen": "qwen3.8-flash",
+    "openrouter": "qwen/qwen3.8-flash",
 }
 
 
@@ -167,19 +172,90 @@ def _optional_model_config(prefix: str, ai_model: ModelConfig) -> ModelConfig | 
     return _load_model_config(prefix, inherit=ai_model) if _env_block_is_set(prefix) else None
 
 
-def _practice_model_config(ai_model: ModelConfig) -> ModelConfig | None:
-    if _env_block_is_set("AI_PRACTICE_"):
-        return _load_model_config("AI_PRACTICE_", inherit=ai_model)
-    model = _DEFAULT_PRACTICE_MODELS.get(ai_model.provider)
-    if model is None or model == ai_model.model:
+def _qwen_route(ai_model: ModelConfig) -> tuple[str, str, str | None] | None:
+    """Pick a Qwen-capable provider and key, even when the main evaluation model is Gemini."""
+    qwen_key = _first_env("QWEN_API_KEY", "DASHSCOPE_API_KEY")
+    if ai_model.provider == "qwen" and (ai_model.api_key or qwen_key):
+        return "qwen", (ai_model.api_key or qwen_key), ai_model.base_url
+    if qwen_key:
+        return "qwen", qwen_key, _first_env("QWEN_BASE_URL") or None
+
+    openrouter_key = _first_env("OPENROUTER_API_KEY")
+    if ai_model.provider == "openrouter" and (ai_model.api_key or openrouter_key):
+        return "openrouter", (ai_model.api_key or openrouter_key), ai_model.base_url
+    if openrouter_key:
+        return "openrouter", openrouter_key, None
+    return None
+
+
+def _routed_qwen_config(
+    ai_model: ModelConfig,
+    models: dict[str, str],
+    *,
+    enable_thinking: bool | None = False,
+) -> ModelConfig | None:
+    route = _qwen_route(ai_model)
+    if route is None:
+        model = models.get(ai_model.provider)
+        if model is None or model == ai_model.model:
+            return None
+        return replace(
+            ai_model,
+            model=model,
+            fallback_models=(),
+            enable_thinking=enable_thinking if enable_thinking is not None else ai_model.enable_thinking,
+            input_price_per_million=None,
+            output_price_per_million=None,
+        )
+
+    provider, api_key, base_url = route
+    model = models[provider]
+    if provider == ai_model.provider and model == ai_model.model:
         return None
-    return replace(
-        ai_model,
+    timeout = ai_model.timeout_seconds if ai_model.provider == provider else 600.0
+    return ModelConfig(
+        provider=provider,
         model=model,
+        api_key=api_key,
+        base_url=base_url,
         fallback_models=(),
+        timeout_seconds=timeout,
+        temperature=ai_model.temperature if ai_model.provider == provider else None,
+        enable_thinking=enable_thinking,
         input_price_per_million=None,
         output_price_per_million=None,
     )
+
+
+def _practice_model_config(ai_model: ModelConfig) -> ModelConfig | None:
+    if _env_block_is_set("AI_PRACTICE_"):
+        return _load_model_config("AI_PRACTICE_", inherit=ai_model)
+    return _routed_qwen_config(ai_model, _DEFAULT_PRACTICE_MODELS, enable_thinking=False)
+
+
+_OCR_MODEL_ENV_KEYS = (
+    "OCR_PROVIDER",
+    "OCR_MODEL",
+    "OCR_API_KEY",
+    "OCR_BASE_URL",
+    "OCR_TIMEOUT",
+    "OCR_TEMPERATURE",
+    "OCR_FALLBACK_MODELS",
+    "OCR_ENABLE_THINKING",
+    "OCR_PRICE_INPUT_PER_MILLION",
+    "OCR_PRICE_OUTPUT_PER_MILLION",
+)
+
+
+def _ocr_model_block_is_set() -> bool:
+    return any(_env(key) for key in _OCR_MODEL_ENV_KEYS)
+
+
+def _ocr_model_config(ai_model: ModelConfig) -> ModelConfig:
+    if _ocr_model_block_is_set():
+        return _load_model_config("OCR_", inherit=ai_model)
+    routed = _routed_qwen_config(ai_model, _DEFAULT_OCR_MODELS, enable_thinking=False)
+    return routed or _load_model_config("OCR_", inherit=ai_model)
 
 
 def _load_routing(
@@ -258,7 +334,7 @@ def get_settings() -> Settings:
         raw_db_url = "postgresql+psycopg://" + raw_db_url[len("postgresql://") :]
 
     ai_model = _load_model_config("AI_")
-    ocr_model = _load_model_config("OCR_", inherit=ai_model)
+    ocr_model = _ocr_model_config(ai_model)
     stage_models, escalation_model, practice_model = _load_routing(ai_model)
 
     return Settings(
