@@ -277,7 +277,7 @@ export default function AttemptDetailPage() {
 
   return (
     <WorkspaceShell
-      mainClassName={`mx-auto w-full flex-1 px-6 py-8 sm:px-8 ${
+      mainClassName={`mx-auto w-full flex-1 px-6 pt-8 pb-24 sm:px-8 lg:pb-8 ${
         attempt?.kind === "lecturette" ? "max-w-5xl" : "max-w-4xl"
       }`}
     >

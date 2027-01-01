@@ -25,7 +25,7 @@ const SCREENING_MODULES = [
 
 export default function ScreeningPage() {
   return (
-    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
+    <WorkspaceShell mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 pt-8 pb-24 sm:px-8 sm:pt-10 lg:pb-10">
       <div className="animate-fade-up space-y-8">
         <section className="glass rounded-[1.75rem] p-7 sm:p-9">
           <h1 className="type-page text-ink">Screening</h1>

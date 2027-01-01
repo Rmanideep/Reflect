@@ -1354,7 +1354,7 @@ export default function PiqSessionPage() {
   return (
     <WorkspaceShell
       navLocked={testActive}
-      mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-8 sm:py-10"
+      mainClassName="mx-auto w-full max-w-5xl flex-1 px-5 pt-8 pb-24 sm:px-8 sm:pt-10 lg:pb-10"
     >
       <div className="animate-fade-up space-y-8">
         <section className="glass flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] p-7 sm:p-9">
