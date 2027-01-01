@@ -66,7 +66,41 @@ He organised two classmates and cleared the drain.
 45.
 """
         items = _parse_numbered_items_from_text(text)
-        self.assertEqual(items, {})
+        self.assertEqual(items["31"], "")
+        self.assertEqual(items["32"], "")
+        self.assertEqual(items["43"], "")
+        self.assertEqual(items["44"], "")
+        self.assertEqual(items["45"], "")
+
+    def test_blank_number_stays_blank_and_does_not_take_the_next_answer(self) -> None:
+        text = """
+31.
+32. Inform the nearest police station.
+33.
+34. Take charge and organise the group.
+"""
+        items = _parse_numbered_items_from_text(text)
+        self.assertEqual(items["31"], "")
+        self.assertEqual(items["32"], "Inform the nearest police station.")
+        self.assertEqual(items["33"], "")
+        self.assertEqual(items["34"], "Take charge and organise the group.")
+
+    def test_ingest_keeps_blank_numbered_items(self) -> None:
+        items, _meta = _ingest_booklet_items(
+            [
+                {"number": 31, "text": ""},
+                {"number": 32, "text": "I will start first aid."},
+            ]
+        )
+        self.assertEqual(items["31"], "")
+        self.assertEqual(items["32"], "I will start first aid.")
+
+    def test_recover_keeps_blank_numbers_from_a_merged_blob(self) -> None:
+        items = _recover_numbered_booklet_items(
+            {"31": "31.\n32. Second reaction stays separate."}
+        )
+        self.assertEqual(items["31"], "")
+        self.assertEqual(items["32"], "Second reaction stays separate.")
 
     def test_sdt_heading_is_stripped_from_the_answer(self) -> None:
         items = _recover_numbered_booklet_items(

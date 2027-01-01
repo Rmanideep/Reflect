@@ -73,7 +73,7 @@ const EVAL_BREAK_CONFIG: Partial<Record<ValidTest, BreakConfig>> = {
     instructions: [
       "60 words will be shown one by one for 15 seconds each.",
       "Write the first natural, meaningful sentence that comes to mind.",
-      "Follow the Sample Booklet format and numbering.",
+      "Number the booklet before starting. Follow the Sample Booklet format. If a number is left blank, keep it blank.",
       "Each slide advances automatically with a desk-bell chime.",
     ],
   },
@@ -88,7 +88,7 @@ const EVAL_BREAK_CONFIG: Partial<Record<ValidTest, BreakConfig>> = {
       "60 practical situations are displayed across 2 pages (30 per page).",
       "You have 30 minutes total to write crisp, realistic reactions.",
       "Address the problem directly with calm, practical action.",
-      "Follow the Sample Booklet format and numbering.",
+      "Number the booklet before starting. Follow the Sample Booklet format. If a number is left blank, keep it blank.",
     ],
   },
   SRT: {
@@ -102,7 +102,7 @@ const EVAL_BREAK_CONFIG: Partial<Record<ValidTest, BreakConfig>> = {
       "All 5 self-description questions are displayed together.",
       "You have 15 minutes total to write honest, balanced reflections.",
       "Cover parents', teachers'/employers', friends', and your own perspective.",
-      "Follow the Sample Booklet format and numbering.",
+      "Number the booklet before starting. Follow the Sample Booklet format. If a number is left blank, keep it blank.",
     ],
   },
 };
@@ -117,7 +117,7 @@ const TEST_APPROACH_DETAILS: Record<
       "Observe the slide carefully for 30 seconds (characters, mood, and surrounding objects).",
       "Write what led to the situation, what is happening now, and how the hero resolves it constructively.",
       "Keep one clear protagonist and realistic actions within the 4-minute writing window.",
-      "Follow the Sample Booklet format and numbering.",
+      "Number the booklet before starting. Follow the Sample Booklet format. If a number is left blank, keep it blank.",
     ],
   },
   WAT: {
@@ -126,7 +126,7 @@ const TEST_APPROACH_DETAILS: Record<
       "Each word displays briefly and advances automatically with a sound cue.",
       "Write the first concise, meaningful, action-oriented sentence that comes to mind.",
       "Maintain steady pacing across all 60 words rather than aiming for poetic phrasing.",
-      "Follow the Sample Booklet format and numbering.",
+      "Number the booklet before starting. Follow the Sample Booklet format. If a number is left blank, keep it blank.",
     ],
   },
   SRT: {
@@ -134,7 +134,7 @@ const TEST_APPROACH_DETAILS: Record<
     instructions: [
       "60 practical situations are shown across 2 pages (30 per page) with a 30-minute total timer.",
       "State clear, immediate, actionable steps rather than vague advice or waiting for someone else.",
-      "Follow the Sample Booklet format and numbering.",
+      "Number the booklet before starting. Follow the Sample Booklet format. If a number is left blank, keep it blank.",
     ],
   },
   SDT: {
@@ -143,7 +143,7 @@ const TEST_APPROACH_DETAILS: Record<
       "All 5 questions (Parents, Teachers/Employers, Friends, Self-View, Future Goals) appear together for 15 minutes.",
       "Write specific, grounded observations that reflect your actual daily behaviour and responsibilities.",
       "Avoid exaggerated self-praise or copied templates.",
-      "Follow the Sample Booklet format and numbering.",
+      "Number the booklet before starting. Follow the Sample Booklet format. If a number is left blank, keep it blank.",
     ],
   },
 };
@@ -1393,8 +1393,14 @@ export default function TestRunnerPage() {
         totalPages = event.total_pages || totalPages;
         for (const [rawNum, text] of Object.entries(event.items || {})) {
           const num = Number(rawNum);
-          if (!Number.isFinite(num) || !text.trim()) continue;
-          nextResponses[section][num] = text;
+          if (!Number.isFinite(num)) continue;
+          const incoming = text.trim() ? text : "";
+          const existing = nextResponses[section][num];
+          if (incoming) {
+            nextResponses[section][num] = incoming;
+          } else if (!existing) {
+            nextResponses[section][num] = "";
+          }
         }
         if (event.review) {
           const sectionReview = { ...(nextReview[section] || {}) };
@@ -1571,11 +1577,10 @@ export default function TestRunnerPage() {
                 Review &amp; Edit Your Answer Booklet
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-                Upload your filled Psychology Answer Booklet PDF. OCR uses the
-                item numbers and the gaps between answers to place every story,
-                sentence, and paragraph into the A4 booklet below. Check that
-                nothing from your written pages is missing, then edit any slip
-                before submitting.
+                Upload your filled Psychology Answer Booklet PDF. Number the
+                booklet first. OCR places each numbered answer in the same
+                slot. If a number was left blank, it stays blank. Check the
+                booklet, then edit any slip before submitting.
               </p>
             </div>
 
@@ -1592,8 +1597,7 @@ export default function TestRunnerPage() {
                     Upload Scanned Booklet PDF
                   </p>
                   <p className="mt-1 text-xs text-muted">
-                    Scan every page. OCR keeps each numbered answer separate and
-                    preserves paragraph gaps inside TAT and SDT.
+                    Scan every page. Blank numbers stay blank after upload.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -2280,16 +2284,19 @@ export default function TestRunnerPage() {
                 {TEST_APPROACH_DETAILS[testCode].tip}
               </div>
 
-              {mode === "evaluation" && (
-                <ul className="mt-4 space-y-2 text-xs leading-relaxed text-muted">
-                  {TEST_APPROACH_DETAILS[testCode].instructions.map((line) => (
-                    <li key={line} className="flex gap-2.5">
-                      <span className="text-accent">—</span>
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <ul className="mt-4 space-y-2 text-xs leading-relaxed text-muted">
+                {(mode === "evaluation"
+                  ? TEST_APPROACH_DETAILS[testCode].instructions
+                  : [
+                      "Number the booklet before starting. Follow the Sample Booklet format. If a number is left blank, keep it blank.",
+                    ]
+                ).map((line) => (
+                  <li key={line} className="flex gap-2.5">
+                    <span className="text-accent">—</span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
 
               <p className="mt-4 text-xs text-muted">
                 The test opens in fullscreen. Press Esc at any time to exit fullscreen and end the test.

@@ -101,8 +101,7 @@ function parseNumberedText(text: string, max: number): Record<number, string> {
   }
   const out: Record<number, string> = {};
   for (const [key, lines] of Object.entries(buffers)) {
-    const joined = joinAnswerLines(lines);
-    if (joined) out[Number(key)] = joined;
+    out[Number(key)] = joinAnswerLines(lines);
   }
   return out;
 }
@@ -151,11 +150,14 @@ export function PracticeReview({
 
   function mergeAnswers(next: Record<number, string>) {
     const count = Object.values(next).filter((v) => v.trim()).length;
+    const numbered = Object.keys(next).length;
     setAnswers((prev) => ({ ...prev, ...next }));
     setUploadNote(
       count
-        ? `Filled ${count} answers from your sheet. Check them before you submit.`
-        : "No numbered answers were found. Type them in, or try a clearer scan.",
+        ? `Filled ${count} answers from your sheet. Blank numbers were kept blank. Check them before you submit.`
+        : numbered
+          ? "Sheet read. Blank numbers were kept blank."
+          : "No numbered answers were found. Type them in, or try a clearer scan.",
     );
   }
 
@@ -228,7 +230,7 @@ export function PracticeReview({
         <h1 className="font-serif text-3xl font-normal text-ink">{title}</h1>
         <p className="mt-2 text-sm text-muted">
           {isPro
-            ? "Type your answers, or upload a photo or PDF of your handwritten sheet. Follow the Sample Booklet format and numbering."
+            ? "Type your answers, or upload a photo or PDF of your handwritten sheet. Number the booklet first. If a number is left blank, keep it blank."
             : "Practice is free. Read each answer, check it against the prompts below, then take the next set. Pro marks this set the same way as the full evaluation."}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">

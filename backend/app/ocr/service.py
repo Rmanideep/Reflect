@@ -117,6 +117,7 @@ def _extract_with_vision_model(image_bytes: bytes, test_type: str | None = None)
         "paragraph, sentence, and word from the image verbatim. "
         "Numbering is the boundary between answers: keep each numbered item separate, using the "
         "exact number written on the page (01, 1., 1), Q1). Never merge two numbered answers. "
+        "If a number is written with no answer beside it, keep that number blank. Never fill a blank number from the next answer. "
         "Preserve blank lines and paragraph gaps inside an answer, especially TAT stories and SDT paragraphs. "
         "NEVER skip, summarize, or omit any numbered answer, paragraph, sentence, or word. "
         "Keep the candidate's own spelling and wording. Do not rewrite, summarise, or 'correct' the answer. "
@@ -260,9 +261,7 @@ def _parse_numbered_items_from_text(raw_text: str) -> dict[str, str]:
     def flush() -> None:
         if current_num is None:
             return
-        text = _normalize_ocr_item_text(_join_item_buffer(buffer))
-        if text:
-            items[current_num] = text
+        items[current_num] = _normalize_ocr_item_text(_join_item_buffer(buffer))
 
     for line in raw_text.splitlines():
         stripped = line.strip()
@@ -296,10 +295,12 @@ def _ingest_booklet_items(
         for key, value in raw_items.items():
             num_match = re.search(r"\d+", str(key))
             text, meta = _ocr_item_text_and_review(value)
-            if num_match and text:
-                item_key = str(int(num_match.group(0)))
-                parsed_items[item_key] = text
-                item_meta[item_key] = meta
+            if num_match:
+                item_no = int(num_match.group(0))
+                if 1 <= item_no <= 60:
+                    item_key = str(item_no)
+                    parsed_items[item_key] = text
+                    item_meta[item_key] = meta
         return parsed_items, item_meta
     if isinstance(raw_items, list):
         for pos, entry in enumerate(raw_items, start=1):
@@ -310,7 +311,7 @@ def _ingest_booklet_items(
                     number = int(entry.get("number"))
                 except (TypeError, ValueError):
                     number = pos
-            if text and 1 <= number <= 60:
+            if 1 <= number <= 60:
                 item_key = str(number)
                 parsed_items[item_key] = text
                 item_meta[item_key] = meta
@@ -326,14 +327,12 @@ def _recover_numbered_booklet_items(items: dict[str, str]) -> dict[str, str]:
         if parsed:
             recovered.update(
                 {
-                    parsed_key: parsed_text
+                    parsed_key: _normalize_ocr_item_text(parsed_value)
                     for parsed_key, parsed_value in parsed.items()
-                    if (parsed_text := _normalize_ocr_item_text(parsed_value))
                 }
             )
             continue
-        if normalized:
-            recovered[key] = normalized
+        recovered[key] = normalized
     return recovered
 
 
@@ -446,7 +445,8 @@ def _extract_booklet_page_with_vision(
         "Inside one TAT story or SDT paragraph, keep paragraph gaps as blank lines (\\n\\n). "
         "Transcribe EVERY numbered handwritten response COMPLETELY — NEVER skip, truncate, or omit any paragraph, sentence, or word. "
         'If a page starts at 21, use key "21", never renumber from "1". '
-        "Skip blank/unanswered numbers — never invent missing text or shift numbers. "
+        "If a number is written and the answer beside it is blank, return that number with empty text. "
+        "Never invent missing text, never fill a blank number from the next answer, and never shift numbers. "
         "If a numbered answer continues from the previous page, keep the same item number and transcribe the continuation in full. "
         "Keep the candidate's own spelling and wording so they can edit the booklet. "
         "Do not rewrite answers. Mark needs_review true when a word is unclear, overwritten, or partly cut off. "
@@ -605,13 +605,14 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
                     item_meta = shifted_meta
 
                 for k, v in items.items():
-                    if v and k.isdigit() and 1 <= int(k) <= max_allowed:
+                    if k.isdigit() and 1 <= int(k) <= max_allowed:
                         filtered_items[k] = v
-                        reason = review_reason_for_text(v, item_meta.get(k))
-                        if reason:
-                            review[k] = reason
-                        if resolved_section == "TAT":
-                            tat_seen_max = max(tat_seen_max, int(k))
+                        if v:
+                            reason = review_reason_for_text(v, item_meta.get(k))
+                            if reason:
+                                review[k] = reason
+                            if resolved_section == "TAT":
+                                tat_seen_max = max(tat_seen_max, int(k))
 
             previous_section = resolved_section
             yield {
