@@ -20,7 +20,7 @@ from scripts.annotate_stimuli import (
 class _MockWatProvider:
     provider_name = "gemini"
 
-    def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+    def generate_json(self, system_prompt: str, user_prompt: str, json_schema=None) -> LLMResponse:
         words = [w.strip() for w in user_prompt.replace("Words:", "").splitlines() if w.strip()]
         mapping = {}
         for w in words:

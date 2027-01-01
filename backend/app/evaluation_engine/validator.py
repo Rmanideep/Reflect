@@ -1,5 +1,6 @@
 import uuid
 
+from app.evaluation_engine.quotes import recover_quote
 from app.evaluation_engine.schemas import (
     CommonEvidenceItem,
     ConfidenceLabel,
@@ -10,15 +11,6 @@ from app.evaluation_engine.schemas import (
 
 class EvidenceValidationError(ValueError):
     """Raised when an evaluation output violates evidence-first structural rules."""
-
-
-def quote_exists_in_response(quoted_text: str, response_text: str) -> bool:
-    """Verify that the cited quote appears verbatim (whitespace-normalised) in response_text."""
-    normalized_quote = " ".join(quoted_text.split()).lower()
-    normalized_response = " ".join(response_text.split()).lower()
-    if not normalized_quote:
-        return False
-    return normalized_quote in normalized_response
 
 
 def validate_evidence_items(
@@ -39,35 +31,32 @@ def validate_evidence_items(
             )
 
         if not finding.is_insufficient_evidence:
-            if not quote_exists_in_response(finding.quoted_text, source.response_text):
-                if finding.evidence_direction == EvidenceDirection.NEEDS_REFLECTION:
+            recovered = recover_quote(finding.quoted_text, source.response_text)
+            if recovered:
+                if recovered != finding.quoted_text:
+                    finding = finding.model_copy(update={"quoted_text": recovered})
+                if finding.interpretation and not finding.alternative_interpretations:
                     finding = finding.model_copy(
                         update={
-                            "quoted_text": source.response_text.strip() or finding.quoted_text,
-                        }
-                    )
-                else:
-                    finding = finding.model_copy(
-                        update={
-                            "is_insufficient_evidence": True,
-                            "confidence_label": ConfidenceLabel.INSUFFICIENT_EVIDENCE,
-                            "evidence_direction": EvidenceDirection.INSUFFICIENT_EVIDENCE,
-                            "interpretation": None,
-                            "potential_olqs": [],
-                            "observation": (
-                                "Cited quotation could not be verified against the candidate's original response."
-                            ),
                             "alternative_interpretations": [
-                                "Insufficient verifiable text to support an interpretation."
-                            ],
+                                "Single written response is context-dependent and does not establish a consistent trait."
+                            ]
                         }
                     )
-            elif finding.interpretation and not finding.alternative_interpretations:
+            else:
                 finding = finding.model_copy(
                     update={
+                        "is_insufficient_evidence": True,
+                        "confidence_label": ConfidenceLabel.INSUFFICIENT_EVIDENCE,
+                        "evidence_direction": EvidenceDirection.INSUFFICIENT_EVIDENCE,
+                        "interpretation": None,
+                        "potential_olqs": [],
+                        "observation": (
+                            "Cited quotation could not be verified against the candidate's original response."
+                        ),
                         "alternative_interpretations": [
-                            "Single written response is context-dependent and does not establish a consistent trait."
-                        ]
+                            "Insufficient verifiable text to support an interpretation."
+                        ],
                     }
                 )
 

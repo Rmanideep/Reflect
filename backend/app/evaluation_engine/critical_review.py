@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.evaluation_engine.cross_test import CrossTestAnalysisResult
 from app.evaluation_engine.schemas import CommonEvidenceItem, ResponseInput
-from app.evaluation_engine.validator import quote_exists_in_response
+from app.evaluation_engine.quotes import recover_quote
 
 FORBIDDEN_CLAIM_PHRASES = (
     "olq score",
@@ -61,7 +61,8 @@ class CriticalReviewAgent:
                 continue
 
             if not item.is_insufficient_evidence:
-                if not quote_exists_in_response(item.quoted_text, source.response_text):
+                recovered = recover_quote(item.quoted_text, source.response_text)
+                if recovered is None:
                     flagged.append(
                         FlaggedEvidence(
                             evidence_id=item.evidence_id,

@@ -164,6 +164,19 @@ class OpenAICompatibleProviderTest(unittest.TestCase):
         self.assertEqual(sent["url"], "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions")
         self.assertEqual(sent["auth"], "Bearer sk-test")
         self.assertEqual(sent["body"]["response_format"], {"type": "json_object"})
+
+    def test_json_schema_is_sent_when_provided(self) -> None:
+        sent: dict[str, object] = {}
+
+        def opener(request: urllib.request.Request, timeout: float) -> _Body:
+            sent["body"] = json.loads(request.data.decode("utf-8"))
+            return _Body(_chat_reply('{"ok": true}'))
+
+        schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}}
+        result = self._provider(opener).generate_json("Return JSON.", "user", json_schema=schema)
+        self.assertEqual(sent["body"]["response_format"]["type"], "json_schema")
+        self.assertEqual(sent["body"]["response_format"]["json_schema"]["schema"], schema)
+        self.assertEqual(result.content, '{"ok": true}')
         self.assertNotIn("temperature", sent["body"])
         self.assertNotIn("enable_thinking", sent["body"])
         self.assertEqual(result.content, '{"ok": true}')

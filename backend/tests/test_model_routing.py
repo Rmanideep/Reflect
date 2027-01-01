@@ -48,7 +48,7 @@ class _ScriptedProvider:
         self.tokens = tokens
         self.prompts: list[str] = []
 
-    def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
+    def generate_json(self, system_prompt: str, user_prompt: str, json_schema=None) -> LLMResponse:
         self.prompts.append(user_prompt)
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):

@@ -289,6 +289,9 @@ export default function TestRunnerPage() {
   const [bookletResponses, setBookletResponses] = useState<
     Record<ValidTest, Record<number, string>>
   >({ TAT: {}, WAT: {}, SRT: {}, SDT: {} });
+  const [bookletReview, setBookletReview] = useState<
+    Partial<Record<ValidTest, Record<number, string>>>
+  >({});
   const [bookletUploading, setBookletUploading] = useState(false);
   const [bookletMeta, setBookletMeta] = useState<string | null>(null);
   const [chestNo, setChestNo] = useState("");
@@ -483,6 +486,7 @@ export default function TestRunnerPage() {
             ocrTexts: Partial<Record<ValidTest, string>>;
             ocrEngines: Partial<Record<ValidTest, string>>;
             bookletResponses?: Record<ValidTest, Record<number, string>>;
+            bookletReview?: Partial<Record<ValidTest, Record<number, string>>>;
           };
           setEnded(true);
           setOcrSessionIds(parsedOcr.ocrSessionIds || []);
@@ -490,6 +494,9 @@ export default function TestRunnerPage() {
           setOcrEngines(parsedOcr.ocrEngines || {});
           if (parsedOcr.bookletResponses) {
             setBookletResponses(parsedOcr.bookletResponses);
+          }
+          if (parsedOcr.bookletReview) {
+            setBookletReview(parsedOcr.bookletReview);
           }
           setShowOcrStep(true);
           return;
@@ -1307,14 +1314,13 @@ export default function TestRunnerPage() {
       }
       const form = new FormData();
       form.append("file", file);
-      form.append("session_ids", JSON.stringify(ocrSessionIds));
-      setBookletMeta("Uploading your booklet and queueing evaluation...");
+      setBookletMeta("Reading your booklet page by page...");
 
       let res: Response | null = null;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           const candidateRes = await fetch(
-            `${API_BASE}/api/v1/evaluations/battery-from-booklet`,
+            `${API_BASE}/api/v1/ocr/extract-booklet-stream`,
             {
               method: "POST",
               headers: { Authorization: `Bearer ${token}` },
@@ -1340,25 +1346,121 @@ export default function TestRunnerPage() {
       if (!res) {
         throw new Error("Booklet upload could not reach the server.");
       }
-      const body = (await res.json().catch(() => ({}))) as {
-        detail?: string;
-        message?: string;
-      };
       if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { detail?: string };
         throw new Error(body.detail || "Booklet upload failed. Please try again.");
       }
+      if (!res.body) {
+        throw new Error("Booklet transcription did not start. Please try again.");
+      }
 
-      void abandonServerBatteryProgress().catch(() => {});
-      clearAllEvaluationState();
+      const nextResponses: Record<ValidTest, Record<number, string>> = {
+        TAT: {},
+        WAT: {},
+        SRT: {},
+        SDT: {},
+      };
+      const nextReview: Partial<Record<ValidTest, Record<number, string>>> = {};
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let pagesDone = 0;
+      let totalPages = 0;
+
+      const applyEvent = (event: {
+        status?: string;
+        error?: string;
+        page?: number;
+        total_pages?: number;
+        section?: string;
+        items?: Record<string, string>;
+        review?: Record<string, string>;
+      }) => {
+        if (event.error) throw new Error(event.error);
+        if (event.status === "queued") {
+          setBookletMeta("OCR is busy — waiting for a free slot...");
+          return;
+        }
+        const section = event.section as ValidTest | undefined;
+        if (!section || !["TAT", "WAT", "SRT", "SDT"].includes(section)) return;
+        pagesDone = event.page || pagesDone;
+        totalPages = event.total_pages || totalPages;
+        for (const [rawNum, text] of Object.entries(event.items || {})) {
+          const num = Number(rawNum);
+          if (!Number.isFinite(num) || !text.trim()) continue;
+          nextResponses[section][num] = text;
+        }
+        if (event.review) {
+          const sectionReview = { ...(nextReview[section] || {}) };
+          for (const [rawNum, reason] of Object.entries(event.review)) {
+            const num = Number(rawNum);
+            if (Number.isFinite(num) && reason) sectionReview[num] = reason;
+          }
+          nextReview[section] = sectionReview;
+        }
+        setBookletResponses({
+          TAT: { ...nextResponses.TAT },
+          WAT: { ...nextResponses.WAT },
+          SRT: { ...nextResponses.SRT },
+          SDT: { ...nextResponses.SDT },
+        });
+        setBookletReview({ ...nextReview });
+        setBookletMeta(
+          totalPages
+            ? `Transcribed page ${pagesDone} of ${totalPages}. Check highlighted lines before submitting.`
+            : "Transcribing booklet pages...",
+        );
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          applyEvent(JSON.parse(trimmed) as Parameters<typeof applyEvent>[0]);
+        }
+      }
+      if (buffer.trim()) {
+        applyEvent(JSON.parse(buffer.trim()) as Parameters<typeof applyEvent>[0]);
+      }
+
+      const filled = (["TAT", "WAT", "SRT", "SDT"] as ValidTest[]).reduce(
+        (count, code) => count + Object.keys(nextResponses[code]).length,
+        0,
+      );
+      if (filled === 0) {
+        throw new Error("No answers could be read from this booklet. Try a clearer scan.");
+      }
+
       setUploadedBookletUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return URL.createObjectURL(file);
       });
       setUploadedBookletName(file.name || "answer-booklet.pdf");
-      setShowOcrStep(false);
-      setSubmittedNotice(
-        body.message ||
-          `Your booklet has been uploaded. Your evaluation will be ready soon — we will notify you at ${user?.email || "your registered email"} and you can check it anytime under Reports.`,
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(
+          "reflect_eval_ocr_state",
+          JSON.stringify({
+            ocrSessionIds,
+            ocrTexts,
+            ocrEngines,
+            bookletResponses: nextResponses,
+            bookletReview: nextReview,
+          }),
+        );
+      }
+      const reviewCount = (["TAT", "WAT", "SRT", "SDT"] as ValidTest[]).reduce(
+        (count, code) => count + Object.keys(nextReview[code] || {}).length,
+        0,
+      );
+      setBookletMeta(
+        reviewCount
+          ? `Booklet ready. ${reviewCount} line(s) need a check before you submit.`
+          : "Booklet ready. Review the answers, then submit.",
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Booklet upload failed.");
@@ -1515,6 +1617,14 @@ export default function TestRunnerPage() {
               {bookletMeta && (
                 <p className="mt-3 text-xs font-medium text-ink">{bookletMeta}</p>
               )}
+              {(["TAT", "WAT", "SRT", "SDT"] as ValidTest[]).some(
+                (code) => Object.keys(bookletReview[code] || {}).length > 0,
+              ) && (
+                <p className="mt-2 text-xs font-medium text-amber-800">
+                  Highlighted answers may have unclear handwriting. Edit them
+                  before submitting so the report quotes your real words.
+                </p>
+              )}
             </div>
           </div>
 
@@ -1522,6 +1632,7 @@ export default function TestRunnerPage() {
           <div className="mt-8 print:mt-0">
             <EditableAnswerBooklet
               bookletResponses={bookletResponses}
+              reviewFlags={bookletReview}
               chestNo={chestNo}
               batchNo={batchNo}
               onChestNoChange={setChestNo}
@@ -1532,17 +1643,24 @@ export default function TestRunnerPage() {
                     ...prev,
                     [code]: { ...prev[code], [num]: val },
                   };
-                  if (typeof window !== "undefined") {
-                    window.localStorage.setItem(
-                      "reflect_eval_ocr_state",
-                      JSON.stringify({
-                        ocrSessionIds,
-                        ocrTexts,
-                        ocrEngines,
-                        bookletResponses: next,
-                      }),
-                    );
-                  }
+                  setBookletReview((prevReview) => {
+                    const section = { ...(prevReview[code] || {}) };
+                    delete section[num];
+                    const nextReview = { ...prevReview, [code]: section };
+                    if (typeof window !== "undefined") {
+                      window.localStorage.setItem(
+                        "reflect_eval_ocr_state",
+                        JSON.stringify({
+                          ocrSessionIds,
+                          ocrTexts,
+                          ocrEngines,
+                          bookletResponses: next,
+                          bookletReview: nextReview,
+                        }),
+                      );
+                    }
+                    return nextReview;
+                  });
                   return next;
                 });
               }}

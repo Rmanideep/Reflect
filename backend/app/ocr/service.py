@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import urllib.error
 
+from app.ai.json_util import parse_json_object
+from app.ai.output_schemas import BOOKLET_PAGE_SCHEMA, PIQ_FIELDS_SCHEMA
 from app.ai.providers.base import LLMProviderError
 from app.ai.providers.registry import get_ocr_provider
 from app.core.config import get_settings
@@ -26,6 +28,7 @@ def _call_vision_model(
     user_text: str,
     images_b64: list[str],
     json_mode: bool = False,
+    json_schema: dict | None = None,
 ) -> str:
     """Send page images to the OCR model configured by OCR_* (or AI_*) and return its text."""
     try:
@@ -33,7 +36,8 @@ def _call_vision_model(
             system_prompt,
             user_text,
             images_b64,
-            json_mode=json_mode,
+            json_mode=json_mode or json_schema is not None,
+            json_schema=json_schema,
         )
     except LLMProviderError as exc:
         raise OCREngineError(str(exc)) from exc
@@ -55,9 +59,10 @@ def _preprocess_for_handwriting(image_bytes: bytes) -> bytes:
             return image_bytes
 
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        # Cap longest side to 1400px so phone photos don't time out in vision OCR
+        gray = _deskew_gray(gray)
+        # Keep enough resolution for small WAT/SRT handwriting without sending huge phone photos.
         h, w = gray.shape
-        max_dim = 1400
+        max_dim = 1800
         if max(h, w) > max_dim:
             scale = max_dim / float(max(h, w))
             gray = cv2.resize(gray, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
@@ -73,6 +78,37 @@ def _preprocess_for_handwriting(image_bytes: bytes) -> bytes:
         return image_bytes
 
 
+def _deskew_gray(gray):
+    """Rotate a near-horizontal page so handwritten lines sit straighter for OCR."""
+    try:
+        import cv2
+        import numpy as np
+
+        inverted = cv2.bitwise_not(gray)
+        thresh = cv2.threshold(inverted, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)[1]
+        coords = np.column_stack(np.where(thresh > 0))
+        if coords.size == 0:
+            return gray
+        angle = cv2.minAreaRect(coords)[-1]
+        if angle < -45:
+            angle = -(90 + angle)
+        else:
+            angle = -angle
+        if abs(angle) < 0.4 or abs(angle) > 12:
+            return gray
+        h, w = gray.shape
+        matrix = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
+        return cv2.warpAffine(
+            gray,
+            matrix,
+            (w, h),
+            flags=cv2.INTER_CUBIC,
+            borderMode=cv2.BORDER_REPLICATE,
+        )
+    except Exception:
+        return gray
+
+
 def _extract_with_vision_model(image_bytes: bytes, test_type: str | None = None) -> str:
     b64 = base64.b64encode(image_bytes).decode("ascii")
     test_hint = f" for the SSB {test_type} test" if test_type else " for an SSB psychology test"
@@ -80,9 +116,8 @@ def _extract_with_vision_model(image_bytes: bytes, test_type: str | None = None)
         "You are an accurate OCR transcription engine. Transcribe EVERY handwritten or printed "
         "paragraph, sentence, and word from the image verbatim, preserving line breaks and numbering. "
         "NEVER skip, summarize, or omit any paragraph or sentence. "
-        "Where the writer missed punctuation (periods, commas, or capital letters at sentence starts), "
-        "add ONLY the minimal needed punctuation so sentences read clearly for evaluation, without "
-        "removing, replacing, or rewriting any of the candidate's words."
+        "Keep the candidate's own spelling and wording. Do not rewrite, summarise, or 'correct' the answer. "
+        "Add a missing full stop only when a sentence clearly ends without one."
     )
     return _call_vision_model(
         system_prompt=system_prompt,
@@ -183,6 +218,45 @@ def _detect_explicit_section_header(raw_text: str) -> str | None:
     return None
 
 
+def _ocr_item_text_and_review(value: object) -> tuple[str, dict[str, object]]:
+    """Accept either a plain OCR string or a structured {text, confidence, needs_review} item."""
+    meta: dict[str, object] = {"confidence": None, "needs_review": False, "review_reason": ""}
+    if isinstance(value, dict):
+        text = _format_piq_value(value.get("text") if "text" in value else value) or ""
+        confidence = value.get("confidence")
+        try:
+            meta["confidence"] = float(confidence) if confidence is not None else None
+        except (TypeError, ValueError):
+            meta["confidence"] = None
+        reason = str(value.get("review_reason") or "").strip()
+        needs_review = bool(value.get("needs_review"))
+        if meta["confidence"] is not None and float(meta["confidence"]) < 0.72:
+            needs_review = True
+            reason = reason or "Low OCR confidence"
+        if any(token in text.lower() for token in ("[illegible]", "???", "[?]")):
+            needs_review = True
+            reason = reason or "Unclear handwriting"
+        meta["needs_review"] = needs_review
+        meta["review_reason"] = reason
+        return text.strip(), meta
+    text = _format_piq_value(value) if isinstance(value, (dict, list)) else str(value).strip()
+    return (text or "").strip(), meta
+
+
+def review_reason_for_text(text: str, meta: dict[str, object] | None = None) -> str | None:
+    """Return a short reason when a transcribed answer should be checked by the candidate."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return None
+    if meta and meta.get("needs_review"):
+        return str(meta.get("review_reason") or "Check this transcription")
+    if any(token in cleaned.lower() for token in ("[illegible]", "???", "[?]")):
+        return "Unclear handwriting"
+    if len(cleaned.split()) <= 1 and len(cleaned) <= 3:
+        return "Very short transcription"
+    return None
+
+
 def _extract_booklet_page_with_vision(
     image_bytes: bytes,
     page_index: int,
@@ -211,19 +285,22 @@ def _extract_booklet_page_with_vision(
         "Transcribe EVERY numbered handwritten response COMPLETELY — NEVER skip, truncate, or omit any paragraph, sentence, or word, "
         'using the exact item number printed or written on the page (for example, if a page starts at 21, use key "21", never renumber from "1"). '
         "Skip blank/unanswered numbers — never invent missing text or shift numbers. "
-        "Fix only obvious character-recognition/spelling slips and add missing punctuation (periods, commas, sentence-start capitalization) "
-        "so run-on sentences break accurately before evaluation, WITHOUT omitting words, dropping paragraphs, or altering the candidate's meaning or tone. "
-        'Return ONLY JSON: {"explicit_header": true|false, "section": "TAT"|"WAT"|"SRT"|"SDT", "items": {"1": "text...", "2": "text..."}}.'
+        "Keep the candidate's own spelling and wording so they can edit the booklet. "
+        "Do not rewrite answers. Mark needs_review true when a word is unclear, overwritten, or partly cut off. "
+        'Return ONLY JSON: {"explicit_header": true|false, "section": "TAT"|"WAT"|"SRT"|"SDT", '
+        '"items": {"1": {"text": "...", "confidence": 0.0-1.0, "needs_review": false, "review_reason": ""}}}.'
     )
     raw_json = _call_vision_model(
         system_prompt=system_prompt,
         user_text=f"Transcribe page {page_index} of {total_pages} of the psychology answer booklet into JSON:",
         images_b64=[b64],
         json_mode=True,
+        json_schema=BOOKLET_PAGE_SCHEMA,
     )
-    content = json.loads(raw_json)
-    if not isinstance(content, dict):
-        raise OCREngineError("Invalid JSON object from booklet OCR.")
+    try:
+        content = parse_json_object(raw_json, "booklet OCR")
+    except ValueError as exc:
+        raise OCREngineError("Invalid JSON object from booklet OCR.") from exc
     return content
 
 
@@ -278,8 +355,8 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
         total_pages = len(doc)
         rendered_pages: list[tuple[int, bytes, str]] = []
         for idx, page in enumerate(doc, start=1):
-            pix = page.get_pixmap(dpi=165, colorspace=pymupdf.csGRAY)
-            jpg_bytes = pix.tobytes("jpeg", jpg_quality=82)
+            pix = page.get_pixmap(dpi=190, colorspace=pymupdf.csGRAY)
+            jpg_bytes = pix.tobytes("jpeg", jpg_quality=88)
             embedded_text = page.get_text("text").strip()
             rendered_pages.append((idx, jpg_bytes, embedded_text))
     finally:
@@ -290,6 +367,7 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
         sec_out: str | None = None
         exp_hdr = False
         parsed_items: dict[str, str] = {}
+        item_meta: dict[str, dict[str, object]] = {}
         eng = _vision_engine_label()
         try:
             res = _extract_booklet_page_with_vision(
@@ -308,15 +386,18 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
             if isinstance(raw_items, dict):
                 for k, v in raw_items.items():
                     num_match = re.search(r"\d+", str(k))
-                    text = _format_piq_value(v) if isinstance(v, (dict, list)) else str(v).strip()
+                    text, meta = _ocr_item_text_and_review(v)
                     if num_match and text:
-                        parsed_items[str(int(num_match.group(0)))] = text
+                        key = str(int(num_match.group(0)))
+                        parsed_items[key] = text
+                        item_meta[key] = meta
             elif isinstance(raw_items, list):
                 for pos, entry in enumerate(raw_items, start=1):
-                    text = _format_piq_value(entry) if isinstance(entry, (dict, list)) else str(entry).strip()
+                    text, meta = _ocr_item_text_and_review(entry)
                     if text:
                         parsed_items[str(pos)] = text
-        except (urllib.error.URLError, TimeoutError, OCREngineError, json.JSONDecodeError, KeyError):
+                        item_meta[str(pos)] = meta
+        except (urllib.error.URLError, TimeoutError, OCREngineError, json.JSONDecodeError, KeyError, ValueError):
             pass
 
         if not parsed_items:
@@ -332,13 +413,13 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
                 emb_text = raw_text
                 parsed_items = _parse_numbered_items_from_text(raw_text)
 
-        return idx, sec_out, exp_hdr, parsed_items, emb_text, eng
+        return idx, sec_out, exp_hdr, parsed_items, item_meta, emb_text, eng
 
     tat_seen_max = 0
     previous_section: str | None = None
     max_workers = min(2, total_pages)
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
-        for idx, section, explicit_header, items, embedded_text, page_engine in pool.map(
+        for idx, section, explicit_header, items, item_meta, embedded_text, page_engine in pool.map(
             _ocr_single_page, rendered_pages
         ):
             resolved_section = _resolve_booklet_section(
@@ -351,18 +432,27 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
             )
 
             filtered_items: dict[str, str] = {}
+            review: dict[str, str] = {}
             if resolved_section in _SECTION_MAX_ITEMS and items:
                 max_allowed = _SECTION_MAX_ITEMS[resolved_section]
                 if resolved_section == "TAT" and tat_seen_max > 0 and "1" in items and tat_seen_max < max_allowed:
                     shifted: dict[str, str] = {}
+                    shifted_meta: dict[str, dict[str, object]] = {}
                     for k, v in items.items():
                         if k.isdigit():
-                            shifted[str(tat_seen_max + int(k))] = v
+                            new_key = str(tat_seen_max + int(k))
+                            shifted[new_key] = v
+                            if k in item_meta:
+                                shifted_meta[new_key] = item_meta[k]
                     items = shifted
+                    item_meta = shifted_meta
 
                 for k, v in items.items():
                     if v and k.isdigit() and 1 <= int(k) <= max_allowed:
                         filtered_items[k] = v
+                        reason = review_reason_for_text(v, item_meta.get(k))
+                        if reason:
+                            review[k] = reason
                         if resolved_section == "TAT":
                             tat_seen_max = max(tat_seen_max, int(k))
 
@@ -372,6 +462,7 @@ def iter_booklet_pages_from_pdf(pdf_bytes: bytes):
                 "total_pages": total_pages,
                 "section": resolved_section,
                 "items": filtered_items,
+                "review": review,
                 "engine": page_engine,
             }
 
@@ -509,8 +600,9 @@ def extract_piq_fields_from_pdf(pdf_bytes: bytes) -> dict[str, str | None]:
                 user_text="Extract the PIQ form fields from these pages into JSON:",
                 images_b64=page_images_b64,
                 json_mode=True,
+                json_schema=PIQ_FIELDS_SCHEMA,
             )
-            data = json.loads(raw_json)
+            data = parse_json_object(raw_json, "PIQ OCR")
             if isinstance(data, dict):
                 return {
                     "education_summary": _format_piq_value(data.get("education_summary")),
