@@ -70,80 +70,20 @@ interface SpeechRecognitionInstance {
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
 
-const ROBOTIC_VOICE_HINTS = [
-  "compact",
-  "fred",
-  "albert",
-  "bad news",
-  "bahh",
-  "bells",
-  "boing",
-  "bubbles",
-  "cellos",
-  "deranged",
-  "good news",
-  "hysterical",
-  "pipe organ",
-  "trinoids",
-  "whisper",
-  "zarvox",
-  "espeak",
-  "junior",
-  "ralph",
-  "kathy",
-  "superstar",
-  "wobble",
-];
+let lockedPrabhatVoice: SpeechSynthesisVoice | null = null;
 
-const AUTHORITATIVE_VOICE_HINTS = [
-  "prabhat",
-  "ryan",
-  "george",
-  "daniel",
-  "oliver",
-  "arthur",
-  "guy",
-  "andrew",
-  "brian",
-  "william",
-  "thomas",
-  "rishi",
-  "alex",
-  "aaron",
-  "google uk english male",
-  "microsoft ryan",
-  "microsoft prabhat",
-  "microsoft george",
-  "microsoft guy",
-];
-
-function scoreVoice(v: SpeechSynthesisVoice): number {
-  const name = v.name.toLowerCase();
-  const lang = v.lang.toLowerCase();
-  if (!lang.startsWith("en")) return -100;
-  let score = 0;
-  if (ROBOTIC_VOICE_HINTS.some((bad) => name.includes(bad))) score -= 80;
-  if (name.includes("natural") || name.includes("neural")) score += 65;
-  if (name.includes("enhanced") || name.includes("premium") || name.includes("siri")) score += 45;
-  if (name.includes("online")) score += 35;
-  if (AUTHORITATIVE_VOICE_HINTS.some((good) => name.includes(good))) score += 32;
-  if (lang === "en-in") score += 14;
-  else if (lang === "en-gb") score += 12;
-  else if (lang === "en-us") score += 6;
-  if (!v.localService) score += 8;
-  return score;
-}
-
-let lockedAuthoritativeVoice: SpeechSynthesisVoice | null = null;
-
-function pickAuthoritativeVoice(): SpeechSynthesisVoice | null {
-  if (lockedAuthoritativeVoice) return lockedAuthoritativeVoice;
+function pickPrabhatVoice(): SpeechSynthesisVoice | null {
+  if (lockedPrabhatVoice) return lockedPrabhatVoice;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
-  const ranked = [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a));
-  lockedAuthoritativeVoice = ranked[0] || null;
-  return lockedAuthoritativeVoice;
+  lockedPrabhatVoice =
+    voices.find((voice) => {
+      const name = voice.name.toLowerCase();
+      const lang = voice.lang.toLowerCase();
+      return name.includes("prabhat") && lang.startsWith("en");
+    }) || null;
+  return lockedPrabhatVoice;
 }
 
 const OFFICER_PROFILE = { baseRate: 1.08, basePitch: 0.9, endPauseMs: 560 };
@@ -598,6 +538,7 @@ export default function PiqSessionPage() {
       }
       const chunk = chunks[ci];
       const utterance = new SpeechSynthesisUtterance(chunk.text);
+      utterance.lang = "en-IN";
       if (voice) utterance.voice = voice;
 
       const isWhQuestion = /^(what|why|how|when|where|who|which)\b/i.test(chunk.text);
@@ -651,7 +592,7 @@ export default function PiqSessionPage() {
     const promise = (async (): Promise<string | null> => {
       try {
         const token = getStoredToken();
-        for (let attempt = 0; attempt < 2; attempt += 1) {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
           try {
             const res = await fetch(`${API_BASE}/api/v1/interview/tts`, {
               method: "POST",
@@ -701,11 +642,12 @@ export default function PiqSessionPage() {
     };
     const fallbackBrowserSpeech = () => {
       if (dictationRunRef.current !== runId) return;
-      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      const voice = pickPrabhatVoice();
+      if (!voice) {
+        setError("Officer voice is unavailable. Read the question on screen.");
         finish();
         return;
       }
-      const voice = pickAuthoritativeVoice();
       speakQuestionChunks(runId, voice, questionText, fallbackProfileIdx, onDone, pauseAfterEnd);
     };
 
@@ -745,7 +687,7 @@ export default function PiqSessionPage() {
     setRandomPhase("loading");
     const audioReady = Promise.race([
       fetchOfficerAudioUrl(questionText),
-      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 6000)),
+      new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 12000)),
     ]);
     void audioReady.then(() => {
       if (dictationRunRef.current !== runId) return;
@@ -841,7 +783,7 @@ export default function PiqSessionPage() {
       // Preload officer TTS audio before enabling Start so Turn 1 speaks with zero lag.
       await Promise.race([
         fetchOfficerAudioUrl(data.prompt),
-        new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 6000)),
+        new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 12000)),
       ]);
       setRandomAudioReady(true);
     } catch (err) {
