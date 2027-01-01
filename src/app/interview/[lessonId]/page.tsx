@@ -16,10 +16,12 @@ import {
   Sparkles,
   Trophy,
   Upload,
+  Volume2,
   X,
 } from "lucide-react";
 import { API_BASE, ApiError, apiFetch, downloadPdf, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { speakOfficerQuestion, stopOfficerSpeech } from "@/lib/officer-voice";
 
 interface InterviewQuestion {
   id: string;
@@ -134,6 +136,8 @@ export default function InterviewLessonPage() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const baseDraftRef = useRef<string>("");
+  const officerAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [speakingQuestion, setSpeakingQuestion] = useState(false);
 
   function hydrateLesson(res: LessonDetailResponse) {
     setData(res);
@@ -199,6 +203,7 @@ export default function InterviewLessonPage() {
       } catch {
         // Ignore cleanup errors
       }
+      stopOfficerSpeech(officerAudioRef.current);
     };
   }, []);
 
@@ -275,6 +280,17 @@ export default function InterviewLessonPage() {
     window.setTimeout(() => setSavedToast(null), 1800);
   }
 
+  function stopQuestionSpeech() {
+    stopOfficerSpeech(officerAudioRef.current);
+    officerAudioRef.current = null;
+    setSpeakingQuestion(false);
+  }
+
+  function hearQuestion(prompt: string) {
+    setSpeakingQuestion(true);
+    void speakOfficerQuestion(prompt, officerAudioRef, () => setSpeakingQuestion(false));
+  }
+
   async function persistAnswer(q: InterviewQuestion): Promise<boolean> {
     setSaving(true);
     setError(null);
@@ -329,12 +345,14 @@ export default function InterviewLessonPage() {
       recognitionRef.current?.stop();
       setListening(false);
     }
+    stopQuestionSpeech();
     if (stepIndex === 0) {
       if (totalQuestions === 0) {
         await handleRegeneratePiq();
         return;
       }
       setStepIndex(1);
+      hearQuestion(lesson.questions[0].prompt);
       return;
     }
     if (!activeQuestion) return;
@@ -343,7 +361,9 @@ export default function InterviewLessonPage() {
     if (!ok) return;
 
     if (stepIndex < totalQuestions) {
+      const nextQuestion = lesson.questions[stepIndex];
       setStepIndex(stepIndex + 1);
+      if (nextQuestion) hearQuestion(nextQuestion.prompt);
       return;
     }
 
@@ -768,6 +788,21 @@ export default function InterviewLessonPage() {
             <h2 className="font-serif text-[1.75rem] font-normal leading-[1.22] tracking-tight text-ink sm:text-[2.1rem]">
               {activeQuestion.prompt}
             </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  speakingQuestion
+                    ? stopQuestionSpeech()
+                    : hearQuestion(activeQuestion.prompt)
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-sm font-medium text-ink hover:border-accent/40"
+              >
+                <Volume2 className="h-4 w-4 text-accent" />
+                {speakingQuestion ? "Stop officer voice" : "Hear officer question"}
+              </button>
+              <span className="text-xs text-muted">Spoken in one Indian officer voice.</span>
+            </div>
 
             {/* Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
@@ -965,32 +1000,44 @@ export default function InterviewLessonPage() {
               </div>
             </div>
 
-            {/* Expandable IO Follow-up */}
+            {/* IO Follow-up: opens once the candidate has started answering */}
             <div className="pt-1">
-              <button
-                type="button"
-                onClick={() =>
-                  setShowFollowUp((prev) => ({
-                    ...prev,
-                    [activeQuestion.id]: !prev[activeQuestion.id],
-                  }))
-                }
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
-              >
-                <ChevronDown
-                  className={`h-4 w-4 transition-transform ${
-                    showFollowUp[activeQuestion.id] ? "rotate-180" : ""
-                  }`}
-                />
-                {showFollowUp[activeQuestion.id]
-                  ? "Hide follow-up question"
-                  : "Show likely follow-up"}
-              </button>
-              {showFollowUp[activeQuestion.id] && (
-                <p className="mt-2.5 rounded-xl bg-subtle px-4 py-3 text-sm leading-relaxed text-ink">
-                  &ldquo;{activeQuestion.follow_up}&rdquo;
-                </p>
-              )}
+              {(() => {
+                const answered = Boolean((draftAnswers[activeQuestion.id] || "").trim());
+                const open =
+                  activeQuestion.id in showFollowUp
+                    ? Boolean(showFollowUp[activeQuestion.id])
+                    : answered;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setShowFollowUp((prev) => ({
+                          ...prev,
+                          [activeQuestion.id]: !open,
+                        }))
+                      }
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
+                    >
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+                      />
+                      {open ? "Hide follow-up question" : "Show likely follow-up"}
+                    </button>
+                    {open && (
+                      <div className="mt-2.5 space-y-2 rounded-xl bg-subtle px-4 py-3">
+                        <p className="text-sm leading-relaxed text-ink">
+                          &ldquo;{activeQuestion.follow_up}&rdquo;
+                        </p>
+                        <p className="text-xs text-muted">
+                          Answer this follow-up out loud, the way you would after the IO probes.
+                        </p>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
         )}

@@ -87,6 +87,7 @@ class AnalysisOut(AnalysisBrief):
     completed_at: datetime | None = None
     error_message: str | None = None
     result: dict | None = None
+    previous: AnalysisBrief | None = None
 
 
 class DashboardOut(BaseModel):
@@ -111,13 +112,14 @@ def _brief(row: PracticeAnalysis) -> AnalysisBrief:
     )
 
 
-def _full(row: PracticeAnalysis) -> AnalysisOut:
+def _full(row: PracticeAnalysis, previous: PracticeAnalysis | None = None) -> AnalysisOut:
     return AnalysisOut(
         **_brief(row).model_dump(),
         session_id=row.session_id,
         test_type=row.test_type,
         completed_at=row.completed_at,
         error_message=row.error_message,
+        previous=_brief(previous) if previous is not None else None,
         result=row.result if row.status == "completed" else None,
     )
 
@@ -289,7 +291,22 @@ def get_practice_analysis(
 ) -> AnalysisOut:
     row = _owned_analysis(db, current_user, analysis_id)
     _require_pro(db, current_user)
-    return _full(row)
+    previous = None
+    if row.set_number is not None:
+        previous = db.scalar(
+            select(PracticeAnalysis)
+            .where(
+                PracticeAnalysis.user_id == current_user.id,
+                PracticeAnalysis.test_type == row.test_type,
+                PracticeAnalysis.set_number == row.set_number,
+                PracticeAnalysis.status == "completed",
+                PracticeAnalysis.id != row.id,
+                PracticeAnalysis.created_at < row.created_at,
+            )
+            .order_by(PracticeAnalysis.created_at.desc())
+            .limit(1)
+        )
+    return _full(row, previous)
 
 
 @router.get("/analyses/{analysis_id}/pdf")

@@ -337,6 +337,13 @@ export default function LecturettePage() {
           setStage(saved.stage);
         }
         setRestoreDone(true);
+        void apiFetch<{ attempts: LecturetteAttempt[] }>("/api/v1/lecturette/attempts")
+          .then((attemptRes) => {
+            if (!cancelled) setAttempts(attemptRes.attempts || []);
+          })
+          .catch(() => {
+            // Review can still work from the talk just saved.
+          });
       })
       .catch((err) => {
         if (!cancelled) {
@@ -668,6 +675,23 @@ export default function LecturettePage() {
     setPrepNotes("");
     setSpeechText("");
     setStage("deck");
+  }
+
+  function handleSpeakAgain() {
+    if (!activeAttempt) return;
+    stopAudioCapture();
+    const topic = {
+      title: activeAttempt.topic_title,
+      level: activeAttempt.topic_level,
+    };
+    setSelectedTopic(topic);
+    setPrepNotes(activeAttempt.prep_notes || "");
+    setSpeechText("");
+    setInterimText("");
+    setCardRevealed(true);
+    setShowEndPrompt(false);
+    startClock(PREP_SECONDS);
+    setStage("prep");
   }
 
   function handleStartSpeak() {
@@ -1231,6 +1255,13 @@ export default function LecturettePage() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  onClick={handleSpeakAgain}
+                  className="btn-primary"
+                >
+                  Speak this topic again
+                </button>
+                <button
+                  type="button"
                   disabled={exportingId === activeAttempt.id}
                   onClick={() => void handleExportPdf(activeAttempt)}
                   className="btn-secondary disabled:opacity-50"
@@ -1255,6 +1286,35 @@ export default function LecturettePage() {
                 <audio controls src={recordedAudioUrl} className="w-full" />
               </div>
             )}
+
+            {(() => {
+              const previous = attempts.find(
+                (item) =>
+                  item.id !== activeAttempt.id &&
+                  item.topic_title === activeAttempt.topic_title,
+              );
+              if (!previous) return null;
+              return (
+                <div className="rounded-2xl bg-white/70 p-5 text-sm">
+                  <p className="font-medium text-ink">Compared with your previous take</p>
+                  <p className="mt-1 leading-relaxed text-muted">
+                    Last time: {previous.duration_seconds}s
+                    {previous.speech_metrics
+                      ? ` · ${previous.speech_metrics.wpm} WPM · ${previous.speech_metrics.filler_count} fillers`
+                      : ""}
+                    {previous.overall_score != null ? ` · score ${previous.overall_score}/100` : ""}.
+                    This take: {activeAttempt.duration_seconds}s
+                    {activeAttempt.speech_metrics
+                      ? ` · ${activeAttempt.speech_metrics.wpm} WPM · ${activeAttempt.speech_metrics.filler_count} fillers`
+                      : ""}
+                    {activeAttempt.overall_score != null
+                      ? ` · score ${activeAttempt.overall_score}/100`
+                      : ""}
+                    .
+                  </p>
+                </div>
+              );
+            })()}
 
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">

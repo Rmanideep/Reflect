@@ -13,6 +13,7 @@ import {
   fetchServerBatteryProgress,
 } from "@/lib/eval-progress";
 import { BillingEntitlement, PaymentOrderOut, evaluationOfferPriceInr, evaluationsBreakdown } from "@/lib/razorpay";
+import { isPiqReady, type PiqSnapshot } from "@/lib/piq";
 
 interface SectionInfo {
   code: string;
@@ -62,7 +63,7 @@ const guidelines = [
   "Take the full 2 hr 30 min battery in one quiet, uninterrupted sitting.",
   "Follow the Sample Booklet numbering (TAT 1–12, WAT 1–60, SRT 1–60, SDT 1–5) on paper for accurate OCR and evaluation.",
   "Includes 3-minute breaks after TAT and SRT, and a 7-minute break after WAT.",
-  "PIQ form is optional—upload it in your Profile for deeper cross-test analysis.",
+  "Add your PIQ in Profile so the later interview can use your real background.",
 ];
 
 export default function EvaluationPage() {
@@ -91,13 +92,13 @@ export default function EvaluationPage() {
       setCheckingPiq(true);
       try {
         const [piqRes, entRes, progRes] = await Promise.allSettled([
-          apiFetch<{ piq_file_name: string | null }>("/api/v1/piq"),
+          apiFetch<PiqSnapshot>("/api/v1/piq"),
           apiFetch<BillingEntitlement>("/api/v1/billing/entitlement"),
           fetchServerBatteryProgress(),
         ]);
         if (!cancelled) {
           if (piqRes.status === "fulfilled") {
-            setPiqReady(Boolean(piqRes.value.piq_file_name));
+            setPiqReady(isPiqReady(piqRes.value));
           } else {
             setPiqReady(false);
           }
@@ -235,9 +236,10 @@ export default function EvaluationPage() {
       <div className="animate-fade-up space-y-6">
         <div className="flex flex-col gap-6 glass rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
-            <h1 className="type-page text-ink">
-              Comprehensive Assessment Overview
-            </h1>
+            <h1 className="type-page text-ink">Full Psychology Battery</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              TAT, WAT, SRT, and SDT in one sitting. Add your PIQ first so the later interview can use your real background.
+            </p>
           </div>
 
           {/* Timed vs Untimed Toggle */}
@@ -326,7 +328,7 @@ export default function EvaluationPage() {
                     href="/profile"
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-ink transition-colors hover:text-accent hover:underline hover:underline-offset-4"
                   >
-                    Upload PIQ (Optional)
+                    Add your PIQ before the interview
                   </Link>
                 )}
               </div>
@@ -416,11 +418,18 @@ export default function EvaluationPage() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {piqReady && (
+                  {piqReady ? (
                     <div className="flex items-center gap-2 text-xs font-medium text-accent">
                       <CheckCircle2 className="h-4 w-4" />
                       PIQ profile attached
                     </div>
+                  ) : (
+                    <Link
+                      href="/profile"
+                      className="flex items-center gap-2 text-xs font-medium text-ink hover:text-accent hover:underline"
+                    >
+                      Add your PIQ so interview practice can use your real background
+                    </Link>
                   )}
                   {entitlement && (
                     <div className="flex items-center justify-between border-b border-hairline pb-3">

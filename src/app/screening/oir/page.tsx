@@ -636,6 +636,24 @@ export default function ScreeningOirPage() {
             {result.category_breakdown?.length > 0 && (
               <section className="glass rounded-2xl p-6 sm:p-8">
                 <h3 className="font-serif text-xl font-normal text-ink">Category Breakdown</h3>
+                {(() => {
+                  const weak = [...result.category_breakdown]
+                    .filter((c) => c.total > 0 && c.correct / c.total < 0.6)
+                    .sort((a, b) => a.correct / a.total - b.correct / b.total)
+                    .slice(0, 3);
+                  if (weak.length === 0) {
+                    return (
+                      <p className="mt-3 text-sm text-muted">
+                        No weak category in this set. Take another OIR and keep the same pace.
+                      </p>
+                    );
+                  }
+                  return (
+                    <p className="mt-3 text-sm leading-relaxed text-ink">
+                      Practise these first: {weak.map((c) => `${c.category} (${c.correct}/${c.total})`).join(", ")}. Review the wrong items below, then take another set.
+                    </p>
+                  );
+                })()}
                 <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {result.category_breakdown.map((c) => (
                     <div

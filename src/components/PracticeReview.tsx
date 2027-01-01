@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
-import { PracticeAnalysis } from "@/lib/practice";
+import { PracticeAnalysis, TEST_SLUGS } from "@/lib/practice";
 import { BillingEntitlement } from "@/lib/razorpay";
 
 interface ReviewSessionItem {
@@ -26,6 +26,25 @@ const PAGE_MARKER = /^---\s*page\s+\d+\s*---$/i;
 const NUMBERED_LINE =
   /^\s*(?:(?:q(?:uestion)?|srt|item|ans(?:wer)?|no)\s*[.:)\-]?\s*)?0*(\d{1,2})\s*(?:[.):\-]|[.:])\s*(.*)$/i;
 const NUMBERED_SPACE = /^\s*0*(\d{1,2})\s+([A-Za-z].*)$/;
+
+const SELF_REVIEW: Record<ReviewSession["test_type"], string[]> = {
+  TAT: [
+    "Who is the hero, and what practical action did they take?",
+    "Did the story show initiative, and how did it end?",
+  ],
+  WAT: [
+    "Is this your first natural thought?",
+    "Does the sentence show a practical or positive response?",
+  ],
+  SRT: [
+    "Did you take responsibility for the situation?",
+    "Is the action practical, complete, and timely?",
+  ],
+  SDT: [
+    "Did you give a specific example from your life?",
+    "Would a parent, teacher, or friend recognise this description?",
+  ],
+};
 
 function parseNumberedText(text: string, max: number): Record<number, string> {
   const out: Record<number, string> = {};
@@ -87,6 +106,10 @@ export function PracticeReview({
   );
   const filled = items.filter((i) => (answers[i.sequence_order] || "").trim()).length;
   const title = `${session.test_type}${setNumber ? ` Set ${setNumber}` : ""} complete`;
+  const slug = TEST_SLUGS[session.test_type];
+  const nextSetHref =
+    slug && setNumber ? `/tests/${slug}?mode=practice&set=${setNumber + 1}` : "/practice";
+  const isPro = Boolean(entitlement?.pro_active);
 
   function mergeAnswers(next: Record<number, string>) {
     const count = Object.values(next).filter((v) => v.trim()).length;
@@ -161,38 +184,14 @@ export function PracticeReview({
     return <p className="px-6 py-16 text-center text-sm text-muted">Loading...</p>;
   }
 
-  if (!entitlement?.pro_active) {
-    return (
-      <div className="mx-auto max-w-3xl space-y-6 px-6 py-12">
-        <div className="glass rounded-[1.75rem] p-8">
-          <h1 className="font-serif text-3xl font-normal text-ink">{title}</h1>
-          <p className="mt-2 text-sm text-muted">
-            Practice is free. Compare your paper answers with the tips for this test, or get Pro to
-            have this set marked the same way as the full evaluation.
-          </p>
-          <Link
-            href="/practice"
-            className="mt-6 inline-flex rounded-full bg-[#1f3522] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#162718]"
-          >
-            Back to practice
-          </Link>
-        </div>
-        <ProUpgradeCard
-          priceInr={entitlement?.pro_price_inr ?? 299}
-          title="Take Pro only if you need feedback"
-          onActivated={setEntitlement}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-6 py-10">
       <div className="glass rounded-[1.75rem] p-6 sm:p-8">
         <h1 className="font-serif text-3xl font-normal text-ink">{title}</h1>
         <p className="mt-2 text-sm text-muted">
-          Type your answers, or upload a photo or PDF of your handwritten sheet. Number each answer
-          the same way as the test ({session.test_type} 1, 2, 3...).
+          {isPro
+            ? `Type your answers, or upload a photo or PDF of your handwritten sheet. Number each answer the same way as the test (${session.test_type} 1, 2, 3...).`
+            : "Practice is free. Read each answer, check it against the prompts below, then take the next set. Pro marks this set the same way as the full evaluation."}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/70 bg-white/60 px-4 py-2 text-sm font-medium text-ink hover:border-ink/30">
@@ -245,6 +244,13 @@ export function PracticeReview({
                   }
                   className="field mt-2 text-sm leading-relaxed"
                 />
+                {!isPro && (
+                  <ul className="mt-2 space-y-1 text-xs leading-relaxed text-muted">
+                    {SELF_REVIEW[session.test_type].map((prompt) => (
+                      <li key={prompt}>{prompt}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           </li>
@@ -253,18 +259,47 @@ export function PracticeReview({
 
       <div className="glass sticky bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-full px-5 py-3">
         <span className="text-xs text-muted">
-          Blank answers are marked as skipped, the same as in the real test.
+          {isPro
+            ? "Blank answers are marked as skipped, the same as in the real test."
+            : "Use these prompts to rewrite weak answers before the next set."}
         </span>
-        <button
-          type="button"
-          onClick={handleSubmit}
-          disabled={submitting || uploading}
-          className="rounded-full bg-[#1f3522] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#162718] disabled:opacity-60"
-        >
-          {submitting ? "Submitting..." : "Analyse my answers"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {setNumber ? (
+            <Link
+              href={nextSetHref}
+              className="rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-sm font-medium text-ink hover:border-ink/30"
+            >
+              Next set
+            </Link>
+          ) : (
+            <Link
+              href="/practice"
+              className="rounded-full border border-white/70 bg-white/60 px-4 py-2.5 text-sm font-medium text-ink hover:border-ink/30"
+            >
+              Back to practice
+            </Link>
+          )}
+          {isPro && (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={submitting || uploading}
+              className="rounded-full bg-[#1f3522] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#162718] disabled:opacity-60"
+            >
+              {submitting ? "Submitting..." : "Analyse my answers"}
+            </button>
+          )}
+        </div>
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
+
+      {!isPro && (
+        <ProUpgradeCard
+          priceInr={entitlement?.pro_price_inr ?? 299}
+          title="Take Pro only if you need feedback"
+          onActivated={setEntitlement}
+        />
+      )}
     </div>
   );
 }

@@ -673,6 +673,26 @@ export default function ScreeningPpdtPage() {
                     </ul>
                   </div>
                 )}
+                <div className="px-6 py-5 sm:px-8">
+                  <p className="text-xs font-medium text-ink">Rewrite the story</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                    Use the improvements above, edit the story, then evaluate the rewritten version.
+                  </p>
+                  <textarea
+                    rows={7}
+                    value={storyText}
+                    onChange={(e) => setStoryText(e.target.value)}
+                    className="mt-3 w-full rounded-xl border border-hairline bg-white p-4 text-sm leading-relaxed text-ink outline-none focus:border-accent"
+                  />
+                  <button
+                    type="button"
+                    disabled={evaluating}
+                    onClick={runEvaluation}
+                    className="mt-3 rounded-full bg-accent px-6 py-2.5 text-xs font-medium text-white transition hover:bg-accent-hover disabled:opacity-60"
+                  >
+                    {evaluating ? "Evaluating..." : "Evaluate rewritten story"}
+                  </button>
+                </div>
               </section>
             )}
           </div>

@@ -207,7 +207,7 @@ class ProPracticeFlowTest(unittest.TestCase):
         status, body, _ = call(
             "POST",
             "/api/v1/auth/signup",
-            {"email": email, "password": "password123", "consent_accepted": True, **profile},
+            {"email": email, "password": "Password123!", "consent_accepted": True, **profile},
         )
         self.assertEqual(status, 201, body)
         data = json.loads(body)
@@ -390,6 +390,7 @@ class ProPracticeFlowTest(unittest.TestCase):
         self.assertIn("skipped", {f["kind"] for f in result["flags"]})
         self.assertTrue(result["improvements"])
         self.assertEqual(result["set_number"], 1)
+        self.assertIsNone(analysis.get("previous"))
 
         status, body, headers = call(
             "GET", f"/api/v1/practice/analyses/{analysis_id}/pdf", token=token
@@ -408,6 +409,28 @@ class ProPracticeFlowTest(unittest.TestCase):
         listed = json.loads(body)["sets"][0]
         self.assertEqual(listed["attempts"], 1)
         self.assertEqual(listed["latest_analysis"]["analysis_id"], analysis_id)
+
+        status, body, _ = call("GET", "/api/v1/reports/history", token=token)
+        self.assertEqual(status, 200, body)
+        history = json.loads(body)
+        practice_items = [item for item in history if item["category"] == "Practice"]
+        self.assertEqual(len(practice_items), 1)
+        self.assertEqual(practice_items[0]["href"], f"/practice/analysis/{analysis_id}")
+
+        status, body, _ = call(
+            "PUT",
+            "/api/v1/interview/lessons/u1-l1/answers/u1-l1-q1",
+            {
+                "answer_text": "I scored 91 percent in 10th and 79 percent in 12th, then raised my graduation CGPA.",
+                "checklist_state": [True, True, True],
+            },
+            token,
+        )
+        self.assertEqual(status, 200, body)
+        status, body, _ = call("GET", "/api/v1/reports/history", token=token)
+        interview_items = [item for item in json.loads(body) if item["category"] == "Interview"]
+        self.assertEqual(len(interview_items), 1)
+        self.assertEqual(interview_items[0]["href"], "/interview/u1-l1")
 
         # Practice analysis does not use up full evaluations
         status, body, _ = call("GET", "/api/v1/billing/entitlement", token=token)
@@ -540,6 +563,46 @@ class ProPracticeFlowTest(unittest.TestCase):
                 row.created_at = datetime.now(timezone.utc) - timedelta(hours=25)
             db.commit()
         self.assertEqual(analyze(new_session("WAT"))[0], 202)
+
+    def test_second_analysis_of_same_set_includes_previous_attempt(self) -> None:
+        profile = {
+            "full_name": "Arjun Sen",
+            "gender": "Male",
+            "attempt_status": "Fresher",
+            "target_entry": "10+2 Entry (NDA, NA, TES)",
+        }
+        token, user_id = self._signup("arjun-compare@example.com", **profile)
+        self._buy_pro(token)
+
+        def analyse_set() -> dict:
+            status, body, _ = call(
+                "POST",
+                "/api/v1/test-engine/sessions",
+                {"user_id": user_id, "test_type": "WAT", "mode": "practice", "practice_set": 1},
+            )
+            self.assertEqual(status, 201, body)
+            session = json.loads(body)
+            answers = {
+                str(item["sequence_order"]): "I keep the team moving with a clear plan"
+                for item in session["items"]
+            }
+            status, body, _ = call(
+                "POST",
+                f"/api/v1/practice/sessions/{session['session_id']}/analyze",
+                {"answers": answers, "use_ai": False},
+                token,
+            )
+            self.assertEqual(status, 202, body)
+            analysis_id = json.loads(body)["analysis_id"]
+            status, body, _ = call("GET", f"/api/v1/practice/analyses/{analysis_id}", token=token)
+            self.assertEqual(status, 200, body)
+            return json.loads(body)
+
+        first = analyse_set()
+        self.assertIsNone(first.get("previous"))
+        second = analyse_set()
+        self.assertIsNotNone(second.get("previous"))
+        self.assertEqual(second["previous"]["analysis_id"], first["analysis_id"])
 
 
 if __name__ == "__main__":

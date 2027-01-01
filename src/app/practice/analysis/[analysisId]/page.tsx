@@ -19,7 +19,49 @@ import {
 
 const POLL_MS = 3000;
 
-function AnalysisBody({ result }: { result: AnalysisResult }) {
+function rewriteStorageKey(analysisId: string): string {
+  return `reflect_practice_rewrite_${analysisId}`;
+}
+
+function AnalysisBody({
+  result,
+  analysisId,
+  previous,
+  nextHref,
+  againHref,
+}: {
+  result: AnalysisResult;
+  analysisId: string;
+  previous: PracticeAnalysis["previous"];
+  nextHref: string | null;
+  againHref: string;
+}) {
+  const flaggedItems = new Set(result.flags.flatMap((flag) => flag.items));
+  const rewriteItems = result.highlights.filter(
+    (h) => h.color === "red" || h.color === "yellow" || flaggedItems.has(h.sequence),
+  );
+  const [rewrites, setRewrites] = useState<Record<number, string>>({});
+  const [savedNote, setSavedNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(rewriteStorageKey(analysisId));
+      if (raw) setRewrites(JSON.parse(raw) as Record<number, string>);
+    } catch {
+      setRewrites({});
+    }
+  }, [analysisId]);
+
+  function saveRewrites() {
+    window.localStorage.setItem(rewriteStorageKey(analysisId), JSON.stringify(rewrites));
+    setSavedNote("Rewrites saved on this device. Compare them with the marked answers above.");
+  }
+
+  const currentGreen = result.counts.green ?? 0;
+  const previousGreen = previous?.counts.green ?? 0;
+  const currentRed = result.counts.red ?? 0;
+  const previousRed = previous?.counts.red ?? 0;
+
   return (
     <div className="space-y-6">
       <section className="glass rounded-[1.75rem] p-6">
@@ -33,6 +75,12 @@ function AnalysisBody({ result }: { result: AnalysisResult }) {
           <ColorSplit counts={result.counts} />
         </div>
         {result.summary && <p className="mt-4 text-sm leading-relaxed text-muted">{result.summary}</p>}
+        {previous && (
+          <p className="mt-3 text-sm leading-relaxed text-ink">
+            Compared with your last attempt of this set: practical answers {previousGreen} → {currentGreen},
+            needs-work answers {previousRed} → {currentRed}.
+          </p>
+        )}
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -154,6 +202,73 @@ function AnalysisBody({ result }: { result: AnalysisResult }) {
             </li>
           ))}
         </ol>
+      </section>
+
+      {rewriteItems.length > 0 && (
+        <section className="glass rounded-[1.75rem] p-6">
+          <h2 className="font-serif text-xl font-normal text-ink">Rewrite the answers that need work</h2>
+          <p className="mt-1 text-sm text-muted">
+            Write a stronger version beside the marked answer. Keep the same situation, and make the action practical.
+          </p>
+          <ol className="mt-5 space-y-5">
+            {rewriteItems.map((h) => (
+              <li key={h.sequence} className="border-t border-white/60 pt-4 first:border-t-0 first:pt-0">
+                <p className="text-xs text-muted">
+                  {h.sequence}. {h.stimulus_text}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-ink">{h.response_text || "Skipped"}</p>
+                {h.improvement && (
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted">{h.improvement}</p>
+                )}
+                <textarea
+                  aria-label={`Rewrite answer ${h.sequence}`}
+                  rows={result.test_type === "TAT" || result.test_type === "SDT" ? 5 : 2}
+                  value={rewrites[h.sequence] ?? ""}
+                  onChange={(e) =>
+                    setRewrites((prev) => ({ ...prev, [h.sequence]: e.target.value }))
+                  }
+                  placeholder="Write the improved answer here"
+                  className="field mt-2 text-sm leading-relaxed"
+                />
+                {(rewrites[h.sequence] || "").trim() && (
+                  <p className="mt-2 text-xs text-accent">
+                    Rewrite saved in the box. Read it against the original before the next set.
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={saveRewrites}
+              className="rounded-full bg-[#1f3522] px-4 py-2 text-xs font-medium text-white hover:bg-[#162718]"
+            >
+              Save rewrites
+            </button>
+            {savedNote && <p className="text-xs text-accent">{savedNote}</p>}
+          </div>
+        </section>
+      )}
+
+      <section className="glass flex flex-wrap items-center justify-between gap-3 rounded-[1.75rem] p-6">
+        <p className="text-sm text-ink">Take the next step while this feedback is fresh.</p>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={againHref}
+            className="rounded-full border border-white/70 bg-white/60 px-4 py-2 text-xs font-medium text-ink hover:border-ink/30"
+          >
+            Practise this set again
+          </Link>
+          {nextHref && (
+            <Link
+              href={nextHref}
+              className="rounded-full bg-[#1f3522] px-4 py-2 text-xs font-medium text-white hover:bg-[#162718]"
+            >
+              Next set
+            </Link>
+          )}
+        </div>
       </section>
     </div>
   );
@@ -309,7 +424,21 @@ export default function PracticeAnalysisPage() {
               </div>
             )}
             {analysis.status === "completed" && analysis.result && (
-              <AnalysisBody result={analysis.result} />
+              <AnalysisBody
+                result={analysis.result}
+                analysisId={analysis.analysis_id}
+                previous={analysis.previous}
+                againHref={
+                  slug && analysis.set_number
+                    ? `/tests/${slug}?mode=practice&set=${analysis.set_number}`
+                    : "/practice"
+                }
+                nextHref={
+                  slug && analysis.set_number
+                    ? `/tests/${slug}?mode=practice&set=${analysis.set_number + 1}`
+                    : null
+                }
+              />
             )}
           </>
         )}

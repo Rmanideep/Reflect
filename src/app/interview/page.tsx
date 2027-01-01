@@ -465,6 +465,20 @@ export default function InterviewCoursePage() {
           )}
         </section>
 
+        {course && !course.piq_lesson.has_piq && !course.piq_lesson.generated && (
+          <section className="glass flex flex-col gap-3 rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-serif text-xl font-normal text-ink">Add your PIQ first</h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                Interview practice is stronger when the officer can ask about your real PIQ.
+              </p>
+            </div>
+            <Link href="/profile" className="btn-primary shrink-0">
+              Complete PIQ
+            </Link>
+          </section>
+        )}
+
         {/* Pro Personalized PIQ Lesson Card */}
         {course && (
           <section className="glass rounded-[1.75rem] p-6 sm:p-7">

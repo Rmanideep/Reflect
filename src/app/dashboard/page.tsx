@@ -5,8 +5,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, useTransition 
 import Link from "next/link";
 import { ArrowUpRight, Calendar, Check, ChevronDown, Download } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { API_BASE, downloadPdf, getStoredToken } from "@/lib/api";
+import { API_BASE, apiFetch, downloadPdf, getStoredToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { isPiqReady, type PiqSnapshot } from "@/lib/piq";
 import {
   DashboardReportDetail,
   DashboardReportHistoryItem,
@@ -584,6 +585,7 @@ export default function DashboardPage() {
   // Isolated SSB schedule state; the drawer itself is lazy-mounted only while open.
   const [ssbSchedules, setSsbSchedules] = useState<SsbScheduleItem[]>([]);
   const [ssbDrawerOpen, setSsbDrawerOpen] = useState(false);
+  const [nextAction, setNextAction] = useState<{ title: string; detail: string; href: string; label: string } | null>(null);
 
   const detailAbortRef = useRef<AbortController | null>(null);
   const detailsRef = useRef<Record<string, DashboardReportDetail>>({});
@@ -696,6 +698,77 @@ export default function DashboardPage() {
 
     return () => {
       controller.abort();
+    };
+  }, [authLoading, user]);
+
+  useEffect(() => {
+    if (authLoading || !user) {
+      setNextAction(null);
+      return;
+    }
+    let cancelled = false;
+    Promise.allSettled([
+      apiFetch<PiqSnapshot>("/api/v1/piq"),
+      apiFetch<Array<{ category: string; title: string; href: string | null; subtitle: string }>>(
+        "/api/v1/reports/history",
+      ),
+      apiFetch<{ stats: { current_lesson_id: string | null }; piq_lesson: { has_piq: boolean } }>(
+        "/api/v1/interview/course",
+      ),
+    ]).then(([piqRes, historyRes, courseRes]) => {
+      if (cancelled) return;
+      const piq = piqRes.status === "fulfilled" ? piqRes.value : null;
+      if (!isPiqReady(piq)) {
+        setNextAction({
+          title: "Add your PIQ",
+          detail: "Interview questions and the full evaluation work better once your PIQ is saved.",
+          href: "/profile",
+          label: "Complete PIQ",
+        });
+        return;
+      }
+      const history = historyRes.status === "fulfilled" ? historyRes.value : [];
+      const rewrite = history.find(
+        (item) => item.category === "Practice" && item.subtitle.includes("need work") && item.href,
+      );
+      if (rewrite?.href) {
+        setNextAction({
+          title: `Rewrite ${rewrite.title}`,
+          detail: "Open the last analysis, rewrite the answers that need work, then take the next set.",
+          href: rewrite.href,
+          label: "Open analysis",
+        });
+        return;
+      }
+      const lessonId =
+        courseRes.status === "fulfilled" ? courseRes.value.stats.current_lesson_id : null;
+      if (lessonId) {
+        setNextAction({
+          title: "Continue interview practice",
+          detail: "Hear the next officer question, answer it, then practise the follow-up.",
+          href: `/interview/${lessonId}`,
+          label: "Open lesson",
+        });
+        return;
+      }
+      if (!history.some((item) => item.category === "Practice")) {
+        setNextAction({
+          title: "Start TAT Set 1",
+          detail: "A short psychology set is the fastest way to begin daily practice.",
+          href: "/tests/tat?mode=practice&set=1",
+          label: "Start set",
+        });
+        return;
+      }
+      setNextAction({
+        title: "Take a full evaluation",
+        detail: "When you want marks across TAT, WAT, SRT, and SDT together, start the full battery.",
+        href: "/evaluation",
+        label: "Start evaluation",
+      });
+    });
+    return () => {
+      cancelled = true;
     };
   }, [authLoading, user]);
 
@@ -883,6 +956,22 @@ export default function DashboardPage() {
         />
       </section>
 
+      {nextAction && (
+        <section className="glass flex flex-col gap-4 rounded-[1.75rem] p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-serif text-xl font-normal text-ink">{nextAction.title}</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">{nextAction.detail}</p>
+          </div>
+          <Link
+            href={nextAction.href}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+          >
+            {nextAction.label}
+            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </Link>
+        </section>
+      )}
+
       {/* Row 2: Evaluation Section with lightweight skeleton instead of blocking full page */}
       {reportPending && !activeReport ? (
         <EvaluationSkeleton />
@@ -904,15 +993,23 @@ export default function DashboardPage() {
         <section className="glass rounded-[1.75rem] p-8 text-center">
           <h2 className="font-serif text-xl font-normal text-ink">No evaluation yet</h2>
           <p className="mt-1 text-xs text-muted">
-            Complete a full evaluation to see which Officer-Like Qualities your answers show.
+            Practise a set first, or start the full battery when you want marks across all four tests.
           </p>
-          <Link
-            href="/evaluation"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
-          >
-            Start full evaluation
-            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </Link>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Link
+              href="/practice"
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
+            >
+              Start practice
+              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </Link>
+            <Link
+              href="/evaluation"
+              className="inline-flex items-center gap-1.5 rounded-full border border-accent px-4 py-2 text-xs font-medium text-accent hover:bg-accent hover:text-white"
+            >
+              Start full evaluation
+            </Link>
+          </div>
         </section>
       ) : (
         <section className="glass rounded-2xl p-4 sm:rounded-[1.75rem] sm:p-6">

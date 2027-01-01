@@ -269,6 +269,18 @@ export default function PracticePage() {
   const setHref = (n: number) => `${baseHref}&set=${n}`;
   const customCount = isSdt ? null : customCounts[activeTest.code as CustomTestCode];
   const customHref = customCount ? `${baseHref}&count=${customCount}` : baseHref;
+  const nextSet =
+    sets.find((s) => (s.latest_analysis?.counts.red ?? 0) > 0) ||
+    sets.find((s) => s.attempts === 0) ||
+    sets[0] ||
+    null;
+  const nextSetLabel = nextSet
+    ? (nextSet.latest_analysis?.counts.red ?? 0) > 0
+      ? `Rewrite ${activeTest.code} Set ${nextSet.number}`
+      : nextSet.attempts === 0
+        ? `Start ${activeTest.code} Set ${nextSet.number}`
+        : `Continue ${activeTest.code} Set ${nextSet.number}`
+    : null;
 
   const primary = isSdt ? { href: baseHref, label: "Start SDT" } : null;
 
@@ -341,6 +353,20 @@ export default function PracticePage() {
                 className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-xs font-medium text-white transition-all duration-150 hover:bg-[#162718] active:scale-[0.985]"
               >
                 {primary.label}
+              </Link>
+            )}
+            {!isSdt && nextSet && nextSetLabel && (
+              <Link
+                href={
+                  setsData?.pro_active &&
+                  nextSet.latest_analysis?.status === "completed" &&
+                  (nextSet.latest_analysis.counts.red ?? 0) > 0
+                    ? `/practice/analysis/${nextSet.latest_analysis.analysis_id}`
+                    : setHref(nextSet.number)
+                }
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1f3522] px-5 py-3 text-xs font-medium text-white transition-all duration-150 hover:bg-[#162718] active:scale-[0.985]"
+              >
+                {nextSetLabel}
               </Link>
             )}
             {setsData?.pro_active && (

@@ -78,6 +78,7 @@ export interface PracticeAnalysis extends AnalysisBrief {
   completed_at: string | null;
   error_message: string | null;
   result: AnalysisResult | null;
+  previous?: AnalysisBrief | null;
 }
 
 export interface PracticeDashboard {
