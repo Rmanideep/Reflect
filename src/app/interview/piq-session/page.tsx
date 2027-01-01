@@ -134,21 +134,19 @@ function scoreVoice(v: SpeechSynthesisVoice): number {
   return score;
 }
 
+let lockedAuthoritativeVoice: SpeechSynthesisVoice | null = null;
+
 function pickAuthoritativeVoice(): SpeechSynthesisVoice | null {
+  if (lockedAuthoritativeVoice) return lockedAuthoritativeVoice;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
   const ranked = [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a));
-  return ranked[0] || null;
+  lockedAuthoritativeVoice = ranked[0] || null;
+  return lockedAuthoritativeVoice;
 }
 
-const OFFICER_PROFILES: Array<{ baseRate: number; basePitch: number; endPauseMs: number }> = [
-  { baseRate: 1.13, basePitch: 0.9, endPauseMs: 560 },
-  { baseRate: 1.09, basePitch: 0.86, endPauseMs: 630 },
-  { baseRate: 1.17, basePitch: 0.93, endPauseMs: 510 },
-  { baseRate: 1.11, basePitch: 0.88, endPauseMs: 590 },
-  { baseRate: 1.15, basePitch: 0.91, endPauseMs: 540 },
-];
+const OFFICER_PROFILE = { baseRate: 1.08, basePitch: 0.9, endPauseMs: 560 };
 
 function cleanQuestionText(raw: string): string {
   return raw
@@ -584,11 +582,11 @@ export default function PiqSessionPage() {
     runId: number,
     voice: SpeechSynthesisVoice | null,
     questionText: string,
-    profileIdx: number,
+    _profileIdx: number,
     onDone: () => void,
     pauseAfterEnd: boolean,
   ) {
-    const profile = OFFICER_PROFILES[profileIdx % OFFICER_PROFILES.length];
+    const profile = OFFICER_PROFILE;
     const chunks = splitIntoSpokenChunks(questionText);
 
     const speakChunk = (ci: number) => {
@@ -653,26 +651,31 @@ export default function PiqSessionPage() {
     const promise = (async (): Promise<string | null> => {
       try {
         const token = getStoredToken();
-        const res = await fetch(`${API_BASE}/api/v1/interview/tts`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            text: cleaned,
-            voice: OFFICER_VOICE,
-            pitch: OFFICER_PITCH,
-            rate: OFFICER_RATE,
-          }),
-        });
-        if (!res.ok) return null;
-        const blob = await res.blob();
-        if (!blob.size) return null;
-        const url = URL.createObjectURL(blob);
-        ttsCacheRef.current.set(cleaned, url);
-        return url;
-      } catch {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const res = await fetch(`${API_BASE}/api/v1/interview/tts`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              },
+              body: JSON.stringify({
+                text: cleaned,
+                voice: OFFICER_VOICE,
+                pitch: OFFICER_PITCH,
+                rate: OFFICER_RATE,
+              }),
+            });
+            if (!res.ok) continue;
+            const blob = await res.blob();
+            if (!blob.size) continue;
+            const url = URL.createObjectURL(blob);
+            ttsCacheRef.current.set(cleaned, url);
+            return url;
+          } catch {
+            // Retry once so a brief TTS miss does not switch to a different voice.
+          }
+        }
         return null;
       } finally {
         ttsInflightRef.current.delete(cleaned);
@@ -690,7 +693,7 @@ export default function PiqSessionPage() {
     onDone: () => void,
     pauseAfterEnd: boolean,
   ) {
-    const profile = OFFICER_PROFILES[fallbackProfileIdx % OFFICER_PROFILES.length];
+    const profile = OFFICER_PROFILE;
     const finish = () => {
       if (dictationRunRef.current !== runId) return;
       if (pauseAfterEnd) scheduleDictation(runId, onDone, profile.endPauseMs);
@@ -959,12 +962,13 @@ export default function PiqSessionPage() {
         { method: "POST" },
       );
       setCiqSeq(data);
-      // Prefetch Q1 and Q2 immediately so Start dictation begins with zero lag.
-      if (data.questions?.[1]?.text) {
-        void fetchOfficerAudioUrl(data.questions[1].text);
+      // Prefetch every CIQ question in the same officer voice before dictation starts.
+      const questions = data.questions || [];
+      for (const question of questions.slice(1)) {
+        if (question.text) void fetchOfficerAudioUrl(question.text);
       }
-      if (data.questions?.[0]?.text) {
-        void fetchOfficerAudioUrl(data.questions[0].text).finally(() => setCiqAudioReady(true));
+      if (questions[0]?.text) {
+        void fetchOfficerAudioUrl(questions[0].text).finally(() => setCiqAudioReady(true));
       } else {
         setCiqAudioReady(true);
       }

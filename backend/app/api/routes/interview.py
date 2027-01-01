@@ -6,7 +6,6 @@ from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 import hashlib
 import io
-import re
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Request, Response, UploadFile, status
@@ -967,14 +966,8 @@ def start_ciq_piq_session(
 
 
 _TTS_LOCKED_DEFAULT_VOICE = "en-IN-PrabhatNeural"
-_ALLOWED_TTS_VOICES = {
-    "en-IN-PrabhatNeural",
-    "en-IN-NeerjaNeural",
-    "en-GB-RyanNeural",
-    "en-GB-ThomasNeural",
-}
-_TTS_RATE_RE = re.compile(r"^[+-](?:[0-9]|[1-4][0-9]|50)%$")
-_TTS_PITCH_RE = re.compile(r"^[+-](?:[0-9]|[1-4][0-9]|50)Hz$")
+_TTS_LOCKED_PITCH = "-8Hz"
+_TTS_LOCKED_RATE = "+8%"
 _TTS_CACHE: OrderedDict[tuple[str, str, str, str], bytes] = OrderedDict()
 _TTS_CACHE_MAX = 64
 
@@ -998,16 +991,9 @@ async def synthesize_interview_voice(
     _require_piq_pro(db, current_user)
 
     text = payload.text.strip()
-    voice = payload.voice.strip()
-    pitch = payload.pitch.strip()
-    rate = payload.rate.strip()
-
-    if voice not in _ALLOWED_TTS_VOICES:
-        voice = _TTS_LOCKED_DEFAULT_VOICE
-    if not _TTS_PITCH_RE.match(pitch):
-        pitch = "-8Hz"
-    if not _TTS_RATE_RE.match(rate):
-        rate = "+8%"
+    voice = _TTS_LOCKED_DEFAULT_VOICE
+    pitch = _TTS_LOCKED_PITCH
+    rate = _TTS_LOCKED_RATE
 
     cache_key = (hashlib.sha256(text.encode("utf-8")).hexdigest(), voice, rate, pitch)
     cached = _TTS_CACHE.get(cache_key)
