@@ -121,7 +121,16 @@ def _parse_numbered_items_from_text(raw_text: str) -> dict[str, str]:
     buffer: list[str] = []
 
     for line in raw_text.splitlines():
-        m = re.match(r"^\s*0*(\d{1,2})\s*[.):\-]\s*(.*)$", line)
+        stripped = line.strip()
+        if re.match(r"^---\s*page\s+\d+\s*---$", stripped, flags=re.I):
+            continue
+        m = re.match(
+            r"^\s*(?:(?:q(?:uestion)?|srt|item|ans(?:wer)?|no)\s*[.:)\-]?\s*)?0*(\d{1,2})\s*(?:[.):\-]|[.:])\s*(.*)$",
+            line,
+            flags=re.I,
+        )
+        if not m and (current_num is not None or re.match(r"^\s*0*1\b", line)):
+            m = re.match(r"^\s*0*(\d{1,2})\s+([A-Za-z].*)$", line)
         if m:
             if current_num is not None and buffer:
                 items[current_num] = " ".join(buffer).strip()

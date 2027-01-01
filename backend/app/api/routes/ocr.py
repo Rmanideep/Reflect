@@ -103,11 +103,16 @@ async def extract_handwritten_sheet(
             detail="Unsupported format. Upload PDF, JPG, JPEG, PNG, or WEBP.",
         )
 
-    raw = await file.read(10 * 1024 * 1024 + 1)
-    if len(raw) > 10 * 1024 * 1024:
+    max_bytes = 20 * 1024 * 1024 if ext == ".pdf" else 10 * 1024 * 1024
+    raw = await file.read(max_bytes + 1)
+    if len(raw) > max_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="File exceeds the 10 MB limit. Please upload a smaller image or PDF.",
+            detail=(
+                "PDF exceeds the 20 MB limit. Please compress or split it."
+                if ext == ".pdf"
+                else "File exceeds the 10 MB limit. Please upload a smaller image."
+            ),
         )
     if not raw:
         raise HTTPException(

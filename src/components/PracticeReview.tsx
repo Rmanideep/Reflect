@@ -22,19 +22,29 @@ interface ReviewSession {
   items: ReviewSessionItem[];
 }
 
-const NUMBERED_LINE = /^\s*(\d{1,2})\s*[.):\-]\s*(.*)$/;
+const PAGE_MARKER = /^---\s*page\s+\d+\s*---$/i;
+const NUMBERED_LINE =
+  /^\s*(?:(?:q(?:uestion)?|srt|item|ans(?:wer)?|no)\s*[.:)\-]?\s*)?0*(\d{1,2})\s*(?:[.):\-]|[.:])\s*(.*)$/i;
+const NUMBERED_SPACE = /^\s*0*(\d{1,2})\s+([A-Za-z].*)$/;
 
 function parseNumberedText(text: string, max: number): Record<number, string> {
   const out: Record<number, string> = {};
   let current: number | null = null;
-  for (const line of text.split(/\r?\n/)) {
-    const match = NUMBERED_LINE.exec(line);
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || PAGE_MARKER.test(line)) continue;
+    const punctuated: RegExpExecArray | null = NUMBERED_LINE.exec(line);
+    let spaced: RegExpExecArray | null = null;
+    if (!punctuated && (current !== null || /^0*1\b/.test(line))) {
+      spaced = NUMBERED_SPACE.exec(line);
+    }
+    const match: RegExpExecArray | null = punctuated || spaced;
     const n = match ? Number(match[1]) : NaN;
     if (match && n >= 1 && n <= max) {
       current = n;
       out[n] = match[2].trim();
-    } else if (current !== null && line.trim()) {
-      out[current] = `${out[current]} ${line.trim()}`.trim();
+    } else if (current !== null) {
+      out[current] = `${out[current]} ${line}`.trim();
     }
   }
   return out;
@@ -88,57 +98,7 @@ export function PracticeReview({
     );
   }
 
-  async function handlePdf(file: File) {
-    const token = getStoredToken();
-    const form = new FormData();
-    form.append("file", file);
-    const res = await fetch(`${API_BASE}/api/v1/ocr/extract-booklet-stream`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: form,
-    });
-    if (!res.ok || !res.body) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.detail || "Could not read that PDF.");
-    }
-    const bySection: Record<string, Record<number, string>> = {};
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        const event = JSON.parse(line) as {
-          error?: string;
-          page?: number;
-          total_pages?: number;
-          section?: string;
-          items?: Record<string, string>;
-        };
-        if (event.error) throw new Error(event.error);
-        if (event.page && event.total_pages) {
-          setUploadNote(`Reading page ${event.page} of ${event.total_pages}...`);
-        }
-        if (event.section && event.items) {
-          const bucket = (bySection[event.section] ||= {});
-          for (const [k, v] of Object.entries(event.items)) {
-            const n = Number(k);
-            if (!Number.isNaN(n) && v.trim()) bucket[n] = v.trim();
-          }
-        }
-      }
-    }
-    const sections = Object.keys(bySection);
-    const own = bySection[session.test_type] ?? (sections.length === 1 ? bySection[sections[0]] : {});
-    mergeAnswers(own);
-  }
-
-  async function handleImage(file: File) {
+  async function handleSheet(file: File) {
     const token = getStoredToken();
     const form = new FormData();
     form.append("file", file);
@@ -150,7 +110,10 @@ export function PracticeReview({
     });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      throw new Error(body.detail || "Could not read that image.");
+      throw new Error(
+        (typeof body.detail === "string" && body.detail) ||
+          "Could not read that answer sheet.",
+      );
     }
     const data = (await res.json()) as { extracted_text: string };
     mergeAnswers(parseNumberedText(data.extracted_text || "", items.length));
@@ -161,11 +124,7 @@ export function PracticeReview({
     setError(null);
     setUploadNote("Reading your answer sheet...");
     try {
-      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-        await handlePdf(file);
-      } else {
-        await handleImage(file);
-      }
+      await handleSheet(file);
     } catch (err) {
       setUploadNote(null);
       setError(err instanceof Error ? err.message : "Could not read the answer sheet.");
@@ -241,7 +200,7 @@ export function PracticeReview({
             {uploading ? "Reading..." : "Upload answer sheet"}
             <input
               type="file"
-              accept="application/pdf,image/*"
+              accept="application/pdf,.pdf,image/*"
               className="sr-only"
               disabled={uploading}
               onChange={(e) => {
