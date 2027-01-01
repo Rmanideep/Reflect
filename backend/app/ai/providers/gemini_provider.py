@@ -1,9 +1,11 @@
 import json
 from time import perf_counter
-from typing import Callable
+from typing import Any, Callable
 import urllib.error
 import urllib.request
 
+from app.ai.json_util import strip_code_fence
+from app.ai.output_schemas import to_gemini_schema
 from app.ai.providers.base import LLMProviderError, LLMResponse
 from app.ai.providers.gemini_models import (
     FREE_TIER_MODEL_PRIORITY,
@@ -92,8 +94,18 @@ class GeminiProvider:
         self.enable_thinking = enable_thinking
         self.opener = opener
 
-    def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
-        return self._generate(system_prompt, [{"text": user_prompt}], json_mode=True)
+    def generate_json(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        json_schema: dict[str, Any] | None = None,
+    ) -> LLMResponse:
+        return self._generate(
+            system_prompt,
+            [{"text": user_prompt}],
+            json_mode=True,
+            json_schema=json_schema,
+        )
 
     def generate_vision(
         self,
@@ -101,23 +113,50 @@ class GeminiProvider:
         user_text: str,
         images_b64: list[str],
         json_mode: bool = False,
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         parts: list[dict[str, object]] = [{"text": user_text}]
         parts.extend(
             {"inlineData": {"mimeType": _sniff_image_mime(b64), "data": b64}}
             for b64 in images_b64
         )
-        return self._generate(system_prompt, parts, json_mode=json_mode)
+        return self._generate(
+            system_prompt,
+            parts,
+            json_mode=json_mode or json_schema is not None,
+            json_schema=json_schema,
+        )
 
     def _generate(
         self,
         system_prompt: str,
         parts: list[dict[str, object]],
         json_mode: bool,
+        json_schema: dict[str, Any] | None = None,
+    ) -> LLMResponse:
+        try:
+            return self._generate_once(system_prompt, parts, json_mode, json_schema)
+        except LLMProviderError as exc:
+            if json_schema is None:
+                raise
+            detail = str(exc)
+            if "HTTP 400" not in detail and not _schema_rejected(detail):
+                raise
+            return self._generate_once(system_prompt, parts, json_mode=True, json_schema=None)
+
+    def _generate_once(
+        self,
+        system_prompt: str,
+        parts: list[dict[str, object]],
+        json_mode: bool,
+        json_schema: dict[str, Any] | None,
     ) -> LLMResponse:
         generation_config: dict[str, object] = {"temperature": self.temperature}
         if json_mode:
             generation_config["responseMimeType"] = "application/json"
+        if json_schema is not None:
+            generation_config["responseMimeType"] = "application/json"
+            generation_config["responseSchema"] = to_gemini_schema(json_schema)
         if self.enable_thinking is False:
             generation_config["thinkingConfig"] = {"thinkingBudget": 0}
         payload = {
@@ -145,7 +184,7 @@ class GeminiProvider:
         except (KeyError, IndexError, TypeError) as exc:
             raise LLMProviderError("Unexpected response format from Gemini API") from exc
         if json_mode:
-            content = _strip_code_fence(content)
+            content = strip_code_fence(content)
         if not content.strip():
             raise LLMProviderError("Gemini returned an empty reply.")
 
@@ -175,13 +214,9 @@ def _sniff_image_mime(b64: str) -> str:
     return "image/png"
 
 
-def _strip_code_fence(text: str) -> str:
-    stripped = text.strip()
-    if stripped.startswith("```"):
-        lines = stripped.splitlines()
-        if lines and lines[0].startswith("```"):
-            lines = lines[1:]
-        if lines and lines[-1].strip() == "```":
-            lines = lines[:-1]
-        return "\n".join(lines).strip()
-    return text
+def _schema_rejected(detail: str) -> bool:
+    lowered = detail.lower()
+    return any(
+        token in lowered
+        for token in ("responseschema", "response schema", "invalid json schema", "unknown name")
+    )

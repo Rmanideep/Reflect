@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 
 class LLMProviderError(RuntimeError):
@@ -24,7 +24,12 @@ class LLMProvider(Protocol):
 
     provider_name: str
 
-    def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse: ...
+    def generate_json(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        json_schema: dict[str, Any] | None = None,
+    ) -> LLMResponse: ...
 
 
 class VisionProvider(Protocol):
@@ -38,4 +43,5 @@ class VisionProvider(Protocol):
         user_text: str,
         images_b64: list[str],
         json_mode: bool = False,
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse: ...

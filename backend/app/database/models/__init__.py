@@ -3,6 +3,7 @@
 from app.database.models.billing import PaymentOrder
 from app.database.models.evaluation_battery import EvaluationBatteryProgress
 from app.database.models.evaluation_engine import (
+    AiTraceEvent,
     Evaluation,
     EvaluatorCheckpoint,
     EvidenceItem,
@@ -39,6 +40,7 @@ from app.database.models.test_engine import (
 __all__ = [
     "CandidateProfile",
     "CandidateResponse",
+    "AiTraceEvent",
     "Evaluation",
     "EvaluatorCheckpoint",
     "EvaluationBatteryProgress",

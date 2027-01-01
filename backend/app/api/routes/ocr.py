@@ -1,5 +1,6 @@
 import gc
 import json
+import logging
 import threading
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
@@ -7,10 +8,12 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+from app.ai.tracing import record_ai_trace
 from app.core.account_guards import require_verified_email
 from app.core.config import get_settings
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import get_current_user
+from app.database.connection import SessionLocal
 from app.database.models.identity import User
 from app.ocr.service import (
     OCREngineError,
@@ -18,6 +21,8 @@ from app.ocr.service import (
     extract_text_from_pdf,
     iter_booklet_pages_from_pdf,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/ocr", tags=["OCR Engine"])
 
@@ -82,6 +87,24 @@ async def extract_full_booklet_pdf_stream(
                 yield json.dumps({"status": "queued"}) + "\n"
             acquired = True
             for event in iter_booklet_pages_from_pdf(raw):
+                try:
+                    with SessionLocal() as trace_db:
+                        record_ai_trace(
+                            trace_db,
+                            stage="ocr_booklet_page",
+                            status="ok" if event.get("items") else "empty",
+                            user_id=current_user.id,
+                            provider=str(event.get("engine") or ""),
+                            detail={
+                                "page": event.get("page"),
+                                "section": event.get("section"),
+                                "item_count": len(event.get("items") or {}),
+                                "review_count": len(event.get("review") or {}),
+                            },
+                        )
+                        trace_db.commit()
+                except Exception:
+                    logger.exception("Could not persist OCR booklet page trace")
                 yield json.dumps(event) + "\n"
         except OCREngineError as exc:
             yield json.dumps({"error": str(exc)}) + "\n"

@@ -21,7 +21,7 @@ from app.core.config import get_settings
 from app.core.security import get_current_user
 from app.database.connection import SessionLocal, get_db
 from app.database.models.billing import PaymentOrder
-from app.database.models.evaluation_engine import Evaluation, Report
+from app.database.models.evaluation_engine import AiTraceEvent, Evaluation, Report
 from app.database.models.identity import CandidateProfile, User
 from app.evaluation_engine.schemas import RunMetadata
 from app.database.models.practice import EvaluationRequest, EvaluationRun, ProPass
@@ -338,6 +338,25 @@ class AdminEvaluationUsageRunOut(BaseModel):
 
 class AdminGrantProRequest(BaseModel):
     email: str = Field(..., min_length=5, max_length=320)
+
+
+class AdminAiTraceOut(BaseModel):
+    """One compact AI/OCR trace row for admin debugging."""
+
+    id: uuid.UUID
+    user_id: uuid.UUID | None = None
+    email: str = ""
+    stage: str
+    status: str
+    provider: str | None = None
+    model: str | None = None
+    prompt_version: str | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    latency_ms: int | None = None
+    retry_count: int = 0
+    detail: dict | None = None
+    created_at: datetime
 
 
 def compute_entitlement(db: Session, user_id: uuid.UUID) -> EntitlementOut:
@@ -1110,6 +1129,52 @@ def admin_evaluation_usage_runs(
             usage_detail=run.usage_detail,
         )
         for run in runs
+    ]
+
+
+@router.get("/admin/ai-traces", response_model=list[AdminAiTraceOut])
+def admin_ai_traces(
+    email: str | None = None,
+    stage: str | None = None,
+    limit: int = 100,
+    x_admin_secret: str | None = Header(default=None, alias="X-Admin-Secret"),
+    db: Session = Depends(get_db),
+) -> list[AdminAiTraceOut]:
+    """List recent AI/OCR traces. Candidate answer text is never stored here."""
+    _require_admin_secret(x_admin_secret)
+    safe_limit = max(1, min(limit, 500))
+    stmt = select(AiTraceEvent).order_by(AiTraceEvent.created_at.desc()).limit(safe_limit)
+    if email:
+        normalized = email.strip().lower()
+        target = db.scalar(select(User).where(User.email == normalized))
+        if target is None:
+            return []
+        stmt = stmt.where(AiTraceEvent.user_id == target.id)
+    if stage:
+        stmt = stmt.where(AiTraceEvent.stage == stage.strip().lower())
+    rows = db.scalars(stmt).all()
+    user_ids = {row.user_id for row in rows if row.user_id is not None}
+    users_by_id = {
+        u.id: u for u in db.scalars(select(User).where(User.id.in_(user_ids))).all()
+    } if user_ids else {}
+    return [
+        AdminAiTraceOut(
+            id=row.id,
+            user_id=row.user_id,
+            email=users_by_id[row.user_id].email if row.user_id in users_by_id else "",
+            stage=row.stage,
+            status=row.status,
+            provider=row.provider,
+            model=row.model,
+            prompt_version=row.prompt_version,
+            input_tokens=row.input_tokens,
+            output_tokens=row.output_tokens,
+            latency_ms=row.latency_ms,
+            retry_count=row.retry_count,
+            detail=row.detail,
+            created_at=row.created_at,
+        )
+        for row in rows
     ]
 
 

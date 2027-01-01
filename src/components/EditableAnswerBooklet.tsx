@@ -6,11 +6,18 @@ type BookletTestCode = "TAT" | "WAT" | "SRT" | "SDT";
 
 interface EditableAnswerBookletProps {
   bookletResponses: Record<BookletTestCode, Record<number, string>>;
+  reviewFlags?: Partial<Record<BookletTestCode, Record<number, string>>>;
   onChangeItem: (test: BookletTestCode, itemNumber: number, value: string) => void;
   chestNo?: string;
   batchNo?: string;
   onChestNoChange?: (val: string) => void;
   onBatchNoChange?: (val: string) => void;
+}
+
+function reviewClass(reason: string | undefined, base: string) {
+  return reason
+    ? `${base} border-amber-400 bg-amber-50/70`
+    : base;
 }
 
 function A4Sheet({
@@ -62,6 +69,7 @@ function SessionClock() {
 
 export function EditableAnswerBooklet({
   bookletResponses,
+  reviewFlags,
   onChangeItem,
   chestNo = "",
   batchNo = "",
@@ -177,12 +185,20 @@ export function EditableAnswerBooklet({
                   <p className="mb-2 text-xs font-bold text-neutral-800">
                     {String(num).padStart(2, "0")}.
                     {num === 12 ? " (Blank Slide)" : ""}
+                    {reviewFlags?.TAT?.[num] ? (
+                      <span className="ml-2 font-medium text-amber-700">
+                        Check: {reviewFlags.TAT[num]}
+                      </span>
+                    ) : null}
                   </p>
                   <textarea
                     value={bookletResponses.TAT[num] || ""}
                     onChange={(e) => onChangeItem("TAT", num, e.target.value)}
                     placeholder={`Story ${String(num).padStart(2, "0")}...`}
-                    className="w-full flex-1 resize-none border border-neutral-200 bg-transparent p-2.5 text-xs leading-relaxed text-neutral-900 focus:border-neutral-600 focus:outline-none print:border-0 print:p-0"
+                    className={reviewClass(
+                      reviewFlags?.TAT?.[num],
+                      "w-full flex-1 resize-none border border-neutral-200 bg-transparent p-2.5 text-xs leading-relaxed text-neutral-900 focus:border-neutral-600 focus:outline-none print:border-0 print:p-0",
+                    )}
                   />
                 </div>
               ))}
@@ -211,7 +227,11 @@ export function EditableAnswerBooklet({
                     value={bookletResponses.WAT[num] || ""}
                     onChange={(e) => onChangeItem("WAT", num, e.target.value)}
                     placeholder={`Sentence ${num}...`}
-                    className="w-full border-b border-neutral-200 bg-transparent py-0.5 text-xs text-neutral-900 focus:border-neutral-600 focus:outline-none print:border-0"
+                    title={reviewFlags?.WAT?.[num] || undefined}
+                    className={reviewClass(
+                      reviewFlags?.WAT?.[num],
+                      "w-full border-b border-neutral-200 bg-transparent py-0.5 text-xs text-neutral-900 focus:border-neutral-600 focus:outline-none print:border-0",
+                    )}
                   />
                 </div>
               ))}
@@ -240,7 +260,11 @@ export function EditableAnswerBooklet({
                     value={bookletResponses.SRT[num] || ""}
                     onChange={(e) => onChangeItem("SRT", num, e.target.value)}
                     placeholder={`Reaction ${num}...`}
-                    className="w-full border-b border-neutral-200 bg-transparent py-1 text-xs text-neutral-900 focus:border-neutral-600 focus:outline-none print:border-0"
+                    title={reviewFlags?.SRT?.[num] || undefined}
+                    className={reviewClass(
+                      reviewFlags?.SRT?.[num],
+                      "w-full border-b border-neutral-200 bg-transparent py-1 text-xs text-neutral-900 focus:border-neutral-600 focus:outline-none print:border-0",
+                    )}
                   />
                 </div>
               ))}
@@ -271,6 +295,11 @@ export function EditableAnswerBooklet({
                 >
                   <p className="mb-2 text-xs font-bold text-neutral-800">
                     {item.title}
+                    {reviewFlags?.SDT?.[item.num] ? (
+                      <span className="ml-2 font-medium text-amber-700">
+                        Check: {reviewFlags.SDT[item.num]}
+                      </span>
+                    ) : null}
                   </p>
                   <textarea
                     value={bookletResponses.SDT[item.num] || ""}
@@ -278,7 +307,10 @@ export function EditableAnswerBooklet({
                       onChangeItem("SDT", item.num, e.target.value)
                     }
                     placeholder={`${item.title}...`}
-                    className="w-full flex-1 resize-none border border-neutral-200 bg-transparent p-2.5 text-xs leading-relaxed text-neutral-900 focus:border-neutral-600 focus:outline-none print:border-0 print:p-0"
+                    className={reviewClass(
+                      reviewFlags?.SDT?.[item.num],
+                      "w-full flex-1 resize-none border border-neutral-200 bg-transparent p-2.5 text-xs leading-relaxed text-neutral-900 focus:border-neutral-600 focus:outline-none print:border-0 print:p-0",
+                    )}
                   />
                 </div>
               ))}

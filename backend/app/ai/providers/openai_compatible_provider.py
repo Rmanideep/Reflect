@@ -1,9 +1,10 @@
 import json
 from time import perf_counter
-from typing import Callable
+from typing import Any, Callable
 import urllib.error
 import urllib.request
 
+from app.ai.json_util import strip_code_fence
 from app.ai.providers.base import LLMProviderError, LLMResponse
 from app.ai.providers.gemini_models import ordered_models, should_try_next_model
 
@@ -16,15 +17,6 @@ KNOWN_BASE_URLS: dict[str, str] = {
     "openrouter": "https://openrouter.ai/api/v1",
     "deepseek": "https://api.deepseek.com/v1",
 }
-
-
-def _strip_code_fence(text: str) -> str:
-    cleaned = text.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.split("\n", 1)[1] if "\n" in cleaned else ""
-        if cleaned.rstrip().endswith("```"):
-            cleaned = cleaned.rstrip()[:-3]
-    return cleaned.strip()
 
 
 class OpenAICompatibleProvider:
@@ -66,8 +58,13 @@ class OpenAICompatibleProvider:
         self.is_openrouter = provider_name == "openrouter" or "openrouter.ai" in self.base_url
         self.opener = opener
 
-    def generate_json(self, system_prompt: str, user_prompt: str) -> LLMResponse:
-        return self._generate(system_prompt, user_prompt, json_mode=True)
+    def generate_json(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        json_schema: dict[str, Any] | None = None,
+    ) -> LLMResponse:
+        return self._generate(system_prompt, user_prompt, json_mode=True, json_schema=json_schema)
 
     def generate_vision(
         self,
@@ -75,17 +72,33 @@ class OpenAICompatibleProvider:
         user_text: str,
         images_b64: list[str],
         json_mode: bool = False,
+        json_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         content: list[dict[str, object]] = [{"type": "text", "text": user_text}]
         for b64 in images_b64:
             mime = "image/jpeg" if b64.startswith("/9j/") else ("image/webp" if b64.startswith("UklGR") else "image/png")
             content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
-        return self._generate(system_prompt, content, json_mode=json_mode)
+        return self._generate(
+            system_prompt,
+            content,
+            json_mode=json_mode or json_schema is not None,
+            json_schema=json_schema,
+        )
 
-    def _generate(self, system_prompt: str, user_content: object, json_mode: bool) -> LLMResponse:
+    def _generate(
+        self,
+        system_prompt: str,
+        user_content: object,
+        json_mode: bool,
+        json_schema: dict[str, Any] | None = None,
+    ) -> LLMResponse:
         started = perf_counter()
         failures: list[str] = []
-        for model in ordered_models(self.model, self.fallback_models):
+        use_schema = json_schema is not None
+        models = list(ordered_models(self.model, self.fallback_models))
+        model_index = 0
+        while model_index < len(models):
+            model = models[model_index]
             payload: dict[str, object] = {
                 "model": model,
                 "messages": [
@@ -93,7 +106,16 @@ class OpenAICompatibleProvider:
                     {"role": "user", "content": user_content},
                 ],
             }
-            if json_mode:
+            if json_mode and use_schema and json_schema is not None:
+                payload["response_format"] = {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "reflect_output",
+                        "strict": False,
+                        "schema": json_schema,
+                    },
+                }
+            elif json_mode:
                 # json_object mode is rejected unless the messages contain the word "JSON".
                 payload["response_format"] = {"type": "json_object"}
             if self.temperature is not None:
@@ -108,14 +130,20 @@ class OpenAICompatibleProvider:
                 raw_body = self._post(payload)
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode("utf-8", errors="ignore")
+                if use_schema and exc.code in {400, 422}:
+                    use_schema = False
+                    failures.append(f"{model} schema unsupported")
+                    continue
                 if should_try_next_model(exc.code, detail):
                     failures.append(f"{model} HTTP {exc.code}")
+                    model_index += 1
                     continue
                 raise LLMProviderError(
                     f"{self.provider_name} API request failed (HTTP {exc.code}): {detail}"
                 ) from exc
             except (urllib.error.URLError, TimeoutError) as exc:
                 failures.append(f"{model} connection ({getattr(exc, 'reason', exc)})")
+                model_index += 1
                 continue
 
             elapsed_ms = max(1, int((perf_counter() - started) * 1000))
@@ -131,6 +159,7 @@ class OpenAICompatibleProvider:
                 message = error.get("message") if isinstance(error, dict) else str(error)
                 if isinstance(code, int) and should_try_next_model(code, str(message)):
                     failures.append(f"{model} error {code}")
+                    model_index += 1
                     continue
                 raise LLMProviderError(f"{self.provider_name} returned an error ({code}): {message}")
             try:
@@ -149,7 +178,7 @@ class OpenAICompatibleProvider:
             usage = parsed.get("usage") or {}
             model_used = str(parsed.get("model") or model)
             return LLMResponse(
-                content=_strip_code_fence(content),
+                content=strip_code_fence(content),
                 model_provider=self.provider_name,
                 model_identifier=model_used,
                 model_version=model_used,
@@ -176,3 +205,17 @@ class OpenAICompatibleProvider:
         open_url = self.opener or urllib.request.urlopen
         with open_url(request, timeout=self.timeout_seconds) as response:
             return response.read().decode("utf-8")
+
+
+def _schema_rejected(detail: str) -> bool:
+    lowered = detail.lower()
+    return any(
+        token in lowered
+        for token in (
+            "json_schema",
+            "response_format",
+            "structured",
+            "unknown field",
+            "invalid schema",
+        )
+    )
