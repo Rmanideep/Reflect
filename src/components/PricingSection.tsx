@@ -71,8 +71,8 @@ export function PricingSection({
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="mt-10 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-8">
+          <div className="mt-10 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-6 lg:p-7">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="type-card text-ink">Free</h3>
@@ -98,7 +98,7 @@ export function PricingSection({
               <div className="mt-8">{startFree}</div>
             </div>
 
-            <div className="glass relative flex flex-col justify-between rounded-[1.75rem] border border-accent/30 p-8">
+            <div className="glass relative flex flex-col justify-between rounded-[1.75rem] border border-accent/30 p-6 lg:p-7">
               <div>
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="type-card text-ink">Pro</h3>
@@ -143,38 +143,32 @@ export function PricingSection({
 
               <div className="mt-8">{getPro}</div>
             </div>
-          </div>
 
-          <div className="mt-6 rounded-[1.75rem] border border-hairline bg-white/70 p-6 sm:p-8">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
-              <div className="min-w-0 max-w-xl">
-                <div className="flex items-baseline justify-between gap-4 lg:block">
-                  <h3 className="font-serif text-xl font-normal text-ink">
-                    Need another evaluation?
-                  </h3>
-                  <span className="type-price shrink-0 text-ink lg:hidden">
-                    ₹{DEFAULT_PRICES.evaluation}
-                  </span>
+            <div className="glass flex flex-col justify-between rounded-[1.75rem] p-6 lg:p-7">
+              <div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <h3 className="type-card text-ink">Evaluation</h3>
+                  <span className="type-price text-ink">₹{DEFAULT_PRICES.evaluation}</span>
                 </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                <p className="mt-2 text-sm leading-relaxed text-muted">
                   Your first evaluation is free. After that, 1 evaluation is ₹{DEFAULT_PRICES.evaluation}.
                   With Pro, extra evaluations are ₹{DEFAULT_PRICES.proExtraEvaluation} each.
                 </p>
-                <ul className="mt-3 space-y-1.5 text-sm text-muted">
+
+                <ul className="mt-6 space-y-3 border-t border-hairline pt-6 text-sm text-ink">
                   {EVALUATION_FEATURES.map((item) => (
-                    <li key={item} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={2} />
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check
+                        className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                        strokeWidth={2}
+                      />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="flex w-full shrink-0 flex-col gap-3 lg:w-64 lg:items-end">
-                <span className="type-price hidden text-ink lg:block">
-                  ₹{DEFAULT_PRICES.evaluation}
-                </span>
-                {getEvaluation}
-              </div>
+
+              <div className="mt-8">{getEvaluation}</div>
             </div>
           </div>
 
