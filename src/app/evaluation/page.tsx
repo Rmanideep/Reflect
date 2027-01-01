@@ -61,10 +61,7 @@ const sections: SectionInfo[] = [
 
 const guidelines = [
   "Take the full 2 hr 30 min battery in one quiet, uninterrupted sitting.",
-  "Write on the Sample Booklet and number every answer: TAT 1–12, WAT 1–60, SRT 1–60, SDT 1–5.",
-  "Start each answer with its number, then leave a clear gap before the next number so OCR can separate every response.",
-  "In TAT and SDT, keep paragraph breaks inside the story or self-description. Do not run two numbered answers into one block.",
-  "After SDT, scan every booklet page, including continuation pages, so no written answer is left out.",
+  "Before starting the test, follow the Sample Booklet format and numbering.",
   "Includes 3-minute breaks after TAT and SRT, and a 7-minute break after WAT.",
   "Add your PIQ in Profile so the later interview can use your real background.",
 ];
