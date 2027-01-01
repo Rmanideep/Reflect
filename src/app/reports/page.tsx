@@ -18,14 +18,24 @@ interface UnifiedAttemptItem {
   created_at: string;
 }
 
-const CATEGORIES = ["Full Test", "OIR", "PPDT", "Lecturette", "PIQ Questionnaire"] as const;
+const CATEGORIES = [
+  "Full Test",
+  "Practice",
+  "OIR",
+  "PPDT",
+  "Lecturette",
+  "Interview",
+  "PIQ Questionnaire",
+] as const;
 type Category = (typeof CATEGORIES)[number];
 
 const EMPTY_CTA: Record<Category, { label: string; href: string }> = {
   "Full Test": { label: "Start Full Test", href: "/evaluation" },
+  Practice: { label: "Start Practice", href: "/practice" },
   OIR: { label: "Start OIR", href: "/screening/oir" },
   PPDT: { label: "Start PPDT", href: "/screening/ppdt" },
   Lecturette: { label: "Start Lecturette", href: "/lecturette" },
+  Interview: { label: "Start Interview Practice", href: "/interview" },
   "PIQ Questionnaire": { label: "Start PIQ Questionnaire", href: "/interview/piq-session" },
 };
 
@@ -108,6 +118,9 @@ export default function ReportsPage() {
       <div className="animate-fade-up space-y-6">
         <div className="glass rounded-[1.75rem] p-6">
           <h1 className="type-page text-ink">Reports</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+            Every saved attempt lives here: full tests, practice analyses, screening, lecturette, and interview lessons.
+          </p>
         </div>
 
         {!authLoading && !user ? (
@@ -213,14 +226,20 @@ export default function ReportsPage() {
                           <Link
                             href={item.href}
                             className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
-                              item.category === "PIQ Questionnaire" || item.category === "Lecturette"
+                              item.category === "PIQ Questionnaire" ||
+                              item.category === "Lecturette" ||
+                              item.category === "Practice"
                                 ? "bg-accent text-white hover:bg-accent-hover"
                                 : "border border-hairline bg-white text-ink hover:bg-subtle"
                             }`}
                           >
-                            {item.category === "PIQ Questionnaire" || item.category === "Lecturette"
+                            {item.category === "PIQ Questionnaire" ||
+                            item.category === "Lecturette" ||
+                            item.category === "Practice"
                               ? "Analysis"
-                              : "View"}
+                              : item.category === "Interview"
+                                ? "Open lesson"
+                                : "View"}
                             <ChevronRight className="h-3.5 w-3.5" />
                           </Link>
                         )}

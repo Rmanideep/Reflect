@@ -17,7 +17,9 @@ from app.database.models.evaluation_engine import Evaluation, EvidenceItem, Repo
 from app.database.models.identity import CandidateProfile, PIQProfile, User
 from app.database.models.interview import InterviewAnswer
 from app.database.models.lecturette import LecturetteAttempt
+from app.database.models.practice import PracticeAnalysis
 from app.database.models.screening import OirAttempt, SavedAttempt
+from app.interview.curriculum import get_lesson_by_id
 from app.evaluation_engine.pdf_report import build_report_pdf
 from app.evaluation_engine.reports import ReportHistoryItem, list_user_reports, resolve_candidate_name
 
@@ -245,6 +247,70 @@ def get_all_my_attempts(
                 status=lec.status or "completed",
                 href=f"/reports/attempts/lecturette/{lec.id}",
                 created_at=lec.created_at,
+            )
+        )
+
+    # 5. Practice analyses (TAT / WAT / SRT / SDT)
+    practice_rows = db.scalars(
+        select(PracticeAnalysis)
+        .where(PracticeAnalysis.user_id == current_user.id)
+        .order_by(desc(PracticeAnalysis.created_at))
+        .limit(100)
+    ).all()
+    for row in practice_rows:
+        result = row.result or {}
+        counts = result.get("counts") or {}
+        set_label = f"Set {row.set_number}" if row.set_number else "Custom test"
+        if row.status == "completed":
+            red = int(counts.get("red") or 0)
+            subtitle = (
+                f"{red} answer{'s' if red != 1 else ''} need work"
+                if red
+                else f"{counts.get('green', 0)} practical · {counts.get('yellow', 0)} ordinary"
+            )
+        elif row.status == "pending":
+            subtitle = "Marking in progress"
+        else:
+            subtitle = row.error_message or "Analysis failed"
+        items.append(
+            UnifiedAttemptItem(
+                id=str(row.id),
+                kind="practice",
+                category="Practice",
+                title=f"{row.test_type} {set_label}",
+                subtitle=subtitle,
+                status=row.status,
+                href=f"/practice/analysis/{row.id}" if row.status == "completed" else None,
+                created_at=row.created_at,
+            )
+        )
+
+    # 6. Regular interview lessons (PIQ personal stays under PIQ Questionnaire)
+    lesson_rows = db.scalars(
+        select(InterviewAnswer)
+        .where(
+            InterviewAnswer.user_id == current_user.id,
+            InterviewAnswer.lesson_id != "piq-personal",
+        )
+        .order_by(desc(InterviewAnswer.updated_at))
+    ).all()
+    lessons: dict[str, list[InterviewAnswer]] = {}
+    for row in lesson_rows:
+        lessons.setdefault(row.lesson_id, []).append(row)
+    for lesson_id, rows in lessons.items():
+        found = get_lesson_by_id(lesson_id)
+        title = found[1]["title"] if found else lesson_id.replace("-", " ").replace("_", " ").title()
+        latest_at = max(r.updated_at or r.created_at for r in rows)
+        items.append(
+            UnifiedAttemptItem(
+                id=lesson_id,
+                kind="interview_lesson",
+                category="Interview",
+                title=title,
+                subtitle=f"{len(rows)} answered question(s)",
+                status="completed",
+                href=f"/interview/{lesson_id}",
+                created_at=latest_at,
             )
         )
 

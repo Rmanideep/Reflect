@@ -6,6 +6,7 @@ import { Mic, MicOff, Shuffle, Upload, Volume2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { ProUpgradeCard } from "@/components/ProUpgradeCard";
 import { API_BASE, ApiError, apiFetch, getStoredToken } from "@/lib/api";
+import { isPiqReady, type PiqSnapshot } from "@/lib/piq";
 
 type Mode = "choose" | "random" | "ciq";
 
@@ -241,6 +242,7 @@ export default function PiqSessionPage() {
   const [needsPro, setNeedsPro] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [piqReady, setPiqReady] = useState(true);
 
   // Random mode state
   const [randomTurns, setRandomTurns] = useState<RandomTurn[]>([]);
@@ -316,6 +318,14 @@ export default function PiqSessionPage() {
       }
     }
     setListening(false);
+  }, []);
+
+  useEffect(() => {
+    apiFetch<PiqSnapshot>("/api/v1/piq")
+      .then((piq) => setPiqReady(isPiqReady(piq)))
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 404) setPiqReady(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -1314,6 +1324,15 @@ export default function PiqSessionPage() {
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted sm:text-[15px]">
             Questions are spoken in one Indian officer voice. Answer from your PIQ, then review the follow-ups.
           </p>
+          {!piqReady && (
+            <p className="mt-3 text-sm text-ink">
+              Add your PIQ in{" "}
+              <Link href="/profile" className="font-medium text-accent hover:underline">
+                My Profile
+              </Link>{" "}
+              so these questions can follow your real education, activities, and responsibilities.
+            </p>
+          )}
         </section>
 
         {needsPro && (
